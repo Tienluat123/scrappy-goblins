@@ -63,13 +63,32 @@ All other pairs among layers 8–15 are disabled. Decoration ignores all 32
 physics layers. Other interactions involving built-in or unused layers retain
 the previous defaults.
 
+Terrain–Terrain, Hazard–Hazard, and Interactable–Interactable remain disabled
+for the current static placeholders. This is not a blanket rule for future
+moving objects. Before introducing dynamic terrain debris, define whether it
+uses a separate debris layer or enable/test Terrain–Terrain contacts. Before
+stacking crates, enable/test Interactable–Interactable contacts or use a more
+specific layer policy. Decide moving hazard interactions from their gameplay
+rules. Validate collision, resting/stacking, spawn overlap, and server physics
+in the corresponding prototypes before changing the shared matrix. No moving
+debris, stacked crates, or new physics layers are introduced in this PR.
+
 The matrix permits contact; it does not implement damage, collection, chest
 rules, or friendly fire. See the
 [agreed projectile interactions](../game-design/projectile-interactions.md).
 
-Pickup prefabs will need a collection trigger and a physical collider that
-rests on terrain. The physical collider must exclude Player contacts through
-its collider filtering; the collection trigger must still detect Player.
+The Movement sandbox pickup has a physical collider that rests on terrain and
+excludes Player, plus a CollectTrigger that excludes every layer except Player
+and captures/calls back only Player contacts. Filtering is per collider, not on
+the shared Rigidbody2D, so the body can still contact Terrain and Boundary.
+Future collection handlers should additionally verify the Player/team/component
+identity before awarding loot.
+
+Queries Hit Triggers remains enabled globally. Every gameplay raycast/overlap
+must supply its intended LayerMask; ground/terrain queries use Terrain and a
+ContactFilter2D with useTriggers=false where needed. Do not use unmasked queries
+for ground/aim tests or toggle the global query flag around individual queries.
+Pickup triggers and boundary triggers are not physical terrain targets.
 Projectile filtering must distinguish solid hazards from effect-zone triggers.
 No colliders, collision handlers, or damage systems are created in step 2.7.
 
@@ -110,8 +129,8 @@ The template Input Actions asset is moved with its existing `.meta` to:
 Assets/_Game/Settings/Input/GameInputActions.inputactions
 ```
 
-The GUID stays `2bcd2660ca9b64942af0de543d8d7100`; project-wide Input System
-references continue to resolve. There is one shared actions asset. The former
+The GUID stays `2bcd2660ca9b64942af0de543d8d7100`; explicit UI Input Module
+references continue to resolve. There is one shared actions definition asset. The former
 Player map becomes Gameplay. The template UI map and control schemes are
 preserved. Gameplay currently targets keyboard and mouse.
 
@@ -136,6 +155,40 @@ Fire has no Hold interaction. Gameplay will measure press duration and fire on
 release so a short tap can still produce a low-power shot. CameraPan is the
 pan activation button; PointerDelta supplies motion. These are bindings only;
 no movement, aiming, charge, or camera controller is implemented here.
+
+### Input context ownership (Khoa's review)
+
+GameInputActions is deliberately **not registered as Project-wide Actions**.
+Registering it there auto-enables every map at startup in this Input System
+version, allowing the same Enter/Escape/W/A/D input to reach gameplay and UI.
+`InputSystem.actions` is therefore null by design; obtain the asset through an
+explicit serialized reference or a configured PlayerInput. The asset GUID and
+all bindings are unchanged. Existing UI Input Modules reference the asset and
+UI actions directly, so menus work without global registration. Gameplay stays
+disabled in all foundation scenes until an actual input owner enables it.
+
+The first input controller must own the context before accepting commands:
+
+| Context | Gameplay | Interactive UI |
+| --- | --- | --- |
+| Login, menus, lobby, results | Disabled | UI module/map enabled |
+| Active character control | Enabled | Menu navigation/Submit disabled; HUD may remain visible |
+| Pause, backpack, crafting, text entry | Disabled | UI module/map enabled; UI/Cancel available |
+| Server / no local input owner | Disabled | No local interactive UI input |
+
+Use a single coordinator to switch these contexts. In character-control context,
+disable the menu UI module/map (or explicitly gate its interactive actions);
+rendering the HUD does not require accepting menu input. In menu context, enable
+UI before waiting for Cancel. Escape must have one context-dependent handler:
+Pause opens UI during gameplay; UI/Cancel closes it while gameplay is disabled.
+A map cancellation caused by disabling a context is not a shot-release command;
+abort/reset charging on a context change instead of firing.
+
+Do not call Enable on the whole shared asset, or let separate controllers
+independently toggle it. A future local-player controller should own an input
+instance and coordinate its UI module with the same instance, rather than
+disabling an asset still used by another UI owner. There is no input controller,
+scene transition, or pause/backpack implementation in this foundation PR.
 
 UI retains the template's Navigate, Submit, Cancel, Point, Click, ScrollWheel,
 MiddleClick, RightClick, TrackedDevicePosition, and TrackedDeviceOrientation

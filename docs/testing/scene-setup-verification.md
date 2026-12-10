@@ -103,3 +103,42 @@ The Server_Linux scene entry point remains provisional for NET-002.
 
 Publication/review is step 2.9; clean-clone and three-machine verification is
 step 2.10. No extra task or deadline change was introduced.
+
+## Khoa review corrections — 2026-12-10
+
+The follow-up run passed **83 Editor/Play Mode checks**, with no remaining
+failures or recorded runtime errors. All 11 scenes started; all five UI scenes
+passed mouse click, keyboard navigation, and Submit checks using synthetic
+devices after Project-wide Actions registration was removed. Gameplay remained
+disabled at startup in every scene, while explicit UI bindings still worked.
+The shared action definition, GUID, and bindings are unchanged; the first
+gameplay controller must explicitly own and switch input contexts.
+
+The four Player-layer test characters across Movement, Combat, and Terrain now
+have unit-scale roots, separate Visual children, and 0.8×1.2 vertical capsules
+with zero-friction/zero-bounce material. FirePoint's world position is preserved
+and its root no longer applies nonuniform stretch. These are prototype collider
+defaults, not a completed movement or aiming implementation.
+
+CFG-01–08 and the pickup Player callback passed again with the revised character
+colliders. CollectTrigger did not report Terrain or a temporary Boundary trigger
+while the pickup fell/rested on Ground; its contact and callback filters are
+limited to Player. A Terrain-layer raycast skipped the pickup and boundary
+triggers. The global Queries Hit Triggers flag remains enabled. Future queries
+must use an explicit target mask/contact filter.
+
+An additional wall test applied a horizontal force of 50 to TestPlayer while
+touching Wall. The capsule contacted Wall, slid down, and reached Ground rather
+than hanging on the wall. This checks the prototype collider/material behavior;
+it is not a substitute for tuning movement on slopes, seams, corners, or over
+the network.
+
+Rendered sorting order and Lit response passed again. The global layer matrix
+was not changed: same-layer policies must be revisited and tested before adding
+moving debris, stacking crates, or moving hazard interactions, as documented in
+the Project Settings guide. No new feature task or gameplay controller was added.
+
+Temporary review setup/contact/input/UI scripts and metadata were removed again;
+no helper component was saved into a scene. The original 117-check result above
+records the initial foundation; this 83-check follow-up validates the changed
+configuration and relevant regressions.

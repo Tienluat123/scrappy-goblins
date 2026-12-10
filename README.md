@@ -108,7 +108,10 @@ for the directory map, ownership, namespaces, and empty-folder conventions.
 
 The template Welcome content has been removed. Existing template scenes,
 URP settings and NGO's default prefab-list asset remain in place. The shared
-Input Actions asset is configured under `_Game/Settings/Input/`.
+Input Actions asset is configured under `_Game/Settings/Input/`. UI modules
+reference it explicitly; it is not registered as globally auto-enabled actions.
+Future gameplay controllers must own and switch input contexts as documented
+in the Project Settings guide.
 
 ## Shared settings
 

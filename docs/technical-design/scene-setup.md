@@ -41,8 +41,17 @@ Their importer uses 64 pixels per unit, so a unit-scale sprite is one world
 unit. World sprites use URP's existing Sprite-Lit-Default material. There is no
 production art or pixel-perfect camera setup.
 
-Square physical placeholders use BoxCollider2D; projectiles use
-CircleCollider2D. Dynamic test objects have mass 1, gravity scale 1,
+Terrain/pickup body placeholders use BoxCollider2D; projectiles use
+CircleCollider2D. Player-layer test characters use vertical CapsuleCollider2D
+(size 0.8×1.2) with PlayerNoFriction (friction 0, bounce 0) from
+`Settings/Physics/PlayerNoFriction.physicsMaterial2D`. This is a movement
+prototype starting point; Khoa will tune it with the movement controller.
+
+TestPlayer, TestShooter, and TestTarget keep their root scale at (1,1,1).
+Their SpriteRenderer is on a child named Visual, scaled to preserve the original
+appearance. Collider dimensions are set explicitly on the root; FirePoint is a
+sibling of Visual, so its future aiming/weapon children inherit no nonuniform
+root stretch. FirePoint's existing world position is preserved. Dynamic test objects have mass 1, gravity scale 1,
 interpolation enabled, and frozen Z rotation. Projectiles use continuous
 collision detection; players and pickups use discrete detection.
 
@@ -57,7 +66,9 @@ Login, MainMenu, Lobby, and Results have one Canvas and one EventSystem each.
 Canvas uses Screen Space Overlay and Scale With Screen Size at 1920×1080,
 Match Width Or Height 0.5, reference pixels per unit 100. Each EventSystem uses
 InputSystemUIInputModule with persistent references to the shared
-`GameInputActions` UI map. The prototype buttons have no permanent click
+`GameInputActions` UI map. The asset is not globally auto-enabled; UI modules
+enable their explicit UI actions, while Gameplay remains off until a controller
+owns its input context (see [input policy](project-settings.md#input-context-ownership-khoas-review)). The prototype buttons have no permanent click
 handlers; temporary verification listeners are not saved.
 
 Arena_Prototype contains:
@@ -127,7 +138,8 @@ final out-of-bounds rule for arbitrarily distant objects.
 TestPickup has a Dynamic Rigidbody2D and non-trigger BoxCollider2D on the
 Pickup layer. Only that BoxCollider2D excludes Player via its Layer Overrides.
 CollectTrigger is a child on Pickup with CircleCollider2D.isTrigger enabled;
-it has no separate Rigidbody2D and does not exclude Player. The root body
+it has no separate Rigidbody2D. Its collider excludes every layer except Player,
+with callback/capture masks limited to Player and layer-override priority 1. The root body
 therefore rests on Terrain without physically blocking Player, while the child
 trigger can detect Player. No collection or Scrap rewards are implemented.
 
