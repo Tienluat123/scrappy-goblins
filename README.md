@@ -1,2 +1,204 @@
-# scrappy-goblins
-A turn-based 2D multiplayer artillery game featuring destructible terrain, simultaneous team actions, and in-match weapon crafting.
+# Scrappy Goblins
+
+Scrappy Goblins is a 2D multiplayer turn-based artillery game developed by
+GoblinTrio. Players control individual goblins, collect Scrap, craft weapons,
+and compete in destructible arenas with simultaneous team actions.
+
+## Technology stack
+
+| Component | Technology |
+| --- | --- |
+| Game engine | Unity 6.6 Update — **6000.6.12f1** |
+| Rendering | Universal 2D / Universal Render Pipeline (URP) |
+| Language | C# |
+| Game networking | Netcode for GameObjects + Unity Transport |
+| Backend SDK | Nakama |
+| Match server target | Unity Dedicated Server on Linux |
+| Version control | Git, GitHub, Git LFS |
+
+## Development environment
+
+- Unity Editor **6000.6.12f1**. All team members must use this exact patch version.
+- Universal 2D / Universal Render Pipeline (URP).
+- Git and Git LFS **3.8.1 or newer**.
+- VS Code with C# / Unity support, or Rider.
+
+The shared Unity project is in `ScrappyGoblins/`. It will be used for both the
+game client and the dedicated match server.
+
+## Open the project from a fresh clone
+
+Install Git LFS before cloning so its filters are available:
+
+```sh
+git lfs install
+git clone https://github.com/Tienluat123/scrappy-goblins.git
+cd scrappy-goblins
+git switch develop
+git pull --ff-only origin develop
+git lfs pull
+```
+
+In Unity Hub, add the existing `ScrappyGoblins/` folder and open it with
+**6000.6.12f1**. Let Unity resolve packages and finish importing before entering
+Play Mode. Before the foundation PR is merged, reviewers should check out
+`chore/SET-003-unity-setup` to review the Unity project; the `develop` instructions
+above apply after it is merged.
+
+For Linux server builds, install Linux Dedicated Server Build Support and the
+Linux build module for the selected scripting backend. Windows Build Support
+(Mono) can be added when building Windows clients from macOS.
+
+## Package baseline
+
+The following versions were resolved and registered by Package Manager in
+Unity **6000.6.12f1**. Keep both `ScrappyGoblins/Packages/manifest.json` and
+`ScrappyGoblins/Packages/packages-lock.json` in version control so teammates
+receive the same dependency baseline.
+
+| Package | Version | Purpose |
+| --- | --- | --- |
+| Universal RP | 17.6.0 | 2D rendering and lighting |
+| Input System | 1.20.1 | Keyboard/mouse input and gameplay actions |
+| Cinemachine | 6.6.0 | Character/projectile cameras and arena framing |
+| 2D Animation | 16.0.1 | 2D character animation tooling |
+| 2D Sprite | 1.0.0 | Sprite importing and sprite-sheet editing |
+| Unity UI | 2.6.0 | Menus, HUD, backpack, and crafting interfaces |
+| Netcode for GameObjects | 2.14.0 | Authoritative GameObject networking, RPCs, and state replication |
+| Unity Transport | 6.6.0 | Client/dedicated-server transport |
+| Multiplayer Play Mode | 3.0.0 | Multiple local players for development |
+| Multiplayer Tools | 2.2.13 | Network diagnostics and simulation tools |
+| Dedicated Server | 3.0.0 | Client/server content and development workflow |
+| Nakama Unity SDK | 3.23.0 | Backend authentication, lobby/matchmaking integration, and player data |
+| Test Framework | 1.8.0 | Edit Mode and Play Mode test tooling |
+
+Nakama is installed from the official Git package URL pinned to release tag
+`v3.23.0`:
+
+```text
+https://github.com/heroiclabs/nakama-unity.git?path=/Packages/Nakama#v3.23.0
+```
+
+The lock file records Nakama commit
+`704f5da244a49d942f383965f5549420522eb8e0`. The existing template packages were
+retained. The initial validation resolved all 13 required packages, loaded the
+Test Runner API, and entered/exited `SampleScene` Play Mode without recorded
+errors. No gameplay test cases or backend connections have been added yet.
+
+## Project organization
+
+```text
+scrappy-goblins/
+├── ScrappyGoblins/       Shared Unity project: Assets, Packages, ProjectSettings
+├── backend/             Reserved for Nakama configuration and server modules
+├── docs/                Design, technical guides, specifications, and verification
+├── scripts/             Reserved for build/deployment scripts
+├── .github/             Reserved for workflows
+├── .gitignore
+├── .gitattributes
+└── README.md
+```
+
+Game code and content live under `ScrappyGoblins/Assets/_Game/`, organized into
+Core, Gameplay, Online, Presentation, Content, Scenes, Settings, and Tests.
+`Assets/ThirdParty/` is reserved for manually imported external assets; Package
+Manager dependencies stay in Packages. See
+[project structure and naming conventions](docs/technical-design/project-structure.md)
+for the directory map, ownership, namespaces, and empty-folder conventions.
+
+The template Welcome content has been removed. Existing template scenes,
+URP settings and NGO's default prefab-list asset remain in place. The shared
+Input Actions asset is configured under `_Game/Settings/Input/`.
+
+## Shared settings
+
+See [Project Settings baseline](docs/technical-design/project-settings.md) for
+the Player/Editor/Physics configuration, layers, controls, rendering, and build
+profiles. The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
+record the team's agreed behavior for future gameplay implementation.
+
+## Scenes and development ownership
+
+See [base scenes and sandboxes](docs/technical-design/scene-setup.md) for all 11
+scene paths, scene editing ownership, placeholder behavior, and the shared client
+versus dedicated-server scene lists. Luật owns Arena_Prototype integration; Khoa
+uses the gameplay sandboxes and Khôi uses Sandbox_Network.
+
+| Scene | Current foundation purpose |
+| --- | --- |
+| Bootstrap | Application/service entry-point placeholders |
+| Login | Authentication UI placeholder |
+| MainMenu | Main menu UI placeholder |
+| Lobby | Lobby UI placeholder |
+| Arena_Prototype | Shared gameplay integration arena |
+| Results | Match results UI placeholder |
+| Sandbox_Movement | Character physics and pickup experiments |
+| Sandbox_Combat | Combat/projectile experiments |
+| Sandbox_Terrain | Terrain prototype workspace |
+| Sandbox_Network | Multiplayer prototype workspace |
+| Sandbox_UI | HUD, backpack, crafting, and pause UI placeholders |
+
+| Member | Primary responsibility |
+| --- | --- |
+| Nguyễn Tiến Luật | UI, game design, arena integration, and coordination |
+| Trần Anh Khoa | Gameplay, movement, combat, and terrain |
+| Lương Linh Khôi | Networking, backend, and dedicated server |
+
+Develop and test in the assigned sandbox. Coordinate changes to shared scenes,
+particularly Arena_Prototype, with the integration owner before editing.
+
+The [scene verification record](docs/testing/scene-setup-verification.md) documents
+117 passing local Editor/Play Mode checks, including physics, pickup triggers,
+simulated input/UI events, sorting, and lighting. Three-machine/fresh-clone
+verification remains step 2.10.
+
+## Version control
+
+- Create task branches from `develop`; submit pull requests back to `develop`.
+- Commit `Assets/` with its `.meta` files, `Packages/` (including the lock file),
+  and `ProjectSettings/`.
+- Root `.gitignore` excludes Unity-generated content under `ScrappyGoblins/`,
+  repository build artifacts, local IDE/OS files, backend runtime data, and local
+  environment/key files. Example environment files remain eligible for Git.
+- Root `.gitattributes` uses Git LFS for the listed artwork/source-animation,
+  audio, video, and font extensions; use lowercase file extensions. Small PNG
+  sprites and UI images stay in normal Git.
+- Scenes, prefabs, serialized settings, source code, and `.meta` files stay in
+  normal Git. After pulling changes, retrieve any missing binary assets with
+  `git lfs pull`.
+
+
+| Branch prefix | Use |
+| --- | --- |
+| main | Stable demos and releases |
+| develop | Development and integration |
+| feature/* | New functionality |
+| fix/* | Bug fixes |
+| chore/* | Setup and maintenance |
+| docs/* | Documentation |
+
+Use `type/task-id-task-name`, for example `feature/GP-001-goblin-movement`,
+and reference the task in commits, for example
+`feat(GP-001): implement goblin movement`. Review and test changes through a pull
+request into `develop` before merging. Keep the agreed Editor patch, folder
+structure, metadata, and naming conventions. Never commit generated content or
+credentials.
+
+## Project management and current stage
+
+Tasks, milestones, and acceptance criteria are maintained in
+[GitHub Issues](https://github.com/Tienluat123/scrappy-goblins/issues) and
+[Scrappy Goblins — Development](https://github.com/users/Tienluat123/projects/1).
+Current stage: **M-01 — Concept & Technical Setup**. The shared Unity foundation
+is prepared for gameplay, networking, and backend implementation.
+
+Scenes, controls, and data values are placeholders. Scene transitions, character
+controllers, firing/explosions, destructible terrain, collection rewards, Nakama
+services, and dedicated-server execution have not been implemented. Bootstrap
+does not automatically advance to Login; open a sandbox directly for experiments.
+Build profiles are saved, but executable builds have not been verified.
+
+## Team
+
+**GoblinTrio** — Faculty of Information Technology, University of Science,
+VNU-HCM.
