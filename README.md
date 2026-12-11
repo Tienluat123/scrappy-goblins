@@ -83,8 +83,9 @@ https://github.com/heroiclabs/nakama-unity.git?path=/Packages/Nakama#v3.23.0
 The regenerated lock records Nakama commit
 `704f5da244a49d942f383965f5549420522eb8e0`. Earlier scene verification results
 remain in the verification record with their original Editor version; current
-Unity 6.3 scene and team acceptance are tracked in SET-007. No backend connections
-or gameplay tests have been implemented.
+Unity 6.3 scene and team acceptance are tracked in SET-007. See
+[local Nakama and PostgreSQL setup](docs/technical-design/backend-nakama-setup.md)
+for starting, checking, and persisting the local backend services (`BE-001`).
 
 ## Project organization
 
