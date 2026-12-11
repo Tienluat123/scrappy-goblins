@@ -114,6 +114,17 @@ reference it explicitly; it is not registered as globally auto-enabled actions.
 Future gameplay controllers must own and switch input contexts as documented
 in the Project Settings guide.
 
+## Kiến trúc hệ thống
+
+Xem [bản dự thảo kiến trúc DES-001](docs/technical-design/architecture.md) bằng
+tiếng Việt: ranh giới Client/Match Server/Nakama, danh mục module logic, nguyên
+tắc phối hợp và các quyết định cần cả nhóm review. Đây là tài liệu thiết kế,
+chưa phải code gameplay hoặc interface đã chốt.
+
+Thiết kế hướng tới Unity **6000.3.30f1 LTS**. Cấu hình Unity đang được chuyển
+riêng ở [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7);
+PR DES-001 chỉ bổ sung tài liệu, chưa thay baseline Editor/package bên dưới.
+
 ## Shared settings
 
 See [Project Settings baseline](docs/technical-design/project-settings.md) for
