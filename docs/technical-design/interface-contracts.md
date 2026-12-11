@@ -1,6 +1,6 @@
 # Cách các module trao đổi trong Scrappy Goblins
 
-**DES-002**, phiên bản `0.2.3`, trạng thái **Draft**
+**DES-002**, phiên bản `0.2.4`, trạng thái **Draft**
 
 Luật, Khoa và Khôi cùng review
 
@@ -10,7 +10,7 @@ Cập nhật ngày 11/12/2026 tại [task #9](https://github.com/Tienluat123/scr
 
 Khoa viết gameplay, Khôi làm mạng và Luật làm UI, nên cả ba cần thống nhất mỗi hành động gửi thông tin gì, ai nhận và trả kết quả thế nào, những quy ước này gọi là **Interface Contracts**
 
-Trách nhiệm module theo [DES-001](architecture.md), định nghĩa field và kiểu dữ liệu theo [Shared Data Models bước 3.4](shared-data-models.md), bản này chỉ đề xuất cách trao đổi, chưa phải code hay giao thức mạng đã duyệt. Trước khi chốt cần hoàn thiện DES-001 và [luật DES-003](https://github.com/Tienluat123/scrappy-goblins/issues/10), phần chưa quyết định ghi **TBD**
+Trách nhiệm module theo [DES-001](architecture.md), định nghĩa field và kiểu dữ liệu theo [Shared Data Models bước 3.4](shared-data-models.md). DES-001 đã hoàn thành; nhóm đã xác nhận hướng xử lý tại [Review bước 3.8](architecture-review.md). Các schema/chữ ký chưa đầy đủ vẫn cần hoàn thiện trước phần code phụ thuộc, luật gameplay chờ [DES-003](https://github.com/Tienluat123/scrappy-goblins/issues/10); phần chưa quyết định tiếp tục ghi **TBD**.
 
 ## Ví dụ khi nhấn bắn
 
@@ -142,7 +142,7 @@ Khôi nối phần đăng nhập, phòng chờ và quyền tham gia trận với
 
 | Phần việc | Người phối hợp | Chờ quyết định |
 | --- | --- | --- |
-| Ranh giới module | Cả nhóm theo DES-001 | Trách nhiệm và dependency ở bước 3.2, 3.3 |
+| Ranh giới module | Cả nhóm theo DES-001 | Đã chốt ở DES-001; giữ trách nhiệm và dependency ở bước 3.2, 3.3 |
 | Luật chơi | Luật cùng Khoa theo DES-003 | Chi phí, góc/lực hợp lệ, lượt và reset Energy, Resolve, phân xử cùng nhịp mô phỏng, kết quả và disconnect |
 | Định dạng và gửi dữ liệu | Khoa cùng Khôi | Kiểu ID, field/lỗi, đánh số tick/revision, mã hóa terrain và dựng collider, tần suất/kênh gọi qua mạng, dự đoán hiển thị và giới hạn gói |
 | Mất kết nối và yêu cầu đang chờ | Khôi cùng Khoa | Retry, thời gian giữ kết quả sau trận, khôi phục khi server restart, input hết hạn/dừng và sequence khi reconnect |

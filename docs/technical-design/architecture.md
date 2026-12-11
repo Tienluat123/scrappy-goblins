@@ -1,6 +1,6 @@
 # Kiến trúc game Scrappy Goblins
 
-**DES-001**, phiên bản `0.2.9`, trạng thái **Draft**
+**DES-001**, phiên bản `0.2.10`, trạng thái **Approved cho DES-001**
 
 Luật phụ trách, phối hợp với Khoa và Khôi
 
@@ -8,7 +8,7 @@ Cập nhật ngày 11/12/2026 tại [task #8](https://github.com/Tienluat123/scr
 
 ## Phạm vi và công nghệ
 
-Scrappy Goblins chia thành các module với trách nhiệm rõ ràng, trong đó server quyết định trạng thái chính thức của trận online. Bản này xác định các thành phần và cách chia module, phần trách nhiệm và dependency được mô tả trong các bản nháp 3.2 và 3.3 để nhóm cùng review
+Scrappy Goblins chia thành các module với trách nhiệm rõ ràng, trong đó server quyết định trạng thái chính thức của trận online. Kiến trúc, trách nhiệm và dependency ở bước 3.1–3.3 đã được nghiệm thu qua DES-001; các contracts chi tiết của DES-002 được review riêng ở bước 3.8.
 
 | Thành phần | Lựa chọn hiện tại |
 | --- | --- |
@@ -37,7 +37,7 @@ Sơ đồ thể hiện giao tiếp giữa các tiến trình, phần nét đứt
 
 ## Tổ chức module
 
-Nhóm sẽ review **28 module logic** dưới đây, với mã từ `MOD-01` đến `MOD-28` dùng cho tài liệu kiến trúc, còn mã task và thư mục ở bước 2.6 vẫn giữ nguyên
+Kiến trúc giữ **28 module logic** dưới đây, với mã từ `MOD-01` đến `MOD-28` dùng cho tài liệu kiến trúc, còn mã task và thư mục ở bước 2.6 vẫn giữ nguyên.
 
 ![Module Organization: bốn nhóm với 28 module logic; shared contracts/configuration còn chờ thiết kế.](../assets/diagrams/module-organization.svg)
 
@@ -126,25 +126,25 @@ Các mục trên cần được kiểm chứng bằng prototype, nhóm tiếp t�
 
 | Bước tiếp theo | Nội dung cần chốt |
 | --- | --- |
-| Bước 3.2 và 3.3 của DES-001 | Input/output, quyền ghi state, lifecycle, dependency và số `.asmdef` cần thiết |
+| Bước 3.2 và 3.3 của DES-001 | Đã nghiệm thu trách nhiệm, quyền ghi state và 6 ranh giới assembly; chưa xác nhận compile code foundation |
 | Bước 3.4 đến 3.7 của DES-002 | Shared data và Gameplay/Network/Backend/Presentation contracts, cần luật DES-003 |
-| Bước 3.8 | Cả nhóm xác nhận module, owner, nguyên tắc và các ranh giới |
+| Bước 3.8 | Đã xác nhận hướng xử lý review; hoàn thiện định nghĩa và triển khai theo [kết quả review](architecture-review.md) |
 
 ## Review và tham chiếu
 
 | Nội dung cần review | Trạng thái |
 | --- | --- |
-| Danh mục 28 module và owner đề xuất | Chờ nhóm xác nhận |
-| Bản nháp Responsibilities 3.2 và Dependencies 3.3 | Đã soạn, chờ cả nhóm review |
-| Kiến trúc cùng luật DES-003 trước khi chốt contract DES-002 | Chờ review |
+| Danh mục 28 module và owner | Đã nghiệm thu DES-001 |
+| Responsibilities 3.2 và Dependencies 3.3 | Đã nghiệm thu DES-001 |
+| Hướng xử lý review DES-002 | Đã chốt theo xác nhận của Luật; schema/chữ ký và luật DES-003 còn phần cần hoàn thiện |
 
 Bước này mới soạn thiết kế, chưa tạo code, interface hay assembly
 
-Trách nhiệm, đầu vào/đầu ra và quyền ghi dữ liệu của 28 module nằm trong [Module Responsibilities bước 3.2](module-responsibilities.md), hướng tham chiếu cùng 6 ranh giới assembly nằm trong [Module Dependencies bước 3.3](module-dependencies.md). Hai bản đã được đối chiếu về phạm vi và quyền sở hữu, vẫn chờ cả nhóm review và xác nhận
+Trách nhiệm, đầu vào/đầu ra và quyền ghi dữ liệu của 28 module nằm trong [Module Responsibilities bước 3.2](module-responsibilities.md), hướng tham chiếu cùng 6 ranh giới assembly nằm trong [Module Dependencies bước 3.3](module-dependencies.md). DES-001 đã được review và merge qua PR #17; việc xác nhận này không thay cho kiểm chứng C# hoặc `.asmdef` của DES-002.
 
 Phần định nghĩa dữ liệu nằm trong [Shared Data Models bước 3.4](shared-data-models.md), các interface gameplay đề xuất nằm trong [Gameplay Contracts bước 3.5](gameplay-contracts.md), giao tiếp Client/Server/Nakama nằm trong [Networking & Backend Contracts bước 3.6](networking-backend-contracts.md), giao tiếp Input/UI/Camera/Scene nằm trong [Presentation Contracts bước 3.7](presentation-contracts.md), còn luồng trao đổi chung nằm trong [Interface Contracts của DES-002](interface-contracts.md). Các bản nháp còn chờ nhóm review và luật gameplay được chốt
 
-Nghiệm thu môi trường tiếp tục theo dõi ở [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7) và cần kết quả kiểm tra thực tế trên máy thành viên, deadline đồ án vẫn là **23/12/2026**
+Nghiệm thu môi trường đã hoàn thành tại [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7). Code foundation mới của DES-002 cần kiểm tra riêng, deadline đồ án vẫn là **23/12/2026**.
 
 Tài liệu dựa trên `Scrappy Goblins Game Proposal.pdf`, phần luật ở §1, offline ở §2.3, kỹ thuật và rủi ro ở §3, phân công ở §5.1
 
