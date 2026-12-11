@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 572" role="img" aria-labelledby="title desc">
+  <title id="title">Scrappy Goblins — Module Organization</title>
+  <desc id="desc">Twenty-eight logical modules in four responsibility groups: Presentation, six; Online and Backend, six; Core, four; Gameplay, twelve. Shared contracts and configuration are planned supporting definitions. This is an organization view, not a code dependency graph.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .title { font-size: 26px; font-weight: 700; }
+      .subtitle { font-size: 16px; fill: #475569; }
+      .heading { font-size: 20px; font-weight: 700; }
+      .body { font-size: 18px; fill: #334155; }
+      .meta { font-size: 16px; fill: #475569; }
+      .count { font-size: 20px; font-weight: 700; fill: #1e40af; }
+    </style>
+  </defs>
+  <rect width="1040" height="572" rx="18" fill="#ffffff"/>
+  <text x="36" y="46" class="title">Module Organization</text>
+  <text x="36" y="74" class="subtitle">28 logical modules · Responsibility groups, not code dependencies</text>
+
+  <rect x="36" y="108" width="464" height="146" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="60" y="145" class="heading">Presentation</text>
+  <rect x="430" y="128" width="46" height="36" rx="7" fill="#dbeafe"/>
+  <text x="453" y="153" text-anchor="middle" class="count">6</text>
+  <text x="60" y="187" class="body">Input · UI · Camera · Visuals · Scenes</text>
+  <text x="60" y="225" class="meta">MOD-23–28 · Luat + Team</text>
+
+  <rect x="540" y="108" width="464" height="146" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="564" y="145" class="heading">Online &amp; Backend</text>
+  <rect x="934" y="128" width="46" height="36" rx="7" fill="#dbeafe"/>
+  <text x="957" y="153" text-anchor="middle" class="count">6</text>
+  <text x="564" y="187" class="body">Network · Sync · Nakama services</text>
+  <text x="564" y="225" class="meta">MOD-17–22 · Khoi</text>
+
+  <rect x="36" y="282" width="464" height="146" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="60" y="319" class="heading">Core</text>
+  <rect x="430" y="302" width="46" height="36" rx="7" fill="#dbeafe"/>
+  <text x="453" y="327" text-anchor="middle" class="count">4</text>
+  <text x="60" y="361" class="body">Match · Turns · Resolution · State</text>
+  <text x="60" y="399" class="meta">MOD-01–04 · Khoa</text>
+
+  <rect x="540" y="282" width="464" height="146" rx="10" fill="#f0fdfa" stroke="#5eead4"/>
+  <text x="564" y="319" class="heading">Gameplay</text>
+  <rect x="934" y="302" width="46" height="36" rx="7" fill="#ccfbf1"/>
+  <text x="957" y="327" text-anchor="middle" class="count" style="fill:#115e59">12</text>
+  <text x="564" y="361" class="body">Characters · Combat · World · Items · AI</text>
+  <text x="564" y="399" class="meta">MOD-05–16 · Khoa + Luat</text>
+
+  <rect x="36" y="460" width="968" height="80" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 5"/>
+  <text x="60" y="491" font-size="16" font-weight="700">SHARED CONTRACTS &amp; CONFIGURATION · PLANNED</text>
+  <text x="60" y="518" class="meta">Data models · Interfaces · Events · Settings — Steps 3.3–3.7</text>
+</svg>

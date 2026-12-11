@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 630" role="img" aria-labelledby="title desc">
+  <title id="title">Scrappy Goblins — System Architecture</title>
+  <desc id="desc">The game client and authoritative dedicated match server share one Unity project. The client sends action requests and receives confirmed state. Nakama provides account and lobby services. Server allocation, authentication, and trusted result integration remain to be designed.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#64748b"/>
+    </marker>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #0f172a; }
+      .title { font-size: 26px; font-weight: 700; }
+      .subtitle { font-size: 16px; fill: #475569; }
+      .boundary { font-size: 14px; font-weight: 700; fill: #475569; letter-spacing: 1px; }
+      .heading { font-size: 18px; font-weight: 700; }
+      .body { font-size: 18px; fill: #334155; }
+      .label { font-size: 16px; fill: #334155; }
+      .tag { font-size: 13px; font-weight: 700; fill: #1e40af; letter-spacing: 0.6px; }
+      .edge { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="1040" height="630" rx="18" fill="#ffffff"/>
+  <text x="36" y="46" class="title">System Architecture</text>
+  <text x="36" y="74" class="subtitle">Online match · Runtime communication</text>
+
+  <rect x="32" y="98" width="976" height="258" rx="14" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="56" y="128" class="boundary">SHARED UNITY PROJECT · ScrappyGoblins/</text>
+
+  <rect x="64" y="154" width="352" height="164" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="88" y="188" class="heading">GAME CLIENT</text>
+  <text x="88" y="223" class="body">Input · UI · Camera · Audio / VFX</text>
+  <text x="88" y="252" class="body">Submit actions, display state</text>
+
+  <rect x="624" y="154" width="352" height="164" rx="10" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="648" y="188" class="heading">DEDICATED MATCH SERVER</text>
+  <text x="648" y="223" class="body">Core · Gameplay · Physics 2D</text>
+  <rect x="648" y="250" width="181" height="30" rx="6" fill="#dbeafe"/>
+  <text x="660" y="270" class="tag">ONLINE AUTHORITY</text>
+
+  <path d="M 416 208 H 624" class="edge"/>
+  <text x="520" y="195" text-anchor="middle" class="label">Action requests</text>
+  <path d="M 624 276 H 416" class="edge"/>
+  <text x="520" y="263" text-anchor="middle" class="label">Confirmed state</text>
+
+  <rect x="350" y="428" width="340" height="144" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+  <text x="374" y="464" class="heading">NAKAMA BACKEND</text>
+  <text x="374" y="500" class="body">Accounts · Lobby · Matchmaking</text>
+  <text x="374" y="529" class="body">Persistent data</text>
+
+  <path d="M 240 318 V 502 H 350" class="edge" marker-start="url(#arrow)"/>
+  <rect x="134" y="376" width="212" height="62" rx="6" fill="#ffffff"/>
+  <text x="240" y="400" text-anchor="middle" class="label">Account and lobby</text>
+  <text x="240" y="423" text-anchor="middle" class="label">services</text>
+
+  <path d="M 800 318 V 502 H 690" class="edge" marker-start="url(#arrow)" stroke-dasharray="7 6"/>
+  <rect x="694" y="374" width="212" height="72" rx="6" fill="#ffffff"/>
+  <text x="800" y="395" text-anchor="middle" class="label">Allocation · Auth · Results</text>
+  <text x="800" y="421" text-anchor="middle" class="label" font-weight="700">Integration TBD</text>
+
+  <text x="36" y="608" class="subtitle">Solid: planned service and match traffic. Dashed: server integration to design.</text>
+</svg>
