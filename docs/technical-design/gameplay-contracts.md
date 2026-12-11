@@ -1,6 +1,6 @@
 # Giao tiếp giữa các module gameplay
 
-**DES-002**, bước 3.5, phiên bản `0.1.3`, trạng thái **Draft**, cập nhật 11/12/2026
+**DES-002**, bước 3.5, phiên bản `0.1.4`, trạng thái **Draft**, cập nhật 11/12/2026
 
 Luật soạn, Khoa review gameplay, Khôi review quyền xử lý và đồng bộ tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9)
 
@@ -29,7 +29,10 @@ Mỗi interface bên dưới tách riêng nơi cung cấp, bên gọi, phần kh
 
 #### IMatchService
 
-MOD-01; host mô phỏng gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-01 |
+| Bên gọi | host mô phỏng gọi |
 
 ```csharp
 OperationResult<MatchState> Start(
@@ -42,11 +45,18 @@ OperationResult<MatchResult> Finish(
     AuthorityContext authority);
 ```
 
-Kiểm tra cấu hình, roster, readiness và vòng đời trận. Match đánh giá điều kiện kết thúc, không nhận đội thắng do Client khai. Sở hữu kết quả, phát `MatchStarted`/`MatchEnded` một lần.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra cấu hình, roster, readiness và vòng đời trận. |
+| Xử lý | Match đánh giá điều kiện kết thúc, không nhận đội thắng do Client khai. |
+| State sở hữu | Sở hữu kết quả, phát `MatchStarted`/`MatchEnded` một lần. |
 
 #### ITurnService
 
-MOD-02; Core/dispatcher gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-02 |
+| Bên gọi | Core/dispatcher gọi |
 
 ```csharp
 OperationResult<TurnState> Advance(
@@ -59,32 +69,54 @@ OperationResult<TurnState> RequestEnd(
     EndTurnCommand command);
 ```
 
-Đọc tiến độ Resolution hiện tại, kiểm tra quyền và luật chuyển lượt. Sở hữu đội, round, phase, timer; nhờ Energy phục hồi theo luật. Phát `TurnStarted`, `TurnEnded`, `PhaseChanged` sau thay đổi hợp lệ. EndTurn cá nhân/đội còn TBD.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Đọc tiến độ Resolution hiện tại, kiểm tra quyền và luật chuyển lượt. |
+| State sở hữu | Sở hữu đội, round, phase, timer; nhờ Energy phục hồi theo luật. |
+| Event | Phát `TurnStarted`, `TurnEnded`, `PhaseChanged` sau thay đổi hợp lệ. |
+| Cần chốt | EndTurn cá nhân/đội còn TBD. |
 
 #### IResolutionService
 
-MOD-03; Turn/Match gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-03 |
+| Bên gọi | Turn/Match gọi |
 
 ```csharp
 OperationResult<ResolutionState> Evaluate(
     AuthorityContext authority);
 ```
 
-Theo dõi toàn bộ projectile, chuyển động và terrain liên quan, không chạy lại physics. Còn việc chờ hoặc lỗi chưa xử lý thì chưa được coi là đủ điều kiện chuyển lượt.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Theo dõi toàn bộ projectile, chuyển động và terrain liên quan, không chạy lại physics. |
+| Xử lý | Còn việc chờ hoặc lỗi chưa xử lý thì chưa được coi là đủ điều kiện chuyển lượt. |
 
 #### IGameStateReader
 
-MOD-04; Core, AI, đồng bộ và UI đọc
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-04 |
+| Bên gọi | Core, AI, đồng bộ và UI đọc |
 
 ```csharp
 OperationResult<GameStateSnapshot> Read();
 ```
 
-Gắn với match và quyền xem từ lúc nối hệ thống. Chỉ đọc, không phát event hoặc sửa gameplay. HUD online dùng adapter bản sao của MOD-19. Chính sách ẩn thông tin còn TBD.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Gắn với match và quyền xem từ lúc nối hệ thống. |
+| Xử lý | Chỉ đọc, không phát event hoặc sửa gameplay. |
+| Xử lý | HUD online dùng adapter bản sao của MOD-19. |
+| Cần chốt | Chính sách ẩn thông tin còn TBD. |
 
 #### IActionDispatcher
 
-đề xuất thuộc điều phối Core MOD-01/02; gateway online/local và AI gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | đề xuất thuộc điều phối Core MOD-01/02 |
+| Bên gọi | gateway online/local và AI gọi |
 
 ```csharp
 OperationResult<CommandResult> Dispatch(
@@ -98,11 +130,18 @@ OperationResult<InputSequence> SubmitMoveInput(
     MoveInput input);
 ```
 
-Xác thực, chống lặp và chuyển yêu cầu đến nơi thực thi. Không giữ bản sao Health/Energy hoặc mô phỏng physics. Kết quả nhận input dùng nội bộ, không quy định phản hồi mạng cho từng mẫu MoveInput.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Xác thực, chống lặp và chuyển yêu cầu đến nơi thực thi. |
+| Ranh giới | Không giữ bản sao Health/Energy hoặc mô phỏng physics. |
+| Xử lý | Kết quả nhận input dùng nội bộ, không quy định phản hồi mạng cho từng mẫu MoveInput. |
 
 #### IActionAuthorization
 
-MOD-02 cung cấp qua Shared; dispatcher và gameplay dùng
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-02 cung cấp qua Shared |
+| Bên gọi | dispatcher và gameplay dùng |
 
 ```csharp
 OperationResult<TurnState> Check(
@@ -116,13 +155,20 @@ OperationResult<TurnState> CheckMove(
     MoveInput input);
 ```
 
-Chỉ đọc quyền điều khiển và điều kiện match/lượt/phase. Có thể từ chối `Unauthorized`, `StaleTurn`, `ActionNotAllowed`; không trừ tài nguyên. Gameplay nhận abstraction qua Bootstrap, không tham chiếu Core implementation.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Chỉ đọc quyền điều khiển và điều kiện match/lượt/phase. |
+| Xử lý | Có thể từ chối `Unauthorized`, `StaleTurn`, `ActionNotAllowed`; không trừ tài nguyên. |
+| Xử lý | Gameplay nhận abstraction qua Bootstrap, không tham chiếu Core implementation. |
 
 ### Gameplay
 
 #### ICharacterService
 
-MOD-05; Combat và bên điều phối hiệu ứng gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-05 |
+| Bên gọi | Combat và bên điều phối hiệu ứng gọi |
 
 ```csharp
 OperationResult<CharacterState> ApplyDamage(
@@ -130,11 +176,17 @@ OperationResult<CharacterState> ApplyDamage(
     DamageRequest damage);
 ```
 
-Kiểm tra mục tiêu và tác động tin cậy, cập nhật Health/trạng thái Character. Phát `HealthChanged`, `PlayerEliminated` theo luật; không tính damage vũ khí hoặc sửa Movement.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra mục tiêu và tác động tin cậy, cập nhật Health/trạng thái Character. |
+| Event | Phát `HealthChanged`, `PlayerEliminated` theo luật; không tính damage vũ khí hoặc sửa Movement. |
 
 #### IMovementService
 
-MOD-06; dispatcher, Combat và host gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-06 |
+| Bên gọi | dispatcher, Combat và host gọi |
 
 ```csharp
 OperationResult<InputSequence> SetInput(
@@ -160,11 +212,19 @@ OperationResult<MovementState> ApplyKnockback(
     KnockbackRequest effect);
 ```
 
-Kiểm tra sequence, quyền, điều kiện di chuyển/nhảy; phối hợp Energy khi có phí. Sở hữu chuyển động. Dừng input không xóa vận tốc, trọng lực hoặc knockback. Nhịp mô phỏng là việc nội bộ, không thêm public Advance chỉ để bọc mỗi frame.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra sequence, quyền, điều kiện di chuyển/nhảy; phối hợp Energy khi có phí. |
+| State sở hữu | Sở hữu chuyển động. |
+| Xử lý | Dừng input không xóa vận tốc, trọng lực hoặc knockback. |
+| Xử lý | Nhịp mô phỏng là việc nội bộ, không thêm public Advance chỉ để bọc mỗi frame. |
 
 #### IEnergyService
 
-MOD-07; Movement, Weapon, Crafting, Ability và Turn gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-07 |
+| Bên gọi | Movement, Weapon, Crafting, Ability và Turn gọi |
 
 ```csharp
 OperationResult<EnergyState> Apply(
@@ -172,11 +232,18 @@ OperationResult<EnergyState> Apply(
     EnergyChange change);
 ```
 
-Kiểm tra chi phí/phục hồi theo cấu hình, sở hữu Energy hiện tại. Thiếu Energy thì không thay đổi. `EnergyChanged` chỉ xác nhận phần đã commit trong hành động liên quan.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra chi phí/phục hồi theo cấu hình, sở hữu Energy hiện tại. |
+| Khi thất bại | Thiếu Energy thì không thay đổi. |
+| Xử lý | `EnergyChanged` chỉ xác nhận phần đã commit trong hành động liên quan. |
 
 #### ICombatService
 
-MOD-08; Projectile, Ability và Environment gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-08 |
+| Bên gọi | Projectile, Ability và Environment gọi |
 
 ```csharp
 OperationResult<ImpactResult> ResolveImpact(
@@ -184,11 +251,18 @@ OperationResult<ImpactResult> ResolveImpact(
     ImpactRequest impact);
 ```
 
-Nhận tác động đã xác minh, tính damage rồi gọi Character/Movement/Terrain/Loot áp dụng. Không ghi state nội bộ của họ. Phát `DamageApplied` sau khi Character xác nhận áp dụng.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Nhận tác động đã xác minh, tính damage rồi gọi Character/Movement/Terrain/Loot áp dụng. |
+| Ranh giới | Không ghi state nội bộ của họ. |
+| Event | Phát `DamageApplied` sau khi Character xác nhận áp dụng. |
 
 #### IWeaponService
 
-MOD-09; dispatcher gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-09 |
+| Bên gọi | dispatcher gọi |
 
 ```csharp
 OperationResult<WeaponSelectionState> Select(
@@ -202,11 +276,19 @@ OperationResult<IReadOnlyList<ProjectileState>> Fire(
     FireCommand command);
 ```
 
-Kiểm tra sở hữu, cấu hình, góc/lực và Energy. Chi phí cùng spawn phải nhất quán, sau đó phát `ProjectileSpawned`. Projectile giữ nguồn/cấu hình riêng. Danh sách trả về không tự thêm hành vi bắn nhiều đạn; số lượng theo cấu hình được duyệt.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra sở hữu, cấu hình, góc/lực và Energy. |
+| Xử lý | Chi phí cùng spawn phải nhất quán, sau đó phát `ProjectileSpawned`. |
+| Xử lý | Projectile giữ nguồn/cấu hình riêng. |
+| Xử lý | Danh sách trả về không tự thêm hành vi bắn nhiều đạn; số lượng theo cấu hình được duyệt. |
 
 #### IProjectileService
 
-MOD-09; host physics gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-09 |
+| Bên gọi | host physics gọi |
 
 ```csharp
 OperationResult<ImpactResult> ResolveContact(
@@ -214,11 +296,18 @@ OperationResult<ImpactResult> ResolveContact(
     ImpactRequest impact);
 ```
 
-Xác minh contact, vòng đời và [quy tắc đạn](../game-design/projectile-interactions.md), chống lặp trước khi gọi Combat. Phát `ProjectileExploded` khi có nổ thật, không lặp tác động do nhiều callback. Cần theo dõi tiến độ lỗi, không bỏ dấu đã xử lý rồi chạy lại toàn bộ.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Xác minh contact, vòng đời và [quy tắc đạn](../game-design/projectile-interactions.md), chống lặp trước khi gọi Combat. |
+| Event | Phát `ProjectileExploded` khi có nổ thật, không lặp tác động do nhiều callback. |
+| Xử lý | Cần theo dõi tiến độ lỗi, không bỏ dấu đã xử lý rồi chạy lại toàn bộ. |
 
 #### ITerrainService
 
-MOD-10; điều phối Dig, Combat và Resolution gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-10 |
+| Bên gọi | điều phối Dig, Combat và Resolution gọi |
 
 ```csharp
 OperationResult<TerrainChangeReceipt> Dig(
@@ -238,11 +327,19 @@ OperationResult<TerrainChangeReceipt> ReadProgress(
     Revision revision);
 ```
 
-Kiểm tra mục tiêu/revision, sở hữu mask và dựng collider. Phân biệt đang chờ, sẵn sàng và lỗi. `TerrainChanged` báo thay đổi/revision, không tự chứng minh collider sẵn sàng. Thời điểm phát event so với dựng collider cần chốt; Resolution đọc tiến độ riêng.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra mục tiêu/revision, sở hữu mask và dựng collider. |
+| Xử lý | Phân biệt đang chờ, sẵn sàng và lỗi. |
+| Xử lý | `TerrainChanged` báo thay đổi/revision, không tự chứng minh collider sẵn sàng. |
+| Cần chốt | Thời điểm phát event so với dựng collider cần chốt; Resolution đọc tiến độ riêng. |
 
 #### IInventoryService
 
-MOD-11; Weapon, Crafting, Loot và Ability gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-11 |
+| Bên gọi | Weapon, Crafting, Loot và Ability gọi |
 
 ```csharp
 OperationResult<InventoryState> Apply(
@@ -250,11 +347,18 @@ OperationResult<InventoryState> Apply(
     InventoryChange change);
 ```
 
-Kiểm tra ID, số lượng, tài nguyên và revision khi cần; sở hữu Scrap/vũ khí/vật phẩm. Không áp dụng một phần khi thất bại. Phát `InventoryChanged` sau commit.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra ID, số lượng, tài nguyên và revision khi cần; sở hữu Scrap/vũ khí/vật phẩm. |
+| Ranh giới | Không áp dụng một phần khi thất bại. |
+| Event | Phát `InventoryChanged` sau commit. |
 
 #### ICraftingService
 
-MOD-12; dispatcher gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-12 |
+| Bên gọi | dispatcher gọi |
 
 ```csharp
 OperationResult<InventoryState> Craft(
@@ -262,11 +366,18 @@ OperationResult<InventoryState> Craft(
     CraftCommand command);
 ```
 
-Kiểm tra công thức/quyền mở, phối hợp Inventory/Energy tiêu hao và cấp sản phẩm thống nhất. Thành công mới phát `WeaponCrafted` nếu là vũ khí. Không giữ kho tài nguyên riêng.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra công thức/quyền mở, phối hợp Inventory/Energy tiêu hao và cấp sản phẩm thống nhất. |
+| Xử lý | Thành công mới phát `WeaponCrafted` nếu là vũ khí. |
+| Ranh giới | Không giữ kho tài nguyên riêng. |
 
 #### IAbilityService
 
-MOD-13; dispatcher gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-13 |
+| Bên gọi | dispatcher gọi |
 
 ```csharp
 OperationResult<AbilityState> Use(
@@ -274,11 +385,18 @@ OperationResult<AbilityState> Use(
     UseAbilityCommand command);
 ```
 
-Kiểm tra kỹ năng, mục tiêu, giới hạn dùng và Energy. Sở hữu trạng thái sử dụng, nhờ nơi sở hữu áp dụng hiệu ứng. Phát `AbilityUsed` sau thành công; kiểu mục tiêu và phạm vi giao dịch còn TBD.
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra | Kiểm tra kỹ năng, mục tiêu, giới hạn dùng và Energy. |
+| State sở hữu | Sở hữu trạng thái sử dụng, nhờ nơi sở hữu áp dụng hiệu ứng. |
+| Event | Phát `AbilityUsed` sau thành công; kiểu mục tiêu và phạm vi giao dịch còn TBD. |
 
 #### ILootService
 
-MOD-14; host tương tác, Combat hoặc dispatcher gọi tùy luật nhặt
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-14 |
+| Bên gọi | host tương tác, Combat hoặc dispatcher gọi tùy luật nhặt |
 
 ```csharp
 OperationResult<LootState> Collect(
@@ -286,22 +404,37 @@ OperationResult<LootState> Collect(
     LootClaim claim);
 ```
 
-Xác minh loot và tương tác hợp lệ. Nhận loot và cấp Inventory phải cùng thành công, trùng yêu cầu không cấp thêm. Phát `LootCollected` sau cấp. Crate phát loot một lần, Gold Chest không mở bằng đạn.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Xác minh loot và tương tác hợp lệ. |
+| Xử lý | Nhận loot và cấp Inventory phải cùng thành công, trùng yêu cầu không cấp thêm. |
+| Event | Phát `LootCollected` sau cấp. |
+| Xử lý | Crate phát loot một lần, Gold Chest không mở bằng đạn. |
 
 #### IEnvironmentService
 
-MOD-15; điều phối lượt/round gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-15 |
+| Bên gọi | điều phối lượt/round gọi |
 
 ```csharp
 OperationResult<EnvironmentState> Advance(
     AuthorityContext authority);
 ```
 
-Cập nhật gió/vòng đời sự kiện theo luật và thời gian tin cậy, áp dụng tác động qua nơi sở hữu. Phát `WindChanged`, `HazardStarted`, `HazardEnded` sau xác nhận. Lịch và điều kiện kết thúc còn TBD.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Cập nhật gió/vòng đời sự kiện theo luật và thời gian tin cậy, áp dụng tác động qua nơi sở hữu. |
+| Event | Phát `WindChanged`, `HazardStarted`, `HazardEnded` sau xác nhận. |
+| Cần chốt | Lịch và điều kiện kết thúc còn TBD. |
 
 #### IAIController
 
-MOD-16; host offline gọi
+| Vai trò | Module |
+| --- | --- |
+| Cung cấp | MOD-16 |
+| Bên gọi | host offline gọi |
 
 ```csharp
 OperationResult<AIIntent> Decide(
@@ -309,22 +442,87 @@ OperationResult<AIIntent> Decide(
     GameStateSnapshot state);
 ```
 
-Chọn không hành động, command hoặc MoveInput cho actor được điều khiển. Host chuyển qua dispatcher để kiểm tra state mới nhất. AI không sửa gameplay hoặc bỏ qua chi phí.
+| Nội dung | Quy định |
+| --- | --- |
+| Xử lý | Chọn không hành động, command hoặc MoveInput cho actor được điều khiển. |
+| Xử lý | Host chuyển qua dispatcher để kiểm tra state mới nhất. |
+| Xử lý | AI không sửa gameplay hoặc bỏ qua chi phí. |
 
 Truy vấn state chi tiết dùng bản đọc Game State khi phù hợp, không cần getter public cho mọi trường. Lỗi nghiệp vụ giữ bộ `ActionError` ở 3.4; lỗi mô phỏng/cấu hình/collider dùng nhánh lỗi nội bộ đề xuất, cách phục hồi còn chờ chốt.
 
 ## Phối hợp một hành động
 
-| Hành động | Bên kiểm tra và thực thi | Dữ liệu ảnh hưởng, bảo đảm khi thất bại |
-| --- | --- | --- |
-| Move | Authorization kiểm tra quyền, Movement nhận input và phối hợp Energy | Movement/Energy. Sequence cũ không thay input mới hoặc bị tính phí lại. Hết hạn input, mất quyền, disconnect hoặc đóng pha điều khiển cần dừng ý định; thời hạn và cách tính phí còn TBD. |
-| Jump | Authorization/Movement kiểm tra, Movement phối hợp Energy rồi nhảy | Movement/Energy. Không trừ phí mà không áp dụng lần nhảy được chấp nhận, hoặc nhảy khi không trả được phí. |
-| Fire | Authorization/Weapon kiểm tra, Weapon phối hợp phí/spawn; Projectile/Combat xử lý impact sau | Energy, Inventory nếu luật yêu cầu, và Projectile; impact mới tác động Character/Movement/Terrain/Loot. Rejected không trừ phí/spawn. Accepted không nghĩa đạn đã hoàn tất. |
-| Dig | Authorization/Terrain kiểm tra, điều phối authority ghép terrain với phí/phần thưởng nếu có | Terrain/Energy/Inventory theo luật. Không trừ/cấp một phần khi từ chối. Collider chưa dựng xong thì Resolution chờ đúng revision. |
-| Craft | Authorization/Crafting kiểm tra, Inventory/Energy xác minh tài nguyên khi áp dụng | Inventory/Energy. Tiêu hao, chi phí và sản phẩm cùng thành công hoặc cùng không áp dụng. Retry không tạo thêm sản phẩm. |
-| Ability | Authorization/Ability kiểm tra, Ability phối hợp phí, lượt dùng và hiệu ứng | Ability/Energy cùng nơi sở hữu hiệu ứng. Không tiêu hao một phần khi từ chối; phạm vi hoàn tất tác động còn TBD. |
-| Loot | Loot xác minh tương tác/quyền nhận, phối hợp Inventory; nhặt chủ động thì thêm Authorization | Loot/Inventory. Một loot chỉ cấp một lần dù nhiều người cùng nhận. Cấp thất bại không làm mất pickup; thứ tự chọn người nhận còn TBD. |
-| EndTurn | Authorization/Turn kiểm tra, Turn quyết định theo luật và phối hợp dừng input khi đóng pha | Turn/Movement; Energy đổi ở mốc reset được chốt. Chưa mặc định kết thúc cả đội hay chỉ đánh dấu một người sẵn sàng. Đạn, knockback và dựng terrain tiếp tục được theo dõi trong Resolve. |
+### Move
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization kiểm tra quyền, Movement nhận input và phối hợp Energy |
+| State ảnh hưởng | Movement/Energy. |
+| Bảo đảm | Sequence cũ không thay input mới hoặc bị tính phí lại. |
+| Bảo đảm | Hết hạn input, mất quyền, disconnect hoặc đóng pha điều khiển cần dừng ý định; thời hạn và cách tính phí còn TBD. |
+
+### Jump
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization/Movement kiểm tra, Movement phối hợp Energy rồi nhảy |
+| State ảnh hưởng | Movement/Energy. |
+| Bảo đảm | Không trừ phí mà không áp dụng lần nhảy được chấp nhận, hoặc nhảy khi không trả được phí. |
+
+### Fire
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization/Weapon kiểm tra, Weapon phối hợp phí/spawn; Projectile/Combat xử lý impact sau |
+| State ảnh hưởng | Energy, Inventory nếu luật yêu cầu, và Projectile; impact mới tác động Character/Movement/Terrain/Loot. |
+| Bảo đảm | Rejected không trừ phí/spawn. |
+| Bảo đảm | Accepted không nghĩa đạn đã hoàn tất. |
+
+### Dig
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization/Terrain kiểm tra, điều phối authority ghép terrain với phí/phần thưởng nếu có |
+| State ảnh hưởng | Terrain/Energy/Inventory theo luật. |
+| Bảo đảm | Không trừ/cấp một phần khi từ chối. |
+| Bảo đảm | Collider chưa dựng xong thì Resolution chờ đúng revision. |
+
+### Craft
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization/Crafting kiểm tra, Inventory/Energy xác minh tài nguyên khi áp dụng |
+| State ảnh hưởng | Inventory/Energy. |
+| Bảo đảm | Tiêu hao, chi phí và sản phẩm cùng thành công hoặc cùng không áp dụng. |
+| Bảo đảm | Retry không tạo thêm sản phẩm. |
+
+### Ability
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization/Ability kiểm tra, Ability phối hợp phí, lượt dùng và hiệu ứng |
+| State ảnh hưởng | Ability/Energy cùng nơi sở hữu hiệu ứng. |
+| Bảo đảm | Không tiêu hao một phần khi từ chối; phạm vi hoàn tất tác động còn TBD. |
+
+### Loot
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Loot xác minh tương tác/quyền nhận, phối hợp Inventory; nhặt chủ động thì thêm Authorization |
+| State ảnh hưởng | Loot/Inventory. |
+| Bảo đảm | Một loot chỉ cấp một lần dù nhiều người cùng nhận. |
+| Bảo đảm | Cấp thất bại không làm mất pickup; thứ tự chọn người nhận còn TBD. |
+
+### EndTurn
+
+| Nội dung | Quy định |
+| --- | --- |
+| Kiểm tra và thực thi | Authorization/Turn kiểm tra, Turn quyết định theo luật và phối hợp dừng input khi đóng pha |
+| State ảnh hưởng | Turn/Movement; Energy đổi ở mốc reset được chốt. |
+| Bảo đảm | Chưa mặc định kết thúc cả đội hay chỉ đánh dấu một người sẵn sàng. |
+| Bảo đảm | Đạn, knockback và dựng terrain tiếp tục được theo dõi trong Resolve. |
+
+### Quy tắc phối hợp chung
 
 Hai đồng đội đang có lượt được cùng hành động, dùng chung timer nhưng có Energy, Inventory và lựa chọn vũ khí riêng. Không thêm khóa một hành động cho cả đội. Thứ tự xử lý cùng nhịp và tranh loot/tài nguyên còn TBD, không coi thứ tự callback/gói mạng là luật đã duyệt.
 
@@ -334,16 +532,27 @@ Cơ chế bảo đảm thay đổi tài nguyên cùng thành công cần thiết
 
 Các tên sau chưa có định nghĩa ở 3.4. Đây là đề xuất để review, không phải model được duyệt hoặc được sửa ngầm trong tài liệu đó.
 
-| Phần cần bổ sung | Nội dung tối thiểu |
+| Kiểu hoặc phần cần bổ sung | Nội dung |
 | --- | --- |
-| `AuthorityContext`, `OperationResult<T>` và dạng lỗi nội bộ | Ngữ cảnh ghi state do authority tạo, kết quả thành công/từ chối/lỗi xử lý. Cấp quyền, phân loại lỗi và phục hồi còn TBD. |
-| `GameplayCommand`, `AIIntent` | Gom command rời rạc hiện có; AI có thể trả không hành động, command hoặc MoveInput. Không thêm loại hành động mới. |
-| `MatchSetup` | Cấu hình, arena, roster và khởi tạo actor cho Start. Chọn nhân vật, spawn và readiness chưa đủ luật để chốt field. |
-| `DamageRequest`, `KnockbackRequest`, `EnergyChange`, `InventoryChange` | Tác động nội bộ có nguồn tin cậy, actor và dữ liệu áp dụng. Đơn vị, định danh thao tác và cách ghép thay đổi cần thống nhất; không cho Client tự đặt Health/Energy. |
-| `ImpactRequest`, `ImpactResult` | Nguồn tác động, contact/mục tiêu do authority xác nhận và kết quả/tiến độ chống lặp. Phục hồi khi một số tác động đã xảy ra còn TBD. |
-| `TerrainChange`, `TerrainChangeReceipt`, tiến độ lỗi của Resolution | Thao tác terrain và tiến độ Pending/Ready/Faulted theo revision. `ResolutionState` hiện chưa đủ mô tả lỗi/revision đang chờ; cần review mở rộng, chưa tự thay field. |
-| `LootClaim`, phần có điều kiện của EndTurn | Actor/loot và bằng chứng tương tác. Nếu nhặt chủ động, đối chiếu `CollectLootCommand` với `ActionType` chưa có CollectLoot. Chỉ thêm readiness theo actor nếu chọn EndTurn cá nhân. |
+| `AuthorityContext` | Ngữ cảnh ghi state do authority tạo; cách cấp quyền còn TBD. |
+| `OperationResult<T>` | Phân biệt thành công, từ chối và lỗi nội bộ; phân loại lỗi/phục hồi còn TBD. |
+| `GameplayCommand` | Gom command rời rạc hiện có, không thêm hành động mới. |
+| `AIIntent` | Không hành động, command hoặc MoveInput cho AI. |
+| `MatchSetup` | Cấu hình, arena, roster và khởi tạo actor cho Start; chọn nhân vật, spawn và readiness chưa đủ luật để chốt field. |
+| `DamageRequest` | Tác động damage nội bộ có nguồn tin cậy, actor và dữ liệu áp dụng. |
+| `KnockbackRequest` | Tác động knockback nội bộ có nguồn tin cậy, actor và dữ liệu áp dụng. |
+| `EnergyChange` | Thay đổi Energy nội bộ có nguồn tin cậy, actor và dữ liệu áp dụng. |
+| `InventoryChange` | Thay đổi Inventory nội bộ có nguồn tin cậy, actor và dữ liệu áp dụng. |
+| `ImpactRequest` | Nguồn tác động và contact/mục tiêu do authority xác nhận. |
+| `ImpactResult` | Kết quả/tiến độ chống lặp; phục hồi khi một số tác động đã xảy ra còn TBD. |
+| `TerrainChange` | Thao tác terrain tin cậy theo revision. |
+| `TerrainChangeReceipt` | Tiến độ Pending/Ready/Faulted theo revision. |
+| `ResolutionState` | Cần review mở rộng lỗi/revision đang chờ, chưa tự thay field hiện có. |
+| `LootClaim` | Actor/loot và bằng chứng tương tác; nếu nhặt chủ động phải đối chiếu CollectLootCommand với ActionType chưa có CollectLoot. |
+| `EndTurn theo cá nhân` | Chỉ thêm readiness theo actor nếu nhóm chọn EndTurn cá nhân. |
+
+Các tác động nội bộ cần thống nhất đơn vị, định danh thao tác và cách ghép thay đổi. Chúng không cho Client tự đặt Health/Energy.
 
 [DES-003](https://github.com/Tienluat123/scrappy-goblins/issues/10) chốt phase, reset Energy, dừng/hết hạn input, EndTurn, điều kiện nhặt, mục tiêu/giới hạn kỹ năng, hành động đồng thời và điều kiện/timeout Resolve. [DES-004](https://github.com/Tienluat123/scrappy-goblins/issues/11) chốt chi phí, khoảng giá trị và balance. Cách phối hợp tài nguyên, chống lặp tác động và phục hồi lỗi do Khoa/Khôi review trong DES-002, không đẩy quyết định kỹ thuật thành thông số balance.
 
-Chưa thấy xung đột quyền sở hữu với bản 3.2. Vị trí dispatcher, chữ ký và model bổ sung vẫn là đề xuất; giữ ID, phân công và hướng phụ thuộc. Bản này chưa nghiệm thu DES-002, còn 3.6, 3.7 và review 3.8.
+Chưa thấy xung đột quyền sở hữu với bản 3.2. Vị trí dispatcher, chữ ký và model bổ sung vẫn là đề xuất; giữ ID, phân công và hướng phụ thuộc. Bản này chưa nghiệm thu DES-002, còn review và xác nhận ở 3.8.
