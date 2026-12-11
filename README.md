@@ -8,7 +8,7 @@ and compete in destructible arenas with simultaneous team actions.
 
 | Component | Technology |
 | --- | --- |
-| Game engine | Unity 6.6 Update — **6000.6.12f1** |
+| Game engine | Unity 6.3 LTS — **6000.3.30f1** |
 | Rendering | Universal 2D / Universal Render Pipeline (URP) |
 | Language | C# |
 | Game networking | Netcode for GameObjects + Unity Transport |
@@ -18,7 +18,7 @@ and compete in destructible arenas with simultaneous team actions.
 
 ## Development environment
 
-- Unity Editor **6000.6.12f1**. All team members must use this exact patch version.
+- Unity Editor **6000.3.30f1**. All team members must use this exact patch version.
 - Universal 2D / Universal Render Pipeline (URP).
 - Git and Git LFS **3.8.1 or newer**.
 - VS Code with C# / Unity support, or Rider.
@@ -40,10 +40,11 @@ git lfs pull
 ```
 
 In Unity Hub, add the existing `ScrappyGoblins/` folder and open it with
-**6000.6.12f1**. Let Unity resolve packages and finish importing before entering
-Play Mode. Before the foundation PR is merged, reviewers should check out
-`chore/SET-003-unity-setup` to review the Unity project; the `develop` instructions
-above apply after it is merged.
+**6000.3.30f1**. Let Unity resolve packages and finish importing before entering
+Play Mode. This branch contains the Unity 6.3 verification candidate. Before its PR is
+merged, reviewers should check out `chore/SET-007-unity-63`; after merge, use
+`develop`. Record the exact commit and results in
+[SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
 
 For Linux server builds, install Linux Dedicated Server Build Support and the
 Linux build module for the selected scripting backend. Windows Build Support
@@ -51,26 +52,26 @@ Linux build module for the selected scripting backend. Windows Build Support
 
 ## Package baseline
 
-The following versions were resolved and registered by Package Manager in
-Unity **6000.6.12f1**. Keep both `ScrappyGoblins/Packages/manifest.json` and
-`ScrappyGoblins/Packages/packages-lock.json` in version control so teammates
-receive the same dependency baseline.
+The manifest targets Unity **6000.3.30f1** and Package Manager has regenerated
+its lock file in that Editor. Keep both `ScrappyGoblins/Packages/manifest.json`
+and `ScrappyGoblins/Packages/packages-lock.json` in version control.
+Scene/Play Mode confirmation and team acceptance remain tracked in SET-007.
 
 | Package | Version | Purpose |
 | --- | --- | --- |
-| Universal RP | 17.6.0 | 2D rendering and lighting |
+| Universal RP | 17.3.0 | 2D rendering and lighting |
 | Input System | 1.20.1 | Keyboard/mouse input and gameplay actions |
-| Cinemachine | 6.6.0 | Character/projectile cameras and arena framing |
-| 2D Animation | 16.0.1 | 2D character animation tooling |
+| Cinemachine | 3.1.8 | Character/projectile cameras and arena framing |
+| 2D Animation | 13.0.6 | 2D character animation tooling |
 | 2D Sprite | 1.0.0 | Sprite importing and sprite-sheet editing |
-| Unity UI | 2.6.0 | Menus, HUD, backpack, and crafting interfaces |
+| Unity UI | 2.0.0 | Menus, HUD, backpack, and crafting interfaces |
 | Netcode for GameObjects | 2.14.0 | Authoritative GameObject networking, RPCs, and state replication |
-| Unity Transport | 6.6.0 | Client/dedicated-server transport |
-| Multiplayer Play Mode | 3.0.0 | Multiple local players for development |
+| Unity Transport | 2.6.0 | Client/dedicated-server transport |
+| Multiplayer Play Mode | 2.0.2 | Multiple local players for development |
 | Multiplayer Tools | 2.2.13 | Network diagnostics and simulation tools |
-| Dedicated Server | 3.0.0 | Client/server content and development workflow |
+| Dedicated Server | 2.0.2 | Client/server content and development workflow |
 | Nakama Unity SDK | 3.23.0 | Backend authentication, lobby/matchmaking integration, and player data |
-| Test Framework | 1.8.0 | Edit Mode and Play Mode test tooling |
+| Test Framework | 1.6.0 | Edit Mode and Play Mode test tooling |
 
 Nakama is installed from the official Git package URL pinned to release tag
 `v3.23.0`:
@@ -79,11 +80,11 @@ Nakama is installed from the official Git package URL pinned to release tag
 https://github.com/heroiclabs/nakama-unity.git?path=/Packages/Nakama#v3.23.0
 ```
 
-The lock file records Nakama commit
-`704f5da244a49d942f383965f5549420522eb8e0`. The existing template packages were
-retained. The initial validation resolved all 13 required packages, loaded the
-Test Runner API, and entered/exited `SampleScene` Play Mode without recorded
-errors. No gameplay test cases or backend connections have been added yet.
+The regenerated lock records Nakama commit
+`704f5da244a49d942f383965f5549420522eb8e0`. Earlier scene verification results
+remain in the verification record with their original Editor version; current
+Unity 6.3 scene and team acceptance are tracked in SET-007. No backend connections
+or gameplay tests have been implemented.
 
 ## Project organization
 
@@ -151,9 +152,10 @@ Develop and test in the assigned sandbox. Coordinate changes to shared scenes,
 particularly Arena_Prototype, with the integration owner before editing.
 
 The [scene verification record](docs/testing/scene-setup-verification.md) documents
-117 passing local Editor/Play Mode checks, including physics, pickup triggers,
+117 passing local Editor/Play Mode checks on the previous Unity 6.6 baseline,
+including physics, pickup triggers,
 simulated input/UI events, sorting, and lighting. Three-machine/fresh-clone
-verification remains step 2.10.
+verification remains step 2.10 and must be repeated on the accepted Unity 6.3 baseline.
 
 ## Version control
 
@@ -169,7 +171,6 @@ verification remains step 2.10.
 - Scenes, prefabs, serialized settings, source code, and `.meta` files stay in
   normal Git. After pulling changes, retrieve any missing binary assets with
   `git lfs pull`.
-
 
 | Branch prefix | Use |
 | --- | --- |

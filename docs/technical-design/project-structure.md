@@ -1,21 +1,18 @@
-# Project structure and naming conventions
+# Cấu trúc project và quy ước đặt tên
 
-This is the agreed source/content organization for Scrappy Goblins. It is not
-the final module dependency graph. Interface contracts and assembly boundaries
-will be designed in step 3; no gameplay skeletons or `.asmdef` files are needed
-for this folder setup.
+Tài liệu này mô tả cách nhóm tổ chức code và tài nguyên trong Scrappy Goblins. Cấu trúc thư mục đã setup ở bước 2.6, còn [ranh giới assembly của DES-001](https://github.com/Tienluat123/scrappy-goblins/issues/8) đang là thiết kế Draft của bước 3. Thư mục hiện có chưa đồng nghĩa với hệ thống đã được lập trình hoặc đã tạo `.asmdef`.
 
-## Repository layout
+## Cấu trúc repository
 
 ```text
 scrappy-goblins/
-├── ScrappyGoblins/          Unity project for client and dedicated match server
+├── ScrappyGoblins/          Unity Project cho Client và Dedicated Match Server
 │   ├── Assets/
 │   ├── Packages/
 │   └── ProjectSettings/
 ├── backend/
-│   ├── nakama/              Backend service configuration
-│   └── modules/             Nakama server-side modules
+│   ├── nakama/              Cấu hình dịch vụ backend
+│   └── modules/             Module chạy phía Nakama server
 ├── docs/
 │   ├── game-design/
 │   ├── technical-design/
@@ -25,15 +22,12 @@ scrappy-goblins/
 ├── scripts/
 │   ├── build/
 │   └── deployment/
-└── .github/workflows/       Reserved for later automation; no workflow added
+└── .github/workflows/       Dành cho automation sau này, chưa thêm workflow
 ```
 
-Keep the accepted Unity folder name `ScrappyGoblins/`. Paths using `game/` or
-`~/Developer/` in earlier examples are illustrative; use the actual clone path.
-All developers use Unity **6000.6.12f1** and the pinned package baseline in the
-manifest and lock file.
+Giữ tên Unity Project là `ScrappyGoblins/`, dùng đúng vị trí clone thực tế. Các đường dẫn `game/` hoặc `~/Developer/` trong hướng dẫn cũ chỉ là minh họa. Cả nhóm dùng Unity **6000.3.30f1 LTS** và cùng package trong manifest. Unity 6.3 đã tạo lock file mới, xác nhận scene và môi trường cả nhóm tiếp tục theo [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
 
-## Unity Assets layout
+## Cấu trúc Assets
 
 ```text
 Assets/
@@ -67,63 +61,51 @@ Assets/
 │   └── Tests/
 │       └── EditMode/, PlayMode/
 ├── ThirdParty/
-├── Scenes/                 Unused template scene; excluded from build lists
-├── Settings/               Existing URP assets; input moved into _Game/Settings/Input
+├── Scenes/                 Scene template chưa dùng, không nằm trong danh sách build
+├── Settings/               URP asset của template, input đã chuyển vào _Game/Settings/Input
 └── DefaultNetworkPrefabs.asset
 ```
 
-## Responsibilities and placement
+Các folder trên là cấu trúc từ bước 2.6. Bước 2.8 đã bổ sung `Settings/Physics/` cho Physics Material của nhân vật mẫu. `Shared` và `Bootstrap` trong thiết kế assembly vẫn là đề xuất, chưa tạo thêm folder hay code theo thiết kế đó.
 
-| Area | Responsibility | Main owner |
+## Đặt code và tài nguyên ở đâu
+
+| Khu vực | Nội dung | Phụ trách chính |
 | --- | --- | --- |
-| Core | Match, turn, round, and game-flow coordination | Khoa; Luật defines/reviews the game rules |
-| Gameplay | Character mechanics, combat, Energy, terrain, inventory/crafting, abilities, AI | Khoa |
-| Online | Network adapters/synchronization, match-server bootstrap, Nakama client integration | Khôi |
-| Presentation | UI/camera controllers and visual/audio feedback code | Luật and team |
-| Content | Prefabs, sprites, clips, audio, effects assets, and configuration data assets | Team |
-| Scenes | Application/menu/arena scenes and integration sandboxes | Luật and team |
-| Settings | Shared technical configuration assets | Team |
-| Tests | Edit Mode and Play Mode test code when implementation starts | Team |
-| ThirdParty | Manually imported external assets/plugins | Team |
+| Core | Điều phối match, turn, round và luồng trận | Khoa, Luật định nghĩa và review luật |
+| Gameplay | Nhân vật, combat, Energy, địa hình, inventory, crafting, ability và AI | Khoa |
+| Online | Adapter mạng, đồng bộ, khởi tạo match server và tích hợp Nakama client | Khôi |
+| Presentation | Code UI, camera, animation, âm thanh và hiệu ứng | Luật và cả nhóm |
+| Content | Prefab, sprite, animation clip, audio, VFX và asset dữ liệu cấu hình | Cả nhóm |
+| Scenes | Scene ứng dụng, menu, arena và sandbox tích hợp | Luật và cả nhóm |
+| Settings | Asset cấu hình kỹ thuật dùng chung | Cả nhóm |
+| Tests | Code kiểm thử Edit Mode và Play Mode khi bắt đầu triển khai | Cả nhóm |
+| ThirdParty | Tài nguyên hoặc plugin ngoài được import thủ công | Cả nhóm |
 
-- Keep gameplay logic in its feature folder. Put network synchronization code
-  in Online and visual/audio response code in Presentation.
-- Store character/weapon prefab, sprite, and animation-clip assets in Content;
-  store their controlling code in Gameplay or Presentation as appropriate.
-- `Content/GameData/` holds data assets. Their C# definitions belong to the
-  feature that owns them.
-- Keep `Core/Common/` limited to small shared types/contracts. Do not turn it
-  into a general collection of managers or unrelated helpers.
-- Nakama Unity SDK and other Package Manager dependencies remain in Packages;
-  do not copy a second SDK into ThirdParty.
-- Create folders for specific weapons, arenas, or events when their design is
-  agreed. The current folders are organizational placeholders, not implemented
-  systems or a finalized assembly architecture.
-- Agree on one active editor for a shared scene/prefab at a time. Develop
-  isolated features in sandboxes and integrate through task branches and PRs.
-  Assign the concrete base/sandbox scene owners when those scenes are created
-  at step 2.8.
+Code gameplay nằm trong folder tính năng tương ứng, code đồng bộ nằm ở Online, code phản hồi hình ảnh và âm thanh nằm ở Presentation. Prefab, sprite và clip của nhân vật hoặc vũ khí nằm trong Content, còn code điều khiển thuộc Gameplay hoặc Presentation tùy trách nhiệm. `Content/GameData/` giữ asset dữ liệu, định nghĩa C# thuộc tính năng sở hữu dữ liệu đó.
 
-## Naming and namespaces
+`Core/Common/` hiện chỉ dành cho kiểu dữ liệu và contract nhỏ dùng chung, tránh gom mọi manager hoặc helper vào đây. Thiết kế Shared riêng sẽ được review trong bước 3 trước khi điều chỉnh cấu trúc. Nakama Unity SDK và các dependency từ Package Manager giữ trong Packages, không chép thêm bản SDK vào ThirdParty.
 
-PascalCase applies to Unity folders, with the intentional `_Game` root exception.
-Repository infrastructure folders retain their lowercase/kebab-case names.
+Chỉ tạo folder cho vũ khí, arena hoặc sự kiện cụ thể khi thiết kế đã thống nhất. Khi sửa scene hoặc prefab chung, nhóm trao đổi để mỗi thời điểm có một người chỉnh sửa. Thành viên phát triển trong sandbox, đưa thay đổi qua task branch và PR rồi phối hợp tích hợp theo [phân công scene](scene-setup.md).
 
-| Item | Convention | Example |
+## Đặt tên và namespace
+
+Folder Unity dùng PascalCase, ngoại trừ root `_Game` đã thống nhất. Folder hạ tầng của repository giữ cách đặt tên chữ thường hoặc kebab-case.
+
+| Thành phần | Quy ước | Ví dụ |
 | --- | --- | --- |
-| Unity folder | PascalCase | `MatchServer` |
-| C# file and class | PascalCase; matching names for Unity components | `GoblinMovement.cs`, `GoblinMovement` |
+| Folder Unity | PascalCase | `MatchServer` |
+| File và class C# | PascalCase, tên trùng nhau đối với Unity component | `GoblinMovement.cs`, `GoblinMovement` |
 | Method | PascalCase | `ConsumeEnergy()` |
 | Private field | `_camelCase` | `_currentEnergy` |
-| Scene | PascalCase segments; underscore may qualify purpose | `Arena_Prototype` |
-| Prefab | PascalCase segments for type and identity | `Goblin_Bruiser.prefab` |
-| Sprite | Object, state, optional frame | `Bruiser_Idle_01.png` |
-| Animation clip | Object and action | `Bruiser_Jump.anim` |
-| Audio | Type and effect | `SFX_Explosion.wav` |
-| ScriptableObject asset | Data type and identity | `Weapon_Rocket.asset` |
+| Scene | Các phần tên dùng PascalCase, có thể thêm dấu gạch dưới để phân biệt mục đích | `Arena_Prototype` |
+| Prefab | Loại đối tượng và tên định danh | `Goblin_Bruiser.prefab` |
+| Sprite | Đối tượng, trạng thái và frame nếu có | `Bruiser_Idle_01.png` |
+| Animation clip | Đối tượng và hành động | `Bruiser_Jump.anim` |
+| Audio | Loại âm thanh và hiệu ứng | `SFX_Explosion.wav` |
+| ScriptableObject asset | Loại dữ liệu và tên định danh | `Weapon_Rocket.asset` |
 
-Use lowercase file extensions to match the agreed LFS patterns. Use
-`ScrappyGoblins` as the root namespace, followed by the code's responsibility:
+Đuôi file viết thường để khớp các pattern Git LFS. Namespace bắt đầu bằng `ScrappyGoblins`, sau đó là nhóm trách nhiệm của code:
 
 ```text
 ScrappyGoblins.Core
@@ -137,29 +119,17 @@ ScrappyGoblins.Presentation.UI
 ScrappyGoblins.Presentation.Camera
 ```
 
-Namespaces are a convention for future code; folders do not assign them
-automatically. Prefer descriptive class names such as `GoblinCameraController`
-over generic names that overlap with Unity or SDK types. If a namespace
-overlaps with an SDK namespace, use an explicit alias or `global::` qualification
-when implementing the affected code. Final assembly/dependency decisions remain
-part of Module & Interface Contract.
+Đây là quy ước cho code sau này, Unity không tự gán namespace theo folder. Dùng tên rõ nghĩa như `GoblinCameraController` để tránh trùng kiểu của Unity hoặc SDK. Nếu namespace trùng với SDK, dùng alias hoặc `global::` khi triển khai. Ranh giới assembly cuối cùng vẫn cần review ở bước Module & Interface Contract.
 
-## Metadata and empty folders
+## File .meta và folder trống
 
-Let Unity generate folder `.meta` files and commit them with the folders' real
-contents. Keep existing GUIDs when moving assets by using the Unity Editor or
-moving each asset together with its metadata.
+Để Unity tạo `.meta` và commit cùng nội dung thật của folder. Khi chuyển asset, dùng Unity Editor hoặc chuyển cả asset lẫn `.meta` để giữ GUID và tránh mất tham chiếu.
 
-Place an empty `.gitkeep` in each empty leaf folder so Git can recreate the
-directory on clone. This is a placeholder convention, not a script or a special
-Git feature. Remove that placeholder when the directory gets real content.
-Parent folders with tracked descendants do not need extra placeholders.
+Mỗi folder lá còn trống giữ một `.gitkeep` để Git tái tạo folder khi clone. Đây chỉ là file giữ chỗ theo quy ước, không phải script hay tính năng đặc biệt của Git. Xóa `.gitkeep` khi folder có nội dung thật, folder cha đã có nội dung được track không cần thêm file giữ chỗ.
 
-The initial setup intentionally does not add global Scripts, Managers, Misc,
-Resources, Plugins, or StreamingAssets folders. Add specialized locations only
-when a concrete feature needs them.
+Chưa tạo folder chung Scripts, Managers, Misc, Resources, Plugins hoặc StreamingAssets. Chỉ bổ sung khi có tính năng cụ thể cần dùng.
 
-## References
+## Tài liệu tham khảo
 
-- [Unity: organizing your project](https://unity.com/how-to/organizing-your-project)
-- [Unity: asset metadata, GUIDs, and empty folders](https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/import-assets/asset-metadata)
+- [Unity: tổ chức project](https://unity.com/how-to/organizing-your-project)
+- [Unity: metadata, GUID và folder trống](https://docs.unity.com/en-us/engine/6000.0/manual/assets-and-media/import-assets/asset-metadata)

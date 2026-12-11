@@ -1,77 +1,48 @@
-# Base scenes and development sandboxes
+# Base Scenes và Sandbox Scenes
 
-Step 2.8 follows the team agreement of 2026-12-10. Use Unity **6000.6.12f1**,
-project folder `ScrappyGoblins/`, and branch `chore/SET-003-unity-setup`.
-These scenes contain technical placeholders; they do not implement the game
-flow, gameplay, authentication, networking, or a match server.
+Bước 2.8 theo quyết định nhóm ngày 10/12/2026, ban đầu tạo trên Unity 6000.6.12f1, nay chuyển mục tiêu sang **6000.3.30f1 LTS**, project `ScrappyGoblins/` và branch setup `chore/SET-003-unity-setup`. Các scene mới có đối tượng mẫu để chuẩn bị phát triển, chưa triển khai luồng game, gameplay, đăng nhập, networking hoặc match server.
 
-## Scene ownership and entry points
+Cả 11 scene và GUID được giữ nguyên, xác nhận lại trên Unity 6.3 tiếp tục theo [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
 
-All scenes below are under `ScrappyGoblins/Assets/_Game/Scenes/`.
+## Phân công và cách mở scene
 
-| Scene path | Purpose | Owner |
+Cả 11 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
+
+| Đường dẫn scene | Mục đích | Phụ trách |
 | --- | --- | --- |
-| Bootstrap/Bootstrap.unity | Application/service entry-point placeholders | Luật, coordinating service work with Khôi |
-| Menus/Login.unity | Login UI placeholder | Luật |
-| Menus/MainMenu.unity | Main menu UI placeholder | Luật |
-| Menus/Lobby.unity | Lobby UI placeholder | Luật, coordinating network work with Khôi |
-| Arenas/Arena_Prototype.unity | Shared arena for integrating accepted systems | Luật is integration owner; team contributes |
-| Menus/Results.unity | Results UI placeholder | Luật |
-| Sandbox/Sandbox_Movement.unity | Movement, physics, pickup and future Energy/input work | Khoa |
-| Sandbox/Sandbox_Combat.unity | Projectile physics and future aiming/damage work | Khoa |
-| Sandbox/Sandbox_Terrain.unity | Terrain/collider prototype workspace | Khoa |
-| Sandbox/Sandbox_Network.unity | Client/server synchronization workspace | Khôi |
-| Sandbox/Sandbox_UI.unity | HUD, backpack, crafting and pause UI workspace | Luật |
+| Bootstrap/Bootstrap.unity | Chuẩn bị điểm khởi chạy ứng dụng và dịch vụ | Luật, phối hợp với Khôi về dịch vụ |
+| Menus/Login.unity | Giao diện đăng nhập mẫu | Luật |
+| Menus/MainMenu.unity | Menu chính mẫu | Luật |
+| Menus/Lobby.unity | Giao diện lobby mẫu | Luật, phối hợp với Khôi về mạng |
+| Arenas/Arena_Prototype.unity | Arena chung để tích hợp hệ thống đã được review | Luật phụ trách tích hợp, cả nhóm đóng góp |
+| Menus/Results.unity | Giao diện kết quả mẫu | Luật |
+| Sandbox/Sandbox_Movement.unity | Thử movement, vật lý, pickup và bổ sung Energy/input sau này | Khoa |
+| Sandbox/Sandbox_Combat.unity | Thử vật lý đạn, sau đó bổ sung ngắm và sát thương | Khoa |
+| Sandbox/Sandbox_Terrain.unity | Thử địa hình và collider | Khoa |
+| Sandbox/Sandbox_Network.unity | Thử đồng bộ Client/Server | Khôi |
+| Sandbox/Sandbox_UI.unity | Thử HUD, backpack, crafting và pause UI | Luật |
 
-Open the relevant sandbox directly for feature development. Coordinate before
-editing a shared scene or prefab. Work in task branches and review changes
-before Luật integrates a system into Arena_Prototype. Ownership does not
-introduce new tasks, scope, or a deadline change; submission remains
-**2026-12-23**.
+Khi phát triển tính năng, mở trực tiếp sandbox tương ứng. Trước khi sửa scene hoặc prefab chung cần trao đổi, làm trên task branch và review rồi phối hợp để Luật tích hợp vào Arena_Prototype. Phân công này không thêm task hay đổi phạm vi, deadline nộp vẫn là **23/12/2026**.
 
-## Common scene configuration
+## Cấu hình chung
 
-Each scene has one Main Camera tagged MainCamera, with an orthographic
-projection, position (0,0,-10), size 10, and background #A8B9C5. Each has one
-Global Light 2D: white, intensity 1, blend style 0, targeting Default plus all ten
-custom sorting layers. The camera uses the existing URP Renderer2D settings.
+Mỗi scene có một Main Camera với tag MainCamera, chế độ Orthographic, vị trí (0,0,-10), Size 10 và màu nền #A8B9C5. Global Light 2D có màu trắng, Intensity 1, Blend Style 0, chiếu sáng Default cùng cả mười Sorting Layer tùy chỉnh. Camera dùng Renderer2D hiện có của URP.
 
-Square and circle placeholder sprites live in `Content/Arenas/Shared/`.
-Their importer uses 64 pixels per unit, so a unit-scale sprite is one world
-unit. World sprites use URP's existing Sprite-Lit-Default material. There is no
-production art or pixel-perfect camera setup.
+Sprite vuông và tròn mẫu nằm trong `Content/Arenas/Shared/`, import ở 64 Pixels Per Unit để sprite có scale 1 tương ứng một đơn vị thế giới. Sprite trong thế giới dùng Sprite-Lit-Default của URP, chưa có art chính thức hoặc Pixel Perfect Camera.
 
-Terrain/pickup body placeholders use BoxCollider2D; projectiles use
-CircleCollider2D. Player-layer test characters use vertical CapsuleCollider2D
-(size 0.8×1.2) with PlayerNoFriction (friction 0, bounce 0) from
-`Settings/Physics/PlayerNoFriction.physicsMaterial2D`. This is a movement
-prototype starting point; Khoa will tune it with the movement controller.
+Terrain và thân pickup dùng BoxCollider2D, đạn dùng CircleCollider2D. Nhân vật thử trên layer Player dùng CapsuleCollider2D thẳng đứng kích thước 0.8×1.2 với vật liệu PlayerNoFriction tại `Settings/Physics/PlayerNoFriction.physicsMaterial2D`, Friction 0 và Bounce 0. Đây là cấu hình khởi đầu để Khoa điều chỉnh cùng movement controller.
 
-TestPlayer, TestShooter, and TestTarget keep their root scale at (1,1,1).
-Their SpriteRenderer is on a child named Visual, scaled to preserve the original
-appearance. Collider dimensions are set explicitly on the root; FirePoint is a
-sibling of Visual, so its future aiming/weapon children inherit no nonuniform
-root stretch. FirePoint's existing world position is preserved. Dynamic test objects have mass 1, gravity scale 1,
-interpolation enabled, and frozen Z rotation. Projectiles use continuous
-collision detection; players and pickups use discrete detection.
+TestPlayer, TestShooter và TestTarget giữ root scale (1,1,1), SpriteRenderer chuyển vào object con Visual và được chỉnh scale để giữ hình dáng cũ. Collider đặt kích thước trực tiếp trên root. FirePoint cùng cấp với Visual, giữ vị trí thế giới cũ và tránh truyền scale không đều sang phần ngắm hoặc vũ khí sau này. Các đối tượng Dynamic có Mass 1, Gravity Scale 1, bật Interpolation và khóa xoay Z. Đạn dùng Continuous Collision Detection, Player và Pickup dùng Discrete.
 
-## Base scenes
+## Base Scenes
 
-Bootstrap contains `[Application]/AppRoot` and `[Services]/SessionService`,
-`NakamaService`, and `SceneLoader`. These are empty organizational GameObjects.
-No persistent services, scene transitions, or DontDestroyOnLoad behavior are
-implemented. Starting Bootstrap therefore does not advance to Login yet.
+Bootstrap có `[Application]/AppRoot` cùng `[Services]/SessionService`, `NakamaService`, `SceneLoader`. Đây là GameObject trống để tổ chức scene, chưa có dịch vụ chạy xuyên scene, chuyển scene hay DontDestroyOnLoad. Chạy Bootstrap hiện chưa tự chuyển sang Login.
 
-Login, MainMenu, Lobby, and Results have one Canvas and one EventSystem each.
-Canvas uses Screen Space Overlay and Scale With Screen Size at 1920×1080,
-Match Width Or Height 0.5, reference pixels per unit 100. Each EventSystem uses
-InputSystemUIInputModule with persistent references to the shared
-`GameInputActions` UI map. The asset is not globally auto-enabled; UI modules
-enable their explicit UI actions, while Gameplay remains off until a controller
-owns its input context (see [input policy](project-settings.md#input-context-ownership-khoas-review)). The prototype buttons have no permanent click
-handlers; temporary verification listeners are not saved.
+Login, MainMenu, Lobby và Results mỗi scene có một Canvas và một EventSystem. Canvas dùng Screen Space Overlay, Scale With Screen Size ở 1920×1080, Match Width Or Height 0.5 và Reference Pixels Per Unit 100. EventSystem dùng InputSystemUIInputModule với tham chiếu đã lưu tới map UI của `GameInputActions`.
 
-Arena_Prototype contains:
+Asset input không tự bật toàn cục. UI module bật các UI actions được gán riêng, Gameplay vẫn tắt cho đến khi có controller điều phối theo [quyền điều phối input](project-settings.md#quyền-điều-phối-input). Button mẫu chưa gán xử lý click cố định, listener kiểm tra tạm không được lưu vào scene.
+
+Arena_Prototype có cấu trúc:
 
 ```text
 Main Camera
@@ -99,53 +70,38 @@ Global Light 2D
   VFX
 ```
 
-| Terrain object | Position | Scale |
+| Terrain Object | Position | Scale |
 | --- | --- | --- |
 | Ground_Left | (-10,-5,0) | (12,4,1) |
 | Ground_Right | (10,-5,0) | (12,4,1) |
 | Ground_Center | (0,-6,0) | (8,2,1) |
 | Platform_Center | (0,0,0) | (8,1,1) |
 
-Terrain is tagged Terrain and uses Terrain physics/sorting layers, color
-#927C60, and static, non-trigger colliders. It is not destructible yet.
-Spawn positions are A1 (-13,-2,0), A2 (-7,-2,0), B1 (13,-2,0), B2 (7,-2,0).
-No characters are spawned by the arena.
+Terrain dùng tag Terrain, Physics Layer và Sorting Layer Terrain, màu #927C60, collider Static không phải trigger. Địa hình chưa phá hủy được. Spawn_A1 ở (-13,-2,0), A2 ở (-7,-2,0), B1 ở (13,-2,0), B2 ở (7,-2,0), arena chưa tự sinh nhân vật.
 
-The bottom boundary is at (0,-9,0), physics layer Boundary, with a 100×1
-BoxCollider2D trigger. It extends beyond both sides of the placeholder terrain.
-There is no death/cleanup handler yet. A finite trigger does not define the
-final out-of-bounds rule for arbitrarily distant objects.
+KillBoundary_Bottom ở (0,-9,0), dùng layer Boundary và BoxCollider2D dạng trigger kích thước 100×1, mở rộng qua hai bên địa hình mẫu. Chưa có handler xử lý chết hoặc dọn đối tượng. Trigger có giới hạn này chưa phải luật hoàn chỉnh cho mọi trường hợp đi quá xa bản đồ.
 
-## Sandboxes
+## Sandbox Scenes
 
-- Movement: TestPlayer, Ground, Wall, Platform, TestPickup with CollectTrigger,
-  and PlayerSpawn. TestPlayer falls naturally; there is no movement controller.
-- Combat: TestShooter with child FirePoint, TestTarget, Ground, Wall, and a
-  dynamic TestProjectile. The initial projectile drops onto TestTarget; there
-  is no firing, damage, or explosion handler.
-- Terrain: static TestTerrain, a dynamic TestPlayer, and TestProjectile. No
-  texture mask, terrain destruction, digging, or collider regeneration exists.
-- Network: Ground, four spawn points, and empty NetworkManager/ServerBootstrap
-  objects. No NGO components, IP/port settings, Nakama connection, or server
-  startup behavior is attached.
-- UI: HUD with PlayerHealthPanel, RoundTimerPanel, WindIndicator, EnergyBar,
-  PowerBar, ScrapCounter, WeaponSlots; plus BackpackPanel, CraftingPanel, and
-  PausePanel. The three overlay panels start inactive. Values and buttons are
-  visual placeholders and do not read or change gameplay state.
+| Sandbox | Nội dung hiện có | Phần chưa triển khai |
+| --- | --- | --- |
+| Movement | TestPlayer, Ground, Wall, Platform, TestPickup cùng CollectTrigger, PlayerSpawn; TestPlayer rơi tự nhiên | Movement controller |
+| Combat | TestShooter với FirePoint, TestTarget, Ground, Wall và TestProjectile Dynamic rơi vào TestTarget | Bắn, sát thương và nổ |
+| Terrain | TestTerrain Static, TestPlayer Dynamic và TestProjectile | Texture mask, phá địa hình, đào và tái tạo collider |
+| Network | Ground, bốn spawn point, GameObject trống NetworkManager và ServerBootstrap | NGO component, IP/port, kết nối Nakama và khởi chạy server |
+| UI | HUD gồm PlayerHealthPanel, RoundTimerPanel, WindIndicator, EnergyBar, PowerBar, ScrapCounter, WeaponSlots; thêm BackpackPanel, CraftingPanel và PausePanel | Đọc hoặc thay đổi gameplay state |
 
-### Pickup collision setup
+Ba panel Backpack, Crafting và Pause ban đầu tắt. Giá trị và button trong Sandbox_UI đều là giao diện mẫu.
 
-TestPickup has a Dynamic Rigidbody2D and non-trigger BoxCollider2D on the
-Pickup layer. Only that BoxCollider2D excludes Player via its Layer Overrides.
-CollectTrigger is a child on Pickup with CircleCollider2D.isTrigger enabled;
-it has no separate Rigidbody2D. Its collider excludes every layer except Player,
-with callback/capture masks limited to Player and layer-override priority 1. The root body
-therefore rests on Terrain without physically blocking Player, while the child
-trigger can detect Player. No collection or Scrap rewards are implemented.
+### Collider của pickup
 
-## Build Scene Lists
+TestPickup có Rigidbody2D Dynamic và BoxCollider2D không phải trigger trên layer Pickup. Chỉ BoxCollider2D này loại Player bằng Layer Overrides. Object con CollectTrigger cũng dùng Pickup với CircleCollider2D bật Is Trigger và không có Rigidbody2D riêng.
 
-The global list is the shared client list, with all six scenes enabled:
+CollectTrigger loại mọi layer trừ Player, giới hạn Contact Capture và Callback Layer ở Player, Layer Override Priority 1. Nhờ vậy thân pickup nằm trên Terrain mà không cản Player, còn trigger con phát hiện Player đi vào. Chưa có xử lý nhặt đồ hoặc cộng Scrap.
+
+## Danh sách scene trong bản build
+
+Global Scene List là danh sách chung cho Client, cả sáu scene đều bật:
 
 | Index | Scene |
 | --- | --- |
@@ -156,26 +112,12 @@ The global list is the shared client list, with all six scenes enabled:
 | 4 | Arena_Prototype |
 | 5 | Results |
 
-Client_Windows, Client_macOS, and Client_Linux have their scene-list override
-disabled and inherit this list. Server_Linux overrides the list with only
-Arena_Prototype at index 0. The server entry point is provisional pending
-NET-002; there is no automatic server initialization in this scene.
+Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Prototype ở index 0. Điểm khởi chạy server này còn tạm thời, sẽ hoàn thiện ở NET-002; arena hiện chưa tự khởi tạo server.
 
-Existing backend choices and Player Settings overrides remain unchanged:
-Windows/macOS clients use Mono, Linux client uses IL2CPP, and Linux server uses
-Mono. Sandbox scenes are excluded from all four shipping profile lists.
-SampleScene remains as an unused template asset outside `_Game/Scenes`, but is
-removed from the global/profile scene lists. URP template assets stay intact.
-No executable is built or deployed during this step.
+Giữ Player Settings override và backend đã chọn: Client Windows/macOS dùng Mono, Client Linux dùng IL2CPP, Server Linux dùng Mono. Năm sandbox không nằm trong danh sách build của cả bốn profile. SampleScene vẫn là asset template ngoài `_Game/Scenes` nhưng đã bỏ khỏi các danh sách build, URP asset của template giữ nguyên. Bước này chưa build hoặc triển khai executable.
 
-## Verification and publication
+## Kiểm tra và đưa lên GitHub
 
-See [scene verification evidence](../testing/scene-setup-verification.md) for
-runtime checks, results, and their limits. Temporary authoring and smoke-test
-scripts are removed after verification. No temporary component should remain
-in the saved scene files.
+[Biên bản kiểm tra scene](../testing/scene-setup-verification.md) ghi kết quả chạy và giới hạn kiểm thử. Các script tạo scene, smoke test và `.meta` tạm đã được xóa sau kiểm tra, không giữ component tạm trong scene đã lưu.
 
-Scene assets, `.unity.meta`, sprite assets/metadata, Build Profile changes, and
-documentation are published together in step 2.9. SET-003 through SET-006 stay
-In Progress until that review stage; SET-007 covers subsequent team/fresh-clone
-verification.
+Scene asset, `.unity.meta`, sprite cùng metadata, Build Profile và tài liệu được đưa chung lên GitHub ở bước 2.9. SET-003 đến SET-006 chỉ được nghiệm thu sau review và merge, còn SET-007 theo dõi việc kiểm tra bản clone trên máy cả nhóm ở bước 2.10.
