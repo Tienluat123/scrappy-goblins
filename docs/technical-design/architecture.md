@@ -1,6 +1,6 @@
 # Kiến trúc game Scrappy Goblins
 
-**DES-001**, phiên bản `0.2.8`, trạng thái **Draft**
+**DES-001**, phiên bản `0.2.9`, trạng thái **Draft**
 
 Luật phụ trách, phối hợp với Khoa và Khôi
 
@@ -142,7 +142,7 @@ Bước này mới soạn thiết kế, chưa tạo code, interface hay assembly
 
 Trách nhiệm, đầu vào/đầu ra và quyền ghi dữ liệu của 28 module nằm trong [Module Responsibilities bước 3.2](module-responsibilities.md), hướng tham chiếu cùng 6 ranh giới assembly nằm trong [Module Dependencies bước 3.3](module-dependencies.md). Hai bản đã được đối chiếu về phạm vi và quyền sở hữu, vẫn chờ cả nhóm review và xác nhận
 
-Phần định nghĩa dữ liệu nằm trong [Shared Data Models bước 3.4](shared-data-models.md), các interface gameplay đề xuất nằm trong [Gameplay Contracts bước 3.5](gameplay-contracts.md), giao tiếp Client/Server/Nakama nằm trong [Networking & Backend Contracts bước 3.6](networking-backend-contracts.md), còn luồng trao đổi chung nằm trong [Interface Contracts của DES-002](interface-contracts.md). Các bản nháp còn chờ nhóm review và luật gameplay được chốt
+Phần định nghĩa dữ liệu nằm trong [Shared Data Models bước 3.4](shared-data-models.md), các interface gameplay đề xuất nằm trong [Gameplay Contracts bước 3.5](gameplay-contracts.md), giao tiếp Client/Server/Nakama nằm trong [Networking & Backend Contracts bước 3.6](networking-backend-contracts.md), giao tiếp Input/UI/Camera/Scene nằm trong [Presentation Contracts bước 3.7](presentation-contracts.md), còn luồng trao đổi chung nằm trong [Interface Contracts của DES-002](interface-contracts.md). Các bản nháp còn chờ nhóm review và luật gameplay được chốt
 
 Nghiệm thu môi trường tiếp tục theo dõi ở [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7) và cần kết quả kiểm tra thực tế trên máy thành viên, deadline đồ án vẫn là **23/12/2026**
 
