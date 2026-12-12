@@ -1,0 +1,36 @@
+# Scrappy Goblins — Local Nakama Configuration Baseline (BE-001)
+# Compatible with Nakama Server 3.37.0 and com.heroiclabs.nakama-unity 3.23.0.
+# Sensitive values (database credentials, console login, server/encryption keys)
+# are injected at container startup from untracked `backend/nakama/.env`.
+
+name: scrappy-nakama
+data_dir: "/nakama/data"
+
+logger:
+  stdout: true
+  level: "INFO"
+  format: "json"
+
+console:
+  port: 7351
+  max_message_size_bytes: 4194304
+
+socket:
+  port: 7350
+  protocol: "tcp"
+  max_message_size_bytes: 4096
+  max_request_size_bytes: 262144
+  ping_period_ms: 15000
+  pong_wait_ms: 25000
+
+session:
+  token_expiry_sec: 7200
+  refresh_token_expiry_sec: 604800
+
+runtime:
+  path: "/nakama/data/modules"
+
+matchmaker:
+  max_tickets: 3
+  interval_sec: 15
+  max_intervals: 4
