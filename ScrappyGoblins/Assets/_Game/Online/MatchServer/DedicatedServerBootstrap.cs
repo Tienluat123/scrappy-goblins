@@ -117,6 +117,7 @@ namespace ScrappyGoblins.Online.MatchServer
             }
 
             _isReady = true;
+            MatchSessionManager.EnsureInstance().AttachDedicatedServer($"udp://{_settings.ListenAddress}:{_settings.Port}");
             WriteHealthSnapshot("ready", "Server listening and readiness checks passed.");
             Debug.Log(
                 $"{LogPrefix}[READY] Dedicated server ready — endpoint=udp://{_settings.ListenAddress}:{_settings.Port} " +
@@ -180,6 +181,11 @@ namespace ScrappyGoblins.Online.MatchServer
             _diagnostics?.UnbindCallbacks();
 
             float uptime = Mathf.Max(0f, Time.realtimeSinceStartup - _startedRealtime);
+            if (MatchSessionManager.Instance != null)
+            {
+                MatchSessionManager.Instance.DetachDedicatedServer(reason);
+            }
+
             WriteHealthSnapshot("stopped", $"Clean shutdown ({reason}).");
             Debug.Log(string.Format(
                 CultureInfo.InvariantCulture,

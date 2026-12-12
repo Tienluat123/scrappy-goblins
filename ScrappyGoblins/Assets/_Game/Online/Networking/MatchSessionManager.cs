@@ -1,0 +1,395 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using UnityEngine;
+
+namespace ScrappyGoblins.Online.Networking
+{
+    /// <summary>
+    /// Single session entry point (NET-003) for Offline Practice, Tutorial, Online Client and Dedicated Server.
+    /// Offline/Tutorial run with local authority and no NGO transport or Nakama (DES-002); Online Client connects
+    /// to a Dedicated Server over NGO; the Dedicated Server session is reported by DedicatedServerBootstrap,
+    /// which keeps owning server startup and shutdown. Scene navigation stays with Scene Management (MOD-28).
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MatchSessionManager : MonoBehaviour
+    {
+        public const string LogPrefix = "[NET-003]";
+
+        [SerializeField] private NetworkEndpointConfig _endpointConfig;
+
+        private readonly MatchSessionStateMachine _stateMachine = new MatchSessionStateMachine();
+        private NetworkManager _networkManager;
+        private UnityTransport _transport;
+        private NetworkDiagnosticsLogger _diagnostics;
+        private bool _clientCallbacksBound;
+
+        public static MatchSessionManager Instance { get; private set; }
+
+        public MatchSessionSnapshot Current => _stateMachine.Current;
+
+        /// <summary>Raised on every lifecycle transition; UI and Scene Management subscribe instead of polling NGO.</summary>
+        public event Action<MatchSessionSnapshot> SessionChanged
+        {
+            add => _stateMachine.Changed += value;
+            remove => _stateMachine.Changed -= value;
+        }
+
+        public static MatchSessionManager EnsureInstance()
+        {
+            if (Instance != null)
+            {
+                return Instance;
+            }
+
+            var existing = FindFirstObjectByType<MatchSessionManager>();
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            var hostObject = new GameObject(nameof(MatchSessionManager));
+            return hostObject.AddComponent<MatchSessionManager>();
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Debug.LogWarning($"{LogPrefix}[WARN] Duplicate MatchSessionManager on '{name}' destroyed.", this);
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            if (transform.parent != null)
+            {
+                transform.SetParent(null, true);
+            }
+            DontDestroyOnLoad(gameObject);
+            _stateMachine.Changed += LogTransition;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance != this)
+            {
+                return;
+            }
+
+            if (Current.IsActive && Current.Mode != MatchSessionMode.DedicatedServer)
+            {
+                StopSession("session manager destroyed");
+            }
+
+            UnbindClientCallbacks();
+            _stateMachine.Changed -= LogTransition;
+            Instance = null;
+        }
+
+        public bool StartOfflinePractice() => StartLocalSession(MatchSessionMode.OfflinePractice);
+
+        public bool StartTutorial() => StartLocalSession(MatchSessionMode.Tutorial);
+
+        /// <summary>Connects to the Dedicated Server resolved from NetworkEndpointConfig (asset, SG_NET_* or CLI overrides).</summary>
+        public bool StartOnlineClient()
+        {
+            if (_endpointConfig == null)
+            {
+                return StartOnlineClient(NetworkEndpointConfig.DefaultConnectIpv4, NetworkEndpointConfig.DefaultMatchPort);
+            }
+
+            ResolvedNetworkEndpoint endpoint = _endpointConfig.Resolve(onWarning: LogWarning);
+            return StartOnlineClient(endpoint.ConnectAddress, endpoint.Port, endpoint.ProtocolVersion);
+        }
+
+        public bool StartOnlineClient(string serverAddress, ushort port, string protocolVersion = null)
+        {
+            string address = serverAddress != null ? serverAddress.Trim() : string.Empty;
+            string protocol = string.IsNullOrWhiteSpace(protocolVersion)
+                ? NetworkEndpointConfig.DefaultProtocolTag
+                : protocolVersion.Trim();
+            string endpointText = $"udp://{address}:{port}";
+
+            if (!IsValidIpv4(address) || port == 0)
+            {
+                LogWarning($"Rejected online client start: invalid server endpoint '{endpointText}' (expected IPv4 and port 1..65535).");
+                return false;
+            }
+
+            if (!CanStartTransportSession(out string transportError))
+            {
+                LogWarning($"Rejected online client start: {transportError}");
+                return false;
+            }
+
+            if (!_stateMachine.TryBegin(MatchSessionMode.OnlineClient, $"Connecting to {endpointText}.", out string error))
+            {
+                LogWarning($"Rejected online client start: {error}");
+                return false;
+            }
+
+            if (!TryPrepareClientStack(address, port, protocol, out string stackError))
+            {
+                FailAndCleanUp($"Networking stack unavailable: {stackError}");
+                return false;
+            }
+
+            bool started;
+            try
+            {
+                started = _networkManager.StartClient();
+            }
+            catch (Exception ex)
+            {
+                FailAndCleanUp($"Exception while starting NGO client for {endpointText}: {ex.Message}");
+                return false;
+            }
+
+            if (!started)
+            {
+                FailAndCleanUp($"NGO client failed to start for {endpointText}.");
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Stops the active Offline Practice, Tutorial or Online Client session, or clears a Failed one.
+        /// Dedicated Server sessions are stopped by DedicatedServerBootstrap instead.
+        /// </summary>
+        public bool StopSession(string reason = "stop requested")
+        {
+            MatchSessionSnapshot current = Current;
+            if (current.Mode == MatchSessionMode.DedicatedServer && current.IsActive)
+            {
+                LogWarning("StopSession ignored: the Dedicated Server session is owned by DedicatedServerBootstrap.");
+                return false;
+            }
+
+            if (current.State == MatchSessionState.Failed)
+            {
+                return _stateMachine.TryMarkStopped($"Cleared failed session ({reason}).");
+            }
+
+            if (!_stateMachine.TryBeginStop(reason))
+            {
+                return false;
+            }
+
+            if (current.Mode == MatchSessionMode.OnlineClient)
+            {
+                ShutDownClientTransport();
+            }
+
+            return _stateMachine.TryMarkStopped($"Stopped ({reason}).");
+        }
+
+        /// <summary>Called by DedicatedServerBootstrap once its readiness checks pass.</summary>
+        public void AttachDedicatedServer(string endpointDetail)
+        {
+            if (!_stateMachine.TryBegin(MatchSessionMode.DedicatedServer, "Dedicated server bootstrap starting.", out string error))
+            {
+                LogWarning($"Could not attach dedicated server session: {error}");
+                return;
+            }
+
+            _stateMachine.TryMarkRunning($"Dedicated server listening on {endpointDetail}.");
+        }
+
+        /// <summary>Called by DedicatedServerBootstrap after a clean shutdown.</summary>
+        public void DetachDedicatedServer(string reason)
+        {
+            if (Current.Mode != MatchSessionMode.DedicatedServer)
+            {
+                return;
+            }
+
+            if (_stateMachine.TryBeginStop(reason))
+            {
+                _stateMachine.TryMarkStopped($"Dedicated server stopped ({reason}).");
+            }
+        }
+
+        private bool StartLocalSession(MatchSessionMode mode)
+        {
+            if (!CanStartTransportSession(out string transportError))
+            {
+                LogWarning($"Rejected {mode} start: {transportError}");
+                return false;
+            }
+
+            if (!_stateMachine.TryBegin(mode, "Starting local authority session.", out string error))
+            {
+                LogWarning($"Rejected {mode} start: {error}");
+                return false;
+            }
+
+            return _stateMachine.TryMarkRunning("Local authority; no Nakama login or NGO connection required.");
+        }
+
+        private bool CanStartTransportSession(out string error)
+        {
+            NetworkManager networkManager = _networkManager != null ? _networkManager : NetworkManager.Singleton;
+            if (networkManager != null && (networkManager.IsListening || networkManager.ShutdownInProgress))
+            {
+                error = networkManager.ShutdownInProgress
+                    ? "the previous NGO session is still shutting down; retry next frame."
+                    : "another NGO session is already active in this process.";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private bool TryPrepareClientStack(string address, ushort port, string protocol, out string error)
+        {
+            error = string.Empty;
+
+            _networkManager = NetworkManager.Singleton != null
+                ? NetworkManager.Singleton
+                : FindFirstObjectByType<NetworkManager>();
+
+            if (_networkManager == null)
+            {
+                var stackObject = new GameObject("NetworkManager");
+                DontDestroyOnLoad(stackObject);
+                _transport = stackObject.AddComponent<UnityTransport>();
+                _networkManager = stackObject.AddComponent<NetworkManager>();
+                _diagnostics = stackObject.AddComponent<NetworkDiagnosticsLogger>();
+            }
+            else
+            {
+                _transport = _networkManager.GetComponent<UnityTransport>();
+                if (_transport == null)
+                {
+                    _transport = _networkManager.gameObject.AddComponent<UnityTransport>();
+                }
+
+                _diagnostics = _networkManager.GetComponent<NetworkDiagnosticsLogger>();
+            }
+
+            if (_networkManager.NetworkConfig == null)
+            {
+                _networkManager.NetworkConfig = new NetworkConfig();
+            }
+
+            if (_endpointConfig != null)
+            {
+                _transport.ConnectTimeoutMS = _endpointConfig.ConnectTimeoutMs;
+                _transport.MaxConnectAttempts = _endpointConfig.MaxConnectAttempts;
+                _transport.DisconnectTimeoutMS = _endpointConfig.DisconnectTimeoutMs;
+            }
+
+            _transport.SetConnectionData(address, port);
+            if (!MatchNetworkConfig.ApplyMatchSettings(_networkManager.NetworkConfig))
+            {
+                error = $"shared network prefab list missing (Resources/{MatchNetworkConfig.SettingsResourcePath}); the server would reject this client.";
+                return false;
+            }
+
+            _networkManager.NetworkConfig.NetworkTransport = _transport;
+            _networkManager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(protocol);
+
+            if (_diagnostics != null)
+            {
+                _diagnostics.ConfigureProtocolVersion(protocol);
+                _diagnostics.BindCallbacks();
+            }
+
+            BindClientCallbacks();
+            return true;
+        }
+
+        private void BindClientCallbacks()
+        {
+            if (_clientCallbacksBound || _networkManager == null) return;
+            _networkManager.OnClientConnectedCallback += HandleClientConnected;
+            _networkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            _clientCallbacksBound = true;
+        }
+
+        private void UnbindClientCallbacks()
+        {
+            if (!_clientCallbacksBound) return;
+            if (_networkManager != null)
+            {
+                _networkManager.OnClientConnectedCallback -= HandleClientConnected;
+                _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            }
+            _clientCallbacksBound = false;
+        }
+
+        private void HandleClientConnected(ulong clientId)
+        {
+            if (Current.Mode != MatchSessionMode.OnlineClient || clientId != _networkManager.LocalClientId) return;
+            _stateMachine.TryMarkRunning($"Connected as clientId={clientId}.");
+        }
+
+        private void HandleClientDisconnected(ulong clientId)
+        {
+            if (Current.Mode != MatchSessionMode.OnlineClient || !Current.IsActive) return;
+
+            string serverReason = _networkManager != null && !string.IsNullOrEmpty(_networkManager.DisconnectReason)
+                ? $" Server reason: '{_networkManager.DisconnectReason}'."
+                : string.Empty;
+            string message = Current.State == MatchSessionState.Starting
+                ? $"Could not connect to the dedicated server.{serverReason}"
+                : $"Disconnected from the dedicated server.{serverReason}";
+
+            FailAndCleanUp(message);
+        }
+
+        private void FailAndCleanUp(string reason)
+        {
+            _stateMachine.TryMarkFailed(reason);
+            ShutDownClientTransport();
+        }
+
+        private void ShutDownClientTransport()
+        {
+            UnbindClientCallbacks();
+
+            if (_networkManager != null && (_networkManager.IsListening || _networkManager.IsClient))
+            {
+                _networkManager.Shutdown();
+            }
+
+            if (_diagnostics != null)
+            {
+                _diagnostics.UnbindCallbacks();
+            }
+        }
+
+        private void LogTransition(MatchSessionSnapshot snapshot)
+        {
+            string message = $"{LogPrefix}[{snapshot.State.ToString().ToUpperInvariant()}] {snapshot}";
+            if (snapshot.State == MatchSessionState.Failed)
+            {
+                Debug.LogWarning(message, this);
+            }
+            else
+            {
+                Debug.Log(message, this);
+            }
+        }
+
+        private void LogWarning(string message)
+        {
+            Debug.LogWarning($"{LogPrefix}[WARN] {message}", this);
+        }
+
+        private static bool IsValidIpv4(string address)
+        {
+            return !string.IsNullOrEmpty(address)
+                && address.Split('.').Length == 4
+                && IPAddress.TryParse(address, out IPAddress parsed)
+                && parsed.AddressFamily == AddressFamily.InterNetwork;
+        }
+    }
+}
