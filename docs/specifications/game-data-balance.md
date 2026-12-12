@@ -82,6 +82,7 @@ Chi phí tạo/kích hoạt, số lần dùng, tầm và hệ số dưới đây
 | Khi tấn công | Giữ tàng hình như đã chốt; đạn và hiệu ứng bắn vẫn hiển thị, không có miễn damage |
 | Hiển thị | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên và thanh máu. Dữ liệu ẩn cần Khôi review, không coi việc chỉ ẩn sprite là đủ |
 | Kết thúc sớm | Khi bị loại; không tự hủy do nhận damage hoặc tấn công |
+| Vanish Hit Feedback | Dấu ! cố định tại điểm tác động công bố, 0,5 giây; baseline prototype cho 4.5.4, không theo dõi vị trí Sneak |
 | Decoy Health | 1 HP; vòng đời và quyền nhận damage theo 4.5.4 |
 
 Đã chọn baseline: Decoy 1 HP; Vanish hết khi kết thúc Act của đội đối phương kế tiếp.
