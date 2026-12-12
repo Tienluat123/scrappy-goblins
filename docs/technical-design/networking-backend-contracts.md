@@ -176,8 +176,8 @@ MOD-17 gửi command, MOD-18 xác minh nguồn/kích thước/định dạng và
 | NET-20 | EnvironmentUpdate | S → C | `EnvironmentState`, `HazardState` và event, MOD-15 | State duy trì đề xuất Reliable, hiệu ứng theo EventId. Ai được xem từng hazard còn TBD. |
 | NET-21 | MatchResult | S → C | Model cùng tên, MOD-01 | Reliable cho người trong trận; cùng MatchId không mở kết quả/cấp thưởng lại. Backend persistence là bước riêng qua server tin cậy. |
 | NET-22 | StartChargeRequest | C → S | StartChargeCommand, MOD-09 | Reliable; authority ghi mốc bắt đầu, kiểm tra quyền/vũ khí; không tin clock Client |
-| NET-23 | ChargeAimInput | C → S | ChargeAimInput, MOD-09 | Unreliable đề xuất cho mẫu thay thế; kiểm tra charge/turn/sequence/góc, cutoff TBD |
-| NET-24 | CancelChargeRequest | C → S | CancelChargeCommand, MOD-09 | Reliable; chỉ xử lý khi chính sách hủy được duyệt; không biến canceled thành release |
+| NET-23 | ChargeAimInput | C → S | ChargeAimInput, MOD-09 | Unreliable đề xuất cho mẫu thay thế; kiểm tra charge/turn/sequence/góc; mẫu tới sau deadline không đổi phát timeout, giới hạn nhịp gửi còn TBD |
+| NET-24 | CancelChargeRequest | C → S | CancelChargeCommand, MOD-09 | Reliable; chỉ xử lý khi chính sách hủy ở Core Rules 4.3.1 được áp dụng; không biến canceled thành release |
 | NET-25 | CollectLootRequest | C → S | CollectLootCommand, MOD-14 | Reliable; E, quyền/tầm, claim và Inventory nguyên vẹn; nguyên liệu thụ động không cần request Client |
 | NET-26 | GoblinTossRequest | C → S | GoblinTossCommand, điều phối TBD | Reliable; Offer/Accept đúng người, proposalId, consent và phí một lần; Low, không mặc định P0 |
 | NET-27 | ChargeStateUpdate | S → C | ChargeState, MOD-09 | Reliable đề xuất cho start/terminal state tới người được phép; preview/góc liên tục và tần suất còn TBD |
@@ -187,7 +187,7 @@ MOD-17 gửi command, MOD-18 xác minh nguồn/kích thước/định dạng và
 
 Request đã xử lý phải được tra sau xác thực và trước quyền lượt/tài nguyên hiện tại, theo quy ước chung. Cửa sổ gửi lại ý định dừng, input expiry, nhịp gửi và sequence sau reconnect còn TBD. Server ngừng ý định cũ khi hết hạn/mất quyền/disconnect/đóng pha; mất packet dừng không được khiến goblin chạy mãi. Không xóa trọng lực, knockback hoặc đạn đang Resolve.
 
-Charge dùng cùng lifecycle ở [Gameplay Contracts](gameplay-contracts.md#charge-lifecycle). Release trùng timeout phải chung khóa phát bắn theo ChargeId; không áp dụng quy tắc hủy input chung trước khi xử lý auto-fire tại deadline. Chính sách lost-focus/modal/EndTurn và ordering cùng hạn vẫn TBD.
+Charge dùng cùng lifecycle ở [Gameplay Contracts](gameplay-contracts.md#charge-lifecycle). Release trùng timeout phải chung khóa phát bắn theo ChargeId; không áp dụng quy tắc hủy input chung trước khi xử lý auto-fire tại deadline. Hủy do lost-focus/modal/EndTurn và thứ tự cùng deadline theo Core Rules 4.3.1–4.3.3; chi tiết giao thức vẫn Draft.
 
 ### State và event
 
