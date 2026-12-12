@@ -125,7 +125,7 @@ Controller đầu tiên cần xác định ngữ cảnh nào được nhận inp
 | Pause, backpack, crafting, nhập văn bản | Tắt | Bật UI module/map, giữ UI/Cancel |
 | Server hoặc không có người nhận input cục bộ | Tắt | Không nhận input UI cục bộ |
 
-Một bộ điều phối chịu trách nhiệm chuyển ngữ cảnh. Khi điều khiển nhân vật, tắt UI module/map của menu hoặc chặn rõ các action tương tác; hiển thị HUD không cần bật input menu. Khi mở menu, bật UI trước khi chờ Cancel. Escape mở Pause khi chơi, còn UI/Cancel đóng menu khi Gameplay đang tắt. Input canceled do đổi ngữ cảnh phải được phân biệt với thả phím; chính sách giữ/hủy charge còn TBD theo [charge lifecycle](../contracts/gameplay-contracts.md#charge-lifecycle). Hết timer đội là nguồn auto-fire riêng, cần xử lý trước khi disable input của pha mới.
+Một bộ điều phối chịu trách nhiệm chuyển ngữ cảnh. Khi điều khiển nhân vật, tắt UI module/map của menu hoặc chặn rõ các action tương tác; hiển thị HUD không cần bật input menu. Khi mở menu, bật UI trước khi chờ Cancel. Escape mở Pause khi chơi, còn UI/Cancel đóng menu khi Gameplay đang tắt. Input canceled do đổi ngữ cảnh phải được phân biệt với thả phím; chính sách hủy charge theo [charge lifecycle](../contracts/gameplay-contracts.md#charge-lifecycle). Hết timer đội là nguồn auto-fire riêng, cần xử lý trước khi disable input của pha mới.
 
 Không gọi Enable cho toàn bộ asset hoặc để nhiều controller tự bật tắt độc lập. Controller của local player sau này cần sở hữu một input instance và điều phối UI module dùng cùng instance, tránh tắt asset mà UI khác đang dùng.
 
