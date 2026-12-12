@@ -16,7 +16,7 @@ Luật xác nhận đã chạy Login và Sandbox_UI, thử button bằng chuột
 
 | Nội dung đã kiểm tra | Kết quả ghi nhận |
 | --- | --- |
-| Đủ 11 scene tại đường dẫn trong [hướng dẫn scene](../technical-design/scene-setup.md) | Có `.unity.meta` do Unity tạo, GUID không trùng |
+| Đủ 11 scene tại đường dẫn trong [hướng dẫn scene](../technical-design/unity/scene-setup.md) | Có `.unity.meta` do Unity tạo, GUID không trùng |
 | Mở từng scene và chạy Play Mode | Mỗi scene có một Main Camera Orthographic và một Global Light 2D chiếu Default cùng mười Sorting Layer tùy chỉnh |
 | GameObject đã lưu | Không thiếu script, không tham chiếu script tạo scene hoặc smoke test tạm |
 | Năm scene UI | Mỗi scene có một EventSystem, Canvas Scaler đúng cấu hình và tham chiếu đã lưu tới UI actions của GameInputActions |
@@ -71,7 +71,7 @@ Camera URP đang hoạt động đã render arena mẫu vào Render Texture. Cá
 
 Biên dưới arena là trigger 100×1 tại (0,-9,0), chưa có handler xử lý chết. Chuyển scene, điều khiển nhân vật, phá địa hình, bắn và nổ, trao vật phẩm, phiên backend và quyền quyết định gameplay của server vẫn thuộc các task triển khai sau. Điểm khởi chạy Server_Linux còn tạm thời, sẽ xử lý ở NET-002.
 
-Đưa code lên và review thuộc bước 2.9; kiểm tra bản clone sạch trên ba máy thuộc bước 2.10. Các kết quả ở đây chỉ xác nhận máy Luật, không thay kết quả SET-007 của hai thành viên còn lại. Không thêm task hoặc đổi deadline.
+Đưa code lên và review thuộc bước 2.9; kiểm tra bản clone sạch trên ba máy thuộc bước 2.10. Các kết quả ở đây chỉ xác nhận máy Luật, không thay kết quả SET-007 của hai thành viên còn lại.
 
 ## Kiểm tra lại sau review của Khoa
 
@@ -85,6 +85,12 @@ CFG-01–08 và callback Player của pickup tiếp tục đạt với collider 
 
 Bài thử thêm tác dụng lực ngang 50 lên TestPlayer khi chạm Wall. Capsule tiếp xúc tường, trượt xuống và chạm Ground thay vì treo trên tường. Kết quả chỉ xác nhận collider và material mẫu, vẫn cần điều chỉnh movement trên dốc, mối nối, góc cạnh và khi chạy qua mạng.
 
-Thứ tự vẽ và phản ứng ánh sáng Lit tiếp tục đạt. Collision Matrix toàn cục giữ nguyên, cần review và thử lại tương tác cùng layer trước khi thêm mảnh địa hình chuyển động, xếp thùng hoặc Hazard chuyển động theo [Project Settings](../technical-design/project-settings.md). Đợt sửa này chưa thêm task tính năng hoặc gameplay controller.
+Thứ tự vẽ và phản ứng ánh sáng Lit tiếp tục đạt. Collision Matrix toàn cục giữ nguyên, cần review và thử lại tương tác cùng layer trước khi thêm mảnh địa hình chuyển động, xếp thùng hoặc Hazard chuyển động theo [Project Settings](../technical-design/unity/project-settings.md).
 
 Script setup, kiểm tra va chạm/input/UI và metadata tạm của đợt review đã được xóa, không lưu helper component vào scene.
+
+## Kiểm tra Project Settings ngày 10/12/2026
+
+Ngày 10/12/2026, kiểm tra trực tiếp trên Unity 6000.6.12f1 đạt cho tên sản phẩm, hiển thị desktop, Editor, Time, Physics, Tags/Layers, toàn bộ cặp va chạm, Sorting Layers, Input Actions, URP và bốn profile asset. Player Settings của từng profile được đọc lại đúng. SampleScene vào và thoát Play Mode với URP hoạt động, không ghi nhận lỗi trong phiên kiểm tra. Map UI, Control Scheme và GUID input được giữ nguyên, collision mask khớp chính sách, các asset URP và scene không liên quan không bị đổi.
+
+Kết quả trên xác nhận cấu hình và việc khởi chạy scene template. Hành vi va chạm, controller nhận input, ánh sáng scene mới, bản build Client/Server và kiểm tra trên cả ba máy thuộc các bước scene, prototype và SET-007. Script setup tạm đã được xóa khỏi Assets sau kiểm tra; các kiểm tra scene trong biên bản này ghi lại các kiểm tra tiếp theo.

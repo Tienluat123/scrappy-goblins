@@ -67,7 +67,7 @@ Số hữu hạn. Vị trí u, vận tốc u/s; hướng/lực ghi đơn vị th
 | WeaponCategory | Basic, Light, Heavy |
 | MaterialRarity | Common, Uncommon, Rare, Epic |
 
-Tên enum là đề xuất biểu diễn luật ở [4.1–4.5](https://github.com/Tienluat123/scrappy-goblins/issues/10), không tạo thêm luật. MoveInput và cập nhật góc khi nạp là ý định liên tục, tách khỏi command rời rạc.
+Tên enum là đề xuất biểu diễn luật ở [4.1–4.5](../../specifications/core-gameplay-rules.md), không tạo thêm luật. MoveInput và cập nhật góc khi nạp là ý định liên tục, tách khỏi command rời rạc.
 
 ### EnergyAmount
 
@@ -75,7 +75,7 @@ Tên enum là đề xuất biểu diễn luật ở [4.1–4.5](https://github.c
 
 ## Dữ liệu cấu hình cần trao đổi
 
-Giá trị và trạng thái phê duyệt theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11). ID không rỗng/trùng, tham chiếu tồn tại; chi phí/số lượng không âm, Health/Mass dương, số thực hữu hạn, min ≤ max. Mỗi giá trị có một nguồn, Client chỉ đọc phần được phép; quy tắc phiên bản cấu hình giữa Client/server còn TBD.
+Giá trị và trạng thái phê duyệt theo [Game Data & Balance](../../specifications/game-data-balance.md). ID không rỗng/trùng, tham chiếu tồn tại; chi phí/số lượng không âm, Health/Mass dương, số thực hữu hạn, min ≤ max. Mỗi giá trị có một nguồn, Client chỉ đọc phần được phép; quy tắc phiên bản cấu hình giữa Client/server còn TBD.
 
 ### MatchConfig
 
@@ -92,7 +92,7 @@ int? readyTimeoutMs
 string configurationVersion
 ```
 
-Giá trị theo [4.6.1](https://github.com/Tienluat123/scrappy-goblins/issues/11); ready timeout và cách kiểm tra configurationVersion còn Provisional. Đội đầu do authority chọn một lần, không nhận từ Client.
+Giá trị theo [4.6.1](../../specifications/game-data-balance.md#461-match-configuration); ready timeout và cách kiểm tra configurationVersion còn Provisional. Đội đầu do authority chọn một lần, không nhận từ Client.
 
 ### CharacterDefinition
 
@@ -221,7 +221,7 @@ TBD bonusDrawCountsByStage
 WeaponCategory? weaponRewardCategory
 ```
 
-Gồm bảng trọng số theo round, số lần bốc và tập vũ khí thưởng của [4.6.7](https://github.com/Tienluat123/scrappy-goblins/issues/11). Schema RNG/bảng còn TBD; tỷ lệ hiện hành không đổi.
+Gồm bảng trọng số theo round, số lần bốc và tập vũ khí thưởng của [4.6.7](../../specifications/game-data-balance.md#467-loot-tables). Schema RNG/bảng còn TBD; tỷ lệ hiện hành không đổi.
 
 ### EnvironmentConfig
 

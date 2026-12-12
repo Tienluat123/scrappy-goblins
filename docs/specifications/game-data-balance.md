@@ -2,7 +2,7 @@
 
 **DES-004**, bước 4.6, phiên bản `0.7.1`, cập nhật 12/12/2026
 
-**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](https://github.com/Tienluat123/scrappy-goblins/issues/15).
+**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/contracts/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](../asset-list/asset-list.md).
 
 ## 4.6.1 Match Configuration
 
@@ -300,7 +300,7 @@ Phím và quyền tương tác theo 4.4.4–4.4.7. Vị trí vật lý cụ th�
 | Interact with Chest / Weapon Loot | 0 | Chốt; E và tầm theo Loot Tables khi có quyền hành động |
 | Passive Physics | 0 | Đã chốt, gồm rơi và knockback |
 
-Phí liên tục theo [Energy Rules](core-gameplay-rules.md#425-energy). Đơn vị lưu, phần dư và làm tròn theo [EnergyAmount](../technical-design/shared-data-models.md#energyamount), vẫn Provisional/TBD.
+Phí liên tục theo [Energy Rules](core-gameplay-rules.md#425-energy). Đơn vị lưu, phần dư và làm tròn theo [EnergyAmount](../technical-design/contracts/shared-data-models.md#energyamount), vẫn Provisional/TBD.
 
 ### 4.6.8.1 Ví dụ kiểm tra ngân sách
 

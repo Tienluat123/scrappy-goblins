@@ -21,7 +21,7 @@ Bootstrap nối adapter online hoặc offline qua Shared. Presentation không th
 
 ## PC-01: Gameplay Input
 
-MOD-23 đọc [GameInputActions.inputactions](../../ScrappyGoblins/Assets/_Game/Settings/Input/GameInputActions.inputactions). Giữ nguyên tên action và binding thực tế trong map `Gameplay`.
+MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Game/Settings/Input/GameInputActions.inputactions). Giữ nguyên tên action và binding thực tế trong map `Gameplay`.
 
 | Action | Binding | Đầu ra |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ Luật triển khai trong MOD-24.
 | Trạng thái kỹ năng | AbilityState và cấu hình đọc được |
 | Dùng kỹ năng | UseAbilityCommand |
 
-Preview và pending là cục bộ. UI không tự tiêu hao lượt dùng hoặc xác nhận target/chi phí. Projection ability/weapon gồm ID, ownership/selection, remainingUses, cost và availability/target TBD. Giới hạn, availability và kiểu target theo [4.5](https://github.com/Tienluat123/scrappy-goblins/issues/10) và cấu hình 4.6; phần Provisional cần duyệt trước áp dụng.
+Preview và pending là cục bộ. UI không tự tiêu hao lượt dùng hoặc xác nhận target/chi phí. Projection ability/weapon gồm ID, ownership/selection, remainingUses, cost và availability/target TBD. Giới hạn, availability và kiểu target theo [4.5](../../specifications/core-gameplay-rules.md#45-kỹ-năng-và-môi-trường) và cấu hình 4.6; phần Provisional cần duyệt trước áp dụng.
 
 ## PC-07: Authentication và Profile UI
 
@@ -315,7 +315,7 @@ First Playable có thể dùng placeholder. Predicted VFX và cách đối chi�
 
 ## PC-13: Scene Management
 
-MOD-28 điều phối chuyển scene; Bootstrap ghép dịch vụ, không thay trách nhiệm navigation. Danh sách scene và Build Profiles theo [scene setup](scene-setup.md).
+MOD-28 điều phối chuyển scene; Bootstrap ghép dịch vụ, không thay trách nhiệm navigation. Danh sách scene và Build Profiles theo [scene setup](../unity/scene-setup.md).
 
 ### Danh sách scene
 
