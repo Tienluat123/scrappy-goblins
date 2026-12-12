@@ -75,7 +75,7 @@ Bootstrap gắn nguồn đọc phù hợp cho HUD, online đọc bản đã đ�
 
 Sau khi chốt bước 3.8 mới dự kiến tạo `Assets/_Game/<Group>/ScrappyGoblins.<Group>.asmdef` cho 6 nhóm, Shared và Bootstrap là hai thư mục đề xuất bổ sung. Định nghĩa dùng chung ở `Core/Common/` sẽ chuyển đúng nơi cần, không giữ hai bản contract hoặc để Shared tham chiếu Core
 
-Khi bắt đầu automated tests mới tạo `ScrappyGoblins.Tests.EditMode` và `ScrappyGoblins.Tests.PlayMode`, test tham chiếu nhóm đang kiểm thử, runtime không tham chiếu test. Package ngoài chỉ được cấu hình ở nơi cần dùng, các reference tự động cũng phải được rà lại
+Khi bắt đầu automated tests mới tạo `ScrappyGoblins.Tests.EditMode` và `ScrappyGoblins.Tests.PlayMode`, test tham chiếu nhóm đang kiểm thử, runtime không tham chiếu test. Package ngoài chỉ được cấu hình ở nơi cần dùng, các reference tự động cũng phải được rà lại. Trong lúc chưa có `.asmdef` của các nhóm, EditMode test tạm đặt ở `Tests/EditMode/Editor/` (`Assembly-CSharp-Editor`), vì assembly test riêng không tham chiếu được `Assembly-CSharp`; test sẽ chuyển vào `ScrappyGoblins.Tests.EditMode` sau bước 3.8
 
 Nhóm cần review bản 3.2, sáu assembly, vị trí contract và mapping từ Core/Common, còn reference package cùng khởi tạo Client/Server phải kiểm chứng khi tạo assembly và build. Hiện chưa tạo `.asmdef`, interface, code hay thay đổi thư mục Unity, kiểm tra đồ thị tài liệu không thay cho compile/build
 

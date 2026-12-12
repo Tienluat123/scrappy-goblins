@@ -211,6 +211,17 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void TryResolve_InvalidCommandLineHealthFile_KeepsEnvironmentHealthFile()
+        {
+            ResolveInvalid(
+                new[] { "-healthFile", "-port", "7777" },
+                Env(("SG_SERVER_HEALTH_FILE", "/srv/env-health.json")),
+                out DedicatedServerSettings settings);
+
+            Assert.AreEqual("/srv/env-health.json", settings.HealthFilePath);
+        }
+
+        [Test]
         public void TryResolve_InvalidConfig_FallsBackToDefaultEndpoint()
         {
             ResolveInvalid(new[] { "-listen", "127.0.0.1", "-port", "99999" }, Env(), out DedicatedServerSettings settings);
@@ -348,6 +359,12 @@ namespace ScrappyGoblins.Tests.EditMode
         public bool ShouldActivateDedicatedServer_NetModeVariable_ActivatesOnlyForServer(string raw)
         {
             return DedicatedServerConfig.ShouldActivateDedicatedServer(NoArgs, Env(("SG_NET_MODE", raw)));
+        }
+#else
+        [Test]
+        public void ShouldActivateDedicatedServer_ServerBuild_ActivatesWithoutSignals()
+        {
+            Assert.IsTrue(DedicatedServerConfig.ShouldActivateDedicatedServer(NoArgs, Env()));
         }
 #endif
     }
