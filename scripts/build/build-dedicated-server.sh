@@ -71,7 +71,7 @@ fi
 
 # Resolve relative paths against the caller's directory so Unity (which runs from the project folder) and this script agree.
 mkdir -p "${OUTPUT_DIR}"
-OUTPUT_DIR="$(cd "${OUTPUT_DIR}" && pwd)"
+OUTPUT_DIR="$(CDPATH= cd -- "${OUTPUT_DIR}" && pwd -P)"
 LOG_FILE="${OUTPUT_DIR}/unity-server-build.log"
 
 UNITY_ARGS=(
