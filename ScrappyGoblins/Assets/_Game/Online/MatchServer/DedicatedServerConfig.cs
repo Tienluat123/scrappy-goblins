@@ -41,8 +41,7 @@ namespace ScrappyGoblins.Online.MatchServer
 
     /// <summary>
     /// Resolves and strictly validates headless Dedicated Server launch configuration (NET-002).
-    /// Unlike interactive sandboxes, invalid server flags or environment variables fail fast
-    /// with an explicit diagnostic reason instead of silently binding unintended defaults.
+    /// Accepts both SG_SERVER_* variables and NET-001 SG_NET_* aliases so shared networking workflows remain consistent.
     /// </summary>
     public static class DedicatedServerConfig
     {
@@ -70,18 +69,106 @@ namespace ScrappyGoblins.Online.MatchServer
 #if UNITY_SERVER
             return true;
 #else
-            if (HasFlag(args, "-dedicatedServer"))
+            if (HasFlag(args, "-dedicatedServer") || HasServerNetModeFlag(args))
             {
                 return true;
             }
 
             Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
-            string envFlag = getEnv("SG_DEDICATED_SERVER");
-            return IsTruthyFlag(envFlag);
+            if (IsTruthyFlag(getEnv("SG_DEDICATED_SERVER")))
+            {
+                return true;
+            }
+
+            string envMode = getEnv("SG_NET_MODE");
+            return NetworkEndpointConfig.TryParseLaunchMode(envMode, out NetworkLaunchMode parsedMode)
+                && parsedMode == NetworkLaunchMode.Server;
 #endif
         }
 
         public static bool TryResolve(
+            string[] commandLineArgs,
+            Func<string, string> envGetter,
+            out DedicatedServerSettings settings,
+            out string failureReason)
+        {
+            if (TryResolveCore(commandLineArgs, envGetter, out settings, out failureReason))
+            {
+                return true;
+            }
+
+            // Preserve the resolved health file path on validation failure so a "failed" snapshot
+            // overwrites any stale "ready"/"stopped" file from an earlier run.
+            settings = new DedicatedServerSettings(
+                DefaultListenIpv4,
+                DefaultPort,
+                DefaultProtocol,
+                DefaultTickRate,
+                DefaultMaxClients,
+                ResolveHealthFileEarly(commandLineArgs, envGetter),
+                0f,
+                "invalid-config");
+            return false;
+        }
+
+        private static string ResolveHealthFileEarly(string[] commandLineArgs, Func<string, string> envGetter)
+        {
+            Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
+            string fromEnv = getEnv("SG_SERVER_HEALTH_FILE");
+            string resolved = string.IsNullOrWhiteSpace(fromEnv) ? string.Empty : fromEnv.Trim();
+
+            string[] args = commandLineArgs ?? Environment.GetCommandLineArgs();
+            if (args != null)
+            {
+                for (int i = 0; i + 1 < args.Length; i++)
+                {
+                    if (string.Equals(args[i], "-healthFile", StringComparison.OrdinalIgnoreCase)
+                        && !string.IsNullOrWhiteSpace(args[i + 1]))
+                    {
+                        string candidate = args[i + 1].Trim();
+                        if (!candidate.StartsWith("-", StringComparison.Ordinal))
+                        {
+                            resolved = candidate;
+                        }
+                    }
+                }
+            }
+
+            return resolved;
+        }
+
+        private static bool TryReadEnvWithAlias(
+            Func<string, string> getEnv,
+            string primaryName,
+            string aliasName,
+            out string value,
+            out string usedName)
+        {
+            string primary = getEnv(primaryName);
+            if (!string.IsNullOrWhiteSpace(primary))
+            {
+                value = primary;
+                usedName = primaryName;
+                return true;
+            }
+
+            if (!string.IsNullOrEmpty(aliasName))
+            {
+                string alias = getEnv(aliasName);
+                if (!string.IsNullOrWhiteSpace(alias))
+                {
+                    value = alias;
+                    usedName = aliasName;
+                    return true;
+                }
+            }
+
+            value = string.Empty;
+            usedName = primaryName;
+            return false;
+        }
+
+        private static bool TryResolveCore(
             string[] commandLineArgs,
             Func<string, string> envGetter,
             out DedicatedServerSettings settings,
@@ -159,24 +246,21 @@ namespace ScrappyGoblins.Online.MatchServer
         {
             error = string.Empty;
 
-            string rawListen = getEnv("SG_SERVER_LISTEN");
-            if (!string.IsNullOrWhiteSpace(rawListen))
+            if (TryReadEnvWithAlias(getEnv, "SG_SERVER_LISTEN", "SG_NET_LISTEN", out string rawListen, out string listenSource))
             {
-                if (!TryValidateIpv4(rawListen, "SG_SERVER_LISTEN", out listen, out error)) return false;
+                if (!TryValidateIpv4(rawListen, listenSource, out listen, out error)) return false;
                 hasEnv = true;
             }
 
-            string rawPort = getEnv("SG_SERVER_PORT");
-            if (!string.IsNullOrWhiteSpace(rawPort))
+            if (TryReadEnvWithAlias(getEnv, "SG_SERVER_PORT", "SG_NET_PORT", out string rawPort, out string portSource))
             {
-                if (!TryValidatePort(rawPort, "SG_SERVER_PORT", out port, out error)) return false;
+                if (!TryValidatePort(rawPort, portSource, out port, out error)) return false;
                 hasEnv = true;
             }
 
-            string rawProtocol = getEnv("SG_SERVER_PROTOCOL");
-            if (!string.IsNullOrWhiteSpace(rawProtocol))
+            if (TryReadEnvWithAlias(getEnv, "SG_SERVER_PROTOCOL", "SG_NET_PROTOCOL", out string rawProtocol, out string protoSource))
             {
-                if (!TryValidateProtocol(rawProtocol, "SG_SERVER_PROTOCOL", out protocol, out error)) return false;
+                if (!TryValidateProtocol(rawProtocol, protoSource, out protocol, out error)) return false;
                 hasEnv = true;
             }
 
@@ -313,9 +397,9 @@ namespace ScrappyGoblins.Online.MatchServer
 
             if (string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase))
             {
-                if (string.IsNullOrWhiteSpace(value))
+                if (string.IsNullOrWhiteSpace(value) || value.StartsWith("-", StringComparison.Ordinal))
                 {
-                    error = "Invalid -healthFile value (path cannot be empty).";
+                    error = $"Invalid -healthFile value '{value}' (expected a file path, not another flag).";
                     return false;
                 }
                 healthFile = value.Trim();
@@ -370,7 +454,7 @@ namespace ScrappyGoblins.Online.MatchServer
         public static bool TryValidatePort(string raw, string sourceName, out ushort port, out string error)
         {
             string trimmed = raw != null ? raw.Trim() : string.Empty;
-            if (ushort.TryParse(trimmed, NumberStyles.None, CultureInfo.InvariantCulture, out port) && port > 0)
+            if (NetworkEndpointConfig.TryParsePort(trimmed, out port))
             {
                 error = string.Empty;
                 return true;
@@ -451,6 +535,21 @@ namespace ScrappyGoblins.Online.MatchServer
             for (int i = 0; i < args.Length; i++)
             {
                 if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static bool HasServerNetModeFlag(string[] args)
+        {
+            if (args == null) return false;
+            for (int i = 0; i + 1 < args.Length; i++)
+            {
+                if (string.Equals(args[i], "-netMode", StringComparison.OrdinalIgnoreCase)
+                    && NetworkEndpointConfig.TryParseLaunchMode(args[i + 1], out NetworkLaunchMode mode)
+                    && mode == NetworkLaunchMode.Server)
                 {
                     return true;
                 }

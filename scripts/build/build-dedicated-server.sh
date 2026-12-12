@@ -1,9 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TARGET="${1:-linux64}"
-OUTPUT_DIR="${2:-}"
+OUTPUT_DIR=""
+DEVELOPMENT=0
 UNITY_BIN="${UNITY_EDITOR_PATH:-}"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --development|-d)
+      DEVELOPMENT=1
+      shift
+      ;;
+    --output|-o)
+      if [[ $# -lt 2 ]]; then
+        echo "[NET-002][FATAL] Missing path after $1." >&2
+        exit 1
+      fi
+      OUTPUT_DIR="$2"
+      shift 2
+      ;;
+    *)
+      echo "[NET-002][FATAL] Unknown option '$1' (supported: --development, --output <dir>)." >&2
+      exit 1
+      ;;
+  esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -22,7 +43,6 @@ if [[ -z "${UNITY_BIN}" ]]; then
 fi
 
 if [[ -z "${UNITY_BIN}" ]]; then
-  # Fallback to any installed 6000.3.x Editor on macOS or Linux
   shopt -s nullglob
   candidates=(
     /Applications/Unity/Hub/Editor/6000.3.*/Unity.app/Contents/MacOS/Unity
@@ -40,36 +60,30 @@ if [[ -z "${UNITY_BIN}" || ! -x "${UNITY_BIN}" ]]; then
 fi
 
 if [[ -z "${OUTPUT_DIR}" ]]; then
-  case "${TARGET}" in
-    win64) SLUG="win-x64" ;;
-    macos) SLUG="macos" ;;
-    host)
-      if [[ "$(uname -s)" == "Darwin" ]]; then
-        SLUG="macos"
-      else
-        SLUG="linux-x64"
-      fi
-      ;;
-    *) SLUG="linux-x64" ;;
-  esac
-  OUTPUT_DIR="${REPO_ROOT}/builds/server/${SLUG}"
+  OUTPUT_DIR="${REPO_ROOT}/builds/server/linux-x64"
 fi
 
 mkdir -p "${OUTPUT_DIR}"
 LOG_FILE="${OUTPUT_DIR}/unity-server-build.log"
 
-echo "[NET-002] Building Dedicated Server (target=${TARGET}) using '${UNITY_BIN}'..."
+UNITY_ARGS=(
+  -batchmode
+  -nographics
+  -quit
+  -disableDedicatedServerBootstrap
+  -projectPath "${PROJECT_PATH}"
+  -executeMethod ScrappyGoblins.Online.MatchServer.Editor.DedicatedServerBuildRunner.BuildFromCommandLine
+  -serverOutput "${OUTPUT_DIR}"
+  -logFile "${LOG_FILE}"
+)
+
+if [[ "${DEVELOPMENT}" -eq 1 ]]; then
+  UNITY_ARGS+=(-developmentServerBuild)
+fi
+
+echo "[NET-002] Building Server_Linux Dedicated Server using '${UNITY_BIN}'..."
 echo "[NET-002] Build log: ${LOG_FILE}"
 
-"${UNITY_BIN}" \
-  -batchmode \
-  -nographics \
-  -quit \
-  -disableDedicatedServerBootstrap \
-  -projectPath "${PROJECT_PATH}" \
-  -executeMethod ScrappyGoblins.Online.MatchServer.Editor.DedicatedServerBuildRunner.BuildFromCommandLine \
-  -serverTarget "${TARGET}" \
-  -serverOutput "${OUTPUT_DIR}" \
-  -logFile "${LOG_FILE}"
+"${UNITY_BIN}" "${UNITY_ARGS[@]}"
 
 echo "[NET-002] Dedicated Server build succeeded in '${OUTPUT_DIR}'."

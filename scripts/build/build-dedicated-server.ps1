@@ -1,11 +1,11 @@
+[CmdletBinding()]
 param(
-    [ValidateSet("linux64", "host", "win64", "macos")]
-    [string]$Target = "linux64",
     [string]$OutputDir = "",
     [string]$UnityPath = "",
     [switch]$Development
 )
 
+Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -35,13 +35,7 @@ if ([string]::IsNullOrWhiteSpace($UnityPath) -or -not (Test-Path $UnityPath)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
-    $slug = switch ($Target) {
-        "win64" { "win-x64" }
-        "macos" { "macos" }
-        "host"  { "win-x64" }
-        default { "linux-x64" }
-    }
-    $OutputDir = Join-Path $RepoRoot "builds\server\$slug"
+    $OutputDir = Join-Path $RepoRoot "builds\server\linux-x64"
 }
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
@@ -54,7 +48,6 @@ $unityArgs = @(
     "-disableDedicatedServerBootstrap",
     "-projectPath", "`"$ProjectPath`"",
     "-executeMethod", "ScrappyGoblins.Online.MatchServer.Editor.DedicatedServerBuildRunner.BuildFromCommandLine",
-    "-serverTarget", $Target,
     "-serverOutput", "`"$OutputDir`"",
     "-logFile", "`"$LogFile`""
 )
@@ -63,7 +56,7 @@ if ($Development) {
     $unityArgs += "-developmentServerBuild"
 }
 
-Write-Host "[NET-002] Building Dedicated Server (target=$Target) with '$UnityPath'..."
+Write-Host "[NET-002] Building Server_Linux Dedicated Server with '$UnityPath'..."
 Write-Host "[NET-002] Build log: $LogFile"
 
 $proc = Start-Process -FilePath $UnityPath -ArgumentList $unityArgs -Wait -PassThru

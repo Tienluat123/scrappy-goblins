@@ -69,7 +69,7 @@ Camera URP đang hoạt động đã render arena mẫu vào Render Texture. Cá
 
 Đã xóa code tạo scene, kiểm tra va chạm/trigger, input, UI và `.meta` tương ứng. Không lưu component tạm trong scene, folder scene/content đã có nội dung được bỏ `.gitkeep`, Logs và Library tiếp tục bị Git bỏ qua.
 
-Biên dưới arena là trigger 100×1 tại (0,-9,0), chưa có handler xử lý chết. Chuyển scene, điều khiển nhân vật, phá địa hình, bắn và nổ, trao vật phẩm, phiên backend và quyền quyết định gameplay của server vẫn thuộc các task triển khai sau. Điểm khởi chạy Server_Linux còn tạm thời, sẽ xử lý ở NET-002.
+Biên dưới arena là trigger 100×1 tại (0,-9,0), chưa có handler xử lý chết. Chuyển scene, điều khiển nhân vật, phá địa hình, bắn và nổ, trao vật phẩm, phiên backend và quyền quyết định gameplay của server vẫn thuộc các task triển khai sau. Điểm khởi chạy Server_Linux đã được xử lý ở NET-002 (`DedicatedServerBootstrap`).
 
 Đưa code lên và review thuộc bước 2.9; kiểm tra bản clone sạch trên ba máy thuộc bước 2.10. Các kết quả ở đây chỉ xác nhận máy Luật, không thay kết quả SET-007 của hai thành viên còn lại. Không thêm task hoặc đổi deadline.
 

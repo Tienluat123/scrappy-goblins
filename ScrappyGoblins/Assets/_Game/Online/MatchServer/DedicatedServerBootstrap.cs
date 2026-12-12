@@ -14,7 +14,7 @@ namespace ScrappyGoblins.Online.MatchServer
     /// <summary>
     /// Headless Dedicated Server entry point, readiness probe, and lifecycle manager (NET-002).
     /// Auto-activates only in Dedicated Server builds (UNITY_SERVER) or when launched explicitly
-    /// with -dedicatedServer / SG_DEDICATED_SERVER=1, leaving Client and Sandbox scenes untouched.
+    /// with -dedicatedServer / SG_DEDICATED_SERVER=1 / -netMode server / SG_NET_MODE=server.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DedicatedServerBootstrap : MonoBehaviour
@@ -84,7 +84,7 @@ namespace ScrappyGoblins.Online.MatchServer
                 return;
             }
 
-            bool started = false;
+            bool started;
             try
             {
                 started = _networkManager.StartServer();
@@ -170,6 +170,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 _networkManager.Shutdown();
             }
 
+            _diagnostics?.UnbindCallbacks();
+
             float uptime = Mathf.Max(0f, Time.realtimeSinceStartup - _startedRealtime);
             WriteHealthSnapshot("stopped", $"Clean shutdown ({reason}).");
             Debug.Log(string.Format(
@@ -225,7 +227,11 @@ namespace ScrappyGoblins.Online.MatchServer
                 return false;
             }
 
+            // Pass forceOverrideCommandLineArgs: true because DedicatedServerConfig has already resolved
+            // CLI > Environment > Defaults; otherwise UnityEngine.DedicatedServer.Arguments.Port (7777 default)
+            // overrides environment-configured ports in UNITY_SERVER builds.
             _transport.SetConnectionData(
+                forceOverrideCommandLineArgs: true,
                 NetworkEndpointConfig.DefaultConnectIpv4,
                 _settings.Port,
                 _settings.ListenAddress);
@@ -244,7 +250,6 @@ namespace ScrappyGoblins.Online.MatchServer
             _diagnostics.ConfigureProtocolVersion(_settings.ProtocolVersion);
             _diagnostics.BindCallbacks();
 
-            // Override approval callback to enforce both protocol tag AND max-client capacity on Dedicated Server
             _networkManager.ConnectionApprovalCallback = HandleDedicatedServerApproval;
             return true;
         }
@@ -253,16 +258,15 @@ namespace ScrappyGoblins.Online.MatchServer
             NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
-            string clientProtocol = request.Payload != null && request.Payload.Length > 0
-                ? Encoding.UTF8.GetString(request.Payload)
-                : string.Empty;
-
-            if (!string.Equals(clientProtocol, _settings.ProtocolVersion, StringComparison.Ordinal))
+            if (!NetworkDiagnosticsLogger.TryValidateClientProtocolPayload(
+                    request.Payload,
+                    _settings.ProtocolVersion,
+                    out string mismatchReason))
             {
                 response.Approved = false;
                 response.CreatePlayerObject = false;
                 response.Pending = false;
-                response.Reason = $"Protocol mismatch: server requires '{_settings.ProtocolVersion}', client sent '{clientProtocol}'.";
+                response.Reason = mismatchReason;
                 LogWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
                 return;
             }
@@ -307,12 +311,6 @@ namespace ScrappyGoblins.Online.MatchServer
                 return false;
             }
 
-            if (_networkManager.ConnectionApprovalCallback == null)
-            {
-                failure = "ConnectionApprovalCallback is not registered.";
-                return false;
-            }
-
             failure = string.Empty;
             return true;
         }
@@ -326,9 +324,11 @@ namespace ScrappyGoblins.Online.MatchServer
 
             if (_networkManager != null && _networkManager.IsListening)
             {
+                _networkManager.ConnectionApprovalCallback = null;
                 _networkManager.Shutdown();
             }
 
+            _diagnostics?.UnbindCallbacks();
             TerminateProcess(1);
         }
 
@@ -368,9 +368,12 @@ namespace ScrappyGoblins.Online.MatchServer
                 File.WriteAllText(tempPath, json, new UTF8Encoding(false));
                 if (File.Exists(fullPath))
                 {
-                    File.Delete(fullPath);
+                    File.Replace(tempPath, fullPath, null);
                 }
-                File.Move(tempPath, fullPath);
+                else
+                {
+                    File.Move(tempPath, fullPath);
+                }
             }
             catch (Exception ex)
             {
@@ -391,12 +394,6 @@ namespace ScrappyGoblins.Online.MatchServer
         private static void TerminateProcess(int exitCode)
         {
 #if UNITY_EDITOR
-            if (Application.isBatchMode)
-            {
-                UnityEditor.EditorApplication.Exit(exitCode);
-                return;
-            }
-
             UnityEditor.EditorApplication.isPlaying = false;
 #else
             Application.Quit(exitCode);
