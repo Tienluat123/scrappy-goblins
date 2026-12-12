@@ -32,9 +32,20 @@ backend/
 
 Không có mật khẩu hay khóa bí mật nào được ghi cứng trong `docker-compose.yml` hoặc `local.yml`. Toàn bộ thông tin đăng nhập cơ sở dữ liệu, tài khoản Admin Console và các khóa cấu hình đều được nạp từ file `backend/nakama/.env` trên từng máy phát triển (đã được `.gitignore` ở gốc repository loại trừ). Chỉ `NAKAMA_SOCKET_SERVER_KEY` là khóa kết nối cần khớp với `Nakama.Client` phía Unity, còn `NAKAMA_RUNTIME_HTTP_KEY`, `NAKAMA_SESSION_ENCRYPTION_KEY` và `NAKAMA_REFRESH_ENCRYPTION_KEY` chỉ dùng phía backend tin cậy và không được nhúng vào Game Client.
 
-Giá trị `POSTGRES_USER` và `POSTGRES_PASSWORD` trong `.env` được ghi ở dạng chuỗi thô cho PostgreSQL; entrypoint của container Nakama sẽ tự mã hóa phần trăm (percent-encode theo RFC 3986) khi ghép URI `--database.address`, nên mật khẩu chứa ký tự đặc biệt như `/`, `%`, `@` hoặc `:` vẫn hoạt động mà không cần tự mã hóa thủ công trong `.env`.
+Giá trị `POSTGRES_USER` và `POSTGRES_PASSWORD` trong `.env` được ghi ở dạng chuỗi thô cho PostgreSQL; entrypoint của container Nakama sẽ tự mã hóa phần trăm (percent-encode theo RFC 3986) khi ghép URI `--database.address`, nên mật khẩu chứa ký tự đặc biệt như `/`, `%`, `@` hoặc `:` vẫn hoạt động mà không cần tự mã hóa thủ công trong `.env`. Lưu ý riêng: Docker Compose nội suy
+(interpolate) ký tự `$` trong giá trị `.env`, nên `$` phải viết thành `$$` hoặc bọc toàn bộ giá trị
+trong dấu nháy đơn (ví dụ `POSTGRES_PASSWORD='pa$word'`).
 
 Nếu chạy `docker compose` khi chưa tạo file `.env`, Docker Compose sẽ dừng ngay từ bước kiểm tra cấu hình kèm thông báo hướng dẫn sao chép `backend/nakama/.env.example` sang `backend/nakama/.env`. Biến `NAKAMA_BIND_IP` mặc định là `127.0.0.1` để chỉ mở các cổng phát triển trên máy cục bộ; khi cần thử kết nối từ thiết bị khác trong mạng LAN, thành viên chỉ cần đổi `NAKAMA_BIND_IP=0.0.0.0` trong file `.env` cá nhân mà không sửa file chung.
+
+> **Cảnh báo LAN:** `NAKAMA_BIND_IP=0.0.0.0` mở Nakama API (`7349`/`7350`) và Admin Console (`7351`) cho toàn
+> bộ mạng LAN; phải đổi mật khẩu admin/DB mặc định trong template trước khi dùng. PostgreSQL luôn bind
+> `127.0.0.1` bất kể `NAKAMA_BIND_IP`.
+
+### Follow-up
+
+Unity mặc định `insecureHttpOption=0` chặn HTTP thuần tới Nakama (`http://`). Task xác thực đầu tiên
+phải xử lý việc này: chỉ cho phép HTTP trong development build, release build dùng HTTPS.
 
 ## Thứ tự khởi động, Migration và các Endpoint
 

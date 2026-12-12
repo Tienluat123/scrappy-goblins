@@ -10,7 +10,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-nakama_dev}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy backend/nakama/.env.example to backend/nakama/.env before starting}
     ports:
-      - "${NAKAMA_BIND_IP:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+      # Always localhost-only, even when NAKAMA_BIND_IP=0.0.0.0 is used for LAN testing
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
