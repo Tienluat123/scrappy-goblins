@@ -42,16 +42,28 @@ services:
       - "/bin/sh"
       - "-ec"
       - |
-        /nakama/nakama migrate up --database.address "$${DB_USER}:$${DB_PASS}@postgres:5432/$${DB_NAME}"
+        urlencode() {
+          printf '%s' "$$1" | od -An -tu1 -v | awk '{
+            for (i = 1; i <= NF; i++) {
+              b = $$i + 0
+              if ((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 45 || b == 46 || b == 95 || b == 126)
+                printf "%c", b
+              else
+                printf "%%%02X", b
+            }
+          }'
+        }
+        DB_ADDR="$$(urlencode "$$DB_USER"):$$(urlencode "$$DB_PASS")@postgres:5432/$$(urlencode "$$DB_NAME")"
+        /nakama/nakama migrate up --database.address "$$DB_ADDR"
         exec /nakama/nakama --config /nakama/data/local.yml \
-          --database.address "$${DB_USER}:$${DB_PASS}@postgres:5432/$${DB_NAME}" \
-          --logger.level "$${LOG_LEVEL}" \
-          --console.username "$${CONSOLE_USER}" \
-          --console.password "$${CONSOLE_PASS}" \
-          --socket.server_key "$${SOCKET_KEY}" \
-          --runtime.http_key "$${HTTP_KEY}" \
-          --session.encryption_key "$${SESSION_KEY}" \
-          --session.refresh_encryption_key "$${REFRESH_KEY}"
+          --database.address "$$DB_ADDR" \
+          --logger.level "$$LOG_LEVEL" \
+          --console.username "$$CONSOLE_USER" \
+          --console.password "$$CONSOLE_PASS" \
+          --socket.server_key "$$SOCKET_KEY" \
+          --runtime.http_key "$$HTTP_KEY" \
+          --session.encryption_key "$$SESSION_KEY" \
+          --session.refresh_encryption_key "$$REFRESH_KEY"
     volumes:
       - ./local.yml:/nakama/data/local.yml:ro
       - ../modules:/nakama/data/modules:ro
