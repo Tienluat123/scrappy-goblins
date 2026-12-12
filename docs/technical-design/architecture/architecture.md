@@ -17,11 +17,11 @@ Scrappy Goblins chia thành các module với trách nhiệm rõ ràng, trong đ
 | Online | Netcode for GameObjects, Unity Transport và Linux Dedicated Server |
 | Backend / Source control | Nakama, GitHub và Git LFS |
 
-Package được pin theo manifest/lock; cấu hình nền tảng theo [Project Settings](project-settings.md).
+Package được pin theo manifest/lock; cấu hình nền tảng theo [Project Settings](../unity/project-settings.md).
 
 ## Ranh giới hệ thống
 
-![System Architecture: Client và Dedicated Server dùng chung Unity Project, kết nối dịch vụ Nakama; tích hợp server còn TBD.](../assets/diagrams/system-architecture.svg)
+![System Architecture: Client và Dedicated Server dùng chung Unity Project, kết nối dịch vụ Nakama; tích hợp server còn TBD.](../../assets/diagrams/system-architecture.svg)
 
 | Thành phần | Trách nhiệm |
 | --- | --- |
@@ -37,7 +37,7 @@ Sơ đồ thể hiện giao tiếp giữa các tiến trình, phần nét đứt
 
 28 module, mã MOD-01–MOD-28, tên, owner và quyền ghi state theo [Module Responsibilities](module-responsibilities.md). Shared và Bootstrap là ranh giới tổ chức code, không thêm module gameplay.
 
-![Module Organization: bốn nhóm module và dữ liệu/contract dùng chung.](../assets/diagrams/module-organization.svg)
+![Module Organization: bốn nhóm module và dữ liệu/contract dùng chung.](../../assets/diagrams/module-organization.svg)
 
 | Nhóm | Module | Vai trò |
 | --- | --- | --- |
@@ -83,10 +83,10 @@ Các mục trên cần được kiểm chứng bằng prototype, nhóm tiếp t�
 | --- | --- |
 | Bước 3.2 và 3.3 của DES-001 | Đã nghiệm thu trách nhiệm, quyền ghi state và 6 ranh giới assembly; chưa xác nhận compile code foundation |
 | Bước 3.4 đến 3.7 của DES-002 | Shared data và Gameplay/Network/Backend/Presentation contracts, cần luật DES-003 |
-| Bước 3.8 | Đã xác nhận hướng xử lý review; hoàn thiện định nghĩa và triển khai theo [kết quả review](architecture-review.md) |
+| Bước 3.8 | Đã xác nhận hướng xử lý review; hoàn thiện định nghĩa và triển khai theo [kết quả review](../reviews/architecture-review.md) |
 
 ## Tài liệu liên quan
 
-[Responsibilities](module-responsibilities.md) xác định owner/state; [Dependencies](module-dependencies.md) quy định hướng assembly; [Interface Contracts](interface-contracts.md) dẫn tới schema và contract chi tiết. Các quyết định review được giữ tại [biên bản 3.8](architecture-review.md).
+[Responsibilities](module-responsibilities.md) xác định owner/state; [Dependencies](module-dependencies.md) quy định hướng assembly; [Interface Contracts](../contracts/interface-contracts.md) dẫn tới schema và contract chi tiết. Các quyết định review được giữ tại [biên bản 3.8](../reviews/architecture-review.md).
 
-Cấu hình nền tảng theo [Project Settings](project-settings.md), [Project Structure](project-structure.md) và [Scene Setup](scene-setup.md). Tích hợp server theo [Nakama session-based multiplayer](https://heroiclabs.com/docs/nakama/concepts/multiplayer/session-based/); cấp phát và hosting vẫn cần thiết kế.
+Cấu hình nền tảng theo [Project Settings](../unity/project-settings.md), [Project Structure](../unity/project-structure.md) và [Scene Setup](../unity/scene-setup.md). Tích hợp server theo [Nakama session-based multiplayer](https://heroiclabs.com/docs/nakama/concepts/multiplayer/session-based/); cấp phát và hosting vẫn cần thiết kế.

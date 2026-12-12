@@ -8,7 +8,7 @@ Cập nhật ngày 11/12/2026 tại [task #12](https://github.com/Tienluat123/sc
 
 ## Phạm vi và bộ gói mạng
 
-Tài liệu này xác lập môi trường phát triển networking cho `ScrappyGoblins/` trên nền Unity 6.3 LTS và kiến trúc [DES-001](architecture.md). Bước `NET-001` cấu hình `Sandbox_Network`, chuẩn hóa địa chỉ/cổng kết nối, bổ sung log chẩn đoán kết nối và quy trình kiểm thử nhiều Client cùng giả lập độ trễ cho cột mốc `M-02`. Việc đóng gói thực thi Dedicated Server không giao diện thuộc [NET-002](https://github.com/Tienluat123/scrappy-goblins/issues/13), dịch vụ Nakama và cơ sở dữ liệu cục bộ thuộc [BE-001](https://github.com/Tienluat123/scrappy-goblins/issues/14), còn đồng bộ nhân vật, lượt chơi và địa hình thuộc các task gameplay/networking ở `M-02`.
+Tài liệu này xác lập môi trường phát triển networking cho `ScrappyGoblins/` trên nền Unity 6.3 LTS và kiến trúc [DES-001](../architecture/architecture.md). Bước `NET-001` cấu hình `Sandbox_Network`, chuẩn hóa địa chỉ/cổng kết nối, bổ sung log chẩn đoán kết nối và quy trình kiểm thử nhiều Client cùng giả lập độ trễ cho cột mốc `M-02`. Việc đóng gói thực thi Dedicated Server không giao diện thuộc [NET-002](https://github.com/Tienluat123/scrappy-goblins/issues/13), dịch vụ Nakama và cơ sở dữ liệu cục bộ thuộc [BE-001](https://github.com/Tienluat123/scrappy-goblins/issues/14), còn đồng bộ nhân vật, lượt chơi và địa hình thuộc các task gameplay/networking ở `M-02`.
 
 | Gói phụ thuộc | Phiên bản pin | Vai trò trong môi trường mạng |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Tài liệu này xác lập môi trường phát triển networking cho `Scrappy
 
 ## Mô hình Client–Server có thẩm quyền
 
-Theo nguyên tắc `AP-02` và `AP-03` trong [DES-001](architecture.md), mọi trận online của Scrappy Goblins chạy theo mô hình **Authoritative Dedicated Match Server** (`NetworkManager.StartServer()`). Match Server giữ quyền quyết định trạng thái trận, kiểm tra phiên và điều phối `Core`/`Gameplay`, trong khi Game Client (`NetworkManager.StartClient()`) chỉ gửi yêu cầu hành động và hiển thị trạng thái đã xác nhận.
+Theo nguyên tắc `AP-02` và `AP-03` trong [DES-001](../architecture/architecture.md), mọi trận online của Scrappy Goblins chạy theo mô hình **Authoritative Dedicated Match Server** (`NetworkManager.StartServer()`). Match Server giữ quyền quyết định trạng thái trận, kiểm tra phiên và điều phối `Core`/`Gameplay`, trong khi Game Client (`NetworkManager.StartClient()`) chỉ gửi yêu cầu hành động và hiển thị trạng thái đã xác nhận.
 
 Chế độ `Host` (`NetworkManager.StartHost()`) chỉ được giữ lại trong `Sandbox_Network` như công cụ kiểm tra nhanh đường truyền loopback trên một cửa sổ duy nhất khi chưa mở Virtual Player, không dùng làm mô hình thẩm quyền cho trận online. Chế độ **Offline Practice** đi qua local adapter bằng C# theo `AP-07`, không bắt buộc khởi chạy phiên NGO hay đăng nhập Nakama.
 
@@ -48,7 +48,7 @@ Nếu `-port` hoặc biến môi trường chứa giá trị nằm ngoài `1..65
 
 ## Ranh giới giữa Nakama và Match Server
 
-Nakama và Unity Match Server phối hợp qua ranh giới rõ ràng để tuân thủ quy tắc phụ thuộc `DEP-02`, `DEP-04` và `DEP-10` trong [Module Dependencies](module-dependencies.md):
+Nakama và Unity Match Server phối hợp qua ranh giới rõ ràng để tuân thủ quy tắc phụ thuộc `DEP-02`, `DEP-04` và `DEP-10` trong [Module Dependencies](../architecture/module-dependencies.md):
 
 | Thành phần | Trách nhiệm sở hữu | Giới hạn không được vượt qua |
 | --- | --- | --- |
@@ -86,4 +86,4 @@ Mọi sự kiện vòng đời mạng đều ghi ra Console và bộ đệm trê
 3. Trên cửa sổ **Main Editor**, giữ `127.0.0.1:7777` và bấm **Start Server (Auth)** để chạy tiến trình Match Server có thẩm quyền.
 4. Trên từng cửa sổ **Virtual Player**, bấm **Start Client**; kiểm tra Console/overlay xác nhận `Approved clientId`, `Server Clients` tăng tương ứng và `Shutdown Active Session` ngắt kết nối sạch từ cả hai phía.
 
-Đối với rủi ro độ trễ **150 ms RTT** đã nêu trong [DES-001](architecture.md), NGO `2.14.0` đã ngừng hỗ trợ `UnityTransport.SetDebugSimulatorParameters` và chuyển hoàn toàn sang `NetworkSimulator` của gói `com.unity.multiplayer.tools`. Khi đánh giá độ trễ ở `M-02`, chỉ bật preset **M-02 (150 ms RTT)** (`75 ms` độ trễ một chiều, tương đương `~150 ms` khứ hồi) trên **một đầu kết nối duy nhất là phía Client** (không bật đồng thời trên cả Server lẫn Client để tránh cộng dồn thành `~300 ms`), và đo RTT thực tế trên cặp tiến trình **Dedicated Server + Client tách rời** thay vì tự nối `Host` loopback.
+Đối với rủi ro độ trễ **150 ms RTT** trong [DES-001](../architecture/architecture.md), dùng NetworkSimulator của Multiplayer Tools. Trên phía Client của Sandbox_Network, bật nút **M-02 (150 ms RTT)** hoặc chỉnh Inspector/Window > Multiplayer > Multiplayer Tools để đặt 75 ms một chiều. Chỉ bật preset trên một đầu kết nối, không bật cả Client và Server; đo RTT thực tế bằng Dedicated Server và Client là hai tiến trình riêng, không dùng Host loopback làm bằng chứng.

@@ -1,8 +1,6 @@
 # Base Scenes và Sandbox Scenes
 
-Bước 2.8 theo quyết định nhóm ngày 10/12/2026, ban đầu tạo trên Unity 6000.6.12f1, nay chuyển mục tiêu sang **6000.3.30f1 LTS**, project `ScrappyGoblins/` và branch setup `chore/SET-003-unity-setup`. Các scene mới có đối tượng mẫu để chuẩn bị phát triển, chưa triển khai luồng game, gameplay, đăng nhập, networking hoặc match server.
-
-Cả 11 scene và GUID được giữ nguyên, xác nhận lại trên Unity 6.3 tiếp tục theo [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
+Cấu hình 6 base scene và 5 sandbox trong `ScrappyGoblins/`, dùng Unity **6000.3.30f1 LTS**. Các scene nền tảng chứa UI và đối tượng mẫu.
 
 ## Phân công và cách mở scene
 
@@ -22,7 +20,7 @@ Cả 11 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
 | Sandbox/Sandbox_Network.unity | Thử đồng bộ Client/Server | Khôi |
 | Sandbox/Sandbox_UI.unity | Thử HUD, backpack, crafting và pause UI | Luật |
 
-Khi phát triển tính năng, mở trực tiếp sandbox tương ứng. Trước khi sửa scene hoặc prefab chung cần trao đổi, làm trên task branch và review rồi phối hợp để Luật tích hợp vào Arena_Prototype. Phân công này không thêm task hay đổi phạm vi, deadline nộp vẫn là **23/12/2026**.
+Khi phát triển tính năng, mở trực tiếp sandbox tương ứng. Trước khi sửa scene hoặc prefab chung cần trao đổi, làm trên task branch và review rồi phối hợp để Luật tích hợp vào Arena_Prototype.
 
 ## Cấu hình chung
 
@@ -114,10 +112,8 @@ Global Scene List là danh sách chung cho Client, cả sáu scene đều bật:
 
 Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Prototype ở index 0. Server_Linux khởi động qua `DedicatedServerBootstrap` (NET-002, xem [dedicated-server-setup.md](dedicated-server-setup.md)) mà không sửa scene arena.
 
-Giữ Player Settings override và backend đã chọn: Client Windows/macOS dùng Mono, Client Linux dùng IL2CPP, Server Linux dùng Mono. Năm sandbox không nằm trong danh sách build của cả bốn profile. SampleScene vẫn là asset template ngoài `_Game/Scenes` nhưng đã bỏ khỏi các danh sách build, URP asset của template giữ nguyên. Bước này chưa build hoặc triển khai executable.
+Giữ Player Settings override và backend đã chọn: Client Windows/macOS dùng Mono, Client Linux dùng IL2CPP, Server Linux dùng Mono. Năm sandbox không nằm trong danh sách build của cả bốn profile. SampleScene vẫn là asset template ngoài `_Game/Scenes` nhưng đã bỏ khỏi các danh sách build, URP asset của template giữ nguyên.
 
-## Kiểm tra và đưa lên GitHub
+## Kiểm tra scene
 
-[Biên bản kiểm tra scene](../testing/scene-setup-verification.md) ghi kết quả chạy và giới hạn kiểm thử. Các script tạo scene, smoke test và `.meta` tạm đã được xóa sau kiểm tra, không giữ component tạm trong scene đã lưu.
-
-Scene asset, `.unity.meta`, sprite cùng metadata, Build Profile và tài liệu được đưa chung lên GitHub ở bước 2.9. SET-003 đến SET-006 chỉ được nghiệm thu sau review và merge, còn SET-007 theo dõi việc kiểm tra bản clone trên máy cả nhóm ở bước 2.10.
+[Biên bản kiểm tra](../../testing/scene-setup-verification.md) ghi kết quả theo ngày, Editor và giới hạn kiểm thử. Scene lưu không giữ component hoặc script smoke test tạm.

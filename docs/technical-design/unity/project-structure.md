@@ -1,6 +1,6 @@
 # Cấu trúc project và quy ước đặt tên
 
-Tài liệu này mô tả cách nhóm tổ chức code và tài nguyên trong Scrappy Goblins. Cấu trúc thư mục đã setup ở bước 2.6, còn [ranh giới assembly của DES-001](https://github.com/Tienluat123/scrappy-goblins/issues/8) đang là thiết kế Draft của bước 3. Thư mục hiện có chưa đồng nghĩa với hệ thống đã được lập trình hoặc đã tạo `.asmdef`.
+Cấu trúc thư mục hiện có và quy ước đặt tên của Scrappy Goblins. [Ranh giới assembly](../architecture/module-dependencies.md) phân biệt cấu trúc code dự kiến với folder hiện tại.
 
 ## Cấu trúc repository
 
@@ -16,6 +16,10 @@ scrappy-goblins/
 ├── docs/
 │   ├── game-design/
 │   ├── technical-design/
+│   │   ├── architecture/    Kiến trúc, trách nhiệm và dependency
+│   │   ├── contracts/       Quy ước, schema và interface contracts
+│   │   ├── unity/           Cấu trúc project, settings và scene
+│   │   └── reviews/         Biên bản review kỹ thuật
 │   ├── specifications/
 │   ├── asset-list/
 │   └── testing/
@@ -25,7 +29,7 @@ scrappy-goblins/
 └── .github/workflows/       Dành cho automation sau này, chưa thêm workflow
 ```
 
-Giữ tên Unity Project là `ScrappyGoblins/`, dùng đúng vị trí clone thực tế. Các đường dẫn `game/` hoặc `~/Developer/` trong hướng dẫn cũ chỉ là minh họa. Cả nhóm dùng Unity **6000.3.30f1 LTS** và cùng package trong manifest. Unity 6.3 đã tạo lock file mới, xác nhận scene và môi trường cả nhóm tiếp tục theo [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
+Unity Project nằm trong `ScrappyGoblins/`, dùng Editor **6000.3.30f1 LTS** và package theo manifest/lock.
 
 ## Cấu trúc Assets
 
@@ -46,10 +50,13 @@ Assets/
 │   │   └── UI/, Camera/, Animation/, Audio/, VFX/
 │   ├── Content/
 │   │   ├── Characters/     Bruiser/, Tinkerer/, Sneak/, Shared/
+│   │   │                  Digger/ (dự kiến)
 │   │   ├── Weapons/        Light/, Heavy/, Tools/
 │   │   ├── Arenas/         Shared/
 │   │   ├── Items/          Scrap/, SupplyCrate/, GoldChest/
+│   │   │                  Materials/ (dự kiến cho MAT-02–07)
 │   │   ├── Environment/    Boss/, Meteor/, PowerRing/
+│   │   │                  TerrainCollapse/ (dự kiến)
 │   │   ├── UI/             Icons/, Fonts/, Textures/, Prefabs/
 │   │   ├── Audio/          Music/, SFX/
 │   │   ├── VFX/
@@ -57,7 +64,7 @@ Assets/
 │   ├── Scenes/
 │   │   └── Bootstrap/, Menus/, Arenas/, Sandbox/
 │   ├── Settings/
-│   │   └── Input/, Rendering/, Networking/, BuildProfiles/
+│   │   └── Input/, Rendering/, Networking/, BuildProfiles/, Physics/
 │   └── Tests/
 │       └── EditMode/, PlayMode/
 ├── ThirdParty/
@@ -66,7 +73,7 @@ Assets/
 └── DefaultNetworkPrefabs.asset
 ```
 
-Các folder trên là cấu trúc từ bước 2.6. Bước 2.8 đã bổ sung `Settings/Physics/` cho Physics Material của nhân vật mẫu. `Shared` và `Bootstrap` trong thiết kế assembly vẫn là đề xuất, chưa tạo thêm folder hay code theo thiết kế đó.
+Các dòng ghi dự kiến chưa tồn tại trong checkout. `Shared` và `Bootstrap` cũng chưa có folder/`.asmdef`, giữ theo [thiết kế assembly](../architecture/module-dependencies.md#vị-trí-assembly-và-trạng-thái). `Items/Scrap/` chứa MAT-01; không tạo thêm một loại tiền Scrap.
 
 ## Đặt code và tài nguyên ở đâu
 
@@ -84,9 +91,11 @@ Các folder trên là cấu trúc từ bước 2.6. Bước 2.8 đã bổ sung `
 
 Code gameplay nằm trong folder tính năng tương ứng, code đồng bộ nằm ở Online, code phản hồi hình ảnh và âm thanh nằm ở Presentation. Prefab, sprite và clip của nhân vật hoặc vũ khí nằm trong Content, còn code điều khiển thuộc Gameplay hoặc Presentation tùy trách nhiệm. `Content/GameData/` giữ asset dữ liệu, định nghĩa C# thuộc tính năng sở hữu dữ liệu đó.
 
-`Core/Common/` hiện chỉ dành cho kiểu dữ liệu và contract nhỏ dùng chung, tránh gom mọi manager hoặc helper vào đây. Thiết kế Shared riêng sẽ được review trong bước 3 trước khi điều chỉnh cấu trúc. Nakama Unity SDK và các dependency từ Package Manager giữ trong Packages, không chép thêm bản SDK vào ThirdParty.
+`Core/Common/` hiện chỉ dành cho kiểu dữ liệu và contract nhỏ dùng chung, tránh gom mọi manager hoặc helper vào đây. Định nghĩa dùng chung sẽ chuyển sang Shared theo ranh giới assembly, không giữ hai bản. Nakama Unity SDK và các dependency từ Package Manager giữ trong Packages, không chép thêm bản SDK vào ThirdParty.
 
 Chỉ tạo folder cho vũ khí, arena hoặc sự kiện cụ thể khi thiết kế đã thống nhất. Khi sửa scene hoặc prefab chung, nhóm trao đổi để mỗi thời điểm có một người chỉnh sửa. Thành viên phát triển trong sandbox, đưa thay đổi qua task branch và PR rồi phối hợp tích hợp theo [phân công scene](scene-setup.md).
+
+**Folder dữ liệu dự kiến:** `Content/GameData/Abilities/` và `Content/GameData/Loot/` bổ sung cấu hình kỹ năng và loot. Mỗi cấu hình có một nguồn dùng chung cho authority và dữ liệu Client được phép đọc; UI không giữ bản cost/balance có quyền sửa riêng. Schema đề xuất tại [Shared Data Models](../contracts/shared-data-models.md#dữ-liệu-cấu-hình-cần-trao-đổi).
 
 ## Đặt tên và namespace
 
@@ -119,7 +128,7 @@ ScrappyGoblins.Presentation.UI
 ScrappyGoblins.Presentation.Camera
 ```
 
-Đây là quy ước cho code sau này, Unity không tự gán namespace theo folder. Dùng tên rõ nghĩa như `GoblinCameraController` để tránh trùng kiểu của Unity hoặc SDK. Nếu namespace trùng với SDK, dùng alias hoặc `global::` khi triển khai. Ranh giới assembly cuối cùng vẫn cần review ở bước Module & Interface Contract.
+Đây là quy ước cho code sau này, Unity không tự gán namespace theo folder. Dùng tên rõ nghĩa như `GoblinCameraController` để tránh trùng kiểu của Unity hoặc SDK. Nếu namespace trùng với SDK, dùng alias hoặc `global::` khi triển khai. Tham chiếu giữa các nhóm theo [Module Dependencies](../architecture/module-dependencies.md).
 
 ## File .meta và folder trống
 
@@ -127,7 +136,7 @@ ScrappyGoblins.Presentation.Camera
 
 Mỗi folder lá còn trống giữ một `.gitkeep` để Git tái tạo folder khi clone. Đây chỉ là file giữ chỗ theo quy ước, không phải script hay tính năng đặc biệt của Git. Xóa `.gitkeep` khi folder có nội dung thật, folder cha đã có nội dung được track không cần thêm file giữ chỗ.
 
-Chưa tạo folder chung Scripts, Managers, Misc, Resources, Plugins hoặc StreamingAssets. Chỉ bổ sung khi có tính năng cụ thể cần dùng.
+Chỉ bổ sung folder Scripts, Managers, Misc, Resources, Plugins hoặc StreamingAssets khi có tính năng cụ thể cần dùng.
 
 ## Tài liệu tham khảo
 

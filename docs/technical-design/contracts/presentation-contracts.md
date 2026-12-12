@@ -21,7 +21,7 @@ Bootstrap nối adapter online hoặc offline qua Shared. Presentation không th
 
 ## PC-01: Gameplay Input
 
-MOD-23 đọc [GameInputActions.inputactions](../../ScrappyGoblins/Assets/_Game/Settings/Input/GameInputActions.inputactions). Giữ nguyên tên action và binding thực tế trong map `Gameplay`.
+MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Game/Settings/Input/GameInputActions.inputactions). Giữ nguyên tên action và binding thực tế trong map `Gameplay`.
 
 | Action | Binding | Đầu ra |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ Góc/thanh lực có thể hiển thị ngay trên Client; giới hạn lấy t�
 
 Fire hiện là Button gắn Space. Theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle), controller gửi StartCharge, cập nhật góc và release cùng ChargeId; authority tính/xác minh lực. Preview đọc ChargeState/cấu hình, không tự tạo projectile khi timer UI về 0.
 
-Input canceled khác release. Chính sách mất focus, modal, đổi vũ khí và EndTurn còn TBD tại lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
+Input canceled khác release. Hủy nạp khi mất focus, mở modal chặn điều khiển, đổi vũ khí thành công hoặc EndTurn được chấp nhận theo lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
 
 ### Input của UI
 
@@ -212,7 +212,7 @@ Luật triển khai trong MOD-24.
 | Trạng thái kỹ năng | AbilityState và cấu hình đọc được |
 | Dùng kỹ năng | UseAbilityCommand |
 
-Preview và pending là cục bộ. UI không tự tiêu hao lượt dùng hoặc xác nhận target/chi phí. Projection ability/weapon gồm ID, ownership/selection, remainingUses, cost và availability/target TBD. Giới hạn, availability và kiểu target theo [4.5](https://github.com/Tienluat123/scrappy-goblins/issues/10) và cấu hình 4.6; phần Provisional cần duyệt trước áp dụng.
+Preview và pending là cục bộ. UI không tự tiêu hao lượt dùng hoặc xác nhận target/chi phí. Projection ability/weapon gồm ID, ownership/selection, remainingUses, cost và availability/target TBD. Giới hạn, availability và kiểu target theo [4.5](../../specifications/core-gameplay-rules.md#45-kỹ-năng-và-môi-trường) và cấu hình 4.6; phần Provisional cần duyệt trước áp dụng.
 
 ## PC-07: Authentication và Profile UI
 
@@ -309,13 +309,15 @@ MOD-27 do nhóm phụ trách, Luật tích hợp. Nhận event đã xác nhận 
 | TurnStarted | Thông báo lượt |
 | MatchEnded | Phản hồi kết quả |
 
+Với Sneak đang Vanish, đội đối thủ chỉ nhận phản hồi trúng đòn đã được MOD-19 lọc theo Core Rules 4.5.4: hiện dấu ! tại điểm tác động công bố sau khi server xác nhận mất máu. Không hiện sprite, Hit animation, tên, Health hoặc số damage của Sneak. Dấu đứng yên, hết sau thời gian cấu hình và chống lặp theo event; không tự suy đoán trúng đòn từ Client.
+
 Cùng EventId không phát lại hiệu ứng. Mở HUD không phát lại vụ nổ đã hết. Hiệu ứng không tạo damage, loot hoặc thay đổi kết quả.
 
 First Playable có thể dùng placeholder. Predicted VFX và cách đối chiếu với xác nhận còn TBD; không mặc định phát lần nữa khi acknowledgement đến.
 
 ## PC-13: Scene Management
 
-MOD-28 điều phối chuyển scene; Bootstrap ghép dịch vụ, không thay trách nhiệm navigation. Danh sách scene và Build Profiles theo [scene setup](scene-setup.md).
+MOD-28 điều phối chuyển scene; Bootstrap ghép dịch vụ, không thay trách nhiệm navigation. Danh sách scene và Build Profiles theo [scene setup](../unity/scene-setup.md).
 
 ### Danh sách scene
 

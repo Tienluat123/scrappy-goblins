@@ -67,7 +67,7 @@ Số hữu hạn. Vị trí u, vận tốc u/s; hướng/lực ghi đơn vị th
 | WeaponCategory | Basic, Light, Heavy |
 | MaterialRarity | Common, Uncommon, Rare, Epic |
 
-Tên enum là đề xuất biểu diễn luật ở [4.1–4.5](https://github.com/Tienluat123/scrappy-goblins/issues/10), không tạo thêm luật. MoveInput và cập nhật góc khi nạp là ý định liên tục, tách khỏi command rời rạc.
+Tên enum là đề xuất biểu diễn luật ở [4.1–4.5](../../specifications/core-gameplay-rules.md), không tạo thêm luật. MoveInput và cập nhật góc khi nạp là ý định liên tục, tách khỏi command rời rạc.
 
 ### EnergyAmount
 
@@ -75,7 +75,7 @@ Tên enum là đề xuất biểu diễn luật ở [4.1–4.5](https://github.c
 
 ## Dữ liệu cấu hình cần trao đổi
 
-Giá trị và trạng thái phê duyệt theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11). ID không rỗng/trùng, tham chiếu tồn tại; chi phí/số lượng không âm, Health/Mass dương, số thực hữu hạn, min ≤ max. Mỗi giá trị có một nguồn, Client chỉ đọc phần được phép; quy tắc phiên bản cấu hình giữa Client/server còn TBD.
+Giá trị và trạng thái phê duyệt theo [Game Data & Balance](../../specifications/game-data-balance.md). ID không rỗng/trùng, tham chiếu tồn tại; chi phí/số lượng không âm, Health/Mass dương, số thực hữu hạn, min ≤ max. Mỗi giá trị có một nguồn, Client chỉ đọc phần được phép; quy tắc phiên bản cấu hình giữa Client/server còn TBD.
 
 ### MatchConfig
 
@@ -92,7 +92,7 @@ int? readyTimeoutMs
 string configurationVersion
 ```
 
-Giá trị theo [4.6.1](https://github.com/Tienluat123/scrappy-goblins/issues/11); ready timeout và cách kiểm tra configurationVersion còn Provisional. Đội đầu do authority chọn một lần, không nhận từ Client.
+Giá trị theo [4.6.1](../../specifications/game-data-balance.md#461-match-configuration); ready timeout và cách kiểm tra configurationVersion còn Provisional. Đội đầu do authority chọn một lần, không nhận từ Client.
 
 ### CharacterDefinition
 
@@ -115,6 +115,7 @@ Movement dùng cấu hình riêng của MOD-06. Một active và một passive; 
 float speed
 float jumpImpulse
 float mass
+Vector2Data colliderSize
 TBD activeControlParameters
 ```
 
@@ -150,8 +151,7 @@ ProjectileDefinitionId projectileDefinitionId
 EnergyAmount energyCost
 (float, float) aimRangeDegrees
 (float, float) shotPowerRange
-int baseDamage
-float blastRadius
+int projectilesPerShot
 WeaponCategory category
 ```
 
@@ -163,12 +163,34 @@ Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. Nhóm 
 
 ```text
 ProjectileDefinitionId projectileDefinitionId
+float minSpeed
+float maxSpeed
 float gravityScale
+bool affectedByWind
 int lifetimeMs
+int damagePerHit
+Direct | Explosion | None damageApplication
+float damageRadius
+float terrainDestructionRadius
+float maxImpulse
+ProjectileDefinitionId? childProjectileDefinitionId
+int childCount
+int? durationTeamTurns
 string behaviorId
+TBD effectParameters
 ```
 
-Các tham số nảy/khoan/nổ trễ/tách bom/mìn/hút/keo, wind và vòng đời thuộc profile 4.6; schema effectParameters còn TBD.
+Damage lưu trên mỗi projectile/thành phần, không lưu thêm tổng damage trong WeaponDefinition. Shotgun bắn 5 projectile ×8 HP; Cluster tạo một bom mẹ 0 HP, tách 3 projectile con ×20 HP. Các thông số lấy từ 4.6, tổng ở Weapon Overview là suy ra. Speed dùng u/s, radius dùng u, impulse dùng N·s; tốc độ nằm trong min..max, góc/lực nạp thuộc WeaponDefinition. Schema effectParameters còn Draft/TBD; các giá trị ở 4.6 không có nghĩa là schema đặc thù đã hoàn tất:
+
+| Profile | Tham số schema còn cần định nghĩa trước triển khai |
+| --- | --- |
+| Shotgun | Góc tỏa và cách rải các viên |
+| Cluster, nổ trễ | Hướng từng bom con, fuse và điều kiện tách/nổ |
+| Air Blaster | Góc hình nón, tầm tối thiểu/tối đa và truy vấn vật chắn |
+| Scrap Mine | Bán kính kích hoạt, thời gian sẵn sàng, giới hạn mỗi goblin, tầm đặt, Health và trigger/collider |
+| Nảy/khoan/hút/keo | Hệ số nảy, độ sâu khoan, bán kính/thời điểm hút, vùng và hệ số chậm |
+
+Giá trị lấy từ Special Behavior/Physics Configuration; encoding còn TBD, không chép thành một bộ balance thứ hai.
 
 ### RecipeDefinition
 
@@ -191,6 +213,7 @@ WeaponId outputWeaponId
 AbilityId abilityId
 EnergyAmount energyCost
 int? maxUsesPerMatch
+int? durationTeamTurns
 string effectId
 TBD effectParameters
 ```
@@ -215,13 +238,36 @@ Bounds mô tả vùng mô phỏng; vùng rơi xuống vực khác với mép tr�
 
 ```text
 LootDefinitionId lootDefinitionId
-MaterialStack[] baseMaterials
-TBD bonusTablesByStage
-TBD bonusDrawCountsByStage
+MaterialRollRange[] baseMaterials
+LootStage[] bonusStages
+bool scaleBaseByTeamSize
+bool scaleBonusByTeamSize
 WeaponCategory? weaponRewardCategory
 ```
 
-Gồm bảng trọng số theo round, số lần bốc và tập vũ khí thưởng của [4.6.7](https://github.com/Tienluat123/scrappy-goblins/issues/11). Schema RNG/bảng còn TBD; tỷ lệ hiện hành không đổi.
+Gồm bảng trọng số theo round, số lần bốc và tập vũ khí thưởng của [4.6.7](../../specifications/game-data-balance.md#467-loot-tables). Base material dùng phân bố nguyên đều từ minQuantity đến maxQuantity; min = max là phần thưởng cố định. scaleBase/Bonus áp dụng hệ số số người mỗi đội của 4.6.7, không nhân đôi lần nữa khi sinh thêm Supply Crate. RNG thuộc authority, kết quả được giữ theo lootId trước claim, không bốc lại khi retry. Encoding mạng còn Draft.
+
+### MaterialRollRange và LootStage
+
+```text
+MaterialRollRange
+  MaterialId materialId
+  int minQuantity
+  int maxQuantity
+
+WeightedMaterialEntry
+  MaterialId materialId
+  int weight
+  int unitsPerDraw
+
+LootStage
+  int fromRound
+  int toRound
+  int drawCount
+  WeightedMaterialEntry[] entries
+```
+
+Miền min/max là số nguyên không âm, min ≤ max; weight không âm, tổng weight > 0; các stage không chồng và phủ các round cần dùng. Mỗi draw chọn một entry theo trọng số, nhận unitsPerDraw; gộp các MaterialId trùng. Stage và hệ số phần thưởng được giữ lúc nguồn xuất hiện.
 
 ### EnvironmentConfig
 
@@ -395,6 +441,7 @@ WeaponId weaponId
 ProjectileDefinitionId projectileDefinitionId
 Vector2Data position
 Vector2Data velocity
+TurnId? expiresAfterTurnId
 ```
 
 Nguồn/cấu hình giữ theo lần spawn; lifecycle và dấu cường hóa Power Ring cần schema TBD, chống impact lặp. Combat/Resolution/đồng bộ chỉ đọc.
@@ -414,6 +461,7 @@ EntityId actorId
 AbilityId abilityId
 int? remainingUses
 EntityId? deploymentId
+TurnId? expiresAfterTurnId
 TBD effectState
 ```
 
@@ -448,6 +496,7 @@ HazardDefinitionId hazardDefinitionId
 Vector2Data? position
 int? health
 int? expiresAtRound
+TurnId? expiresAfterTurnId
 TBD warning
 TBD lifecycle
 ```
@@ -528,7 +577,7 @@ InputSequence lastAimSequence
 Charging | Fired | Canceled status
 ```
 
-Authority giữ mốc bắt đầu và góc hợp lệ mới nhất để tính lực tại deadline. Client chỉ preview. Thuật toán thời gian/aim cutoff và ordering hai người cùng hạn TBD tại [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
+Authority giữ mốc bắt đầu và góc hợp lệ mới nhất để tính lực tại deadline. Client chỉ preview. Mốc authority/aim cutoff và ordering hai người cùng hạn theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
 
 ### WindState
 
@@ -619,6 +668,10 @@ MatchResult? result
 ```
 
 Readiness chỉ đúng sau baseline/scene/collider cần thiết. Event không thay baseline; dữ liệu thiếu không biến thành số 0. Visibility và chi tiết recipe/weapon/ability projection còn TBD tại Presentation. Không gửi toàn bộ Inventory đối thủ hoặc toàn bộ snapshot mỗi frame.
+
+Với phản hồi trúng Sneak đang Vanish, MOD-19 không chuyển nguyên payload DamageApplied cho đội đối thủ. Chỉ công bố điểm tác động cố định và định danh phản hồi để chống lặp; bỏ actorId/targetId ẩn, Health, số damage và mọi cập nhật vị trí theo thời gian. Đây là ngoại lệ phản hồi có chủ đích của Core Rules 4.5.4, không cho phép gửi state ẩn còn lại. Encoding của phản hồi giữ trạng thái Draft.
+
+DamageApplied mang impactPosition do authority xác định: điểm va chạm cho đòn trực tiếp, điểm nhận tác động cho AoE hoặc tiếp đất. Phát sau khi owner xác nhận trừ máu, không phụ thuộc ProjectileExploded. MOD-19 dùng sourceActorId để xác định đội tấn công và lọc thành phản hồi ! chỉ gồm điểm tác động cố định cùng EventId; không gửi targetId, sourceActorId ẩn, Health hoặc số damage cho đối thủ. Điểm tác động không cập nhật theo di chuyển sau đó; không phát dấu ! cho bắn hụt hoặc damage bằng 0.
 
 ## Yêu cầu hành động và phản hồi
 
@@ -744,7 +797,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | HealthChanged | MOD-05 | EntityId actorId, int previous, int current | Sau thay đổi được xác nhận |
 | EnergyChanged | MOD-07 | EntityId actorId, EnergyAmount previous, EnergyAmount current | Sau thay đổi được xác nhận |
 | PlayerEliminated | MOD-05 | EntityId actorId | Tên chỉ goblin bị loại, không phải rời trận; naming cần review |
-| DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage | Owner Health là MOD-05/13/15 theo loại mục tiêu; nguồn damage TBD |
+| DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage, Vector2Data impactPosition, EntityId? sourceActorId | Owner Health là MOD-05/13/15 theo loại mục tiêu; sourceActorId là goblin gây đòn (turret dùng chủ), null cho tác động không thuộc goblin |
 | ProjectileSpawned | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Sau thay đổi được xác nhận |
 | ProjectileExploded | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Chỉ khi nổ thật, một lần/projectile |
 | TerrainChanged | MOD-10 | TerrainId terrainId, Revision revision | Không chứng minh collider sẵn sàng |

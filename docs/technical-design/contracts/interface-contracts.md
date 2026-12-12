@@ -4,7 +4,7 @@
 
 ## Phạm vi
 
-Quy ước dùng chung cho [schema](shared-data-models.md), [Gameplay](gameplay-contracts.md), [Networking/Backend](networking-backend-contracts.md) và [Presentation](presentation-contracts.md). Luật hành vi theo [Core Rules](https://github.com/Tienluat123/scrappy-goblins/issues/10), giá trị theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); tài liệu này không định nghĩa lại các luồng riêng.
+Quy ước dùng chung cho [schema](shared-data-models.md), [Gameplay](gameplay-contracts.md), [Networking/Backend](networking-backend-contracts.md) và [Presentation](presentation-contracts.md). Luật hành vi theo [Core Rules](../../specifications/core-gameplay-rules.md), giá trị theo [Game Data & Balance](../../specifications/game-data-balance.md); tài liệu này không định nghĩa lại các luồng riêng.
 
 ## Command và Result
 
@@ -69,7 +69,7 @@ Những phần tài nguyên của cùng giao dịch phải được nhận diệ
 
 Ví dụ logic Draft, không phải wire format. Authority đã nhận StartCharge và đang giữ ChargeState; người chơi thả Space gửi Fire cùng ChargeId. Góc/lực là preview để đối chiếu, authority tính/xác minh theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
 
-![Firing Request Sequence: xác thực, kiểm tra, commit phí/spawn rồi trả kết quả và đồng bộ state.](../assets/diagrams/firing-sequence.svg)
+![Firing Request Sequence: xác thực, kiểm tra, commit phí/spawn rồi trả kết quả và đồng bộ state.](../../assets/diagrams/firing-sequence.svg)
 
 ```json
 {
