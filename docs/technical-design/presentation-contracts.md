@@ -54,7 +54,7 @@ Góc/thanh lực có thể hiển thị ngay trên Client; giới hạn lấy t�
 
 Fire hiện là Button gắn Space. Theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle), controller gửi StartCharge, cập nhật góc và release cùng ChargeId; authority tính/xác minh lực. Preview đọc ChargeState/cấu hình, không tự tạo projectile khi timer UI về 0.
 
-Input canceled khác release. Chính sách mất focus, modal, đổi vũ khí và EndTurn còn TBD tại lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
+Input canceled khác release. Hủy nạp khi mất focus, mở modal chặn điều khiển, đổi vũ khí thành công hoặc EndTurn được chấp nhận theo lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
 
 ### Input của UI
 

@@ -58,7 +58,7 @@ Số hữu hạn. Vị trí u, vận tốc u/s; hướng/lực ghi đơn vị th
 | MatchFormat | OneVsOne, TwoVsTwo |
 | TeamId | None, TeamA, TeamB; None không có quyền hành động |
 | MatchStatus | Waiting, Running, Finished, Faulted |
-| CharacterStatus | Alive, Eliminated; điều kiện Health về 0 vẫn TBD ở 4.2.3 |
+| CharacterStatus | Alive, Eliminated; Health về 0 thì loại theo Core Rules 4.2.3 |
 | ActionStatus | Accepted, Rejected; Accepted không có nghĩa impact đã xong |
 | ActionType | Jump, StartCharge, Fire, CancelCharge, Dig, Craft, SelectWeapon, UseAbility, EndTurn, CollectLoot, GoblinToss |
 | TurnPhase | Plan, ActTogether, Resolve, HandOver |
@@ -115,6 +115,7 @@ Movement dùng cấu hình riêng của MOD-06. Một active và một passive; 
 float speed
 float jumpImpulse
 float mass
+Vector2Data colliderSize
 TBD activeControlParameters
 ```
 
@@ -150,8 +151,7 @@ ProjectileDefinitionId projectileDefinitionId
 EnergyAmount energyCost
 (float, float) aimRangeDegrees
 (float, float) shotPowerRange
-int baseDamage
-float blastRadius
+int projectilesPerShot
 WeaponCategory category
 ```
 
@@ -163,12 +163,23 @@ Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. Nhóm 
 
 ```text
 ProjectileDefinitionId projectileDefinitionId
+float minSpeed
+float maxSpeed
 float gravityScale
+bool affectedByWind
 int lifetimeMs
+int damagePerHit
+Direct | Explosion | None damageApplication
+float damageRadius
+float terrainDestructionRadius
+float maxImpulse
+ProjectileDefinitionId? childProjectileDefinitionId
+int childCount
+int? durationTeamTurns
 string behaviorId
 ```
 
-Các tham số nảy/khoan/nổ trễ/tách bom/mìn/hút/keo, wind và vòng đời thuộc profile 4.6; schema effectParameters còn TBD.
+Damage lưu trên mỗi projectile/thành phần, không lưu thêm tổng damage trong WeaponDefinition. Shotgun bắn 5 projectile ×8 HP; Cluster tạo một bom mẹ 0 HP, tách 3 projectile con ×20 HP. Các thông số lấy từ 4.6, tổng ở Weapon Overview là suy ra. Speed dùng u/s, radius dùng u, impulse dùng N·s; tốc độ nằm trong min..max, góc/lực nạp thuộc WeaponDefinition. Schema effectParameters đặc thù nảy/khoan/hút/keo còn Draft/TBD.
 
 ### RecipeDefinition
 
@@ -191,6 +202,7 @@ WeaponId outputWeaponId
 AbilityId abilityId
 EnergyAmount energyCost
 int? maxUsesPerMatch
+int? durationTeamTurns
 string effectId
 TBD effectParameters
 ```
@@ -215,13 +227,36 @@ Bounds mô tả vùng mô phỏng; vùng rơi xuống vực khác với mép tr�
 
 ```text
 LootDefinitionId lootDefinitionId
-MaterialStack[] baseMaterials
-TBD bonusTablesByStage
-TBD bonusDrawCountsByStage
+MaterialRollRange[] baseMaterials
+LootStage[] bonusStages
+bool scaleBaseByTeamSize
+bool scaleBonusByTeamSize
 WeaponCategory? weaponRewardCategory
 ```
 
-Gồm bảng trọng số theo round, số lần bốc và tập vũ khí thưởng của [4.6.7](https://github.com/Tienluat123/scrappy-goblins/issues/11). Schema RNG/bảng còn TBD; tỷ lệ hiện hành không đổi.
+Gồm bảng trọng số theo round, số lần bốc và tập vũ khí thưởng của [4.6.7](https://github.com/Tienluat123/scrappy-goblins/issues/11). Base material dùng phân bố nguyên đều từ minQuantity đến maxQuantity; min = max là phần thưởng cố định. scaleBase/Bonus áp dụng hệ số số người mỗi đội của 4.6.7, không nhân đôi lần nữa khi sinh thêm Supply Crate. RNG thuộc authority, kết quả được giữ theo lootId trước claim, không bốc lại khi retry. Encoding mạng còn Draft.
+
+### MaterialRollRange và LootStage
+
+```text
+MaterialRollRange
+  MaterialId materialId
+  int minQuantity
+  int maxQuantity
+
+WeightedMaterialEntry
+  MaterialId materialId
+  int weight
+  int unitsPerDraw
+
+LootStage
+  int fromRound
+  int toRound
+  int drawCount
+  WeightedMaterialEntry[] entries
+```
+
+Miền min/max là số nguyên không âm, min ≤ max; weight không âm, tổng weight > 0; các stage không chồng và phủ các round cần dùng. Mỗi draw chọn một entry theo trọng số, nhận unitsPerDraw; gộp các MaterialId trùng. Stage và hệ số phần thưởng được giữ lúc nguồn xuất hiện.
 
 ### EnvironmentConfig
 
@@ -319,7 +354,7 @@ CharacterStatus status
 int initialMaxHealth
 ```
 
-Initial Max Health giữ nguyên để tính điểm, kể cả bị loại; máu khởi tạo và điều kiện loại khi Health về 0 vẫn TBD tại 4.2.3.
+Initial Max Health giữ nguyên để tính điểm, kể cả bị loại; bắt đầu đầy Max Health, Health về 0 thì loại theo 4.2.3.
 
 ### MovementState
 
@@ -395,6 +430,7 @@ WeaponId weaponId
 ProjectileDefinitionId projectileDefinitionId
 Vector2Data position
 Vector2Data velocity
+TurnId? expiresAfterTurnId
 ```
 
 Nguồn/cấu hình giữ theo lần spawn; lifecycle và dấu cường hóa Power Ring cần schema TBD, chống impact lặp. Combat/Resolution/đồng bộ chỉ đọc.
@@ -414,6 +450,7 @@ EntityId actorId
 AbilityId abilityId
 int? remainingUses
 EntityId? deploymentId
+TurnId? expiresAfterTurnId
 TBD effectState
 ```
 
@@ -448,6 +485,7 @@ HazardDefinitionId hazardDefinitionId
 Vector2Data? position
 int? health
 int? expiresAtRound
+TurnId? expiresAfterTurnId
 TBD warning
 TBD lifecycle
 ```
@@ -528,7 +566,7 @@ InputSequence lastAimSequence
 Charging | Fired | Canceled status
 ```
 
-Authority giữ mốc bắt đầu và góc hợp lệ mới nhất để tính lực tại deadline. Client chỉ preview. Thuật toán thời gian/aim cutoff và ordering hai người cùng hạn TBD tại [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
+Authority giữ mốc bắt đầu và góc hợp lệ mới nhất để tính lực tại deadline. Client chỉ preview. Mốc authority/aim cutoff và ordering hai người cùng hạn theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
 
 ### WindState
 
