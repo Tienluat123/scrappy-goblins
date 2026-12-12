@@ -239,14 +239,14 @@ Phân nhóm và 12 profile vũ khí nằm tại [Weapon Data](https://github.com
 | Bay | Mô phỏng Physics 2D, áp dụng gió nếu loại đạn chịu ảnh hưởng |
 | Va chạm | Kiểm tra mục tiêu chạm phải rồi xử lý tác động của loại đạn đó |
 | Nổ nếu có | Xét các mục tiêu trong vùng nổ để gây sát thương, đẩy lùi và phá đất |
-| Ra vùng mô phỏng hoặc hết thời gian sống | Xóa đạn, không tự nổ hoặc gây tác động chỉ vì bị dọn |
+| Vào zone dọn đạn, ra vùng mô phỏng hoặc hết thời gian sống | Xóa đạn, không tự nổ hoặc gây tác động chỉ vì bị dọn |
 | Kết thúc | Xóa đạn sau khi hoàn tất, không áp dụng lại hiệu ứng đã xử lý |
 
 Đạn đang bay tiếp tục trong Resolve theo 4.1.4. Mỗi projectile chỉ xử lý tác động cuối một lần; hai viên khác nhau có tác động riêng.
 
 Phản ứng với Player, Terrain, Boss, Meteor, trigger, loot và rương theo [Projectile Interactions](../game-design/projectile-interactions.md).
 
-Biên dọn dùng vùng mô phỏng cấu hình của arena, khác biên loại goblin khi rơi xuống vực. Mốc lifetime cụ thể nằm ở 4.6.9. Đạn có fuse hoặc mốc tách riêng vẫn thực hiện tác dụng đã hẹn nếu còn trong vùng mô phỏng; dọn dự phòng không tạo thêm vụ nổ hoặc bom con. Một đạn đã ra vùng mô phỏng chỉ được dọn.
+Đặt **Projectile Cleanup Zone dưới map**, ngoài khu vực chơi, để xóa đạn rơi vào đó. Zone chỉ xử lý projectile, không chặn hoặc làm đạn nổ; hủy luôn fuse/tác động chưa xảy ra của đạn đã xóa. Đây là vùng dọn đạn, khác biên loại goblin khi rơi xuống vực. Ra giới hạn vùng mô phỏng hoặc hết lifetime vẫn là cách dọn dự phòng theo cấu hình arena. Mốc lifetime cụ thể nằm ở 4.6.9. Đạn có fuse hoặc mốc tách riêng vẫn thực hiện tác dụng đã hẹn nếu còn trong vùng mô phỏng; dọn dự phòng không tạo thêm vụ nổ hoặc bom con. Một đạn đã ra vùng mô phỏng chỉ được dọn.
 
 ### 4.3.6 Sát thương và đẩy lùi
 
