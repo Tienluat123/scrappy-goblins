@@ -44,7 +44,7 @@ Chỉ số dưới đây là **Provisional**, trừ Max Energy đã chốt. Máu
 
 ## 4.6.3 Ability Data
 
-Chi phí tạo/kích hoạt, số lần dùng, Health, thời hạn, tầm và hệ số dưới đây vẫn là **đề xuất**, trừ thu Shield Wall miễn phí đã chốt. Luật kích hoạt, mục tiêu và kết thúc kỹ năng theo [4.5](core-gameplay-rules.md#45-kỹ-năng-và-môi-trường).
+Chi phí tạo/kích hoạt, số lần dùng, tầm và hệ số dưới đây vẫn là **đề xuất**, trừ các mốc được ghi đã chọn làm baseline prototype tại từng mục. Luật kích hoạt, mục tiêu và kết thúc kỹ năng theo [4.5](core-gameplay-rules.md#45-kỹ-năng-và-môi-trường).
 
 | Nhân vật | Chủ động | Energy | Lần dùng/trận | Bị động |
 | --- | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ Chi phí tạo/kích hoạt, số lần dùng, Health, thời hạn, tầm và h
 | Thời hạn tường | 2 round tính cả round đặt; luật tạo/thu/phá theo 4.5.2 |
 | Heavy Body | Giảm 25% knockback/lực hút combat; không giảm lực Goblin Toss hay vận tốc Drill Rush |
 
-Thu tường: 0 Energy và 0 lượt tạo mới, đã chốt tại 4.5.2. Ngoại lệ này cần được giữ trong kiểm tra Q; không đòi còn lượt tạo mới để thu.
+Đã chọn baseline: tường 60 HP, tồn tại 2 round tính cả round đặt; thu tường 0 Energy và 0 lượt tạo mới theo 4.5.2. Ngoại lệ này cần được giữ trong kiểm tra Q; không đòi còn lượt tạo mới để thu.
 
 ### 4.6.3.2 Tinkerer
 
@@ -71,6 +71,8 @@ Thu tường: 0 Energy và 0 lượt tạo mới, đã chốt tại 4.5.2. Ngo�
 | Chỉ số | Health 30, tầm bắn 8 u, 6 HP/phát, cách nhau ít nhất 2 giây, tối đa 3 phát mỗi lượt đội |
 | Thời hạn turret | 2 round tính cả round tạo; luật chọn mục tiêu/kết thúc theo 4.5.3 |
 | Magnetic Collector | Bán kính theo [Loot Interaction Range](#4675-khoảng-cách-và-mốc-sinh-loot); không hút vật lý hoặc nhặt vũ khí/mở rương từ xa |
+
+Đã chọn baseline: turret 30 HP, tồn tại 2 round tính cả round tạo; tầm, damage và nhịp bắn vẫn là đề xuất.
 
 ### 4.6.3.3 Sneak
 
@@ -82,6 +84,8 @@ Thu tường: 0 Energy và 0 lượt tạo mới, đã chốt tại 4.5.2. Ngo�
 | Kết thúc sớm | Khi bị loại; không tự hủy do nhận damage hoặc tấn công |
 | Decoy Health | 1 HP; vòng đời và quyền nhận damage theo 4.5.4 |
 
+Đã chọn baseline: Decoy 1 HP; Vanish hết khi kết thúc Act của đội đối phương kế tiếp.
+
 ### 4.6.3.4 Digger
 
 | Tham số prototype | Giá trị đề xuất |
@@ -92,6 +96,8 @@ Thu tường: 0 Energy và 0 lượt tạo mới, đã chốt tại 4.5.2. Ngo�
 | Mất quyền hành động | Dừng phần lao chủ động, giữ vật lý và Fall Damage; không hoàn phí cho lần đã bắt đầu hợp lệ |
 | Hidden Treasure | 20% làm rơi thêm 1 Metal Scrap; điều kiện và chống bốc lại theo 4.5.5 |
 | Chống farm | Mỗi điểm tài nguyên chỉ kiểm tra thưởng thêm một lần; đào lại cùng chỗ không thử lại xác suất |
+
+Đã chọn baseline Hidden Treasure: 20% rơi thêm 1 Metal Scrap; các thông số lao/khoan vẫn là đề xuất.
 
 ## 4.6.4 Material Data
 
@@ -123,7 +129,7 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 
 Bản đầu có 12 điểm Metal Scrap trong 1v1, 20 điểm trong 2v2, phân bố đối xứng tại các điểm hợp lệ của arena. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
-Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure vẫn Provisional tại 4.6.3.4.
+Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure theo baseline đã chọn tại 4.6.3.4.
 
 ### 4.6.4.2 Ý tưởng mở rộng
 
