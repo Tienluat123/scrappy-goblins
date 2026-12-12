@@ -1,6 +1,6 @@
 # Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1–4.5, phiên bản `0.6.1`, cập nhật 12/12/2026
+**DES-003**, bước 4.1–4.5, phiên bản `0.6.2`, cập nhật 12/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
 
@@ -184,7 +184,7 @@ Bắt đầu nạp lực và bắn chỉ khi goblin còn quyền hành động. 
 
 Chạm 100% thì thanh lực đi xuống, chạm 0% thì đi lên. Đầy lực không tự bắn và không đứng yên ở mức tối đa. Giới hạn góc, tốc độ thanh lực và miền lực bắn theo 4.6; cách đo từ thời điểm bắt đầu/hủy nạp cần review contract.
 
-**TBD:** giữ hay hủy nạp khi đổi vũ khí, EndTurn hoặc mất focus. Các trường hợp này không mặc nhiên là hết timer để tự bắn.
+Đổi vũ khí thành công, EndTurn được chấp nhận, mở menu chặn điều khiển hoặc mất focus thì hủy nạp, không bắn và không trừ Energy. Nạp lại bắt đầu từ đầu. Input canceled không phải thả Space. Hết giờ đội vẫn xử lý riêng theo 4.3.3, trước khi tắt input vì chuyển pha.
 
 ### 4.3.2 Một phát bắn diễn ra thế nào
 
@@ -208,7 +208,7 @@ Server ngừng nhận hành động mới, kiểm tra phát bắn đang nạp t�
 
 Một lần nạp lực chỉ được bắn một lần: nếu thả Space trùng lúc hết giờ, chỉ xử lý một phát. Phản hồi sau đó dùng kết quả đã chốt hoặc báo từ chối, không bắn lại. Đây không phải thời gian cộng thêm để người chơi tiếp tục hành động; không đặt lại timer Resolve ở 4.1.
 
-**TBD:** thứ tự nhận hai phát tự bắn cùng hạn trong 2v2 và đối chiếu góc/lực Client–server.
+Tại deadline, authority chụp các lần nạp còn hợp lệ trước khi mô phỏng phát bắn nào. Xét từng goblin theo PlayerId tăng dần; mỗi người dùng Energy riêng, cả hai phát hợp lệ được tạo trước bước vật lý tiếp theo. Lực lấy từ thời gian nạp trên authority, góc lấy từ mẫu hợp lệ mới nhất authority đã nhận trước deadline; không chờ packet đến trễ hoặc lấy preview Client làm kết quả. Yêu cầu kết thúc/hủy đã được chấp nhận trước deadline loại lần nạp đó khỏi danh sách.
 
 ### 4.3.4 Vũ khí
 
@@ -239,14 +239,14 @@ Phân nhóm và 12 profile vũ khí nằm tại [Weapon Data](https://github.com
 | Bay | Mô phỏng Physics 2D, áp dụng gió nếu loại đạn chịu ảnh hưởng |
 | Va chạm | Kiểm tra mục tiêu chạm phải rồi xử lý tác động của loại đạn đó |
 | Nổ nếu có | Xét các mục tiêu trong vùng nổ để gây sát thương, đẩy lùi và phá đất |
-| Ra ngoài arena hoặc hết thời gian sống | Cần dọn đạn; biên dọn, thời hạn và việc có nổ khi bị dọn hay không còn TBD |
+| Ra vùng mô phỏng hoặc hết thời gian sống | Xóa đạn, không tự nổ hoặc gây tác động chỉ vì bị dọn |
 | Kết thúc | Xóa đạn sau khi hoàn tất, không áp dụng lại hiệu ứng đã xử lý |
 
 Đạn đang bay tiếp tục trong Resolve theo 4.1.4. Mỗi projectile chỉ xử lý tác động cuối một lần; hai viên khác nhau có tác động riêng.
 
 Phản ứng với Player, Terrain, Boss, Meteor, trigger, loot và rương theo [Projectile Interactions](../game-design/projectile-interactions.md).
 
-Luật dọn đạn độc lập với việc loại goblin do rơi xuống vực. Profile thời gian sống/biên dọn và nổ khi dọn còn Provisional tại 4.6.9.1–4.6.9.2.
+Biên dọn dùng vùng mô phỏng cấu hình của arena, khác biên loại goblin khi rơi xuống vực. Mốc lifetime cụ thể nằm ở 4.6.9. Đạn có fuse hoặc mốc tách riêng vẫn thực hiện tác dụng đã hẹn nếu còn trong vùng mô phỏng; dọn dự phòng không tạo thêm vụ nổ hoặc bom con. Một đạn đã ra vùng mô phỏng chỉ được dọn.
 
 ### 4.3.6 Sát thương và đẩy lùi
 
@@ -260,7 +260,15 @@ Khi một vụ nổ xảy ra, game xét mục tiêu trong vùng ảnh hưởng. 
 | Trúng người bắn | Có Self Damage, tức người bắn cũng có thể mất máu |
 | Trúng đồng đội | Có Friendly Fire, tức đồng đội cũng có thể mất máu |
 
-Cách cộng sát thương trực tiếp với sát thương nổ, điểm dùng để đo khoảng cách và việc đất che chắn có chặn sát thương hay không còn TBD. Không tự tính hai lần cho cùng mục tiêu do nhận trùng thông báo.
+| Quy tắc | Cách xử lý |
+| --- | --- |
+| Đạn nổ trúng người | Chỉ tính sát thương nổ, không cộng thêm damage va chạm mặc định |
+| Đạn chỉ trúng trực tiếp | Tính damage trực tiếp theo vũ khí, không áp dụng công thức vùng nổ |
+| Điểm đo khoảng cách | Điểm gần tâm nổ nhất trên collider nhận damage; nhiều collider của một goblin vẫn là một mục tiêu cho cùng tác động |
+| Đất/tường chắn | Chặn damage nổ và lực hút/đẩy khi chắn đường từ tâm tác động tới điểm nhận; không tính chính collider của mục tiêu là vật che |
+| Thứ tự phá đất | Kiểm tra chỗ chắn trên địa hình/tường trước tác động đó, sau đó mới áp dụng damage và phá hủy; vật chắn vỡ không làm cùng vụ nổ xuyên tiếp |
+
+Không tự tính hai lần cho cùng mục tiêu do nhận trùng thông báo. Nhiều viên shotgun hoặc bom con là các tác động riêng theo cấu hình vũ khí. Công thức giảm damage, làm tròn và hệ số vẫn ở 4.6.
 
 | Đẩy lùi | Quy định |
 | --- | --- |
@@ -414,9 +422,16 @@ Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới
 | Chủ động | Shield Wall (tên tạm) | Tạo một bức tường cố định tại chỗ đặt, phía trước Bruiser, để chắn đạn; khi tường còn tồn tại, kích hoạt lại để thu tường |
 | Bị động | Heavy Body | Giảm mức knockback Bruiser nhận; hệ số thuộc 4.6 |
 
-Tường đứng tại chỗ đặt, không di chuyển theo Bruiser. Health/khả năng bị phá, loại đạn chặn được, thời lượng và việc thu tường có tốn Energy/lượt dùng không vẫn TBD.
+| Quy tắc tường | Cách xử lý |
+| --- | --- |
+| Đặt | Một tường/goblin, cố định trên đất hợp lệ phía trước; không chồng người hoặc vật rắn |
+| Chặn đạn | Chặn cả hai phía, kể cả đạn đồng đội; đạn nảy được nảy, Drill Rocket nổ tại tường, Saw Disc dừng |
+| Bị phá | Có Health; nhận damage hợp lệ, hết Health thì gỡ tường một lần. Tường không phải đất để đào xuyên |
+| Thu lại | Chỉ khi chủ còn quyền hành động; miễn Energy và không mất lượt dùng mới, kể cả đã hết lần tạo. Không hoàn phí/lượt tạo cũ |
+| Kết thúc | Thu, bị phá, hết thời hạn cấu hình hoặc chủ bị loại thì gỡ tường; tạo lại vẫn trả phí/lượt mới |
+| Ngoài lượt | Tường vẫn chắn đạn; không cần gỡ tường để kết thúc Resolve |
 
-Heavy Body không tự thêm máu hoặc đổi Mass. Có giảm lực từ Goblin Toss hay chỉ tác động được phân loại là knockback cần chốt trước khi làm.
+Heavy Body giảm lực đẩy/hút từ combat, không giảm Goblin Toss hoặc chuyển động Drill Rush; không tự thêm máu hay đổi Mass. Health, kích thước, thời hạn và hệ số ở 4.6 vẫn là thông số prototype.
 
 ### 4.5.3 Tinkerer
 
@@ -425,25 +440,46 @@ Heavy Body không tự thêm máu hoặc đổi Mass. Có giảm lực từ Gobl
 | Chủ động | Scrap Turret | Phóng một ụ súng tới vị trí triển khai; ụ súng tự tấn công địch trong tầm, kể cả ngoài lượt của Tinkerer |
 | Bị động | Magnetic Collector | Tăng phạm vi tự nhặt Scrap qua hệ thống Loot/Inventory; không cộng cùng vật phẩm hai lần |
 
-Magnetic Collector tăng tầm nhặt Metal Scrap, không giảm chi phí chế tạo. Chỉ chốt tăng phạm vi nhặt Scrap, chưa thêm lực hút vật lý hoặc mở rộng sang nhặt vũ khí/mở rương. Vị trí triển khai, chọn mục tiêu, khả năng phá ụ súng và xử lý ụ súng khi chủ bị loại còn TBD.
+Magnetic Collector tăng tầm nhặt Metal Scrap, không giảm chi phí chế tạo, không hút vật lý hoặc mở rộng sang nhặt vũ khí/mở rương.
+
+| Quy tắc turret | Cách xử lý |
+| --- | --- |
+| Triển khai | Chọn điểm trên đất hợp lệ trong tầm, đường triển khai không bị vật rắn chắn, không chồng người/vật rắn; một turret/goblin, từ chối đặt thêm khi cái cũ còn tồn tại |
+| Chọn mục tiêu | Địch còn sống hoặc Decoy địch gần nhất trong tầm và không bị vật rắn chắn; bằng khoảng cách thì dùng EntityId để phân xử ổn định |
+| Tàng hình | Không tự phát hiện hoặc ngắm Sneak đang Vanish |
+| Tấn công | Bắn trong Act của cả hai đội; không bắt đầu phát mới trong Resolve |
+| Bị phá | Có Health, nhận damage hợp lệ và bị gỡ khi hết Health |
+| Kết thúc | Hết thời hạn cấu hình hoặc chủ bị loại thì gỡ turret; đạn đã bắn vẫn xử lý, không hoàn phí/lượt dùng |
+
+Tầm, damage, Health, thời hạn và giới hạn nhịp bắn ở 4.6 vẫn là thông số prototype.
 
 ### 4.5.4 Sneak
 
 | Loại | Kỹ năng | Nội dung |
 | --- | --- | --- |
 | Chủ động | Vanish | Tàng hình tạm thời; tấn công không làm mất tàng hình |
-| Bị động | Decoy | **TBD:** đề xuất tạo goblin giả khi dùng Vanish; tác dụng và điều kiện kích hoạt cần xác nhận |
+| Bị động | Decoy | Mỗi lần Vanish thành công tạo một bản sao đứng yên tại vị trí cũ; không cần kích hoạt hoặc trả Energy riêng |
 
-Ai nhìn thấy Sneak/Decoy, dữ liệu được phép nhận và các điều kiện kết thúc Vanish khác còn TBD. Không tự thêm miễn sát thương do tàng hình.
+| Quy tắc | Cách xử lý |
+| --- | --- |
+| Ai thấy Sneak | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên hoặc thanh máu. Server không gửi vị trí/trạng thái riêng đang ẩn cho phía địch |
+| Nhận/gây damage | Không làm mất Vanish; đạn, vụ nổ và hiệu ứng bắn vẫn hiện, không miễn damage. Client không dùng hiệu ứng để nhận thêm state ẩn |
+| Kết thúc Vanish | Hết thời hạn cấu hình hoặc Sneak bị loại; không kích hoạt lại/cộng dồn khi còn hiệu lực |
+| Decoy | Hiện cho cả hai đội, không di chuyển, không gây damage hoặc cản đường goblin; nhận đạn/nổ như mục tiêu và được turret địch chọn |
+| Kết thúc Decoy | Bị phá, Vanish hết hoặc chủ bị loại thì xóa; không sinh lượt, loot hay điểm thưởng |
+
+Health của Decoy và thời hạn Vanish theo 4.6. Lọc state ẩn và gửi baseline lại khi hiện hình cần bổ sung vào contract trước khi triển khai networking.
 
 ### 4.5.5 Digger
 
 | Loại | Kỹ năng | Nội dung |
 | --- | --- | --- |
 | Chủ động | Drill Rush | Lao theo hướng ngắm, khoan thành đường hầm; gặp vùng đất không thể phá thì dừng |
-| Bị động | Hidden Treasure | **TBD:** đề xuất có cơ hội phát hiện thêm Scrap khi đào; chưa chốt điều kiện và cơ chế |
+| Bị động | Hidden Treasure | Có cơ hội làm rơi thêm Metal Scrap khi Dig/Drill Rush của Digger lần đầu làm lộ một điểm Scrap hữu hạn |
 
-Thông số và profile Drill Rush là Provisional tại 4.6.3.4; damage tiếp xúc chưa được chốt.
+Drill Rush chỉ bắt đầu khi chạm đất; dừng ở đất không thể phá, tường hoặc goblin khác, không gây damage tiếp xúc. Mất quyền hành động thì dừng phần lao chủ động, giữ vật lý/Fall Damage; không hoàn phí lần đã bắt đầu hợp lệ và không tính thêm phí Movement.
+
+Mỗi điểm Scrap chỉ xét Hidden Treasure một lần trên authority; đào lại hoặc gửi lại yêu cầu không bốc lại. Thưởng rơi thành loot, không tự cộng Inventory; quyền nhặt theo 4.4. Tỉ lệ, lượng thưởng và thông số Drill Rush ở 4.6 vẫn là thông số prototype.
 
 Nếu có hiệu ứng tạo Scrap, Loot vẫn phải cấp qua Inventory và chống cấp trùng. Không mặc định mỗi lần đào đều được thêm tài nguyên hoặc được phá vùng đất không thể phá.
 
@@ -502,4 +538,4 @@ Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc 
 
 Kỹ năng/sự kiện không khởi động mới sau khi trận kết thúc. Xử lý tác động và kết quả theo 4.1; terrain persistence theo 4.3.7.
 
-Boss, ụ súng, tường chắn hoặc vùng hiệu ứng còn tồn tại không bắt buộc phải chết/hết hạn mới chuyển lượt. Giữ deadline Resolve ở 4.1, không đặt lại vì đòn mới. **TBD:** turret/boss có được bắt đầu đòn mới trong Resolve hay không và cách giới hạn chuỗi tác động để tránh chờ vô tận.
+Boss, ụ súng, tường chắn hoặc vùng hiệu ứng còn tồn tại không bắt buộc phải chết/hết hạn mới chuyển lượt. Boss/turret không bắt đầu đòn mới trong Resolve. Đạn, fuse, vụ nổ và chuỗi tác động đã khởi phát trong Act vẫn xử lý xong; tự nổ đã đến hạn khi đóng Act được đưa vào Resolve đúng một lần. Giữ nguyên deadline Resolve ở 4.1, không đặt lại vì đòn mới; quá hạn xử lý như lỗi kỹ thuật. Chuyển lượt sau đó mới mở lại lịch tấn công, không dồn các phát đã bị tạm ngừng.
