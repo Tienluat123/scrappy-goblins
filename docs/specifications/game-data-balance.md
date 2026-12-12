@@ -1,6 +1,6 @@
 # Dữ liệu và cân bằng game
 
-**DES-004**, bước 4.6, phiên bản `0.7.2`, cập nhật 12/12/2026
+**DES-004**, bước 4.6, phiên bản `0.7.3`, cập nhật 12/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/contracts/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](../asset-list/asset-list.md).
 
@@ -58,10 +58,10 @@ Chi phí tạo/kích hoạt, số lần dùng, tầm và hệ số dưới đây
 | Tham số prototype | Giá trị đề xuất |
 | --- | --- |
 | Shield Wall | Health 60, rộng 0,4 u, cao 2,5 u, đặt trước mặt 1,2 u trên đất hợp lệ; không đặt chồng goblin/vật rắn |
-| Thời hạn tường | 2 round tính cả round đặt; luật tạo/thu/phá theo 4.5.2 |
+| Thời hạn tường | 4 lượt đội tính cả lượt đặt; luật tạo/thu/phá theo 4.5.2 |
 | Heavy Body | Giảm 25% knockback/lực hút combat; không giảm lực Goblin Toss hay vận tốc Drill Rush |
 
-Đã chọn baseline: tường 60 HP, tồn tại 2 round tính cả round đặt; thu tường 0 Energy và 0 lượt tạo mới theo 4.5.2. Ngoại lệ này cần được giữ trong kiểm tra Q; không đòi còn lượt tạo mới để thu.
+Đã chọn baseline: tường 60 HP, tồn tại 4 lượt đội tính cả lượt đặt; thu tường 0 Energy và 0 lượt tạo mới theo 4.5.2. Ngoại lệ này cần được giữ trong kiểm tra Q; không đòi còn lượt tạo mới để thu.
 
 ### 4.6.3.2 Tinkerer
 
@@ -69,10 +69,10 @@ Chi phí tạo/kích hoạt, số lần dùng, tầm và hệ số dưới đây
 | --- | --- |
 | Triển khai turret | Phóng tới điểm đặt trên đất hợp lệ trong tầm 6 u, có đường triển khai hợp lệ; một turret/goblin, từ chối tạo thêm khi cái trước còn tồn tại |
 | Chỉ số | Health 30, tầm bắn 8 u, 6 HP/phát, cách nhau ít nhất 2 giây, tối đa 3 phát mỗi lượt đội |
-| Thời hạn turret | 2 round tính cả round tạo; luật chọn mục tiêu/kết thúc theo 4.5.3 |
+| Thời hạn turret | 4 lượt đội tính cả lượt tạo; luật chọn mục tiêu/kết thúc theo 4.5.3 |
 | Magnetic Collector | Bán kính theo [Loot Interaction Range](#4675-khoảng-cách-và-mốc-sinh-loot); không hút vật lý hoặc nhặt vũ khí/mở rương từ xa |
 
-Đã chọn baseline: turret 30 HP, tồn tại 2 round tính cả round tạo; tầm, damage và nhịp bắn vẫn là đề xuất.
+Đã chọn baseline: turret 30 HP, tồn tại 4 lượt đội tính cả lượt tạo; tầm, damage và nhịp bắn vẫn là đề xuất.
 
 ### 4.6.3.3 Sneak
 
@@ -127,7 +127,7 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 | Energy Crystal | Gói nguyên liệu bổ sung của rương/boss và đồ rơi, giữ tỷ lệ từng giai đoạn |
 | Ancient Core | Không sinh trong trận của bộ 12 vũ khí, chưa có công thức sử dụng |
 
-Bản đầu có 12 điểm Metal Scrap trong 1v1, 20 điểm trong 2v2, phân bố đối xứng tại các điểm hợp lệ của arena. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
+Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, phân bố đối xứng tại các điểm hợp lệ của arena. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
 Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure theo baseline đã chọn tại 4.6.3.4.
 
@@ -171,9 +171,9 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Bouncy Grenade | Nảy khi chạm vật rắn/goblin, giữ 60% vận tốc theo phương pháp tuyến; nổ theo fuse trong Projectile Configuration, không gây damage va chạm trước khi nổ | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×8 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
 | Saw Disc | Bay tối đa 5 u; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
-| Scrap Mine | Đặt bằng Fire trên đất trong tầm 1,5 u; sẵn sàng sau 1 giây, kích hoạt khi bất kỳ goblin sống nào vào bán kính 1 u. Tối đa 2 mìn/goblin, từ chối đặt thêm; tồn tại 2 round tính cả round đặt. Hiện cho cả hai đội, 1 HP; bị bắn phá thì nổ một lần, kích hoạt cả ngoài lượt. Mìn sẵn sàng không giữ Resolve, mìn đang nổ phải xử lý xong; trùng request không sinh thêm | Đổi đường khi phát hiện mìn, tránh vùng kích hoạt |
+| Scrap Mine | Đặt bằng Fire trên đất trong tầm 1,5 u; sẵn sàng sau 1 giây, kích hoạt khi bất kỳ goblin sống nào vào bán kính 1 u. Tối đa 2 mìn/goblin, từ chối đặt thêm; tồn tại 4 lượt đội tính cả lượt đặt. Hiện cho cả hai đội, 1 HP; bị bắn phá thì nổ một lần, kích hoạt cả ngoài lượt. Mìn sẵn sàng không giữ Resolve, mìn đang nổ phải xử lý xong; trùng request không sinh thêm | Đổi đường khi phát hiện mìn, tránh vùng kích hoạt |
 | Air Blaster | Luồng lực hình nón tổng 30°; tầm theo Projectile Configuration, cần đường không bị vật rắn chắn, mỗi goblin nhận một lần | Tránh mép vực, giữ vị trí thấp; Heavy Body giảm hiệu quả đẩy lùi |
-| Glue Bomb | Chạm vật rắn tạo vùng keo bán kính 1,5 u, tồn tại 2 round tính cả round tạo; điều khiển ngang còn 60% trong vùng, tác động cả hai đội. Chồng vùng không nhân tiếp; giữ trọng lực/knockback, quyền nhảy và các hành động còn lại | Đi vòng hoặc nhảy qua vùng keo |
+| Glue Bomb | Chạm vật rắn tạo vùng keo bán kính 1,5 u, tồn tại 4 lượt đội tính cả lượt tạo; điều khiển ngang còn 60% trong vùng, tác động cả hai đội. Chồng vùng không nhân tiếp; giữ trọng lực/knockback, quyền nhảy và các hành động còn lại | Đi vòng hoặc nhảy qua vùng keo |
 | Rusty Rocket | Nổ khi chạm vật rắn, damage và vùng phá đất theo bảng vật lý | Tách đội hình, tránh cụm mục tiêu gần điểm nổ |
 | Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×20 HP, hướng rải −30°/0°/+30° so với hướng bay; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
 | Drill Rocket | Khoan tối đa 2 u đất có thể phá, nổ khi ra khỏi đất hoặc hết độ sâu; chạm goblin, tường Bruiser hoặc đất không thể phá thì nổ tại điểm chạm | Đổi vị trí; độ sâu khoan có giới hạn |
@@ -220,7 +220,7 @@ Các bảng sau là **baseline prototype**. Luật quyền nhận, chống lặp
 | Nguồn | Metal Scrap | Vũ khí | Tần suất/điều kiện |
 | --- | --- | --- | --- |
 | Điểm tài nguyên | 1 hoặc 2, 50% mỗi mức | Không | Hữu hạn theo 4.6.4 |
-| Supply Crate | 1 hoặc 2, 50% mỗi mức | 1 Light | Một rương đầu mỗi round |
+| Supply Crate | 1 hoặc 2, 50% mỗi mức | 1 Light | Đầu mỗi round: 1 rương trong 1v1, 2 rương trong 2v2 |
 | Gold Chest | 2/3/4, xác suất bằng nhau | 1 Heavy | Một rương đầu trận |
 | Boss nhỏ bị diệt | 3/4/5, xác suất bằng nhau | Không | Một lần, không thưởng nếu tự nổ |
 | Boss lớn bị diệt | 6 | Không | Một lần nếu được tiêu diệt |
@@ -258,7 +258,9 @@ Số lần bốc sau **cộng thêm** vào phần Metal Scrap/vũ khí ở 4.6.7
 | Boss nhỏ bị tiêu diệt | 2 | Giai đoạn lúc boss xuất hiện |
 | Boss lớn bị tiêu diệt | 4 | Giai đoạn lúc boss xuất hiện |
 
-Mỗi lần bốc chọn 1 đơn vị từ bảng giai đoạn; cho phép lặp rồi cộng số lượng. Gói dùng giai đoạn khi nguồn xuất hiện, theo luật không bốc lại ở [4.4.4](core-gameplay-rules.md#444-nguyên-liệu-trên-bản-đồ). Điểm tài nguyên và đồ rơi từ goblin có 0 lần bốc bổ sung.
+Mỗi lần bốc chọn 1 đơn vị từ bảng giai đoạn; cho phép lặp rồi cộng số lượng. Gói dùng giai đoạn khi nguồn xuất hiện, theo luật không bốc lại ở [4.4.4](core-gameplay-rules.md#444-nguyên-liệu-trên-bản-đồ). Điểm tài nguyên và đồ rơi từ goblin có 0 lần bốc bổ sung. Trong 2v2, gói Gold Chest/boss nhân đôi cả số lần bốc và lượng Metal Scrap nền; Supply Crate giữ nguyên phần thưởng mỗi rương vì đã tăng số rương lên hai. Số vũ khí trong mỗi rương không tăng.
+
+Mục tiêu prototype là tạo được vài vũ khí phù hợp mỗi người, không craft đủ cả 10 công thức trong một trận; vũ khí còn nhận từ rương và đồ rơi. Giữ tỷ lệ 1/2/3 lần bốc của Supply Crate theo giai đoạn và kiểm tra lượng nguyên liệu thực nhận khi playtest, chưa coi đây là economy đã cân bằng.
 
 ### 4.6.7.4 Chọn vũ khí và phần thưởng trùng
 
@@ -277,8 +279,8 @@ Mỗi lần bốc chọn 1 đơn vị từ bảng giai đoạn; cho phép lặp 
 | Pickup Radius | 0,75 u, đo từ tâm collider goblin tới nguồn |
 | Tinkerer Metal Scrap Radius | 1,5 u; loại khác dùng Pickup Radius |
 | Interaction Range | 1,5 u |
-| Supply Crate Spawn | Đầu mỗi round, trên điểm đất hợp lệ |
-| Supply Crate Side | Ưu tiên nửa arena có ít rương đã sinh hơn, bằng nhau chọn ngẫu nhiên |
+| Supply Crate Spawn | Đầu mỗi round: 1 trong 1v1, 2 trong 2v2; điểm đất hợp lệ |
+| Supply Crate Side | 1v1 ưu tiên nửa có ít rương đã sinh hơn; 2v2 sinh một rương mỗi nửa arena |
 | Gold Chest Position | Điểm trung tâm chuẩn bị sẵn, không chồng người/vật rắn |
 
 Phím và quyền tương tác theo 4.4.4–4.4.7. Vị trí vật lý cụ thể phụ thuộc arena; điểm không hợp lệ là lỗi cấu hình, không trao vật phẩm trực tiếp vào kho để bỏ qua lỗi.
@@ -360,9 +362,9 @@ TimeManager lưu Fixed Timestep dưới dạng tỉ lệ.
 | Scrap Mine | Đặt tại chỗ | Không áp dụng | Không | Theo Special Behavior | 1,5 | 0,6 | 5 |
 | Air Blaster | Không áp dụng | Không áp dụng | Không | Tác động một lần | Nón tầm 4–8 | 0 | 9, đẩy ra theo hướng bắn |
 | Glue Bomb | 3–10 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
-| Rusty Rocket | 6–14 | 0,4 | Có | 6 | 2,2 | 1,4 | 6 |
+| Rusty Rocket | 6–14 | 0,4 | Có | 12 | 2,2 | 1,4 | 6 |
 | Cluster Bomb | Bom mẹ 3–12; bom con 5 | 1 | Có | Bom mẹ 1; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
-| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 6, tính cả khoan | 1,5 | 0,8, ngoài đường khoan | 4 |
+| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan | 4 |
 | Magnet Bomb | 3–10 | 1 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
 
 Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
@@ -403,12 +405,13 @@ Rơi xuống vực ngoài arena vẫn bị loại ngay theo luật đã chốt. 
 
 | Điểm còn thiếu | Đề xuất |
 | --- | --- |
-| Dig Range / Radius | Tầm 1,5 u, bán kính 0,65 u; chỉ phá phần đất được phép phá |
+| Dig Range / Radius | Tầm 1,5 u theo góc ngắm, bán kính 0,65 u; không vượt vật chắn bất hoại/tường |
+| Goblin Collider | Capsule đứng, rộng 0,8 u × cao 1,2 u; chung bốn nhân vật, nằm trong pose 128 px ở PPU 64 |
 | Trúng đất không thể phá | Không xóa đất; đào hoàn toàn không hợp lệ không trừ Energy |
 | Chỉnh hướng trên không | Gia tốc ngang tối đa 12 u/s², giới hạn theo Movement Speed; không xóa vận tốc do lực ngoài |
 | Thả phím | Giảm phần vận tốc điều khiển về 0 trong 0,15 giây, giữ trọng lực và lực ngoài |
 | Đẩy goblin khác | Giữ va chạm vật lý hiện có, không thêm động tác đẩy riêng |
-| Chạm đất để nhảy | Chỉ tính Terrain có thể đứng, không tính trigger hoặc đứng trên goblin |
+| Chạm đất để nhảy | Theo 4.2.4: bề mặt rắn đỡ phía dưới, gồm Terrain/Player/Shield Wall/turret; bỏ qua trigger và tiếp xúc bên hông |
 | Dốc/bậc | Chưa thêm cơ chế leo bậc riêng; kiểm tra di chuyển và nhảy theo collider thực tế |
 
 Terrain giữ mask, phiên bản và collider, không tự phục hồi đất. Cách đo bị chặn và cảm giác đi dốc vẫn cần prototype, không phải đã có controller tương ứng.
@@ -432,14 +435,14 @@ Terrain giữ mask, phiên bản và collider, không tự phục hồi đất. 
 | 9 | Chiêu boss đã báo ở round 8 tác động, báo chiêu tiếp | Buộc đổi chỗ trước lượt nguy hiểm sau |
 | 10 | Chiêu boss đã báo ở round 9 tác động | Không tạo lịch yêu cầu round 11 |
 
-Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải đợt gây damage môi trường, được tồn tại cùng một đợt nguy hiểm. Không bốc lịch lại khi chuyển lượt/kết nối lại.
+Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải đợt gây damage môi trường, được tồn tại cùng một đợt nguy hiểm. Không bốc lịch lại khi chuyển lượt/kết nối lại. Boss không chọn Sneak đang Vanish; cảnh báo đã xuất hiện trước Vanish vẫn ở vị trí cũ công khai, không bám vị trí mới hoặc chọn lại mục tiêu ẩn.
 
 ### 4.6.10.2 Boss nhỏ
 
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
 | Số lượng / Health | 1 boss/ô sự kiện, 60 HP |
-| Tấn công | Bắn một viên vào vị trí goblin sống gần nhất đã đánh dấu từ round sinh; 15 HP, bán kính 1 u, không phá đất |
+| Tấn công | Đánh dấu goblin sống đang hiện gần nhất lúc báo; bằng khoảng cách dùng EntityId ổn định. Không có mục tiêu hợp lệ thì bỏ đòn, không dò vị trí Sneak ẩn. 15 HP, bán kính 1 u, không phá đất |
 | Thời điểm | Bắn ở đầu Act của lượt đầu round thứ hai trong ô; không bắt đầu đòn mới trong Resolve |
 | Tự nổ | Nếu chưa bị diệt, nổ khi đóng Act của lượt thứ hai trong ô, để Resolve xử lý trước round sau |
 | Vụ tự nổ | 25 HP, bán kính 2 u, phá đất bán kính 0,6 u |
@@ -450,7 +453,7 @@ Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải �
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
 | Số lượng / Health | 1 boss, 180 HP trong 1v1; 260 HP trong 2v2 |
-| Chiêu bản đầu | Đánh dấu hai vòng nguy hiểm bán kính 1,5 u ở vị trí một goblin sống mỗi đội |
+| Chiêu bản đầu | Mỗi đội chọn goblin sống đang hiện gần boss nhất, bằng khoảng cách dùng EntityId; đặt vòng bán kính 1,5 u tại vị trí đã báo. Đội không có mục tiêu hợp lệ thì không đặt vòng cho đội đó |
 | Cảnh báo | Vị trí cố định khi báo, hiển thị suốt round trước; không đuổi theo mục tiêu sau khi đã đánh dấu |
 | Tác động | 30 HP/vùng, phá đất bán kính 0,8 u, xung lực 4 N·s; các vùng cùng đợt không cộng damage lên cùng goblin |
 | Nhịp đánh | Báo round 8, tác động đầu Act đầu tiên round 9; báo round 9 và tác động tương tự round 10 |
@@ -495,13 +498,7 @@ Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; Meteor/sạt lở
 
 Ưu tiên và mốc sản xuất là **Provisional**, không loại vũ khí khỏi roster. Phân công/trạng thái triển khai theo các task tương ứng.
 
-| Giai đoạn | Mốc đề xuất |
-| --- | --- |
-| P0 theo Weapon Overview | 16/12/2026 |
-| P1 đã đề xuất | 20/12/2026 |
-| P2 | Nếu đủ thời gian, chưa có ngày cụ thể |
-| Glue Bomb — P1 đề xuất mới | Sau P0, nhóm xác nhận mốc cụ thể |
-| Magnet Bomb — P2 đề xuất mới | Sau khi lực đẩy/damage cơ bản ổn định, chưa gán ngày |
+Ưu tiên gameplay theo Weapon Overview; owner và lịch triển khai theo GitHub Issues. Priority sản xuất hình/âm thanh được theo dõi riêng trong ART-001; tài liệu này không đổi deadline.
 
 Hai món P0 kiểm chứng bắn, damage, nổ, gió, Energy và phá đất. Cơ chế nảy, khoan, mìn, bom chùm, hút và vùng làm chậm cần kiểm thử riêng. Goblin Toss ưu tiên Low theo 4.2.
 
@@ -530,5 +527,9 @@ Hai món P0 kiểm chứng bắn, damage, nổ, gió, Energy và phá đất. C�
 | Bán kính nổ | Lớn hơn 0 nếu dùng công thức falloff; không chia cho bán kính 0 |
 | Công thức và loot | Output thuộc danh sách 12 món; MaterialId thuộc 7 loại; mỗi WeaponId chỉ sở hữu một lần |
 | Lịch môi trường | Round hợp lệ trong 1–10; đủ thời gian báo trước và không dồn các đợt nguy hiểm |
+
+Thời hạn tường/turret/mìn/keo: `expiresAfterTurnId = createdTurnId + durationTeamTurns − 1`; dọn sau Resolve của lượt đó, trước Hand Over, không làm mốc hết hạn lùi vì gửi lại hoặc đổi người điều khiển. Bốn lượt đội là baseline thay cách đếm hai round trước đây. Mìn dùng layer Hazard; trigger phát hiện goblin tách khỏi collider nhận đạn, không làm mặt đất để nhảy.
+
+Với gravity và Mass hiện tại, độ cao nhảy lý tưởng từ nền bằng xấp xỉ Bruiser 1,27 u; Tinkerer 1,83 u; Sneak 2,66 u; Digger 1,78 u. Đây là khác biệt Provisional theo vai trò, cần playtest; không suy ra từ animation.
 
 Các số balance trong bảng dùng dấu phẩy thập phân để đọc tiếng Việt. Khi nhập cấu hình phải dùng cú pháp số của công cụ tương ứng, không chép chuỗi có dấu phẩy thành giá trị máy đọc.

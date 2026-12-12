@@ -16,7 +16,7 @@ Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệ
 | Character Abilities | 8, một số tác dụng còn Provisional |
 | Boss Types | 2, chi tiết chiêu còn Provisional |
 | Loot Containers | 2 |
-| Animation States / Character | 16; một bộ placeholder dùng chung cho P0 |
+| Animation States / Character | 16; P0 dùng pose tĩnh; 9 clip Shared ở P1 |
 | HUD Components | 15 |
 | Menu Panels | 8 |
 | Sound Effects | 19 |
@@ -92,7 +92,7 @@ Chốt **10 FPS** làm tốc độ animation mẫu. Số frame dưới là mốc
 | 15 Victory | 6 | Cần | Cần | Cần | Cần | P2 |
 | 16 Defeat | 4 | Cần | Cần | Cần | Cần | P2 |
 
-P0 dùng sprite tĩnh/pose placeholder; các clip Shared và bộ riêng theo từng nhân vật tra CSV. Mọi nhân vật dùng chung yêu cầu trạng thái trong matrix; frame/FPS là mốc sản xuất bản đầu, cho phép dùng lại pose/clip thay vì vẽ riêng từng đầu ra.
+P0 dùng sprite tĩnh/pose placeholder; các clip Shared và bộ riêng theo từng nhân vật tra CSV. Mọi nhân vật dùng chung yêu cầu trạng thái trong matrix; frame/FPS là mốc sản xuất bản đầu, cho phép dùng lại pose/clip thay vì vẽ riêng từng đầu ra. Bảy trạng thái chưa có clip Shared (Dig, Craft, Ability, PickUp, Throw, Victory, Defeat) dùng pose tĩnh tới khi có clip riêng; không yêu cầu thêm clip để qua P0.
 
 Loop Idle, Walk, Fall và Victory; Aim giữ pose. Dig chỉ lặp khi có phản hồi đang đào. Jump, Land, Fire, Hit, Death, Craft, Ability, PickUp, Throw và Defeat chạy một lần; Death/Defeat giữ frame cuối khi còn ở trạng thái tương ứng. Clip Ability bốn frame là mẫu kỹ thuật, động tác riêng vẫn cần chốt theo kỹ năng.
 
@@ -106,7 +106,7 @@ Nguồn vẽ quay phải, flip ngang khi cần. Character Pivot dùng Bottom Cen
 | --- | --- |
 | Texture Type | Sprite (2D and UI) |
 | Sprite Mode | Single hoặc Multiple theo file, slice đúng frame |
-| Pixels Per Unit | 64 cho sprite gameplay/UI bản đầu |
+| Pixels Per Unit | Gameplay 64; sprite UI/icon/portrait 100, khớp Canvas hiện có. Không đổi Canvas |
 | Filter Mode | Bilinear theo phong cách vẽ tay; placeholder hiện có dùng giá trị tương ứng |
 | Compression | None cho sprite nhỏ trong prototype, gồm override platform nếu có; tối ưu sau bằng thay đổi được review |
 | Mip Maps | Tắt cho sprite thông thường, ngoại lệ terrain/background cần kiểm tra riêng |
@@ -178,7 +178,7 @@ Supply Crate phân biệt nguyên vẹn/mở/vỡ; Gold Chest phân biệt đón
 
 Arena phân biệt đất phá được/bất hoại và mặt platform đi được; background/foreground không che gameplay. Texture phải khớp mask, điểm Metal Scrap khớp Terrain; props mới không tự thêm tương tác.
 
-Mỗi kỹ năng có icon riêng và phản hồi vòng đời đã duyệt: tường tạo/thu/bị phá, turret đặt/bắn/bị phá, Drill Rush có vệt khoan. Heavy Body dùng Hit/knockback chung; Magnetic Collector phản hồi nhặt, không vẽ lực hút vật lý. Decoy ưu tiên dùng lại sprite Sneak; visibility Vanish/Decoy và Hidden Treasure còn Provisional.
+Mỗi kỹ năng có icon riêng và phản hồi vòng đời đã duyệt: tường tạo/thu/bị phá, turret đặt/bắn/bị phá, Drill Rush có vệt khoan. Heavy Body dùng Hit/knockback chung; Magnetic Collector phản hồi nhặt, không vẽ lực hút vật lý. Decoy ưu tiên dùng lại sprite Sneak; quyền hiển thị theo luật Vanish/Decoy ở 4.5. Hidden Treasure dùng phản hồi rơi/nhặt thêm Metal Scrap đã chốt, tái sử dụng ItemCollection; không phụ thuộc con số xác suất để sản xuất icon/VFX.
 
 Boss cần Idle/Attack/Hit/Death, dùng lại Health Bar và hiệu ứng cảnh báo/nổ. Meteor có cảnh báo/impact; Power Ring hiển thị cường hóa projectile; sạt lở dùng bụi/mảnh đất. Vùng cảnh báo, keo/hút và vòng đời hiệu ứng phải khớp profile được duyệt, không tự quyết định collider hoặc lịch sự kiện.
 
@@ -216,7 +216,7 @@ Các mốc là đề xuất sản xuất; deadline chung giữ 23/12/2026. P0 d�
 | Arena_Prototype/scene chung | Luật tích hợp, trao đổi trước khi sửa scene chung |
 | Animation/socket/collider | Khoa phối hợp xác nhận lắp và phản hồi gameplay; không tự coi là tác giả mọi sprite |
 | Dữ liệu/visibility online | Khôi review Client được hiển thị gì; asset không quyết định state server |
-| Sản xuất art/audio | Owner theo CSV; các mục TBD chờ phân công |
+| Sản xuất art/audio | Luật tự phân công ở đầu M-02; Owner còn TBD là phần đã dời lịch, không yêu cầu Khoa/Khôi chia giúp |
 
 | Production Status | Ý nghĩa |
 | --- | --- |
@@ -254,10 +254,10 @@ Mọi asset cần đúng ID/path, đánh dấu placeholder và đạt AC-SOURCE 
 | Phụ thuộc | Yêu cầu |
 | --- | --- |
 | Concept và tác giả | Người làm từng asset, bảng màu, nguồn chỉnh sửa và Source/License |
-| Kiểm chứng baseline | PPU 64, 10 FPS, pivot/socket và kích thước đã chọn cần preview qua một bộ mẫu trước sản xuất hàng loạt |
+| Kiểm chứng baseline | Gameplay PPU 64, UI PPU 100, 10 FPS, pivot/socket và kích thước đã chọn cần preview qua một bộ mẫu trước sản xuất hàng loạt |
 | Terrain System | Kích thước texture/mask, cách lộ mép đất và collider; placeholder trước, chưa vẽ texture cuối theo một mask tự đoán |
-| Kỹ năng còn đề xuất | Decoy, Hidden Treasure, visibility Vanish, hình chiêu boss và vòng đời hiệu ứng |
+| Chi tiết sản xuất kỹ năng | Hình chiêu boss và cách thể hiện dễ đọc; Decoy/Hidden Treasure đã có luật, không để lại nhãn chưa chốt cho nhu cầu icon/VFX |
 | Vũ khí đặc biệt | Hình đạn mẹ/con, mìn, vùng keo/hút, độ sâu khoan và các mốc tác động chưa được duyệt |
 | Nguyên liệu và loot | Công thức/nhặt/đồ rơi đã chốt ở 4.6; hình ảnh cần khớp MaterialId và phản hồi đúng state |
 | UI | Giao diện thống nhất và dữ liệu thật sự được cung cấp; thống kê Results ngoài kết quả trận còn cần quyết định |
-| Kế hoạch | Xác nhận owner, mốc và ưu tiên sản xuất |
+| Kế hoạch | Luật phân công owner đầu M-02; giữ ưu tiên hiện tại, tác giả/nguồn phải rõ trước nghiệm thu asset cuối |
