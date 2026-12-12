@@ -45,6 +45,13 @@ namespace ScrappyGoblins.Online.MatchServer
                 return;
             }
 
+            // The NET-001 sandbox drives its own NetworkManager lifecycle; starting here too would race it.
+            if (FindFirstObjectByType<NetworkSandboxController>() != null)
+            {
+                LogWarning("NetworkSandboxController present in the loaded scene; skipping dedicated server bootstrap.");
+                return;
+            }
+
             var hostObject = new GameObject("DedicatedServerBootstrap");
             DontDestroyOnLoad(hostObject);
             hostObject.AddComponent<DedicatedServerBootstrap>();
