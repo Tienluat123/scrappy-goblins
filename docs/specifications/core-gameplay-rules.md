@@ -1,40 +1,42 @@
-# Luật trận đấu, lượt và round
+# Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1, phiên bản `0.1.4`, cập nhật 11/12/2026
+**DES-003**, bước 4.1–4.5, phiên bản `0.6.1`, cập nhật 12/12/2026
 
-Luật soạn, Khoa và Khôi review. Các luật đã chốt được ghi bên dưới; những điểm chưa quyết định vẫn để **TBD**. Bản tài liệu chưa được nghiệm thu.
+**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
 
-## Trận đấu và round
+## 4.1 Trận đấu, lượt và round
 
-Một **lượt** là thời gian một đội được hành động, kèm phần chờ xử lý đạn và vật lý. Một **round** gồm hai lượt: đội A đi, sau đó đội B đi là xong một round.
+### 4.1.1 Trận đấu và round
+
+Một **lượt** là thời gian một đội được hành động, kèm phần chờ xử lý đạn và vật lý. Một **round** gồm một lượt hoàn tất của mỗi đội. RoundNumber bắt đầu từ 1 và chỉ tăng sau hai lượt nếu trận tiếp tục. Mỗi lượt có TurnId riêng, giữ nguyên qua bốn pha.
 
 | Nội dung | Luật đã chốt |
 | --- | --- |
 | 1v1 | Mỗi đội một người, mỗi người điều khiển một goblin |
 | 2v2 | Mỗi đội hai người, mỗi người điều khiển một goblin; hai đồng đội cùng hành động khi đến lượt đội mình |
 | Đội đi trước | Game chọn ngẫu nhiên một lần lúc bắt đầu trận, sau đó hai đội luân phiên |
-| Số round | Tối đa 10 round, tương đương 20 lượt đội; không có round 11 |
-| Thời gian hành động | Mỗi lượt đội tối đa 50 giây, dùng chung cho cả đội |
-| Thời lượng mong muốn | Trung bình 10 phút, không tự kết thúc trận khi đủ 10 phút |
+| Số round | Tối đa Maximum Rounds trong Match Configuration; mỗi round có hai lượt đội |
+| Thời gian hành động | Theo Team Turn Duration, dùng chung cho cả đội |
+| Thời lượng mong muốn | Target Average Match Duration là mục tiêu trung bình, không phải hạn kết thúc trận |
 
-Trước khi bắt đầu, kiểm tra đội, người chơi, bản đồ và trạng thái sẵn sàng. Ghi lại đội và máu tối đa ban đầu của từng goblin để tính điểm cuối trận. Thời hạn chờ người chơi sẵn sàng chưa chốt.
+Trước khi bắt đầu, kiểm tra đội, người chơi, bản đồ và trạng thái sẵn sàng. Ghi lại đội và máu tối đa ban đầu của từng goblin để tính điểm cuối trận. Thời hạn chờ sẵn sàng là Provisional trong [Match Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11).
 
 Trận đi từ chờ sẵn sàng, sang thi đấu rồi kết thúc. Khi đã có kết quả chính thức, không nhận hành động gameplay mới. Online do Dedicated Server quyết định; Offline Practice dùng cùng luật nhưng xử lý ngay trên máy.
 
-Nếu dùng hết 20 lượt, tổng thời gian hành động là **16 phút 40 giây**. Con số này chưa tính khởi tạo, chuẩn bị và chờ vật lý nên không phải giới hạn thời lượng cả trận. Trận có thể kết thúc sớm khi một đội bị loại, không cần chơi hết round đang dở.
+Trận có thể kết thúc sớm khi một đội bị loại, không cần chơi hết round đang dở. Tổng Act tối đa theo Match Configuration, khác với thời lượng cả trận.
 
-## Một lượt diễn ra thế nào
+### 4.1.2 Một lượt diễn ra thế nào
 
 Giữ chu trình **Plan → Act Together → Resolve → Hand Over**.
 
 | Bước | Cách chơi |
 | --- | --- |
 | Plan: chuẩn bị | Xem tình hình chiến trường, không có đồng hồ đếm ngược riêng hoặc thêm thời gian hành động |
-| Act Together: hành động | Đội đang có lượt được di chuyển và thực hiện hành động hợp lệ, tối đa 50 giây |
+| Act Together: hành động | Đội đang có lượt được di chuyển và thực hiện hành động hợp lệ, theo thời gian hành động cấu hình |
 | Resolve: chờ xử lý | Ngừng nhận hành động mới, chờ đạn, sát thương, đẩy lùi và địa hình xử lý xong |
 | Hand Over: chuyển lượt | Kiểm tra thắng thua; nếu trận tiếp tục thì chuyển sang đội kia |
 
-### Khi nào ngừng hành động
+### 4.1.3 Khi nào ngừng hành động
 
 | Trường hợp | Cách xử lý |
 | --- | --- |
@@ -42,20 +44,20 @@ Giữ chu trình **Plan → Act Together → Resolve → Hand Over**.
 | Một người trong 2v2 bấm kết thúc | Chỉ người đó dừng, đồng đội vẫn được chơi |
 | Tất cả người còn sống trong đội đã kết thúc | Cả đội vào Resolve, không chờ người đã bị loại |
 | Goblin bị loại | Không được hành động và không cần bấm kết thúc; nếu đội không còn ai hành động thì vào Resolve để xét kết quả |
-| Hết 50 giây | Cả đội ngừng hành động và vào Resolve, dù còn người chưa bấm kết thúc |
+| Hết thời gian hành động | Cả đội ngừng hành động và vào Resolve, dù còn người chưa bấm kết thúc |
 | Không đủ Energy | Không thực hiện được hành động cần số Energy đó, nhưng không tự kết thúc lượt |
 
-Người đã kết thúc không được hành động lại trong lượt đó. Game phải kiểm tra đúng người, đúng đội và đúng lượt; gửi lại cùng yêu cầu kết thúc không được xử lý thêm lần nữa. Trong 2v2 còn một goblin sống, lượt hành động của đội kết thúc khi người đó bấm kết thúc hoặc hết giờ. Phục hồi Energy thuộc bước 4.2.
+Người đã kết thúc không được hành động lại trong lượt đó; quyền và retry theo Interface Contracts. Trong 2v2 còn một goblin sống, lượt hành động của đội kết thúc khi người đó bấm kết thúc hoặc hết giờ. Phục hồi Energy thuộc bước 4.2.
 
-### Chờ xử lý xong trước khi đổi đội
+### 4.1.4 Chờ xử lý xong trước khi đổi đội
 
-Đạn đã bắn và lực đẩy lùi vẫn tiếp tục dù người chơi đã ngừng hành động. Phải xử lý xong sát thương, chuyển động cần ổn định, thay đổi địa hình và vùng va chạm của địa hình, gọi là **collider**. Còn việc đang chờ hoặc có lỗi thì chưa được chuyển lượt.
+Đạn đã bắn và lực đẩy lùi vẫn tiếp tục dù người chơi đã ngừng hành động. Phải xử lý xong sát thương, chuyển động cần ổn định, thay đổi địa hình và vùng va chạm (**collider**) đúng phiên bản địa hình. Còn việc đang chờ hoặc có lỗi thì chưa được chuyển lượt.
 
-Resolve được chờ tối đa **15 giây**, tính từ lúc cả đội ngừng hành động. Nếu xử lý xong sớm thì tiếp tục trận ngay. Nếu quá hạn hoặc Resolve gặp lỗi, dừng trận, báo lỗi kỹ thuật và cho về menu, **không tính thắng thua**. Không coi lỗi này là kết quả hòa hoặc Resolve thành công.
+Resolve dùng giới hạn cấu hình, tính từ lúc cả đội ngừng hành động. Nếu xử lý xong sớm thì tiếp tục trận ngay. Nếu quá hạn hoặc Resolve gặp lỗi, dừng trận, báo lỗi kỹ thuật và cho về menu, **không tính thắng thua**. Không coi lỗi này là kết quả hòa hoặc Resolve thành công.
 
-Mốc 15 giây là giá trị thử đã chốt cho prototype, cần kiểm tra với thời gian bay của đạn và tốc độ dựng collider trước khi giữ làm cấu hình chính thức.
+Giới hạn Resolve là mốc thử ở [Match Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11), cần phù hợp thời gian bay của đạn và dựng collider.
 
-## Xác định thắng thua
+### 4.1.5 Xác định thắng thua
 
 Chờ Resolve liên quan hoàn tất rồi mới xác định kết quả. Không tuyên bố thắng ngay khi goblin cuối của một đội vừa chết, vì đạn hoặc tác động còn lại có thể loại luôn đội kia.
 
@@ -63,7 +65,7 @@ Chờ Resolve liên quan hoàn tất rồi mới xác định kết quả. Khôn
 | --- | --- |
 | Một đội bị loại hết goblin, đội kia còn sống | Đội còn sống thắng |
 | Hai đội cùng bị loại hết trong một Resolve | Hòa |
-| Cả hai đội còn sống sau lượt thứ hai của round 10 | So sánh điểm máu dưới đây |
+| Cả hai đội còn sống sau lượt thứ hai của round cuối | So sánh điểm máu dưới đây |
 | Hai đội có cùng tỉ lệ máu cuối trận | Hòa |
 | Resolve quá hạn hoặc gặp lỗi | Kết thúc vì lỗi kỹ thuật, không tính thắng thua |
 
@@ -73,9 +75,9 @@ Chờ Resolve liên quan hoàn tất rồi mới xác định kết quả. Khôn
 
 Đội có tỉ lệ cao hơn thắng. Goblin bị loại còn 0 máu, nhưng máu tối đa ban đầu của nó vẫn được tính ở mẫu số. Không thay mẫu số bằng máu tối đa về sau hoặc so sánh phần trăm đã làm tròn trên HUD. Game chỉ công bố kết quả chính thức một lần.
 
-## Khi mất kết nối
+### 4.1.6 Khi mất kết nối
 
-Sau **10 giây mất liên lạc**, server xác nhận mất kết nối rồi cho bot điều khiển goblin còn sống của người đó. Đây là mất tín hiệu kết nối, không phải người chơi đứng yên hoặc không bấm nút. Bot chạy trên server, tuân theo cùng luật lượt và Energy.
+Sau thời hạn mất liên lạc ở [Match Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11), server xác nhận mất kết nối rồi cho bot điều khiển goblin còn sống của người đó. Đây là mất tín hiệu kết nối, không phải người chơi đứng yên hoặc không bấm nút. Bot chạy trên server, tuân theo cùng luật lượt và Energy.
 
 Giữ nguyên goblin, đội, máu, tài nguyên và trạng thái đã kết thúc hành động. Bot không được đi thêm nếu người chơi đã kết thúc trong lượt đó, không điều khiển goblin đã bị loại và không chạy cùng lúc với điều khiển của người chơi.
 
@@ -84,35 +86,420 @@ Giữ nguyên goblin, đội, máu, tài nguyên và trạng thái đã kết th
 | Kết nối lại sau khi mất mạng | Xác minh đúng người và trận, đồng bộ dữ liệu rồi trả quyền điều khiển ở đầu lượt kế tiếp của đội mình; trước đó bot tiếp tục chơi |
 | Chủ động bỏ trận | Bot chơi thay đến hết trận; người đã chọn bỏ trận không được vào lại trận đó |
 
-Mốc 10 giây là giá trị thử, cần kiểm tra trên mạng thực tế. Khi trả quyền cho người chơi, ngừng điều khiển của bot trước để hai bên không cùng điều khiển một goblin.
+Khi trả quyền, ngừng bot trước để chỉ một bên điều khiển goblin. **TBD:** mốc triển khai bot online. Hỗ trợ đồng đội sau khi bị loại chưa được chốt, không cấp hành động tác động trận từ ý tưởng này.
 
-## Phần còn cần kiểm tra
+## 4.2 Nhân vật, di chuyển và Energy
 
-| Cần kiểm tra hoặc quyết định tiếp | Phụ trách |
+Kỹ năng chi tiết ở 4.5; chỉ số và chi phí ở 4.6. Các luật TBD chưa được duyệt.
+
+### 4.2.1 Nhân vật
+
+Mỗi người điều khiển một goblin. Mỗi nhân vật có đúng một kỹ năng chủ động và một kỹ năng bị động. Cả bốn dùng chung hệ thống vũ khí.
+
+### 4.2.2 Chỉ số nhân vật
+
+Danh sách, vai trò, Health, Energy, tốc độ, lực nhảy, Mass và tham chiếu kỹ năng theo [Character Data](https://github.com/Tienluat123/scrappy-goblins/issues/11). Khác biệt chỉ số giữa bốn nhân vật vẫn là Provisional; CharacterId nhận diện loại nhân vật, EntityId nhận diện goblin trong trận.
+
+### 4.2.3 Máu và bị loại
+
+| Tình huống | Quy định |
 | --- | --- |
-| Kiểm chứng mốc Resolve 15 giây và luồng kết thúc vì lỗi | Khoa + Khôi, Luật review |
-| Kiểm chứng mốc mất liên lạc 10 giây, bot tiếp quản và trả quyền đúng lượt | Khoa + Khôi |
-| Chốt thời hạn chờ người chơi sẵn sàng trước trận | Luật + Khoa + Khôi |
+| Máu ban đầu | **TBD:** đầy máu theo cấu hình vẫn là đề xuất. Giữ Max Health ban đầu để tính điểm ở 4.1 |
+| Nhận sát thương | Combat tính sát thương, Character cập nhật máu hợp lệ rồi thông báo thay đổi |
+| Máu về 0 | **TBD:** đề xuất bị loại ngay khi hết máu vẫn cần xác nhận |
+| Rơi ngoài arena | Bị loại ngay khi rơi xuống vực bên ngoài arena; chỉ chạm hoặc vượt mép hai bên không tự tính là rơi xuống vực |
+| Fall Damage | Có sát thương khi tiếp đất sau cú rơi; cách đo/ngưỡng/công thức là Provisional tại [4.6.9.4](https://github.com/Tienluat123/scrappy-goblins/issues/11) |
+| Tự hồi máu | Không tự hồi trong lượt hoặc giữa các lượt. Hồi Energy không hồi máu |
+| Hồi sinh | Không hồi sinh trong trận. Goblin bị loại không hành động và không làm đội phải chờ kết thúc, theo 4.1 |
 
-Hỗ trợ đồng đội sau khi bị loại vẫn là ý tưởng chưa chốt, chưa thêm kỹ năng hoặc hành động tác động vào trận. Các giá trị thử đã có thể dùng để làm prototype, chưa phải kết quả kiểm chứng thực tế.
+### 4.2.4 Di chuyển
 
-## Ghi chú cho phần code
-
-Phần này chỉ chỉ ra dữ liệu và contract cần bổ sung cho DES-002, chưa sửa contract hay viết code.
-
-| Phần liên quan | Cần cập nhật |
+| Tình huống | Quy định |
 | --- | --- |
-| MatchSetup, MatchConfig | Một goblin/người, giới hạn round/thời gian, chọn đội đi trước và lưu máu ban đầu |
-| TurnState, TurnPhase | Đủ bốn bước của lượt; RoundNumber bắt đầu từ 1, chỉ tăng sau hai lượt hoàn tất nếu trận tiếp tục; mỗi lượt có TurnId riêng, giữ nguyên qua bốn bước |
-| PlayerState và xử lý EndTurn | Một goblin/người, trạng thái kết thúc riêng theo lượt; người bị loại không nằm trong danh sách chờ kết thúc |
-| Energy và kiểm tra hành động | Thiếu Energy chỉ từ chối hành động, không tự kết thúc lượt |
-| ResolutionState | Thêm mốc chờ 15 giây, phân biệt hoàn tất với lỗi/quá hạn; kiểm tra collider theo đúng phiên bản địa hình, không chỉ dựa vào TerrainChanged |
-| MatchResult, MatchOutcome | Thể hiện thắng, hòa và điểm máu; tách kết thúc vì lỗi kỹ thuật khỏi thắng/thua/hòa, không tự thêm tên enum |
-| AI và ánh xạ người điều khiển | Bot tiếp quản sau 10 giây mất liên lạc, trả quyền ở đầu lượt kế tiếp sau kết nối lại; giữ nguyên state và chỉ một bên điều khiển goblin |
-| Phiên tham gia trận | Phân biệt mất mạng với chủ động bỏ trận; người chủ động bỏ không được vào lại trận đó |
+| A/D | Đi ngang tự do trong vùng arena có thể tới được khi có quyền và đủ Energy, không có bán kính di chuyển riêng |
+| W | Nhảy một lần khi chạm đất và đủ Energy; không nhảy thêm trên không hoặc do giữ phím/gửi lại yêu cầu |
+| Chỉnh hướng trên không | Cho phép điều khiển ngang khi còn quyền và đủ Energy. Mức lực và gia tốc để chốt ở 4.6/prototype |
+| Thả phím | Ngừng điều khiển chủ động và phí tương ứng; không xóa trọng lực, vận tốc hoặc lực đẩy lùi. Cách giảm tốc còn TBD |
+| Chạm đất | Giữ kiểm tra Terrain, bỏ qua trigger. Đứng trên goblin khác có được nhảy không còn TBD |
+| Va chạm | Giữ Player–Terrain và Player–Player, không xuyên địa hình rắn. Đẩy người, đi dốc và leo bậc cần thử bằng prototype |
+| Mất quyền/hết Energy | Ngừng điều khiển chủ động khi hết lượt, người chơi đã kết thúc, goblin bị loại hoặc hết Energy |
 
-Giữ quyền sở hữu hiện tại: MOD-01 quyết định kết quả, MOD-02 giữ lượt và đồng hồ, MOD-03 theo dõi Resolve, Character giữ Health. Đồng hồ trên HUD chỉ hiển thị, không tự chuyển lượt.
+Trọng lực, rơi, phản ứng va chạm và lực đẩy lùi vẫn hoạt động ngoài lượt và trong Resolve, không tốn Energy. Cho chỉnh hướng trên không không có nghĩa là tính phí cả phần chuyển động do vật lý.
 
-Thiết kế MOD-16 và IAIController trước đây chỉ đề cập Offline Practice. Quyết định bot chơi thay khi mất kết nối mở rộng AI sang trận online; Khoa và Khôi cần cập nhật trách nhiệm, contract và luồng chuyển quyền điều khiển. Bước này chưa sửa các tài liệu đó hoặc triển khai bot.
+### 4.2.5 Energy
 
-Nguồn: *Scrappy Goblins Game Proposal.pdf*, mục 1.1–1.3 và 3.1, cùng quyết định mới đã chốt ở bước 4.1. Nếu khác đề xuất cũ thì dùng quyết định mới. Đối chiếu với [trách nhiệm module](../technical-design/module-responsibilities.md), [dữ liệu chung](../technical-design/shared-data-models.md) và [contract gameplay](../technical-design/gameplay-contracts.md).
+| Nội dung | Quy định |
+| --- | --- |
+| Giới hạn | Energy riêng theo Max Energy ở 4.6, không dùng chung |
+| Phục hồi | Goblin còn sống hồi đầy Max Energy ở đầu lượt đội mình, trước khi hành động, đúng một lần theo TurnId. Thông báo lặp hoặc đổi giữa người/bot không hồi thêm |
+| Giữ lại/chia sẻ | Đặt lại thành Max Energy ở lượt mới, không cộng phần còn dư hoặc chuyển cho đồng đội. Hồi Energy không hồi sinh goblin |
+| Phí di chuyển | Mức phí × thời gian di chuyển chủ động hợp lệ, tính theo thời gian mô phỏng, gồm cả chỉnh hướng trên không được phép. Mức phí thuộc DES-004 |
+| Bị chặn hoàn toàn | Không tính phí đi; chuyển động do vật lý không chứng minh goblin đang tự đi |
+| Hành động từng lần | Kiểm tra đủ phí rồi thực hiện và trừ phí nhất quán. Từ chối thì không trừ |
+| Miễn phí | Ngắm, UI/camera và chuyển động do vật lý. Bắn, đào, chế tạo và kỹ năng có chi phí riêng ở 4.6 |
+| Thiếu/hết Energy | Từ chối hành động không đủ phí, ngừng phần di chuyển không trả được. Vẫn cho thao tác miễn phí nếu được phép; không tự kết thúc hành động của người chơi hoặc lượt đội |
+| Giá trị chưa chốt | Energy khởi tạo trước lượt đầu và miễn phí EndTurn vẫn là đề xuất/TBD |
+
+Giữ phí lẻ trong lượt qua các bước mô phỏng, nhả phím, bị chặn hoặc đổi người điều khiển; đặt lại phần lẻ cùng ngân sách lượt mới. Không để Energy âm hoặc cho đi vượt phần đã trả phí. Đơn vị lưu/làm tròn theo đề xuất [EnergyAmount](../technical-design/shared-data-models.md#energyamount); xử lý bước đi cuối khi không đủ phí còn TBD.
+
+### 4.2.6 Kiểm tra và trường hợp đặc biệt
+
+Quyền hành động và gửi lại theo [validation/retry](../technical-design/interface-contracts.md#validation-và-error-handling). Di chuyển đang diễn ra cũng phải được kiểm tra quyền và phí; nhảy không hợp lệ không mất Energy.
+
+Thả phím, mất focus hoặc UI nhận input thì dừng ý định di chuyển chủ động, không dừng vật lý. Input expiry và ngưỡng bị chặn còn TBD. Auto-fire tại hạn theo 4.3.3, tách khỏi thao tác hủy input.
+
+### 4.2.7 Goblin Toss
+
+Goblin Toss cho phép nhấc và ném đồng đội để hỗ trợ di chuyển, đưa đồng đội vào vị trí chiến thuật. Chỉ có trong **2v2**, ưu tiên **Low (thấp)**.
+
+| Nội dung | Quy định bản đầu |
+| --- | --- |
+| Input | Người ném nhấn **G** để gửi đề nghị; đồng đội nhấn **G** để đồng ý. Sau khi hợp lệ thì nhấc và ném ngay, không có giai đoạn bế đi |
+| Điều kiện | Cùng đội đang có lượt, cả hai còn sống, chưa kết thúc hành động, đang chạm đất và trong tầm cấu hình; không tham gia lần ném khác |
+| Đồng ý | Bắt buộc người bị ném chấp nhận. Đề nghị hết hạn theo cấu hình nếu không được chấp nhận; chỉ một đề nghị đang chờ cho cặp đồng đội |
+| Energy | Người ném trả phí cấu hình khi thực sự ném thành công; người bị ném không trả phí Goblin Toss |
+| Tầm ném | Theo [thông số Goblin Toss](https://github.com/Tienluat123/scrappy-goblins/issues/11); tầm thực tế phụ thuộc vật lý, địa hình và điều khiển trên không |
+| Lực ném | Không nạp lực; dùng vận tốc/góc cấu hình theo hướng người ném quay mặt |
+
+Khi đồng đội chấp nhận, kiểm tra lại điều kiện và Energy rồi mới trừ phí và ném một lần. Không đồng ý, hết hạn, hết lượt hoặc điều kiện không còn hợp lệ thì hủy đề nghị, không mất Energy. Không nhấc giữ đồng đội trong lúc đang chờ họ đồng ý; bot không tự chấp nhận đề nghị.
+
+Giữ luật vật lý và điều khiển trên không ở 4.2.4. Chuyển động do cú ném không tiêu hao Energy của người bị ném; nếu họ tự chỉnh hướng thì tính phí theo 4.2.5. Khi tiếp đất vẫn áp dụng Fall Damage; rơi xuống vực ngoài arena bị loại ngay theo 4.2.3.
+
+## 4.3 Chiến đấu, vũ khí và địa hình
+
+Online do server quyết định kết quả; offline dùng cùng luật. Thuộc tính từng vũ khí và các profile Provisional nằm ở [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+
+### 4.3.1 Thao tác chiến đấu
+
+Bắt đầu nạp lực và bắn chỉ khi goblin còn quyền hành động. Ngắm là thao tác miễn phí theo 4.2.
+
+| Thao tác | Input | Kết quả |
+| --- | --- | --- |
+| Chọn vũ khí | Ô vũ khí trong Inventory | Chọn vũ khí mình đang sở hữu |
+| Ngắm lên | Up Arrow | Tăng góc bắn trong giới hạn của vũ khí |
+| Ngắm xuống | Down Arrow | Giảm góc bắn trong giới hạn của vũ khí |
+| Nạp lực | Giữ Space | Thanh lực tăng từ 0% lên 100%, giảm về 0% rồi lặp lại |
+| Bắn | Thả Space | Yêu cầu bắn bằng góc và lực tại thời điểm thả |
+| Đào | F | Yêu cầu đào một vùng địa hình hợp lệ |
+
+Chạm 100% thì thanh lực đi xuống, chạm 0% thì đi lên. Đầy lực không tự bắn và không đứng yên ở mức tối đa. Giới hạn góc, tốc độ thanh lực và miền lực bắn theo 4.6; cách đo từ thời điểm bắt đầu/hủy nạp cần review contract.
+
+**TBD:** giữ hay hủy nạp khi đổi vũ khí, EndTurn hoặc mất focus. Các trường hợp này không mặc nhiên là hết timer để tự bắn.
+
+### 4.3.2 Một phát bắn diễn ra thế nào
+
+1. Người chơi chọn vũ khí trong Inventory, chỉnh góc rồi giữ Space để nạp lực.
+2. Khi thả Space, Client gửi yêu cầu bắn; thanh lực trên màn hình chưa phải kết quả server đã chấp nhận.
+3. Authority kiểm tra quyền theo Interface Contracts, quyền sở hữu vũ khí, góc/lực và đủ Energy theo cấu hình.
+4. Hợp lệ thì server trừ phí và tạo đạn một lần. Nếu bị từ chối, không tạo đạn và không trừ Energy.
+5. Đạn bay, va chạm rồi mới áp dụng sát thương, đẩy lùi hoặc phá đất theo tác dụng của vũ khí.
+
+Giữ Space chưa mất Energy; phí chỉ áp dụng khi phát bắn được chấp nhận. Retry theo Interface Contracts.
+
+### 4.3.3 Hết giờ khi đang nạp lực
+
+| Khi hết thời gian hành động | Kết quả |
+| --- | --- |
+| Đang nạp, còn sống, chưa kết thúc và đủ điều kiện bắn | Tự bắn với lực hiện tại |
+| Đang nạp nhưng thiếu Energy hoặc không hợp lệ | Không bắn, không trừ phí |
+| Không nạp lực, đã bị loại hoặc đã kết thúc hành động | Không tạo phát bắn tự động |
+
+Server ngừng nhận hành động mới, kiểm tra phát bắn đang nạp tại đúng mốc hết giờ rồi vào Resolve. Việc kiểm tra này phải giữ các điều kiện ở 4.3.2, không bỏ qua kiểm tra vũ khí, người điều khiển hoặc Energy.
+
+Một lần nạp lực chỉ được bắn một lần: nếu thả Space trùng lúc hết giờ, chỉ xử lý một phát. Phản hồi sau đó dùng kết quả đã chốt hoặc báo từ chối, không bắn lại. Đây không phải thời gian cộng thêm để người chơi tiếp tục hành động; không đặt lại timer Resolve ở 4.1.
+
+**TBD:** thứ tự nhận hai phát tự bắn cùng hạn trong 2v2 và đối chiếu góc/lực Client–server.
+
+### 4.3.4 Vũ khí
+
+| Nhóm | Ý nghĩa |
+| --- | --- |
+| Basic Weapons | Hai vũ khí có sẵn đầu trận theo 4.4 |
+| Light Weapons | Nhóm vũ khí thông thường, dễ tiếp cận |
+| Heavy Weapons | Nhóm thiên về hiệu ứng mạnh hơn; yêu cầu nhận/chế tạo và chi phí cụ thể ở 4.4/4.6 |
+
+| Tình huống | Quy định |
+| --- | --- |
+| Nhặt hoặc chế tạo được vũ khí | Giữ đến hết trận |
+| Bắn | Không mất vũ khí hoặc giảm số vũ khí sở hữu |
+| Sang lượt hoặc round mới | Vẫn giữ vũ khí |
+| Dùng lại | Không giới hạn số lần riêng, nhưng mỗi lần vẫn phải đủ Energy và điều kiện sử dụng |
+| Đổi vũ khí | Chọn giữa các vũ khí đang sở hữu; chỉ vũ khí đang chọn được dùng cho yêu cầu bắn mới |
+| Đạn của vũ khí cũ còn bay | Giữ nguồn bắn và thông số lúc tạo, không đổi theo lựa chọn mới |
+
+Không giới hạn mỗi goblin chỉ bắn một lần mỗi lượt. Số vũ khí sở hữu không phải số lần bắn; bản luật hiện tại không có độ bền, kho đạn hoặc thao tác nạp đạn.
+
+Phân nhóm và 12 profile vũ khí nằm tại [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11). Các tác dụng bổ sung được ghi Provisional tại profile tương ứng.
+
+### 4.3.5 Vòng đời và va chạm của đạn
+
+| Bước | Cách xử lý |
+| --- | --- |
+| Tạo đạn | Server tạo từ vũ khí, nguồn bắn, góc và lực đã được chấp nhận |
+| Bay | Mô phỏng Physics 2D, áp dụng gió nếu loại đạn chịu ảnh hưởng |
+| Va chạm | Kiểm tra mục tiêu chạm phải rồi xử lý tác động của loại đạn đó |
+| Nổ nếu có | Xét các mục tiêu trong vùng nổ để gây sát thương, đẩy lùi và phá đất |
+| Ra ngoài arena hoặc hết thời gian sống | Cần dọn đạn; biên dọn, thời hạn và việc có nổ khi bị dọn hay không còn TBD |
+| Kết thúc | Xóa đạn sau khi hoàn tất, không áp dụng lại hiệu ứng đã xử lý |
+
+Đạn đang bay tiếp tục trong Resolve theo 4.1.4. Mỗi projectile chỉ xử lý tác động cuối một lần; hai viên khác nhau có tác động riêng.
+
+Phản ứng với Player, Terrain, Boss, Meteor, trigger, loot và rương theo [Projectile Interactions](../game-design/projectile-interactions.md).
+
+Luật dọn đạn độc lập với việc loại goblin do rơi xuống vực. Profile thời gian sống/biên dọn và nổ khi dọn còn Provisional tại 4.6.9.1–4.6.9.2.
+
+### 4.3.6 Sát thương và đẩy lùi
+
+Khi một vụ nổ xảy ra, game xét mục tiêu trong vùng ảnh hưởng. Mục tiêu càng xa tâm nổ thì nhận ít sát thương hơn. Người bắn hoặc đồng đội đứng trong vùng cũng có thể trúng đòn.
+
+| Loại tác động | Quy định |
+| --- | --- |
+| Trúng trực tiếp | Gây sát thương trực tiếp nếu vũ khí có tác dụng này |
+| Trong vùng nổ | Nhận sát thương của vụ nổ nếu đủ điều kiện bị tác động |
+| Xa tâm nổ | Sát thương giảm theo khoảng cách; công thức ở 4.6, chưa chốt dạng tuyến tính |
+| Trúng người bắn | Có Self Damage, tức người bắn cũng có thể mất máu |
+| Trúng đồng đội | Có Friendly Fire, tức đồng đội cũng có thể mất máu |
+
+Cách cộng sát thương trực tiếp với sát thương nổ, điểm dùng để đo khoảng cách và việc đất che chắn có chặn sát thương hay không còn TBD. Không tự tính hai lần cho cùng mục tiêu do nhận trùng thông báo.
+
+| Đẩy lùi | Quy định |
+| --- | --- |
+| Hướng | Provisional: hướng đẩy/hút theo [Physics Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11) |
+| Mức lực | Lấy từ thông số vũ khí; thay đổi do kỹ năng thuộc 4.5 |
+| Energy | Không tiêu hao Energy của người bị đẩy |
+| Ngoài lượt | Vẫn xảy ra khi người bị đẩy không có quyền hành động |
+| Rơi xuống vực | Có thể khiến goblin bị loại theo 4.2; vượt mép trái/phải tự nó không gây loại |
+| Tiếp đất | Áp dụng Fall Damage theo 4.2.3, kể cả cú rơi do đẩy lùi |
+
+Combat tính tác động, Character cập nhật máu, Movement áp dụng lực và Terrain phá đất. Chỉ thông báo sát thương đã áp dụng sau khi Character xác nhận; Client và hiệu ứng hình ảnh không tự trừ máu. Điều kiện loại do hết máu giữ theo phần chưa chốt ở 4.2.
+
+### 4.3.7 Phá địa hình
+
+| Tình huống | Kết quả |
+| --- | --- |
+| Vùng đất được phép phá | Nổ hoặc đào có thể loại bỏ phần đất trong vùng tác động |
+| Vùng không được phép phá | Giữ nguyên phần đất đó |
+| Sang lượt hoặc round | Phần đất đã mất không tự mọc lại |
+| Nhiều vụ nổ cùng vùng | Áp dụng lên phần đất còn lại, không tạo lại đất hoặc làm hỏng dữ liệu |
+
+Quy trình cập nhật:
+
+1. Server kiểm tra yêu cầu và vùng được phép phá; nếu là đào, kiểm tra thêm quyền và chi phí.
+2. Xóa phần đất hợp lệ trong mask, tức dữ liệu hình dạng đất, và theo dõi phiên bản thay đổi.
+3. Dựng lại collider, tức vùng va chạm, ở phần bị ảnh hưởng để khớp đất còn lại.
+4. Đồng bộ dữ liệu về Client theo đúng phiên bản; thiếu bản nền thì lấy lại dữ liệu, không áp dụng thay đổi trên nền sai.
+5. Vật lý tiếp tục theo địa hình mới, goblin mất đất đỡ tiếp tục rơi; Resolve chờ collider đúng phiên bản trước khi chuyển lượt.
+
+Đất dưới chân mất thì goblin rơi. Khoảng trống đủ lớn cho goblin và đạn đi qua; vùng đã mất đất không được còn collider vô hình. Lỗi/quá hạn Resolve theo 4.1. Thời điểm phát TerrainChanged so với dựng collider vẫn cần chốt trong DES-002.
+
+### 4.3.8 Đào
+
+| Nội dung | Quy định |
+| --- | --- |
+| Input | F |
+| Quyền | Goblin còn sống, đang có quyền hành động và chưa kết thúc |
+| Chi phí | Đủ Energy theo cấu hình đào ở 4.6 |
+| Mục tiêu | Phần đất được phép phá trong phạm vi đào hợp lệ |
+| Hợp lệ | Loại bỏ vùng đất tương ứng, cập nhật mask/collider như 4.3.7; phí và thay đổi phải nhất quán |
+| Không hợp lệ | Không đào và không trừ phí |
+| Scrap | Có thể phát hiện tài nguyên; quy tắc nhận và cấp Scrap thuộc 4.4 |
+
+**TBD:** cách chọn điểm/hướng đào. Tầm/bán kính có giá trị Provisional tại 4.6.9.5; đào không trực tiếp cộng nguyên liệu.
+
+## 4.4 Kho đồ, chế tạo và loot
+
+Luật dưới đây là **baseline prototype**. Online do server xác nhận, offline dùng cùng luật. Danh mục, công thức và lượng/tỷ lệ thưởng đặt tại [4.6.4–4.6.7](https://github.com/Tienluat123/scrappy-goblins/issues/11), không giữ thêm một bảng giá riêng ở đây.
+
+### 4.4.1 Kho đồ
+
+| Nội dung | Quy định |
+| --- | --- |
+| Chủ sở hữu | Mỗi goblin giữ số lượng từng MaterialId và các WeaponId đã sở hữu |
+| Đầu trận | Có Slingshot, Scrap Bomb và 0 mỗi nguyên liệu |
+| Sức chứa | Không đặt giới hạn số nguyên liệu hoặc số loại vũ khí khác nhau cho bản đầu |
+| Cùng loại | Nguyên liệu cộng số lượng; vũ khí mỗi loại một bản, không phải số phát bắn |
+| Chuyển lượt/round | Giữ nguyên liệu và vũ khí còn lại |
+| Trận mới | Khởi tạo lại kho, không mang từ trận trước |
+| Chia sẻ | Không có thao tác chủ động chuyển/thả nguyên liệu hoặc vũ khí cho đồng đội |
+| Bị loại | Rơi toàn bộ nguyên liệu và vũ khí ngoài bộ Basic, không được nhận loot tiếp |
+
+Scrap là **Metal Scrap (MAT-01)**. B mở Backpack, C mở Crafting Book theo input hiện có. Inventory giữ sở hữu, Weapon giữ lựa chọn đang dùng; UI không sửa kho. Danh mục và nguồn nguyên liệu theo 4.6.4.
+
+### 4.4.2 Công thức chế tạo
+
+| Thông tin | Quy định |
+| --- | --- |
+| Recipe ID | Nhận diện công thức, mã lưu chính thức cần review schema |
+| Output Weapon | Một trong 10 món không phải Basic, thành phần cố định theo 4.6.6 |
+| Materials | Danh sách MaterialId và số lượng nguyên dương của từng thành phần |
+| Energy Cost | Mốc thử chung tại 4.6.6, trả riêng với phí bắn |
+| Chế tạo trùng | Từ chối nếu đã sở hữu WeaponId đầu ra |
+| Hiệu lực | Hoàn thành tức thì, được chọn và sử dụng ngay trong lượt hiện tại |
+
+Không random lại công thức hoặc chỉ số trên mỗi khẩu. Magnetic Collector không giảm chi phí craft.
+
+### 4.4.3 Chế tạo diễn ra thế nào
+
+1. Người chơi chọn công thức từ Crafting Book; Client gửi mã công thức, không tự khai giá.
+2. Nơi có quyền xử lý xác minh trận, goblin, đội/giai đoạn, người còn sống và chưa kết thúc hành động.
+3. Kiểm tra kho hiện tại: chưa có vũ khí đầu ra, đủ tất cả thành phần và Energy.
+4. Trừ toàn bộ nguyên liệu, trừ Energy và cấp vũ khí trong **một giao dịch**; một phần thất bại thì không thay đổi bất kỳ phần nào.
+5. Trả kết quả đã xác nhận. Gửi lại cùng yêu cầu trả kết quả cũ, không craft hoặc tính phí lần nữa.
+
+Thời gian phản hồi mạng không phải thời gian chế tạo. Chưa rõ kết quả thì Client giữ trạng thái chờ, không tự hoàn tiền hoặc tạo thêm yêu cầu cho cùng thao tác. Hai yêu cầu craft cùng loại phải kiểm tra lại khi commit, tránh cấp hoặc tính phí hai lần.
+
+### 4.4.4 Nguyên liệu trên bản đồ
+
+| Tình huống | Cách xử lý |
+| --- | --- |
+| Goblin sống vào tầm nhặt | Tự nhận nguyên liệu, không bấm phím hoặc trả Energy |
+| Ngoài lượt/đã kết thúc hành động | Vẫn nhặt được do tiếp xúc thụ động; không mở quyền di chuyển hoặc hành động chủ động |
+| Magnetic Collector | Chỉ tăng tầm Metal Scrap của Tinkerer; bán kính ở 4.6.7.5, không có lực hút vật lý |
+| Đào/phá đất | Làm lộ Metal Scrap của điểm tài nguyên hữu hạn; không cộng trực tiếp mỗi lần F hoặc thử lại thưởng vì đào lại cùng điểm |
+| Goblin bị loại | Không nhận đồ vừa rơi hoặc nhận loot khác |
+| Nhiều người nhận cùng nhịp | Xét goblin đủ điều kiện gần nhất; bằng khoảng cách thì EntityId nhỏ hơn được nhận. Một nguồn chỉ có một người nhận |
+
+Mất đất đỡ thì loot tiếp tục vật lý, không tự đưa vào kho. Khoảng cách nhận đo từ tâm collider goblin tới nguồn. Các nguồn chọn gói nguyên liệu khi xuất hiện; nhặt muộn, kết nối lại hoặc nhận trùng thông báo không bốc lại hoặc cộng thêm. Số lượng theo từng MaterialId, Metal Scrap không đồng thời được cộng ở hai nguồn dữ liệu.
+
+### 4.4.5 Supply Crate
+
+| Nội dung | Quy định |
+| --- | --- |
+| Xuất hiện | Một rương đầu mỗi round, điểm đất hợp lệ theo 4.6.7.5 |
+| Phần thưởng | Metal Scrap, một Light và gói nguyên liệu bổ sung theo giai đoạn ở 4.6.7 |
+| Mở nguyên vẹn | E trong tầm tương tác, cần có quyền hành động; trao thưởng nguyên vẹn cho người mở |
+| Bị phá | Tạo loot đã chọn một lần, không tự cấp cho người bắn phá |
+| Chưa mở | Giữ qua round, gói nguyên liệu không tăng tỷ lệ chỉ vì mở muộn |
+| Mở/phá đồng thời | Chỉ một kết quả được ghi nhận, không phát hai bộ thưởng |
+
+Vũ khí chọn khi xử lý mở/phá hợp lệ, theo tập ở 4.6.7.4. Sau khi đã có kết quả, gửi lại không chọn lại. Rương đã mở không tạo thêm bộ thưởng nếu hình rương sau đó bị phá. Nếu cấp thưởng lỗi giữa chừng, không báo đã nhận hoàn tất hoặc để nguồn có thể cấp trùng phần đã trao.
+
+### 4.4.6 Gold Chest
+
+| Nội dung | Quy định |
+| --- | --- |
+| Xuất hiện | Một rương có sẵn đầu trận tại vị trí trung tâm hợp lệ |
+| Phần thưởng | Metal Scrap, một Heavy và gói bổ sung ở 4.6.7; dùng tỷ lệ round 1 cho gói nguyên liệu |
+| Mở | E khi đến gần, còn quyền hành động và chưa kết thúc; người mở hợp lệ nhận thưởng |
+| Đạn bắn trúng | Không phá hoặc mở rương; phản ứng projectile với rương vẫn theo phần chưa chốt ở 4.3 |
+| Chưa mở/đã trao | Giữ qua round; chỉ trao một lần, không tăng tỷ lệ nguyên liệu khi giữ đến cuối trận |
+
+Nếu đã sở hữu đủ nhóm Heavy thì phần vũ khí đổi thành lượng Metal Scrap đã định ở 4.6.7.4. Không tự thêm tác động bất lợi quanh rương.
+
+### 4.4.7 Đồ rơi khi bị loại
+
+Rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Scrap Bomb một bản. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
+
+Đồng đội và đối thủ đều được nhận: nguyên liệu tự nhặt, vũ khí cần E và quyền hành động. Vũ khí rơi đã sở hữu được đổi thành Metal Scrap theo nhóm ở 4.6.7.4, không thêm bản sao. Đồ rơi xuống vực bị dọn, không hoàn tài nguyên hoặc chuyển tới nơi an toàn.
+
+## 4.5 Kỹ năng và môi trường
+
+Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới đây. Thông số và profile đề xuất theo [Ability Data](https://github.com/Tienluat123/scrappy-goblins/issues/11) và [Environmental Events](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+
+### 4.5.1 Quy tắc kỹ năng
+
+| Nội dung | Quy định |
+| --- | --- |
+| Chủ động | Dùng Q; cần còn sống, đang có quyền hành động, chưa kết thúc, đủ chi phí và còn lượt dùng |
+| Giới hạn | Mỗi kỹ năng chủ động có số lần dùng tối đa trong một trận; không hồi lượt dùng chỉ vì sang round, đổi người/bot hoặc kết nối lại |
+| Bị động | Hoạt động theo điều kiện của kỹ năng, không trực tiếp trừ Energy |
+| Chấp nhận | Trừ chi phí và lượt dùng nhất quán khi kích hoạt thành công |
+| Từ chối/gửi lại | Không mất tài nguyên hoặc lượt dùng khi bị từ chối; yêu cầu lặp không tạo thêm hiệu ứng |
+| Quyền xử lý | Server áp dụng hiệu ứng online; offline dùng cùng luật. Không tự sửa state của module khác |
+
+### 4.5.2 Bruiser
+
+| Loại | Kỹ năng | Nội dung |
+| --- | --- | --- |
+| Chủ động | Shield Wall (tên tạm) | Tạo một bức tường cố định tại chỗ đặt, phía trước Bruiser, để chắn đạn; khi tường còn tồn tại, kích hoạt lại để thu tường |
+| Bị động | Heavy Body | Giảm mức knockback Bruiser nhận; hệ số thuộc 4.6 |
+
+Tường đứng tại chỗ đặt, không di chuyển theo Bruiser. Health/khả năng bị phá, loại đạn chặn được, thời lượng và việc thu tường có tốn Energy/lượt dùng không vẫn TBD.
+
+Heavy Body không tự thêm máu hoặc đổi Mass. Có giảm lực từ Goblin Toss hay chỉ tác động được phân loại là knockback cần chốt trước khi làm.
+
+### 4.5.3 Tinkerer
+
+| Loại | Kỹ năng | Nội dung |
+| --- | --- | --- |
+| Chủ động | Scrap Turret | Phóng một ụ súng tới vị trí triển khai; ụ súng tự tấn công địch trong tầm, kể cả ngoài lượt của Tinkerer |
+| Bị động | Magnetic Collector | Tăng phạm vi tự nhặt Scrap qua hệ thống Loot/Inventory; không cộng cùng vật phẩm hai lần |
+
+Magnetic Collector tăng tầm nhặt Metal Scrap, không giảm chi phí chế tạo. Chỉ chốt tăng phạm vi nhặt Scrap, chưa thêm lực hút vật lý hoặc mở rộng sang nhặt vũ khí/mở rương. Vị trí triển khai, chọn mục tiêu, khả năng phá ụ súng và xử lý ụ súng khi chủ bị loại còn TBD.
+
+### 4.5.4 Sneak
+
+| Loại | Kỹ năng | Nội dung |
+| --- | --- | --- |
+| Chủ động | Vanish | Tàng hình tạm thời; tấn công không làm mất tàng hình |
+| Bị động | Decoy | **TBD:** đề xuất tạo goblin giả khi dùng Vanish; tác dụng và điều kiện kích hoạt cần xác nhận |
+
+Ai nhìn thấy Sneak/Decoy, dữ liệu được phép nhận và các điều kiện kết thúc Vanish khác còn TBD. Không tự thêm miễn sát thương do tàng hình.
+
+### 4.5.5 Digger
+
+| Loại | Kỹ năng | Nội dung |
+| --- | --- | --- |
+| Chủ động | Drill Rush | Lao theo hướng ngắm, khoan thành đường hầm; gặp vùng đất không thể phá thì dừng |
+| Bị động | Hidden Treasure | **TBD:** đề xuất có cơ hội phát hiện thêm Scrap khi đào; chưa chốt điều kiện và cơ chế |
+
+Thông số và profile Drill Rush là Provisional tại 4.6.3.4; damage tiếp xúc chưa được chốt.
+
+Nếu có hiệu ứng tạo Scrap, Loot vẫn phải cấp qua Inventory và chống cấp trùng. Không mặc định mỗi lần đào đều được thêm tài nguyên hoặc được phá vùng đất không thể phá.
+
+### 4.5.6 Gió
+
+Gió có hướng và cường độ, do server cập nhật **một lần khi bắt đầu mỗi round**. Giữ cùng giá trị qua cả hai lượt đội và Resolve của round đó; không đổi lại khi chỉ chuyển đội.
+
+Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được hiển thị trên HUD. Miền giá trị và cách chọn gió thuộc 4.6; gửi lại thông báo round không được chọn gió lần nữa.
+
+### 4.5.7 Boss nhỏ
+
+| Nội dung | Quy định |
+| --- | --- |
+| Hoạt động | Có Health, có thể bị người chơi tiêu diệt và có thể tấn công trong trận |
+| Tự hủy | Sau số round được cấu hình, tự phát nổ nếu chưa bị tiêu diệt |
+| Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
+| Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |
+
+Tấn công, chọn mục tiêu và mốc đếm round là Provisional tại 4.6.10.2. Khi bị diệt, gói thưởng rơi tại vị trí boss theo 4.6.7; không tự cấp cho người gây đòn cuối hoặc cả đội. Boss tự nổ không phát thưởng.
+
+### 4.5.8 Boss lớn
+
+Boss lớn và sạt lở là **hai sự kiện riêng**. Đào và phá địa hình bằng vũ khí ở 4.3 vẫn giữ nguyên.
+
+| Nội dung | Quy định |
+| --- | --- |
+| Health | Có máu riêng, người chơi có thể tấn công và tiêu diệt |
+| Tấn công | Tung chiêu đánh người chơi, có cảnh báo trước khi đòn đánh xảy ra |
+| Chưa chốt | Chiêu cụ thể, kiểu cảnh báo, mục tiêu và việc chiêu có phá đất hay không |
+
+Lịch xuất hiện, máu, sát thương và thời gian báo trước là Provisional tại 4.6; phần thưởng khi bị diệt theo 4.6.7. Không tự áp dụng bộ đếm tự nổ của boss nhỏ cho boss lớn khi chưa có quyết định.
+
+### 4.5.9 Meteor Rain
+
+Cảnh báo vùng bị thiên thạch tấn công **trước một round**: báo ở round N thì tác động ở round N+1. Khi rơi, xử lý sát thương và phá đất theo loại sự kiện, qua Combat và Terrain.
+
+Vị trí, số đợt và thông số thuộc 4.6. Trận đã kết thúc thì không kích hoạt đợt mới; không mở round vượt Maximum Rounds chỉ để hoàn thành một cảnh báo còn chờ.
+
+### 4.5.10 Power Ring
+
+Power Ring là vòng nằm **trên không**. Viên đạn bay qua vòng được cường hóa. Vòng không chặn hoặc làm đạn nổ chỉ vì đi qua.
+
+Hiệu ứng cụ thể, cộng dồn và hệ số là Provisional tại [Power Ring](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+
+### 4.5.11 Sạt lở
+
+Sạt lở làm sụp một phần địa hình, tồn tại riêng với boss lớn. Server cập nhật mask/collider qua Terrain; goblin mất đất đỡ tiếp tục rơi và phần đất đã sụp không tự phục hồi.
+
+Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:** báo trước vùng nguy hiểm để người chơi kịp đổi vị trí; chưa tự gán thời gian báo trước như Meteor Rain.
+
+### 4.5.12 Kế hoạch xuất hiện sự kiện
+
+Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc Late-game Pressure. Lịch cụ thể là **Provisional** tại [Environmental Events](https://github.com/Tienluat123/scrappy-goblins/issues/11); không bắt buộc mọi sự kiện xuất hiện trong mỗi trận. Gió và Supply Crate giữ tần suất riêng; mọi cảnh báo phải đủ thời gian đã quy định.
+
+### 4.5.13 Resolve và kết quả trận
+
+Kỹ năng/sự kiện không khởi động mới sau khi trận kết thúc. Xử lý tác động và kết quả theo 4.1; terrain persistence theo 4.3.7.
+
+Boss, ụ súng, tường chắn hoặc vùng hiệu ứng còn tồn tại không bắt buộc phải chết/hết hạn mới chuyển lượt. Giữ deadline Resolve ở 4.1, không đặt lại vì đòn mới. **TBD:** turret/boss có được bắt đầu đòn mới trong Resolve hay không và cách giới hạn chuỗi tác động để tránh chờ vô tận.

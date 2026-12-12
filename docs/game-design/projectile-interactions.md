@@ -1,36 +1,28 @@
-# Agreed projectile interactions
+# Quy tắc tương tác của đạn
 
-Team decision for the initial prototype, 2026-12-10. These are gameplay rules
-for later implementation. Step 2.7 configures the physics matrix and input;
-it does not create projectile behavior or damage code.
+Quy tắc va chạm của projectile. Damage, lifetime và dọn đạn theo [Core Rules 4.3](../specifications/core-gameplay-rules.md#43-chiến-đấu-vũ-khí-và-địa-hình).
 
-| Target | Agreed projectile response |
+## Phản ứng khi chạm mục tiêu
+
+| Mục tiêu | Phản ứng đã thống nhất |
 | --- | --- |
-| Player | Solid contact can trigger the projectile impact/explosion; team damage rules are handled separately. |
-| Terrain | Impact/explosion, with terrain destruction controlled by weapon/gameplay rules. |
-| Another projectile | Pass through; projectile–projectile collision is disabled. |
-| Boss body | Impact/explosion against the solid boss collider. |
-| Physical meteor | Impact/explosion against the solid meteor collider. Meteor destruction is not required by this initial rule. |
-| Effect zone, such as a power ring | Pass through the zone trigger; do not detonate just because it was entered. |
-| Supply crate | Can be destroyed and spill its loot. A crate may release its loot only once. |
-| Gold chest | Cannot be destroyed or opened by projectiles. Players must approach and interact to obtain its contents. |
-| Scrap or other collectible loot | Pass through; no direct projectile collision with pickups. |
-| Arena boundary | Permit boundary contact so future projectile lifetime/cleanup logic can handle it. |
+| Player | Tiếp xúc collider rắn có thể kích hoạt va chạm hoặc nổ; luật gây sát thương đồng đội được quy định riêng |
+| Terrain | Va chạm hoặc nổ, việc phá địa hình tuân theo luật vũ khí và gameplay |
+| Đạn khác | Đi xuyên qua, tắt va chạm Projectile–Projectile |
+| Thân Boss | Va chạm hoặc nổ khi chạm collider rắn của Boss |
+| Meteor dạng vật thể | Va chạm hoặc nổ khi chạm collider rắn; quy tắc ban đầu chưa yêu cầu phá hủy Meteor |
+| Vùng hiệu ứng như Power Ring | Đi xuyên trigger, không nổ chỉ vì đi vào vùng |
+| Supply Crate | Có thể bị phá và rơi vật phẩm, mỗi thùng chỉ được thả loot một lần |
+| Gold Chest | Đạn không phá hoặc mở rương; người chơi phải đến gần và tương tác để lấy vật phẩm |
+| Scrap hoặc loot nhặt được | Đi xuyên qua, không va chạm trực tiếp với Pickup |
+| Biên arena | Cho phép tiếp xúc để xử lý thời gian tồn tại hoặc dọn đạn sau này |
 
-A protected gold chest does not block explosions from affecting nearby terrain
-or players. Whether a shot impacts the chest collider or passes through it must
-be specified in the weapon/collider implementation; chest invulnerability must
-not suppress the rest of the explosion. The layer matrix permits
-Projectile–Interactable contact for both crate types; components and collider
-filters implement the distinction.
+## Phân biệt collider và vùng hiệu ứng
 
-Likewise, Projectile–Hazard contact is enabled at layer level to support solid
-boss/meteor hits. An effect-zone trigger must be filtered or ignored by the
-projectile impact handler. A generic "explode on every collider/trigger"
-implementation would violate the agreed rule.
+Gold Chest được bảo vệ vẫn cho phép vụ nổ tác động tới địa hình hoặc người chơi gần đó. Viên đạn chạm collider rương rồi nổ hay đi xuyên vẫn cần chốt khi triển khai vũ khí và collider; không được bỏ toàn bộ hiệu ứng nổ chỉ để bảo vệ rương. Matrix bật Projectile–Interactable cho cả Supply Crate và Gold Chest, component và bộ lọc collider sẽ xử lý khác biệt này.
 
-One projectile may resolve its explosion only once, even if several collisions
-arrive during the same physics step. The authoritative match server decides
-impact, damage, terrain changes, and crate loot. Client effects reflect the
-server result. Implementation details and acceptance tests belong to the
-combat, environment, interactable, and networking tasks.
+Tương tự, Projectile–Hazard được bật để đạn chạm thân Boss hoặc Meteor. Handler va chạm phải lọc hoặc bỏ qua trigger của vùng hiệu ứng, tránh xử lý nổ với mọi collider hay trigger gặp phải.
+
+## Quyền xử lý và chống lặp
+
+Mỗi viên đạn chỉ xử lý một lần nổ, kể cả khi nhận nhiều callback va chạm trong cùng bước vật lý. Match server có quyền quyết định kết quả va chạm, sát thương, thay đổi địa hình và loot rơi từ thùng; hiệu ứng trên Client phản ánh kết quả đó. Cách triển khai và tiêu chí kiểm thử thuộc các task combat, environment, interactable và networking.
