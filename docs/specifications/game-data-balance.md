@@ -80,7 +80,7 @@ Chi phí tạo/kích hoạt, số lần dùng, tầm và hệ số dưới đây
 | --- | --- |
 | Vanish | Kéo dài hết phần Act của lượt đội đối phương kế tiếp; không cộng dồn hoặc kích hoạt lại khi còn hiệu lực |
 | Khi tấn công | Giữ tàng hình như đã chốt; đạn và hiệu ứng bắn vẫn hiển thị, không có miễn damage |
-| Hiển thị | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên và thanh máu. Dữ liệu ẩn cần Khôi review, không coi việc chỉ ẩn sprite là đủ |
+| Hiển thị | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên và thanh máu. Đã chốt lọc dữ liệu phía server ngay khi triển khai Vanish; Khôi kiểm chứng cơ chế đồng bộ, không dùng chỉ ẩn sprite làm baseline |
 | Kết thúc sớm | Khi bị loại; không tự hủy do nhận damage hoặc tấn công |
 | Vanish Hit Feedback | Dấu ! cố định tại điểm tác động công bố, 0,5 giây; baseline prototype cho 4.5.4, không theo dõi vị trí Sneak |
 | Decoy Health | 1 HP; vòng đời và quyền nhận damage theo 4.5.4 |
