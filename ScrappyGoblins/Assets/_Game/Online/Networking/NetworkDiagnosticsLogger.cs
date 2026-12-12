@@ -179,19 +179,34 @@ namespace ScrappyGoblins.Online.Networking
             }
         }
 
+        public static bool TryValidateClientProtocolPayload(
+            byte[] payload,
+            string expectedProtocolVersion,
+            out string mismatchReason)
+        {
+            string clientProtocol = payload != null && payload.Length > 0
+                ? Encoding.UTF8.GetString(payload)
+                : string.Empty;
+
+            if (string.Equals(clientProtocol, expectedProtocolVersion, StringComparison.Ordinal))
+            {
+                mismatchReason = string.Empty;
+                return true;
+            }
+
+            mismatchReason = $"Protocol mismatch: server requires '{expectedProtocolVersion}', client sent '{clientProtocol}'.";
+            return false;
+        }
+
         private void HandleConnectionApproval(
             NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
-            string clientProtocol = request.Payload != null && request.Payload.Length > 0
-                ? Encoding.UTF8.GetString(request.Payload)
-                : string.Empty;
-
             bool isHostSelf = _networkManager != null
                 && _networkManager.IsHost
                 && request.ClientNetworkId == NetworkManager.ServerClientId;
 
-            if (isHostSelf || string.Equals(clientProtocol, _expectedProtocolVersion, StringComparison.Ordinal))
+            if (isHostSelf || TryValidateClientProtocolPayload(request.Payload, _expectedProtocolVersion, out string mismatchReason))
             {
                 response.Approved = true;
                 response.CreatePlayerObject = false;
@@ -203,7 +218,7 @@ namespace ScrappyGoblins.Online.Networking
                 response.Approved = false;
                 response.CreatePlayerObject = false;
                 response.Pending = false;
-                response.Reason = $"Protocol mismatch: server requires '{_expectedProtocolVersion}', client sent '{clientProtocol}'.";
+                response.Reason = mismatchReason;
                 RecordWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
             }
         }

@@ -112,7 +112,7 @@ Global Scene List là danh sách chung cho Client, cả sáu scene đều bật:
 | 4 | Arena_Prototype |
 | 5 | Results |
 
-Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Prototype ở index 0. Điểm khởi chạy server này còn tạm thời, sẽ hoàn thiện ở NET-002; arena hiện chưa tự khởi tạo server.
+Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Prototype ở index 0. Server_Linux khởi động qua `DedicatedServerBootstrap` (NET-002, xem [dedicated-server-setup.md](dedicated-server-setup.md)) mà không sửa scene arena.
 
 Giữ Player Settings override và backend đã chọn: Client Windows/macOS dùng Mono, Client Linux dùng IL2CPP, Server Linux dùng Mono. Năm sandbox không nằm trong danh sách build của cả bốn profile. SampleScene vẫn là asset template ngoài `_Game/Scenes` nhưng đã bỏ khỏi các danh sách build, URP asset của template giữ nguyên. Bước này chưa build hoặc triển khai executable.
 
