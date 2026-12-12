@@ -1,0 +1,255 @@
+Asset ID,Asset Name,Category,Specification,Priority,Owner,Production Status,Design Status,Reuse Plan,File Path,Source/License,Acceptance Criteria
+TMP-001,Placeholder Square,Placeholder,"PNG 64×64, PPU 64, file hiện có",P0,TBD,Backlog,Approved,Existing candidate; chưa nghiệm thu,C/Arenas/Shared/PlaceholderSquare.png,S2,AC-ARENA; dùng tạm
+TMP-002,Placeholder Circle,Placeholder,"PNG 64×64, PPU 64, file hiện có",P0,TBD,Backlog,Approved,Existing candidate; chưa nghiệm thu,C/Arenas/Shared/PlaceholderCircle.png,S2,AC-FX; dùng tạm
+TMP-003,Shared Goblin Placeholder,Integration,"Một prefab hiển thị dùng chung, sprite/Animator và điểm gắn vũ khí; cấu hình gameplay do Khoa review",P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Goblin_Placeholder.prefab,S1,AC-CHR; AC-WPN; dùng tạm
+ANM-SH-01,Shared Idle,Animation,AN-Idle; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Idle.anim,S1,AC-ANIM; placeholder
+ANM-SH-02,Shared Walk,Animation,AN-Walk; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Walk.anim,S1,AC-ANIM; placeholder
+ANM-SH-03,Shared Jump,Animation,AN-Jump; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Jump.anim,S1,AC-ANIM; placeholder
+ANM-SH-04,Shared Fall,Animation,AN-Fall; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Fall.anim,S1,AC-ANIM; placeholder
+ANM-SH-05,Shared Land,Animation,AN-Land; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Land.anim,S1,AC-ANIM; placeholder
+ANM-SH-06,Shared Aim,Animation,AN-Aim; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Aim.anim,S1,AC-ANIM; placeholder
+ANM-SH-07,Shared Fire,Animation,AN-Fire; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Fire.anim,S1,AC-ANIM; placeholder
+ANM-SH-08,Shared Hit,Animation,AN-Hit; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Hit.anim,S1,AC-ANIM; placeholder
+ANM-SH-09,Shared Death,Animation,AN-Death; có thể dùng frame tĩnh,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Shared/Shared_Death.anim,S1,AC-ANIM; placeholder
+CHR-01-SPR,Bruiser Sprite Source,Character,"Các frame/atlas nguồn, ≤128×128 mỗi frame",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Atlas.png,S1,AC-CHR
+CHR-01-POR,Bruiser Portrait,Portrait,"256×256, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Portrait.png,S1,AC-UI; nhận diện nhân vật
+CHR-01-CTRL,Bruiser Animator,Controller,Controller dùng chung/override nếu tương thích,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser.controller,S1,AC-ANIM; không khóa socket
+CHR-01-PFB,Bruiser Presentation Prefab,Integration,"Lắp sprite/Animator và socket nhất quán; có thể dùng variant prefab chung, không yêu cầu code riêng",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Goblin_Bruiser.prefab,S1,AC-CHR; AC-ANIM; AC-WPN
+ANM-01-01,Bruiser Idle,Animation,"AN-Idle; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Idle.anim,S1,AC-ANIM
+ANM-01-02,Bruiser Walk,Animation,"AN-Walk; 8 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Walk.anim,S1,AC-ANIM
+ANM-01-03,Bruiser Jump,Animation,"AN-Jump; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Jump.anim,S1,AC-ANIM
+ANM-01-04,Bruiser Fall,Animation,"AN-Fall; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Fall.anim,S1,AC-ANIM
+ANM-01-05,Bruiser Land,Animation,"AN-Land; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Land.anim,S1,AC-ANIM
+ANM-01-06,Bruiser Aim,Animation,"AN-Aim; 1 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Aim.anim,S1,AC-ANIM
+ANM-01-07,Bruiser Fire,Animation,"AN-Fire; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Fire.anim,S1,AC-ANIM
+ANM-01-08,Bruiser Hit,Animation,"AN-Hit; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Hit.anim,S1,AC-ANIM
+ANM-01-09,Bruiser Death,Animation,"AN-Death; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Death.anim,S1,AC-ANIM
+ANM-01-10,Bruiser Dig,Animation,"AN-Dig; 4 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Dig.anim,S1,AC-ANIM
+ANM-01-11,Bruiser Craft,Animation,"AN-Craft; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Craft.anim,S1,AC-ANIM
+ANM-01-12,Bruiser Ability,Animation,"AN-Ability; 4 frame, 10 FPS (mốc thử); động tác riêng chờ duyệt",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Ability.anim,S1,AC-ANIM
+ANM-01-13,Bruiser PickUp,Animation,"AN-PickUp; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_PickUp.anim,S1,AC-ANIM
+ANM-01-14,Bruiser Throw,Animation,"AN-Throw; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Throw.anim,S1,AC-ANIM
+ANM-01-15,Bruiser Victory,Animation,"AN-Victory; 6 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Victory.anim,S1,AC-ANIM
+ANM-01-16,Bruiser Defeat,Animation,"AN-Defeat; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Bruiser/Bruiser_Defeat.anim,S1,AC-ANIM
+CHR-02-SPR,Tinkerer Sprite Source,Character,"Các frame/atlas nguồn, ≤128×128 mỗi frame",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Atlas.png,S1,AC-CHR
+CHR-02-POR,Tinkerer Portrait,Portrait,"256×256, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Portrait.png,S1,AC-UI; nhận diện nhân vật
+CHR-02-CTRL,Tinkerer Animator,Controller,Controller dùng chung/override nếu tương thích,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer.controller,S1,AC-ANIM; không khóa socket
+CHR-02-PFB,Tinkerer Presentation Prefab,Integration,"Lắp sprite/Animator và socket nhất quán; có thể dùng variant prefab chung, không yêu cầu code riêng",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Goblin_Tinkerer.prefab,S1,AC-CHR; AC-ANIM; AC-WPN
+ANM-02-01,Tinkerer Idle,Animation,"AN-Idle; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Idle.anim,S1,AC-ANIM
+ANM-02-02,Tinkerer Walk,Animation,"AN-Walk; 8 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Walk.anim,S1,AC-ANIM
+ANM-02-03,Tinkerer Jump,Animation,"AN-Jump; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Jump.anim,S1,AC-ANIM
+ANM-02-04,Tinkerer Fall,Animation,"AN-Fall; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Fall.anim,S1,AC-ANIM
+ANM-02-05,Tinkerer Land,Animation,"AN-Land; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Land.anim,S1,AC-ANIM
+ANM-02-06,Tinkerer Aim,Animation,"AN-Aim; 1 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Aim.anim,S1,AC-ANIM
+ANM-02-07,Tinkerer Fire,Animation,"AN-Fire; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Fire.anim,S1,AC-ANIM
+ANM-02-08,Tinkerer Hit,Animation,"AN-Hit; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Hit.anim,S1,AC-ANIM
+ANM-02-09,Tinkerer Death,Animation,"AN-Death; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Death.anim,S1,AC-ANIM
+ANM-02-10,Tinkerer Dig,Animation,"AN-Dig; 4 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Dig.anim,S1,AC-ANIM
+ANM-02-11,Tinkerer Craft,Animation,"AN-Craft; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Craft.anim,S1,AC-ANIM
+ANM-02-12,Tinkerer Ability,Animation,"AN-Ability; 4 frame, 10 FPS (mốc thử); động tác riêng chờ duyệt",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Ability.anim,S1,AC-ANIM
+ANM-02-13,Tinkerer PickUp,Animation,"AN-PickUp; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_PickUp.anim,S1,AC-ANIM
+ANM-02-14,Tinkerer Throw,Animation,"AN-Throw; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Throw.anim,S1,AC-ANIM
+ANM-02-15,Tinkerer Victory,Animation,"AN-Victory; 6 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Victory.anim,S1,AC-ANIM
+ANM-02-16,Tinkerer Defeat,Animation,"AN-Defeat; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Tinkerer/Tinkerer_Defeat.anim,S1,AC-ANIM
+CHR-03-SPR,Sneak Sprite Source,Character,"Các frame/atlas nguồn, ≤128×128 mỗi frame",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Atlas.png,S1,AC-CHR
+CHR-03-POR,Sneak Portrait,Portrait,"256×256, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Portrait.png,S1,AC-UI; nhận diện nhân vật
+CHR-03-CTRL,Sneak Animator,Controller,Controller dùng chung/override nếu tương thích,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak.controller,S1,AC-ANIM; không khóa socket
+CHR-03-PFB,Sneak Presentation Prefab,Integration,"Lắp sprite/Animator và socket nhất quán; có thể dùng variant prefab chung, không yêu cầu code riêng",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Goblin_Sneak.prefab,S1,AC-CHR; AC-ANIM; AC-WPN
+ANM-03-01,Sneak Idle,Animation,"AN-Idle; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Idle.anim,S1,AC-ANIM
+ANM-03-02,Sneak Walk,Animation,"AN-Walk; 8 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Walk.anim,S1,AC-ANIM
+ANM-03-03,Sneak Jump,Animation,"AN-Jump; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Jump.anim,S1,AC-ANIM
+ANM-03-04,Sneak Fall,Animation,"AN-Fall; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Fall.anim,S1,AC-ANIM
+ANM-03-05,Sneak Land,Animation,"AN-Land; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Land.anim,S1,AC-ANIM
+ANM-03-06,Sneak Aim,Animation,"AN-Aim; 1 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Aim.anim,S1,AC-ANIM
+ANM-03-07,Sneak Fire,Animation,"AN-Fire; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Fire.anim,S1,AC-ANIM
+ANM-03-08,Sneak Hit,Animation,"AN-Hit; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Hit.anim,S1,AC-ANIM
+ANM-03-09,Sneak Death,Animation,"AN-Death; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Death.anim,S1,AC-ANIM
+ANM-03-10,Sneak Dig,Animation,"AN-Dig; 4 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Dig.anim,S1,AC-ANIM
+ANM-03-11,Sneak Craft,Animation,"AN-Craft; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Craft.anim,S1,AC-ANIM
+ANM-03-12,Sneak Ability,Animation,"AN-Ability; 4 frame, 10 FPS (mốc thử); động tác riêng chờ duyệt",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Ability.anim,S1,AC-ANIM
+ANM-03-13,Sneak PickUp,Animation,"AN-PickUp; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_PickUp.anim,S1,AC-ANIM
+ANM-03-14,Sneak Throw,Animation,"AN-Throw; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Throw.anim,S1,AC-ANIM
+ANM-03-15,Sneak Victory,Animation,"AN-Victory; 6 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Victory.anim,S1,AC-ANIM
+ANM-03-16,Sneak Defeat,Animation,"AN-Defeat; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Sneak/Sneak_Defeat.anim,S1,AC-ANIM
+CHR-04-SPR,Digger Sprite Source,Character,"Các frame/atlas nguồn, ≤128×128 mỗi frame",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Atlas.png,S1,AC-CHR
+CHR-04-POR,Digger Portrait,Portrait,"256×256, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Portrait.png,S1,AC-UI; nhận diện nhân vật
+CHR-04-CTRL,Digger Animator,Controller,Controller dùng chung/override nếu tương thích,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger.controller,S1,AC-ANIM; không khóa socket
+CHR-04-PFB,Digger Presentation Prefab,Integration,"Lắp sprite/Animator và socket nhất quán; có thể dùng variant prefab chung, không yêu cầu code riêng",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Goblin_Digger.prefab,S1,AC-CHR; AC-ANIM; AC-WPN
+ANM-04-01,Digger Idle,Animation,"AN-Idle; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Idle.anim,S1,AC-ANIM
+ANM-04-02,Digger Walk,Animation,"AN-Walk; 8 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Walk.anim,S1,AC-ANIM
+ANM-04-03,Digger Jump,Animation,"AN-Jump; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Jump.anim,S1,AC-ANIM
+ANM-04-04,Digger Fall,Animation,"AN-Fall; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Fall.anim,S1,AC-ANIM
+ANM-04-05,Digger Land,Animation,"AN-Land; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Land.anim,S1,AC-ANIM
+ANM-04-06,Digger Aim,Animation,"AN-Aim; 1 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Aim.anim,S1,AC-ANIM
+ANM-04-07,Digger Fire,Animation,"AN-Fire; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Fire.anim,S1,AC-ANIM
+ANM-04-08,Digger Hit,Animation,"AN-Hit; 2 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Hit.anim,S1,AC-ANIM
+ANM-04-09,Digger Death,Animation,"AN-Death; 6 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Death.anim,S1,AC-ANIM
+ANM-04-10,Digger Dig,Animation,"AN-Dig; 4 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Dig.anim,S1,AC-ANIM
+ANM-04-11,Digger Craft,Animation,"AN-Craft; 3 frame, 10 FPS (mốc thử)",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Craft.anim,S1,AC-ANIM
+ANM-04-12,Digger Ability,Animation,"AN-Ability; 4 frame, 10 FPS (mốc thử); động tác riêng chờ duyệt",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Ability.anim,S1,AC-ANIM
+ANM-04-13,Digger PickUp,Animation,"AN-PickUp; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_PickUp.anim,S1,AC-ANIM
+ANM-04-14,Digger Throw,Animation,"AN-Throw; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Throw.anim,S1,AC-ANIM
+ANM-04-15,Digger Victory,Animation,"AN-Victory; 6 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Victory.anim,S1,AC-ANIM
+ANM-04-16,Digger Defeat,Animation,"AN-Defeat; 4 frame, 10 FPS (mốc thử)",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Characters/Digger/Digger_Defeat.anim,S1,AC-ANIM
+WPN-01-SPR,Slingshot Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P0,TBD,Backlog,Approved,"SFX: WeaponFireSmall, CharacterHit, ImpactSolid; VFX: MuzzleFlash, Hit",C/Weapons/Tools/Weapon_Slingshot.png,S1,AC-WPN
+WPN-01-ICO,Slingshot Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_Slingshot.png,S1,AC-WPN; đọc trong ô kho
+WPN-02-SPR,ScrapBomb Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P0,TBD,Backlog,Approved,"SFX: WeaponFireSmall, ExplosionSmall; VFX: ExplosionSmall, TerrainDebris",C/Weapons/Tools/Weapon_ScrapBomb.png,S1,AC-WPN
+WPN-02-ICO,ScrapBomb Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_ScrapBomb.png,S1,AC-WPN; đọc trong ô kho
+WPN-03-SPR,BouncyGrenade Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P1,TBD,Backlog,Approved,"SFX: WeaponFireSmall, ImpactSolid, ExplosionSmall; VFX: ExplosionSmall",C/Weapons/Light/Weapon_BouncyGrenade.png,S1,AC-WPN
+WPN-03-ICO,BouncyGrenade Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_BouncyGrenade.png,S1,AC-WPN; đọc trong ô kho
+WPN-04-SPR,ScrapShotgun Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P1,TBD,Backlog,Approved,"SFX: WeaponFireSmall, CharacterHit, ImpactSolid; VFX: MuzzleFlash, Hit",C/Weapons/Light/Weapon_ScrapShotgun.png,S1,AC-WPN
+WPN-04-ICO,ScrapShotgun Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_ScrapShotgun.png,S1,AC-WPN; đọc trong ô kho
+WPN-05-SPR,SawDisc Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P2,TBD,Backlog,Approved,"SFX: MechanicalFire, Digging; VFX: ProjectileTrail, TerrainDebris",C/Weapons/Light/Weapon_SawDisc.png,S1,AC-WPN
+WPN-05-ICO,SawDisc Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_SawDisc.png,S1,AC-WPN; đọc trong ô kho
+WPN-06-SPR,ScrapMine Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P2,TBD,Backlog,Approved,"SFX: AbilityActivation, ExplosionSmall; VFX: ExplosionSmall, TerrainDebris",C/Weapons/Light/Weapon_ScrapMine.png,S1,AC-WPN
+WPN-06-ICO,ScrapMine Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_ScrapMine.png,S1,AC-WPN; đọc trong ô kho
+WPN-07-SPR,AirBlaster Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P1,TBD,Backlog,Approved,"SFX: MechanicalFire, CharacterHit; VFX: AirBlast",C/Weapons/Light/Weapon_AirBlaster.png,S1,AC-WPN
+WPN-07-ICO,AirBlaster Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_AirBlaster.png,S1,AC-WPN; đọc trong ô kho
+WPN-08-SPR,GlueBomb Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P1,TBD,Backlog,Approved,"SFX: WeaponFireSmall, ImpactSolid; VFX: GlueArea",C/Weapons/Light/Weapon_GlueBomb.png,S1,AC-WPN
+WPN-08-ICO,GlueBomb Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_GlueBomb.png,S1,AC-WPN; đọc trong ô kho
+WPN-09-SPR,RustyRocket Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P1,TBD,Backlog,Approved,"SFX: WeaponFireHeavy, ExplosionLarge; VFX: ProjectileTrail, ExplosionLarge, TerrainDebris",C/Weapons/Heavy/Weapon_RustyRocket.png,S1,AC-WPN
+WPN-09-ICO,RustyRocket Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_RustyRocket.png,S1,AC-WPN; đọc trong ô kho
+WPN-10-SPR,ClusterBomb Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P2,TBD,Backlog,Approved,"SFX: WeaponFireHeavy, ExplosionSmall; VFX: ProjectileTrail, ExplosionSmall dùng lại cho bom con",C/Weapons/Heavy/Weapon_ClusterBomb.png,S1,AC-WPN
+WPN-10-ICO,ClusterBomb Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_ClusterBomb.png,S1,AC-WPN; đọc trong ô kho
+WPN-11-SPR,DrillRocket Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P2,TBD,Backlog,Approved,"SFX: WeaponFireHeavy, Digging, ExplosionSmall; VFX: ProjectileTrail, TerrainDebris, ExplosionSmall",C/Weapons/Heavy/Weapon_DrillRocket.png,S1,AC-WPN
+WPN-11-ICO,DrillRocket Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_DrillRocket.png,S1,AC-WPN; đọc trong ô kho
+WPN-12-SPR,MagnetBomb Equipped,Weapon,"Canvas 128×128 px, pivot tại điểm cầm",P2,TBD,Backlog,Approved,"SFX: AbilityActivation, ExplosionSmall; VFX: WarningArea, MagnetPull, ExplosionSmall",C/Weapons/Heavy/Weapon_MagnetBomb.png,S1,AC-WPN
+WPN-12-ICO,MagnetBomb Inventory Icon,Icon,64×64 px; có thể xuất từ sprite trang bị,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_MagnetBomb.png,S1,AC-WPN; đọc trong ô kho
+PRJ-01,Slingshot Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Tools/Slingshot_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-02,ScrapBomb Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Tools/ScrapBomb_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-03,BouncyGrenade Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Light/BouncyGrenade_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-04,ScrapShotgun Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Light/ScrapShotgun_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-05,SawDisc Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Light/SawDisc_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-08,GlueBomb Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Light/GlueBomb_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-09,RustyRocket Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Heavy/RustyRocket_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-10,ClusterBomb Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Heavy/ClusterBomb_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-10-CHILD,Cluster Fragment,Projectile,"Bom con, dùng chung sprite nếu phù hợp",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Heavy/ClusterBomb_Fragment.png,S1,AC-WPN; phân biệt bom mẹ
+PRJ-11,DrillRocket Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Heavy/DrillRocket_Projectile.png,S1,AC-WPN; bám góc bay
+PRJ-12,MagnetBomb Projectile,Projectile,"16–64 px, hướng bay/điểm tiếp xúc rõ",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Weapons/Heavy/MagnetBomb_Projectile.png,S1,AC-WPN; bám góc bay
+MAT-01-SPR,MetalScrap World,Material,"MAT-01, Common, 64×64, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/Scrap/MetalScrap.png,S1,AC-MAT
+MAT-01-ICO,MetalScrap Icon,Icon,"64×64, được dùng chung world sprite",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_MetalScrap.png,S1,AC-MAT
+MAT-02-SPR,Wood World,Material,"MAT-02, Common, 64×64, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/Materials/Wood.png,S1,AC-MAT
+MAT-02-ICO,Wood Icon,Icon,"64×64, được dùng chung world sprite",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_Wood.png,S1,AC-MAT
+MAT-03-SPR,Rubber World,Material,"MAT-03, Common, 64×64, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/Materials/Rubber.png,S1,AC-MAT
+MAT-03-ICO,Rubber Icon,Icon,"64×64, được dùng chung world sprite",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_Rubber.png,S1,AC-MAT
+MAT-04-SPR,Gunpowder World,Material,"MAT-04, Uncommon, 64×64, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/Materials/Gunpowder.png,S1,AC-MAT
+MAT-04-ICO,Gunpowder Icon,Icon,"64×64, được dùng chung world sprite",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_Gunpowder.png,S1,AC-MAT
+MAT-05-SPR,MechanicalGear World,Material,"MAT-05, Uncommon, 64×64, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/Materials/MechanicalGear.png,S1,AC-MAT
+MAT-05-ICO,MechanicalGear Icon,Icon,"64×64, được dùng chung world sprite",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_MechanicalGear.png,S1,AC-MAT
+MAT-06-SPR,EnergyCrystal World,Material,"MAT-06, Rare, 64×64, mốc thử",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/Materials/EnergyCrystal.png,S1,AC-MAT
+MAT-06-ICO,EnergyCrystal Icon,Icon,"64×64, được dùng chung world sprite",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_EnergyCrystal.png,S1,AC-MAT
+MAT-07-SPR,AncientCore World,Material,"MAT-07, Epic, 64×64, mốc thử",P2,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/Items/Materials/AncientCore.png,S1,AC-MAT
+MAT-07-ICO,AncientCore Icon,Icon,"64×64, được dùng chung world sprite",P2,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_AncientCore.png,S1,AC-MAT
+LOOT-01-C,Supply Crate Closed,Loot,Trạng thái nguyên vẹn,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/SupplyCrate/SupplyCrate_Closed.png,S1,AC-LOOT; nhận ra rương
+LOOT-01-O,Supply Crate Opened,Loot,"Phân biệt đã mở, không nhầm còn thưởng",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/SupplyCrate/SupplyCrate_Opened.png,S1,AC-LOOT; trạng thái rõ
+LOOT-01-B,Supply Crate Broken,Loot,Mảnh vỡ có thể dùng Terrain Debris chung,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/SupplyCrate/SupplyCrate_Broken.png,S1,AC-FX; khác rương nguyên
+LOOT-01-P,Supply Parachute,Loot,Chỉ cần nếu chốt thả rương bằng dù,P2,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/Items/SupplyCrate/SupplyCrate_Parachute.png,S1,AC-FX
+LOOT-02-C,Gold Chest Closed,Loot,Sprite và silhouette rương vàng,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/GoldChest/GoldChest_Closed.png,S1,AC-LOOT; khác Supply
+LOOT-02-O,Gold Chest Opened,Loot,Phân biệt đã trao thưởng,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/GoldChest/GoldChest_Opened.png,S1,AC-LOOT
+LOOT-03,Dropped Weapon Visual,Loot,Dùng sprite/icon vũ khí hiện có trong prefab hiển thị,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Items/DroppedWeapon.prefab,S1,AC-WPN; không vẽ bộ thứ hai
+ARN-01,Destructible Terrain,Arena,"Texture placeholder trước, kích thước chờ Terrain",P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Arenas/Shared/Terrain_Destructible.png,S1,AC-ARENA
+ARN-02,Indestructible Terrain,Arena,Khác hình/màu so với đất phá được,P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Arenas/Shared/Terrain_Indestructible.png,S1,AC-ARENA
+ARN-03,Arena Background,Arena,Không che đường biên và vật thể gameplay,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Arenas/Shared/Arena_Background.png,S1,AC-ARENA
+ARN-04,Floating Platform,Arena,Mảnh hình khớp mặt đất gameplay,P0,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Arenas/Shared/Platform.png,S1,AC-ARENA
+ARN-05,Foreground Decoration,Arena,Trang trí không thêm tương tác mới,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Arenas/Shared/Foreground.png,S1,AC-ARENA; không che mục tiêu
+ARN-06,Environmental Prop Set,Arena,"Đồ trang trí nền, danh sách cụ thể chờ concept",P2,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/Arenas/Shared/Props.png,S1,AC-ARENA
+ARN-07,Resource Deposit,Arena,Điểm Metal Scrap; loại điểm mới chờ nguồn loot,P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/Arenas/Shared/ResourceDeposit.png,S1,AC-MAT; khớp Terrain
+ABL-BR-WALL,Shield Wall,Ability,"Tường cố định, hình tạo/thu/phá; kích thước chờ mẫu",P1,TBD,Backlog,Approved,"Hình tường và trạng thái tạo/thu/bị phá ở ABL-BR-WALL, pose Ability của Bruiser; Dùng chung: AbilityActivation, Hit, TerrainDebris; dấu phản hồi không làm tường thành đất có thể đào",C/Characters/Bruiser/ShieldWall.png,S1,AC-FX
+ABL-BR-PASSIVE,Heavy Body Feedback,Ability,Dùng Hit/knockback feedback chung trước,P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_HeavyBody.prefab,S1,AC-FX
+ABL-TK-TURRET,Scrap Turret,Ability,"Thân, trạng thái đặt/bắn/bị phá; có thể dùng atlas chung",P1,TBD,Backlog,Approved,"Thân, animation triển khai/bắn/bị phá và projectile; Dùng chung: MuzzleFlash, WeaponFireSmall, Hit, ExplosionSmall nếu cần phản hồi bị phá",C/Characters/Tinkerer/ScrapTurret.png,S1,AC-FX
+ABL-TK-PROJ,Turret Projectile,Projectile,Dùng lại viên nhỏ nếu đọc được,P1,TBD,Backlog,Approved,"Thân, animation triển khai/bắn/bị phá và projectile; Dùng chung: MuzzleFlash, WeaponFireSmall, Hit, ExplosionSmall nếu cần phản hồi bị phá",C/Characters/Tinkerer/Turret_Projectile.png,S1,AC-FX
+ABL-TK-PASSIVE,Magnetic Collection,Ability,"Phản hồi nhặt Scrap, không vẽ lực hút như luật đã chốt",P1,TBD,Backlog,Approved,"Phản hồi nhận Metal Scrap; Dùng chung: ItemCollection, ItemPickup; không tạo hình hút vật lý chưa được duyệt",C/VFX/VFX_MagneticCollection.prefab,S1,AC-FX
+ABL-SN-VANISH,Vanish Feedback,Ability,"Đọc được trạng thái ẩn/hiện, quyền nhìn còn review",P1,TBD,Backlog,Provisional,"Trạng thái ẩn/hiện và hình Sneak dùng lại; Dùng chung: Vanish feedback, AbilityActivation; quyền nhìn từng đội còn cần review",C/VFX/VFX_Vanish.prefab,S1,AC-FX
+ABL-SN-DECOY,Decoy Visual,Ability,"Đề xuất bản sao, ưu tiên tái dùng sprite Sneak",P1,TBD,Backlog,Provisional,"Trạng thái ẩn/hiện và hình Sneak dùng lại; Dùng chung: Vanish feedback, AbilityActivation; quyền nhìn từng đội còn cần review",C/Characters/Sneak/Decoy.png,S1,AC-FX
+ABL-DG-RUSH,Drill Rush Trail,Ability,"Vệt khoan/đất bụi theo đường lao, không gắn số damage",P1,TBD,Backlog,Approved,"Pose lao/khoan, phần thưởng thêm còn Provisional; Dùng chung: DrillRush trail, DiggingDust, TerrainDebris, ItemCollection, Digging/ItemPickup",C/VFX/VFX_DrillRush.prefab,S1,AC-FX
+ABL-DG-PASSIVE,Hidden Treasure Feedback,Ability,Chỉ làm riêng sau khi chốt tác dụng,P2,TBD,Backlog,Provisional,"Pose lao/khoan, phần thưởng thêm còn Provisional; Dùng chung: DrillRush trail, DiggingDust, TerrainDebris, ItemCollection, Digging/ItemPickup",C/VFX/VFX_HiddenTreasure.prefab,S1,AC-FX
+ICO-ABL-01,ShieldWall,Icon,"Bruiser, 64×64 px",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_ShieldWall.png,S1,AC-UI
+ICO-ABL-02,HeavyBody,Icon,"Bruiser, 64×64 px",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_HeavyBody.png,S1,AC-UI
+ICO-ABL-03,ScrapTurret,Icon,"Tinkerer, 64×64 px",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_ScrapTurret.png,S1,AC-UI
+ICO-ABL-04,MagneticCollector,Icon,"Tinkerer, 64×64 px",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_MagneticCollector.png,S1,AC-UI
+ICO-ABL-05,Vanish,Icon,"Sneak, 64×64 px",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_Vanish.png,S1,AC-UI
+ICO-ABL-06,Decoy,Icon,"Sneak, 64×64 px",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_Decoy.png,S1,AC-UI
+ICO-ABL-07,DrillRush,Icon,"Digger, 64×64 px",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_DrillRush.png,S1,AC-UI
+ICO-ABL-08,HiddenTreasure,Icon,"Digger, 64×64 px",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/UI/Icons/Icon_HiddenTreasure.png,S1,AC-UI
+ENV-SMALLBOSS-SPR,SmallBoss Sprite,Environment,"Sprite nguồn, size chờ tỷ lệ arena",P1,TBD,Backlog,Approved,"Sprite và các clip cơ bản, kể cả bị loại; Dùng chung: Health Bar dùng chung, Hit, ExplosionLarge/TerrainDebris và SFX ExplosionLarge cho tự nổ",C/Environment/Boss/SmallBoss.png,S1,AC-FX; khác goblin
+ENV-SMALLBOSS-IDLE,SmallBoss Idle,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Environment/Boss/SmallBoss_Idle.anim,S1,AC-ANIM
+ENV-SMALLBOSS-ATTACK,SmallBoss Attack,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/Environment/Boss/SmallBoss_Attack.anim,S1,AC-ANIM
+ENV-SMALLBOSS-HIT,SmallBoss Hit,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Environment/Boss/SmallBoss_Hit.anim,S1,AC-ANIM
+ENV-SMALLBOSS-DEATH,SmallBoss Death,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Environment/Boss/SmallBoss_Death.anim,S1,AC-ANIM
+ENV-LARGEBOSS-SPR,LargeBoss Sprite,Environment,"Sprite nguồn, size chờ tỷ lệ arena",P1,TBD,Backlog,Approved,"Sprite, các clip cơ bản và vùng cảnh báo chiêu Provisional; Dùng chung: Health Bar dùng chung, WarningArea/EventWarning; Hit/ExplosionLarge chỉ theo chiêu đã duyệt",C/Environment/Boss/LargeBoss.png,S1,AC-FX; khác goblin
+ENV-LARGEBOSS-IDLE,LargeBoss Idle,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Environment/Boss/LargeBoss_Idle.anim,S1,AC-ANIM
+ENV-LARGEBOSS-ATTACK,LargeBoss Attack,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/Environment/Boss/LargeBoss_Attack.anim,S1,AC-ANIM
+ENV-LARGEBOSS-HIT,LargeBoss Hit,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Environment/Boss/LargeBoss_Hit.anim,S1,AC-ANIM
+ENV-LARGEBOSS-DEATH,LargeBoss Death,Animation,"Thao tác cơ bản, frame chờ bộ chiêu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Environment/Boss/LargeBoss_Death.anim,S1,AC-ANIM
+ENV-METEOR,Meteor,Environment,"Vật thể rơi, cảnh báo dùng VFX chung",P1,TBD,Backlog,Approved,"Meteor và vùng rơi được cảnh báo; Dùng chung: WarningArea, ProjectileTrail, ExplosionLarge, TerrainDebris, EventWarning/ExplosionLarge",C/Environment/Meteor/Meteor.png,S1,AC-FX
+ENV-RING,Power Ring,Environment,"Vòng trên không, lỗ xuyên đạn đọc rõ",P1,TBD,Backlog,Approved,"Vòng trên không, phản hồi viên đạn xuyên vòng; Dùng chung: ProjectileEmpowered, AbilityActivation hoặc âm chung phù hợp; không gắn buff vào chân goblin",C/Environment/PowerRing/PowerRing.png,S1,AC-FX; không là vùng đứng
+ENV-COLLAPSE,Terrain Collapse Dust,Environment,"Dùng lại bụi/mảnh đất, timing chờ lịch",P1,TBD,Backlog,Provisional,"Vùng cảnh báo còn Provisional, bụi và mảnh đất; Dùng chung: WarningArea, TerrainDebris, LandingDust, EventWarning/ExplosionSmall dùng tạm",C/Environment/TerrainCollapse/CollapseDust.prefab,S1,AC-FX
+UI-HUD-01,Health Bar,HUD,Thành phần dùng lại cho goblin và boss khi có dữ liệu Health; không phụ thuộc màu riêng,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_HealthBar.prefab,S1,AC-UI
+UI-HUD-02,Energy Bar,HUD,Energy cá nhân,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_EnergyBar.prefab,S1,AC-UI
+UI-HUD-03,Turn Timer,HUD,Đồng hồ dùng chung đội,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_TurnTimer.prefab,S1,AC-UI
+UI-HUD-04,Round Indicator,HUD,Round hiện tại,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_RoundIndicator.prefab,S1,AC-UI
+UI-HUD-05,Active Team,HUD,Đội đang có lượt,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_ActiveTeam.prefab,S1,AC-UI
+UI-HUD-06,Shot Power,HUD,Thanh lực dao động,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_ShotPower.prefab,S1,AC-UI
+UI-HUD-07,Aim Angle,HUD,Góc ngắm,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_AimAngle.prefab,S1,AC-UI
+UI-HUD-08,Weapon Slots,HUD,Ô vũ khí đang chọn/sở hữu,P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_WeaponSlots.prefab,S1,AC-UI
+UI-HUD-09,Wind Indicator,HUD,Hướng/cường độ gió,P0,Luật,Backlog,Approved,Mũi tên hoặc hình chỉ hướng trong Wind Indicator; Dùng chung: Dùng UI kit hiện có; không bắt buộc một bộ âm thanh gió riêng,C/UI/Prefabs/HUD_WindIndicator.prefab,S1,AC-UI
+UI-HUD-10,Material Counter,HUD,"7 loại, số lượng và rarity từ cấu hình",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_MaterialCounter.prefab,S1,AC-UI
+UI-HUD-11,Ability Uses,HUD,Icon và số lần còn lại,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_AbilityUses.prefab,S1,AC-UI
+UI-HUD-12,Event Warning,HUD,Biểu tượng/vùng cảnh báo theo sự kiện,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_EventWarning.prefab,S1,AC-UI
+UI-HUD-13,Interaction Prompt,HUD,"Nhãn nút và trạng thái tương tác, binding còn review",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_InteractionPrompt.prefab,S1,AC-UI
+UI-HUD-14,Player Action State,HUD,"Hiển thị riêng người còn hành động/đã kết thúc/bị loại trong 2v2, dùng chữ hoặc icon trạng thái chung",P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_PlayerActionState.prefab,S1,AC-UI; không nhầm kết thúc cá nhân với cả đội
+UI-HUD-15,End Turn Prompt,HUD,"Lời nhắc Enter để kết thúc hành động, dùng input hiện có; không tự thêm binding hoặc luật mới",P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_EndTurnPrompt.prefab,S1,AC-UI; đọc được trạng thái có quyền
+UI-MENU-01,Login,UI Screen,Field/button/thông báo trạng thái,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/Login_Panel.prefab,S1,AC-UI
+UI-MENU-02,MainMenu,UI Screen,Điều hướng và logo,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/MainMenu_Panel.prefab,S1,AC-UI
+UI-MENU-03,Lobby,UI Screen,"Slot người chơi, đội, Ready",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/Lobby_Panel.prefab,S1,AC-UI
+UI-MENU-04,CharacterSelection,UI Screen,"Portrait/chỉ số/mô tả kỹ năng, panel dùng trong flow hiện có",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/CharacterSelection_Panel.prefab,S1,AC-UI
+UI-MENU-05,Backpack,UI Screen,Ô nguyên liệu và vũ khí,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/Backpack_Panel.prefab,S1,AC-UI
+UI-MENU-06,CraftingBook,UI Screen,"Thẻ công thức, biểu tượng thành phần và đủ/thiếu",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/CraftingBook_Panel.prefab,S1,AC-UI
+UI-MENU-07,Pause,UI Screen,"Tiếp tục/cài đặt/thoát, bố cục dùng chung",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/Pause_Panel.prefab,S1,AC-UI
+UI-MENU-08,Results,UI Screen,"Kết quả và điều hướng, chưa tự thêm thống kê chưa được định nghĩa",P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/Results_Panel.prefab,S1,AC-UI
+UI-KIT-01,Font,UI Kit,Font có bộ ký tự phù hợp ngôn ngữ UI; kiểm tra tiếng Việt nếu dùng,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Fonts/UI_Font.asset,S3,AC-UI
+UI-KIT-02,Button,UI Kit,Normal/hover/pressed/disabled và selected/focused bằng bàn phím,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Textures/Button.png,S1,AC-UI
+UI-KIT-03,Panel,UI Kit,"Khung dùng chung, đề xuất 9-slice",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Textures/Panel.png,S1,AC-UI
+UI-KIT-04,Slot,UI Kit,"Ô item/weapon, trạng thái chọn/không khả dụng",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Textures/Slot.png,S1,AC-UI
+UI-KIT-05,StatusIcons,UI Kit,"Đủ/thiếu/đang chờ/cảnh báo, không chỉ dựa vào màu",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Icons/UI_Status.png,S1,AC-UI
+UI-KIT-06,Logo,UI Kit,"Scrappy Goblins, cùng định hướng art",P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Textures/GameLogo.png,S1,AC-UI
+SFX-01,Footstep,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_Footstep.wav,S1,AC-AUDIO
+SFX-02,Jump,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_Jump.wav,S1,AC-AUDIO
+SFX-03,Landing,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_Landing.wav,S1,AC-AUDIO
+SFX-04,WeaponFireSmall,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_WeaponFireSmall.wav,S1,AC-AUDIO
+SFX-05,WeaponFireHeavy,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_WeaponFireHeavy.wav,S1,AC-AUDIO
+SFX-06,ExplosionSmall,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_ExplosionSmall.wav,S1,AC-AUDIO
+SFX-07,ExplosionLarge,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_ExplosionLarge.wav,S1,AC-AUDIO
+SFX-08,MechanicalFire,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_MechanicalFire.wav,S1,AC-AUDIO
+SFX-09,CharacterHit,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_CharacterHit.wav,S1,AC-AUDIO
+SFX-10,CharacterDeath,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_CharacterDeath.wav,S1,AC-AUDIO
+SFX-11,Digging,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_Digging.wav,S1,AC-AUDIO
+SFX-12,ItemPickup,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_ItemPickup.wav,S1,AC-AUDIO
+SFX-13,Crafting,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_Crafting.wav,S1,AC-AUDIO
+SFX-14,ChestOpening,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_ChestOpening.wav,S1,AC-AUDIO
+SFX-15,AbilityActivation,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_AbilityActivation.wav,S1,AC-AUDIO
+SFX-16,UIClick,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_UIClick.wav,S1,AC-AUDIO
+SFX-17,TurnTransition,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_TurnTransition.wav,S1,AC-AUDIO
+SFX-18,EventWarning,SFX,"WAV, dùng chung nhiều đối tượng nếu phù hợp",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_EventWarning.wav,S1,AC-AUDIO
+SFX-19,ImpactSolid,SFX,"Va chạm vật rắn, dùng chung cho đạn nhỏ/âm nảy",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/SFX/SFX_ImpactSolid.wav,S1,AC-AUDIO
+VFX-01,MovementDust,VFX,Bụi đi bộ,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_MovementDust.prefab,S1,AC-FX
+VFX-02,LandingDust,VFX,Bụi tiếp đất,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_LandingDust.prefab,S1,AC-FX
+VFX-03,MuzzleFlash,VFX,Dùng chung các vũ khí bắn,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_MuzzleFlash.prefab,S1,AC-FX
+VFX-04,ProjectileTrail,VFX,Vệt đạn nhỏ/rocket theo màu/hình chung,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ProjectileTrail.prefab,S1,AC-FX
+VFX-05,ExplosionSmall,VFX,"Bom cơ bản, mìn và bom con",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ExplosionSmall.prefab,S1,AC-FX
+VFX-06,ExplosionLarge,VFX,"Rocket/boss, scale chờ gameplay",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ExplosionLarge.prefab,S1,AC-FX
+VFX-07,Hit,VFX,Phản hồi trúng,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_Hit.prefab,S1,AC-FX
+VFX-08,TerrainDebris,VFX,Phá đất/sạt lở dùng chung,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_TerrainDebris.prefab,S1,AC-FX
+VFX-09,DiggingDust,VFX,Đào và khoan,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_DiggingDust.prefab,S1,AC-FX
+VFX-10,ItemCollection,VFX,Nhặt nguyên liệu,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ItemCollection.prefab,S1,AC-FX
+VFX-11,Crafting,VFX,Phản hồi chế tạo tức thì,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_Crafting.prefab,S1,AC-FX
+VFX-12,ChestHighlight,VFX,Rương có thể tương tác,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ChestHighlight.prefab,S1,AC-FX
+VFX-13,WarningArea,VFX,"Vùng/biểu tượng cảnh báo, không quyết định collider",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/VFX/VFX_WarningArea.prefab,S1,AC-FX
+VFX-14,ProjectileEmpowered,VFX,"Đạn xuyên Power Ring, không buff theo chỗ goblin đứng",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/VFX/VFX_ProjectileEmpowered.prefab,S1,AC-FX
+VFX-15,AirBlast,VFX,Luồng lực Air Blaster,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_AirBlast.prefab,S1,AC-FX
+VFX-16,GlueArea,VFX,"Vùng keo, biên nhìn rõ",P1,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/VFX/VFX_GlueArea.prefab,S1,AC-FX
+VFX-17,MagnetPull,VFX,"Cảnh báo và lực hút, thời gian/radius chờ duyệt",P2,TBD,Backlog,Provisional,Chưa chọn nguồn dùng lại,C/VFX/VFX_MagnetPull.prefab,S1,AC-FX
+BGM-01,Main Menu Music,Music,"OGG, loop theo nhu cầu menu",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/Music/BGM_MainMenu.ogg,S1,AC-AUDIO
+BGM-02,Battle Music,Music,"OGG, không che tiếng cảnh báo",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/Music/BGM_Battle.ogg,S1,AC-AUDIO
+BGM-03,Victory Jingle,Music,"Âm ngắn, không cần loop",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/Music/BGM_Victory.ogg,S1,AC-AUDIO
+BGM-04,Defeat Jingle,Music,"Âm ngắn, không cần loop",P2,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/Audio/Music/BGM_Defeat.ogg,S1,AC-AUDIO
