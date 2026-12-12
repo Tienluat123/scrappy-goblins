@@ -1,6 +1,6 @@
 # Danh sách asset và tiêu chuẩn sản xuất
 
-**ART-001**, bước 4.7, phiên bản `0.4.0`, cập nhật 12/12/2026
+**ART-001**, bước 4.7, phiên bản `0.4.1`, cập nhật 12/12/2026
 
 Luật điều phối, cả nhóm đóng góp. **Draft** về kế hoạch sản xuất và hình ảnh; chuẩn kỹ thuật dùng cho prototype, cần nghiệm thu qua bộ asset mẫu.
 
@@ -60,7 +60,7 @@ Các mô tả nhận diện là **đề xuất concept**, không đổi collider
 | Character frame | Canvas nguồn 128 × 128 px; từng frame **không vượt 128 × 128** | Chốt cho art bản đầu, cho phép placeholder nhỏ hơn |
 | Weapon sprite | Canvas 128 × 128 px, hình vũ khí độc lập | Mốc thử |
 | Projectile sprite | 32 × 32 px mặc định, cho phép 16–64 px khi cần đọc rõ hình | Mốc thử, giữ cùng PPU |
-| Material/world icon | 64 × 64 px | Mốc thử, có thể dùng chung một hình |
+| Material/world icon | 64 × 64 px | Dùng cùng một Sprite asset PPU 64 cho vật phẩm và icon, không xuất thêm PNG UI |
 | Weapon/ability icon | 64 × 64 px | Mốc thử |
 | Character portrait | 256 × 256 px | Mốc thử |
 | HUD/menu | Scale With Screen Size, tham chiếu 1920 × 1080, Match Width/Height 0,5 | Chuẩn kỹ thuật bản đầu |
@@ -106,7 +106,7 @@ Nguồn vẽ quay phải, flip ngang khi cần. Character Pivot dùng Bottom Cen
 | --- | --- |
 | Texture Type | Sprite (2D and UI) |
 | Sprite Mode | Single hoặc Multiple theo file, slice đúng frame |
-| Pixels Per Unit | Gameplay 64; sprite UI/icon/portrait 100, khớp Canvas hiện có. Không đổi Canvas |
+| Pixels Per Unit | Gameplay 64; sprite UI/icon/portrait vẽ riêng 100. Nếu UI dùng lại sprite gameplay thì giữ PPU 64 của sprite gốc; Canvas giữ 100 |
 | Filter Mode | Bilinear theo phong cách vẽ tay; placeholder hiện có dùng giá trị tương ứng |
 | Compression | None cho sprite nhỏ trong prototype, gồm override platform nếu có; tối ưu sau bằng thay đổi được review |
 | Mip Maps | Tắt cho sprite thông thường, ngoại lệ terrain/background cần kiểm tra riêng |
@@ -116,6 +116,8 @@ Nguồn vẽ quay phải, flip ngang khi cần. Character Pivot dùng Bottom Cen
 | Collider | Gameplay cấu hình riêng, không coi viền alpha hoặc Auto Physics Shape là collider đã được duyệt |
 | Sorting Layer | Dùng layer hiện có theo Project Settings, không tự tạo thêm |
 | Lighting | Sprite Lit phải được kiểm tra dưới Global Light 2D; UI/VFX dùng material phù hợp nhu cầu, chưa áp đặt tất cả sprite đều Lit |
+
+Icon dùng lại sprite gameplay: gán trực tiếp cùng Sprite asset vào UI Image kiểu Simple, giữ tỉ lệ và đặt kích thước bằng RectTransform/ô layout. Không dùng Set Native Size hoặc Sliced để tự suy kích thước icon từ PPU; không đổi PPU của sprite gốc và không tạo bản sao PNG chỉ để có PPU 100. Canvas reference PPU 100 vẫn giữ nguyên.
 
 Ở 64 PPU, 64 pixel tương ứng 1 world unit trước Transform Scale. Cần kiểm tra baseline này với một bộ mẫu nhân vật/collider/camera trước khi sản xuất hàng loạt. Nội dung vẽ trong canvas 128 px phải khớp kích thước gameplay, không lấy canvas tối đa để tự đổi collider hoặc Mass.
 
@@ -194,7 +196,7 @@ Audio dùng chung theo CSV, không che cảnh báo. Track dài loop liền khi c
 
 Tên file theo [PascalCase](../technical-design/project-structure.md#đặt-tên-và-namespace), giữ tên hiện có và đuôi viết thường để khớp Git LFS.
 
-File Path trong CSV dùng `C/` = `ScrappyGoblins/Assets/_Game/Content/`, theo [Project Structure](../technical-design/project-structure.md). Đường dẫn dự kiến không chứng minh asset đã tồn tại. Metal Scrap dùng `Items/Scrap/`; GameData tách khỏi hình/âm thanh. Ghi đường dẫn nguồn chỉnh sửa thực tế vào Source/License trước nghiệm thu.
+File Path trong CSV dùng `C/` = `ScrappyGoblins/Assets/_Game/Content/`, theo [Project Structure](../technical-design/project-structure.md). Đường dẫn dự kiến không chứng minh asset đã tồn tại. Nhiều Asset ID có thể cùng File Path khi Reuse Plan chỉ rõ Sprite nguồn; bảy icon nguyên liệu trỏ trực tiếp về world sprite tương ứng. Asset ID theo vai trò không đồng nghĩa phải có file mới. Metal Scrap dùng `Items/Scrap/`; GameData tách khỏi hình/âm thanh. Ghi đường dẫn nguồn chỉnh sửa thực tế vào Source/License trước nghiệm thu.
 
 Source/License giữ S1 = dự kiến tự sản xuất, tác giả/nguồn chỉnh sửa còn TBD; S2 = nguồn trong repo, vẫn cần truy vết tác giả/giấy phép; S3 = nguồn ngoài/font chưa chọn, giấy phép TBD. Khi có file thật phải thay mã nguồn chung bằng tác giả, đường dẫn chỉnh sửa, nguồn và điều kiện dùng cụ thể. Tiêu chí AC-* tra ở 4.7.7.
 
@@ -254,7 +256,7 @@ Mọi asset cần đúng ID/path, đánh dấu placeholder và đạt AC-SOURCE 
 | Phụ thuộc | Yêu cầu |
 | --- | --- |
 | Concept và tác giả | Người làm từng asset, bảng màu, nguồn chỉnh sửa và Source/License |
-| Kiểm chứng baseline | Gameplay PPU 64, UI PPU 100, 10 FPS, pivot/socket và kích thước đã chọn cần preview qua một bộ mẫu trước sản xuất hàng loạt |
+| Kiểm chứng baseline | Gameplay/sprite dùng chung PPU 64, UI vẽ riêng PPU 100, kích thước icon dùng lại theo RectTransform, 10 FPS, pivot/socket và kích thước đã chọn cần preview qua một bộ mẫu trước sản xuất hàng loạt |
 | Terrain System | Kích thước texture/mask, cách lộ mép đất và collider; placeholder trước, chưa vẽ texture cuối theo một mask tự đoán |
 | Chi tiết sản xuất kỹ năng | Hình chiêu boss và cách thể hiện dễ đọc; Decoy/Hidden Treasure đã có luật, không để lại nhãn chưa chốt cho nhu cầu icon/VFX |
 | Vũ khí đặc biệt | Hình đạn mẹ/con, mìn, vùng keo/hút, độ sâu khoan và các mốc tác động chưa được duyệt |
