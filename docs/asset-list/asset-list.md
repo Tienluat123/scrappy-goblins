@@ -178,7 +178,7 @@ Supply Crate phân biệt nguyên vẹn/mở/vỡ; Gold Chest phân biệt đón
 
 Arena phân biệt đất phá được/bất hoại và mặt platform đi được; background/foreground không che gameplay. Texture phải khớp mask, điểm Metal Scrap khớp Terrain; props mới không tự thêm tương tác.
 
-Mỗi kỹ năng có icon riêng và phản hồi vòng đời đã duyệt: tường tạo/thu/bị phá, turret đặt/bắn/bị phá, Drill Rush có vệt khoan. Heavy Body dùng Hit/knockback chung; Magnetic Collector phản hồi nhặt, không vẽ lực hút vật lý. Decoy ưu tiên dùng lại sprite Sneak; quyền hiển thị theo luật Vanish/Decoy ở 4.5. Hidden Treasure dùng phản hồi rơi/nhặt thêm Metal Scrap đã chốt, tái sử dụng ItemCollection; không phụ thuộc con số xác suất để sản xuất icon/VFX.
+Mỗi kỹ năng có icon riêng và phản hồi vòng đời đã duyệt: tường tạo/thu/bị phá, turret đặt/bắn/bị phá, Drill Rush có vệt khoan. Heavy Body dùng Hit/knockback chung; Magnetic Collector phản hồi nhặt, không vẽ lực hút vật lý. Khi đối thủ gây damage lên Sneak đang Vanish, dùng biến thể dấu ! của Hit feedback (VFX-07), không hiện sprite/Hit animation hoặc thanh máu Sneak. Decoy ưu tiên dùng lại sprite Sneak; quyền hiển thị theo luật Vanish/Decoy ở 4.5. Hidden Treasure dùng phản hồi rơi/nhặt thêm Metal Scrap đã chốt, tái sử dụng ItemCollection; không phụ thuộc con số xác suất để sản xuất icon/VFX.
 
 Boss cần Idle/Attack/Hit/Death, dùng lại Health Bar và hiệu ứng cảnh báo/nổ. Meteor có cảnh báo/impact; Power Ring hiển thị cường hóa projectile; sạt lở dùng bụi/mảnh đất. Vùng cảnh báo, keo/hút và vòng đời hiệu ứng phải khớp profile được duyệt, không tự quyết định collider hoặc lịch sự kiện.
 

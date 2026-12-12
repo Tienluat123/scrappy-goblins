@@ -238,7 +238,7 @@ VFX-03,MuzzleFlash,VFX,Dùng chung các vũ khí bắn,P1,TBD,Backlog,Approved,C
 VFX-04,ProjectileTrail,VFX,Vệt đạn nhỏ/rocket theo màu/hình chung,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ProjectileTrail.prefab,S1,AC-FX
 VFX-05,ExplosionSmall,VFX,"Bom cơ bản, mìn và bom con",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ExplosionSmall.prefab,S1,AC-FX
 VFX-06,ExplosionLarge,VFX,"Rocket/boss, scale chờ gameplay",P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ExplosionLarge.prefab,S1,AC-FX
-VFX-07,Hit,VFX,Phản hồi trúng,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_Hit.prefab,S1,AC-FX
+VFX-07,Hit,VFX,"Phản hồi trúng; biến thể dấu ! cố định cho đạn/nổ đối thủ gây damage lên Sneak đang Vanish, không làm lộ sprite/tên/Health",P1,TBD,Backlog,Approved,"Dùng lại Hit feedback, glyph ! và UI/font hiện có; thời gian theo 4.6.3.3, không thêm asset riêng",C/VFX/VFX_Hit.prefab,S1,"AC-FX; dấu ! chỉ từ kết quả server, không bám Sneak, không lặp cùng tác động"
 VFX-08,TerrainDebris,VFX,Phá đất/sạt lở dùng chung,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_TerrainDebris.prefab,S1,AC-FX
 VFX-09,DiggingDust,VFX,Đào và khoan,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_DiggingDust.prefab,S1,AC-FX
 VFX-10,ItemCollection,VFX,Nhặt nguyên liệu,P1,TBD,Backlog,Approved,Chưa chọn nguồn dùng lại,C/VFX/VFX_ItemCollection.prefab,S1,AC-FX
