@@ -1,153 +1,104 @@
-# Cách các module trao đổi trong Scrappy Goblins
+# Quy ước trao đổi giữa các module
 
-**DES-002**, phiên bản `0.2.4`, trạng thái **Draft**
-
-Luật, Khoa và Khôi cùng review
-
-Cập nhật ngày 11/12/2026 tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9)
+**DES-002**, phiên bản `0.4.0`, **Draft**, cập nhật 12/12/2026. Luật, Khoa và Khôi review tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9).
 
 ## Phạm vi
 
-Khoa viết gameplay, Khôi làm mạng và Luật làm UI, nên cả ba cần thống nhất mỗi hành động gửi thông tin gì, ai nhận và trả kết quả thế nào, những quy ước này gọi là **Interface Contracts**
+Quy ước dùng chung cho [schema](shared-data-models.md), [Gameplay](gameplay-contracts.md), [Networking/Backend](networking-backend-contracts.md) và [Presentation](presentation-contracts.md). Luật hành vi theo [Core Rules](https://github.com/Tienluat123/scrappy-goblins/issues/10), giá trị theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); tài liệu này không định nghĩa lại các luồng riêng.
 
-Trách nhiệm module theo [DES-001](architecture.md), định nghĩa field và kiểu dữ liệu theo [Shared Data Models bước 3.4](shared-data-models.md). DES-001 đã hoàn thành; nhóm đã xác nhận hướng xử lý tại [Review bước 3.8](architecture-review.md). Các schema/chữ ký chưa đầy đủ vẫn cần hoàn thiện trước phần code phụ thuộc, luật gameplay chờ [DES-003](https://github.com/Tienluat123/scrappy-goblins/issues/10); phần chưa quyết định tiếp tục ghi **TBD**.
+## Command và Result
 
-## Ví dụ khi nhấn bắn
+Command rời rạc mang matchId, actorId, turnId, requestId, type và payload riêng. RequestId tạo một lần cho thao tác; MoveInput/ChargeAimInput là ý định liên tục có sequence, không trả CommandResult mỗi tick. Tên field và kiểu theo schema Draft.
 
-Khi bạn nhấn bắn, game trên máy bạn (**Client**) gửi thông tin trận, goblin, vũ khí và cách ngắm để server kiểm tra
+CommandResult ghép đúng (matchId, actorId, requestId), chứa Accepted/Rejected, error và matchRevision. Accepted nghĩa thao tác đã commit, không nghĩa projectile đã nổ. Rejected phải có ActionError và không để lại thay đổi dở dang; lỗi nội bộ hoặc transport tách khỏi lỗi nghiệp vụ.
 
-![Firing Request Sequence: Client gửi yêu cầu, server kiểm tra rồi tạo đạn và trừ Energy nếu hợp lệ, trả kết quả và state cho UI, từ chối thì không đổi gameplay state.](../assets/diagrams/firing-sequence.svg)
+## Authentication và Authorization
 
-Sơ đồ minh họa một yêu cầu bắn mới, chưa quy định thứ tự đến của gói phản hồi và đồng bộ qua mạng
+Online: MOD-18 xác minh phiên/admission và roster trước khi tạo CommandContext; UserId/PlayerId/actorId Client khai không chứng minh quyền điều khiển. Gateway offline dùng local authority theo cùng luật, không bắt đăng nhập Nakama. AI chỉ gửi ý định cho actor đã được cấp quyền, không bỏ qua validation hoặc chi phí.
 
-| Thông tin | Ý nghĩa |
+Chỉ module sở hữu được ghi state qua thao tác hợp lệ. Game State tổng hợp dữ liệu chỉ đọc; UI và networking không tính lại damage, chi phí, phần thưởng hoặc kết quả. Admission, bảo vệ credential và backend trust theo [Networking](networking-backend-contracts.md#kết-nối-vào-match-server).
+
+## Validation và Error Handling
+
+Sau xác thực và tra kết quả cũ, yêu cầu mới phải đúng match, actor, lượt/phase, trạng thái sống/chưa hoàn tất, tham số hữu hạn và miền cấu hình. Module tính năng kiểm tra grounded, ownership, target và tài nguyên riêng; phần tranh chấp kiểm tra lại tại commit.
+
+| Nhóm | ActionError Draft |
 | --- | --- |
-| `matchId` | Mã trận đấu |
-| `actorId` | Mã goblin muốn hành động, thuộc nhóm mã đối tượng `EntityId` |
-| `turnId` | Mã lượt để nhận ra yêu cầu mới đến sau khi lượt đã đổi |
-| `requestId` | Mã yêu cầu, giữ nguyên khi phải gửi lại |
-| `type` | Hành động muốn làm, ở đây là `Fire` |
-| `payload` | Thông tin riêng của hành động, với bắn là vũ khí, góc và lực |
+| Không có quyền | Unauthorized |
+| Mục tiêu/tham số không hợp lệ | InvalidTarget, InvalidArgument |
+| Sai lượt hoặc không được hành động | StaleTurn, ActionNotAllowed |
+| Không đủ tài nguyên/quyền sở hữu | InsufficientEnergy, InsufficientMaterials, ItemUnavailable |
+| Công thức/kỹ năng không khả dụng | RecipeUnavailable, AbilityUnavailable |
+| Nguồn loot hoặc định danh yêu cầu xung đột | LootUnavailable, RequestConflict |
 
-Ví dụ JSON ghi tên và giá trị để nhóm review, chưa chốt cách gửi qua Netcode for GameObjects (NGO)
+Lỗi sau Accepted không đổi kết quả cũ thành Rejected. Authority theo dõi tác động/lỗi đang chờ trước khi hoàn tất Resolve; không báo thành công, hoàn tài nguyên hoặc chạy lại toàn bộ physics khi chưa biết kết quả. Phương án commit nguyên vẹn tại [Gameplay Contracts](gameplay-contracts.md#giao-dịch-tài-nguyên-và-spawn).
+
+## Idempotency và Retry
+
+Khóa đề xuất là (MatchId, EntityId, RequestId). Sau xác thực người gửi, tra cache **trước** khi kiểm tra lượt/tài nguyên hiện tại. Cùng ID và nội dung trả kết quả cũ, kể cả sau đổi lượt/reconnect; khác nội dung trả RequestConflict. Giữ kết quả suốt match; thời gian giữ sau trận và khôi phục qua server restart còn TBD.
+
+Client chưa biết kết quả giữ Pending và đối chiếu cùng request, không tự hoàn tiền hoặc cấp ID mới cho cùng thao tác. Ghép theo actor để pending của một người không khóa cả đội. Phản hồi retry có thể mang revision cũ, chỉ đối chiếu request, không rollback state.
+
+Một phát bắn còn cần khóa theo ChargeId cho release/timeout, một nguồn loot cần claim/grant identity và một lần bị loại cần identity chuyển đồ. Reliable delivery không thay các khóa chống áp dụng lặp này.
+
+## Giới hạn request và cache
+
+**Profile kỹ thuật Provisional để prototype, cần Khoa/Khôi review; không phải balance gameplay.** Áp dụng tại gateway trước khi cấp phát payload/cache:
+
+| Thành phần | Giới hạn đề xuất |
+| --- | --- |
+| MatchId | 1–128 ký tự ASCII thuộc `[A-Za-z0-9._:-]`; giá trị phải khớp match đã admission |
+| RequestId / TurnId / InputSequence | `uint` theo Shared Data Models; không nhận chuỗi tùy ý hoặc wrap trong match |
+| ChargeId / OperationId nhận từ Client | 1–64 ký tự ASCII cùng tập trên; scope và quyền theo actor/turn |
+| Command rời rạc | Tối đa 4 KiB payload mã hóa; giới hạn phải kiểm tra trước cấp phát/deserialize không giới hạn |
+| Request đang xử lý | Tối đa 32/actor |
+| Kết quả cache | Tối đa 4.096/actor/match; gồm kết quả Rejected đã nhận vào dispatcher |
+| Request mới rời rạc | 10/giây/actor, burst 20; MoveInput/ChargeAimInput có giới hạn luồng riêng, không vào cache command |
+
+Reserve slot pending và slot kết quả trước dispatch để commit luôn có chỗ lưu kết quả. Cùng key đang xử lý ghép vào Pending, không chạy lại; khác PayloadHash trả RequestConflict. Không ghi cache cho nguồn chưa xác thực hoặc gói chưa qua validation kích thước/định dạng. Dùng PayloadHash có kích thước cố định; không giữ payload tùy ý trong cache. Giữ kết quả đã commit đến hết match, không đẩy bản cũ ra rồi thực thi lại retry. Khi cache đầy, request mới bị chặn trước gameplay với ActionNotAllowed, không thêm entry; retry của key đã có vẫn trả kết quả cũ. Khi hết match phải có cleanup; việc lưu bền/TTL sau trận vẫn TBD trước hỗ trợ server restart.
+
+## State, Revision và Event
+
+Baseline là bản đủ để khởi tạo/resync; delta chỉ áp dụng trên đúng nền. ServerTick là nhịp mô phỏng, matchRevision là phiên bản trạng thái. Dữ liệu cũ/lặp không kéo state lùi. MatchRevision có thể nhảy số vì lọc riêng từng người nhận; không dùng bước nhảy này để phát hiện mất gói. Chỉ chuỗi delta có baseRevision bắt buộc khớp nền; thiếu nền thì lấy baseline thay vì đoán. Terrain có revision và collider progress riêng; khớp revision không tự chứng minh nội dung khớp.
+
+Event báo việc đã xác nhận, có EventId để nhận ra lặp; không thay state và không tự trừ/cấp tài nguyên. Consumer đăng ký/đệm cập nhật, đọc baseline rồi nối các thay đổi để không mất khoảng giữa. HUD mở lại đọc state hiện tại, không chỉ phát lại event cũ.
+
+Những phần tài nguyên của cùng giao dịch phải được nhận diện và công bố nhất quán. MOD-19 lọc dữ liệu theo quyền nhận trước khi gửi; không gửi Inventory đối thủ rồi chỉ ẩn bằng UI. Readiness chỉ có sau scene, baseline và collider cần thiết; load scene không tự cấp quyền hành động.
+
+## Ví dụ trao đổi Fire
+
+Ví dụ logic Draft, không phải wire format. Authority đã nhận StartCharge và đang giữ ChargeState; người chơi thả Space gửi Fire cùng ChargeId. Góc/lực là preview để đối chiếu, authority tính/xác minh theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
+
+![Firing Request Sequence: xác thực, kiểm tra, commit phí/spawn rồi trả kết quả và đồng bộ state.](../assets/diagrams/firing-sequence.svg)
 
 ```json
 {
   "matchId": "match-demo",
-  "requestId": "req-17",
-  "turnId": "turn-3",
-  "actorId": "goblin-a",
+  "actorId": 1,
+  "turnId": 3,
+  "requestId": 17,
   "type": "Fire",
-  "payload": { "weaponId": "weapon-demo", "aimDegrees": 45, "power01": 0.65 }
+  "payload": {
+    "chargeId": "charge-7",
+    "weaponId": "weapon-demo",
+    "aimDegrees": 45,
+    "power01": 0.65
+  }
 }
 ```
 
-Có thể đọc là goblin A muốn bắn vũ khí minh họa ở góc 45 độ trong lượt 3, với lực `0.65` trên thang `0` đến `1`, các số chỉ để minh họa và cách kiểm tra nạp lực vẫn TBD
-
-Kiểu ID và đơn vị đề xuất nằm trong [bảng dữ liệu chung](shared-data-models.md), phần nối với Nakama/NGO do Khôi quản lý. Các ID trong JSON là giá trị minh họa để review, chưa chốt kiểu C# hoặc định dạng mạng
-
-## Server kiểm tra và trả kết quả
-
-Server tạo `CommandContext` từ người gửi và quyền điều khiển đã xác thực, kiểm tra lượt, trạng thái goblin, tham số và tài nguyên khi áp dụng. Chi phí, damage, phần thưởng và thời gian mô phỏng do server tính, không dùng kết quả Client tự khai
-
-`CommandResult` trả mã yêu cầu, `Accepted` hoặc `Rejected` và lỗi nếu có, hai nhánh xử lý thể hiện trong hình trên
-
-Thiếu Energy thì không tạo đạn hay trừ tài nguyên, `matchRevision` là phiên bản trạng thái trận để đối chiếu cũ và mới
+Authority xác minh rồi commit phí/spawn một lần. Ví dụ phản hồi:
 
 ```json
 {
   "matchId": "match-demo",
-  "requestId": "req-17",
-  "status": "Rejected",
-  "error": "InsufficientEnergy",
-  "matchRevision": 41
-}
-```
-
-Yêu cầu hợp lệ `req-18` nhận `Accepted`, trạng thái gameplay vẫn lấy từ server
-
-```json
-{
-  "matchId": "match-demo",
-  "requestId": "req-18",
+  "actorId": 1,
+  "requestId": 17,
   "status": "Accepted",
   "matchRevision": 42
 }
 ```
 
-| Trường hợp từ chối | Lỗi đề xuất |
-| --- | --- |
-| Chưa xác thực, sai trận hoặc không có quyền điều khiển | `Unauthorized` |
-| Đối tượng không tồn tại, tham số không hữu hạn hoặc ngoài miền cho phép | `InvalidTarget`, `InvalidArgument` |
-| Yêu cầu mới sai lượt, sai đội hoặc giai đoạn không cho hành động | `StaleTurn`, `ActionNotAllowed` |
-| Thiếu Energy, Scrap hoặc vật phẩm | `InsufficientEnergy`, `InsufficientMaterials`, `ItemUnavailable` |
-| Công thức hoặc kỹ năng chưa mở hay không được phép dùng | `RecipeUnavailable`, `AbilityUnavailable` |
-| Loot đã có người nhận hoặc cùng mã yêu cầu nhưng khác nội dung | `LootUnavailable`, `RequestConflict` |
+StateUpdate xác nhận Energy/projectile; CommandResult và state có thể đến khác thứ tự. Thiếu Energy thì trả Rejected với InsufficientEnergy, không spawn hoặc tính phí. Gửi lại release giữ nguyên ID, trả kết quả đã lưu mà không tạo phát thứ hai.
 
-Nếu server đã bắn nhưng phản hồi chưa tới, Client gửi lại cùng `requestId` để server trả kết quả cũ, tránh tạo thêm đạn và trừ Energy lần nữa. Đề xuất nhận diện bằng `(MatchId, EntityId, RequestId)`, tra kết quả sau khi xác thực người gửi nhưng trước khi kiểm tra lượt/tài nguyên hiện tại
-
-Cùng mã và cùng nội dung trả kết quả đã lưu, đổi nội dung thì trả `RequestConflict`. Kết quả được giữ suốt match kể cả kết nối lại, chưa nhận phản hồi thì Client giữ trạng thái chờ, không tự hoàn tiền hoặc tạo yêu cầu mới cho cùng hành động
-
-## Các luồng trao đổi cần thống nhất
-
-Khi đạn trúng goblin, Projectile phát hiện va chạm rồi phối hợp Combat, Character, Movement và Terrain theo ranh giới DES-001, bảng này chỉ ghi đầu vào và kết quả cần trao đổi
-
-| Luồng | Bên nhận và dữ liệu gửi vào | Kết quả |
-| --- | --- | --- |
-| `MoveInput` | Movement nhận `matchId`, `actorId`, `turnId`, `inputSequence`, `axis` | Cập nhật chuyển động, phối hợp Energy áp dụng chi phí theo luật |
-| `Jump` | Movement nhận các mã trận, goblin, lượt và yêu cầu | Nhảy nếu hợp lệ, phối hợp Energy |
-| `Fire` | Weapon & Projectile nhận các mã chung và `weaponId`, `aimDegrees`, `power01` | Tạo đạn, áp dụng chi phí qua Energy |
-| `ResolveImpact` | Combat và các module liên quan nhận `projectileId`, mục tiêu, điểm va chạm do server tạo | Character cập nhật Health, Movement áp dụng knockback, Terrain đổi địa hình, mỗi projectile chỉ nổ một lần |
-| `Craft` | Crafting nhận các mã chung và mã công thức `recipeId` | Inventory đổi Scrap/vật phẩm, Energy áp dụng chi phí từ cấu hình server |
-| `CollectLoot` | Loot nhận các mã chung và `lootId` từ tương tác đã xác minh | Nhận một lần rồi cấp qua Inventory |
-| `UseAbility` | Ability nhận các mã chung và `abilityId`, dữ liệu mục tiêu/ngắm còn TBD | Gọi các module sở hữu dữ liệu liên quan để áp dụng hiệu ứng |
-| AI và Environment | Gửi yêu cầu offline hoặc sự kiện hệ thống qua cùng ranh giới xử lý | AI vẫn kiểm tra luật và Energy, Environment dùng quyền hệ thống |
-
-Craft và nhận loot phải hoàn tất như một hành động thống nhất, thất bại thì không trừ hoặc cấp một phần tài nguyên. Hai đồng đội được hành động cùng lượt nhưng mỗi goblin dùng Energy riêng
-
-Di chuyển liên tục đánh số mẫu bằng `inputSequence` để mẫu cũ không ghi đè mẫu mới, còn nhảy dùng `RequestId` như bắn. Khi mất input hoặc rời giai đoạn điều khiển phải dừng áp dụng ý định di chuyển cũ, server vẫn mô phỏng đạn và knockback trong giai đoạn chờ chuyển lượt gọi là **Resolve**
-
-Luật projectile, crate và chest giữ theo [quyết định đã chốt](../game-design/projectile-interactions.md), còn quyền quyết định gameplay online ở Dedicated Server, Offline Practice dùng cùng luật qua mô phỏng cục bộ mà không bắt buộc đăng nhập hoặc kết nối NGO/Nakama
-
-## Dữ liệu trả về Client và UI
-
-Sau khi bắn, gói thông tin server xác nhận như vị trí đạn và Energy còn lại gọi là `StateUpdate`. Khi vào trận hoặc kết nối lại, Client nhận bản trạng thái đầy đủ gọi là **baseline** trước rồi mới áp dụng thay đổi nối tiếp
-
-`serverTick` là nhịp mô phỏng, `matchRevision` là số phiên bản trạng thái. Dữ liệu cũ không ghi đè bản mới, nếu terrain đang ở bản 7 nhưng nhận thay đổi yêu cầu bắt đầu từ bản 8 thì phải lấy lại baseline vì còn thiếu dữ liệu
-
-Luật cần hiển thị lượt, thời gian và tài nguyên trên HUD, nên Game State gom phần thông tin cần đọc thành `MatchReadModel`. Event là thông báo việc đã xảy ra, còn trạng thái cho biết hiện tại dữ liệu là gì, vì vậy HUD mở lại phải đọc trạng thái hiện tại trước rồi mới theo dõi event
-
-| Dữ liệu | Bên nhận và nội dung | Cách sử dụng |
-| --- | --- | --- |
-| `StateUpdate` | Client nhận `matchId`, `serverTick`, `matchRevision`, trạng thái/thay đổi và loại baseline/update | Áp dụng đúng thứ tự, các phần tài nguyên của cùng hành động phải được nhận diện để hiển thị kết quả hoàn chỉnh |
-| `TerrainUpdate` | Terrain phía Client nhận `matchId`, `baseRevision`, `terrainRevision` và dữ liệu thay đổi | Base phải khớp bản đang có, sai hoặc thiếu thì yêu cầu baseline terrain |
-| `MatchReadModel` | UI nhận lượt, đội, round, thời gian và dữ liệu HUD từ Game State | Đọc để hiển thị, không sửa dữ liệu gốc |
-| Event hiển thị | Audio/VFX và Character Presentation nhận thông báo đã xác nhận, có cách nhận ra lặp | Hiệu ứng không chạy hai lần vì cùng thông báo được gửi lại |
-
-Phản hồi của yêu cầu gửi lại có thể mang revision cũ, chỉ dùng đối chiếu yêu cầu chứ không kéo trạng thái lùi về bản đó
-
-Input phân biệt UI/gameplay để phím đã được cửa sổ UI xử lý không đồng thời thành hành động gameplay. Camera và animation quản lý hiển thị cục bộ theo dữ liệu đã xác nhận, Scene Management mở/đóng scene theo tiến trình trận, load scene xong không tự có quyền điều khiển
-
-## Trao đổi với Nakama
-
-Khôi nối phần đăng nhập, phòng chờ và quyền tham gia trận với Nakama/Match Server, các luồng này cung cấp thông tin để người chơi vào đúng trận và lưu kết quả từ server
-
-| Luồng | Thông tin trao đổi | Điều cần giữ |
-| --- | --- | --- |
-| Đăng nhập và profile | Phiên đăng nhập, thông tin người chơi | Backend xác định quyền tài khoản, mã Client tự khai không chứng minh quyền điều khiển match |
-| Vào trận | Địa chỉ server và thông tin xác nhận quyền tham gia | Cần xác thực trước khi điều khiển, load scene không thay bước này |
-| `MatchResult` | `matchId`, người tham gia, kết quả và lý do từ server đã xác thực | Lưu theo `MatchId` để gửi lại không thành hai kết quả, không tin kết quả Client tự khai |
-
-## Những phần còn chờ chốt
-
-| Phần việc | Người phối hợp | Chờ quyết định |
-| --- | --- | --- |
-| Ranh giới module | Cả nhóm theo DES-001 | Đã chốt ở DES-001; giữ trách nhiệm và dependency ở bước 3.2, 3.3 |
-| Luật chơi | Luật cùng Khoa theo DES-003 | Chi phí, góc/lực hợp lệ, lượt và reset Energy, Resolve, phân xử cùng nhịp mô phỏng, kết quả và disconnect |
-| Định dạng và gửi dữ liệu | Khoa cùng Khôi | Kiểu ID, field/lỗi, đánh số tick/revision, mã hóa terrain và dựng collider, tần suất/kênh gọi qua mạng, dự đoán hiển thị và giới hạn gói |
-| Mất kết nối và yêu cầu đang chờ | Khôi cùng Khoa | Retry, thời gian giữ kết quả sau trận, khôi phục khi server restart, input hết hạn/dừng và sequence khi reconnect |
-| Backend và hiển thị | Khôi cùng Luật và Khoa | Cấp phát server/hosting, xác thực nguồn báo kết quả, báo cáo mâu thuẫn, quyền quay lại trận, read model/event và hiệu ứng dự đoán |
-
-Nhóm cần review các trường hợp gửi lại yêu cầu, đổi lượt, tranh loot, craft thất bại, terrain thiếu cập nhật và HUD mở lại. Cách giữ nhất quán tài nguyên cần Khoa cùng Khôi chốt, kết nối lại phải lấy baseline và đối chiếu yêu cầu đang chờ trước khi điều khiển tiếp
-
-Đây là bản thiết kế để cả ba review, chưa có kết quả kiểm thử gameplay và chưa tạo interface C# hay RPC, tức cách gọi chức năng qua mạng. Khi đổi contract không tương thích, bên cung cấp và bên dùng dữ liệu cần cùng review rồi cập nhật phiên bản và ví dụ trước khi merge
+Khi thay contract không tương thích, provider và consumer cùng review, cập nhật schema, registry và ví dụ trước khi merge.

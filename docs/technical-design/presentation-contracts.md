@@ -1,12 +1,12 @@
 # Giao tiếp giữa Presentation và các hệ thống
 
-**DES-002**, bước 3.7, phiên bản `0.1.1`, trạng thái **Draft**, cập nhật 11/12/2026
+**DES-002**, bước 3.7, phiên bản `0.2.0`, trạng thái **Draft**, cập nhật 12/12/2026
 
 Luật phụ trách Presentation, phối hợp Khoa về gameplay và Khôi về online/backend tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9). Deadline giữ **12/12/2026**.
 
 Presentation nhận thao tác, gửi yêu cầu và hiển thị kết quả. Khi bấm Craft, UI không tự trừ Scrap hoặc tạo vũ khí.
 
-Dữ liệu dùng [Shared Data Models 3.4](shared-data-models.md), xử lý hành động theo [Gameplay Contracts 3.5](gameplay-contracts.md), backend và đồng bộ theo [Networking & Backend Contracts 3.6](networking-backend-contracts.md). Bản này chưa tạo code, mock hoặc asset.
+Dữ liệu dùng [Shared Data Models 3.4](shared-data-models.md), xử lý hành động theo [Gameplay Contracts 3.5](gameplay-contracts.md), backend và đồng bộ theo [Networking & Backend Contracts 3.6](networking-backend-contracts.md).
 
 ## Quy tắc chung
 
@@ -28,7 +28,7 @@ MOD-23 đọc [GameInputActions.inputactions](../../ScrappyGoblins/Assets/_Game/
 | `Move` | A / D | `MoveInput.axis` từ -1 đến 1 |
 | `Jump` | W | `JumpCommand` |
 | `Aim` | Down / Up Arrow | Ý định đổi góc ngắm cục bộ |
-| `Fire` | Space | `FireCommand` theo cơ chế giữ/thả cần chốt |
+| `Fire` | Space | StartChargeCommand khi giữ, ChargeAimInput khi ngắm, FireCommand khi thả theo lifecycle Draft |
 | `Dig` | F | `DigCommand` |
 | `Ability` | Q | `UseAbilityCommand` |
 | `Backpack` | B | Mở/đóng Backpack |
@@ -39,6 +39,8 @@ MOD-23 đọc [GameInputActions.inputactions](../../ScrappyGoblins/Assets/_Game/
 | `Pause` | Escape | Mở menu cục bộ |
 | `PointerPosition` | Mouse Position | Vị trí con trỏ |
 | `PointerDelta` | Mouse Delta | Độ dịch con trỏ khi kéo camera |
+| Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
+| Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
 
 ### Dừng di chuyển
 
@@ -50,7 +52,9 @@ Nếu mất packet dừng, server dùng timeout của 3.6. Dừng ý định kh�
 
 Góc/thanh lực có thể hiển thị ngay trên Client; giới hạn lấy từ cấu hình được phép đọc. Authority xác minh phát bắn, không tin preview như kết quả chính thức.
 
-`Fire` hiện là Button gắn Space, chưa cấu hình interaction Hold/Release. Controller cần phân biệt thả để bắn với hủy do mất focus/disable input, tránh tự bắn khi mở menu. Chính sách charge/hủy chờ DES-003; target Dig/Ability và ý nghĩa EndTurn cá nhân/đội vẫn TBD.
+Fire hiện là Button gắn Space. Theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle), controller gửi StartCharge, cập nhật góc và release cùng ChargeId; authority tính/xác minh lực. Preview đọc ChargeState/cấu hình, không tự tạo projectile khi timer UI về 0.
+
+Input canceled khác release. Chính sách mất focus, modal, đổi vũ khí và EndTurn còn TBD tại lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
 
 ### Input của UI
 
@@ -74,7 +78,7 @@ SubmissionReceipt Submit(
     GameplayCommand command);
 ```
 
-`SubmissionReceipt` báo kết quả gửi cục bộ, chưa phải kết quả gameplay.
+`SubmissionReceipt` Draft gồm RequestId và trạng thái gửi cục bộ/lỗi transport (kiểu TBD), chưa phải kết quả gameplay. Pending/callback gắn actor, match và vòng đời panel.
 
 | Trạng thái gửi | Ý nghĩa |
 | --- | --- |
@@ -90,6 +94,15 @@ bool TrySubmitMoveInput(
 ```
 
 Giá trị trả về chỉ báo nhận vào đường gửi cục bộ. Không yêu cầu authority phản hồi từng mẫu input.
+
+### Hàm gửi góc khi nạp
+
+```csharp
+bool TrySubmitChargeAim(
+    ChargeAimInput input);
+```
+
+Đây là ý định góc có sequence; kết quả trả về chỉ báo adapter nhận mẫu, không xác nhận gameplay.
 
 ### Nhận kết quả
 
@@ -111,7 +124,7 @@ Không khóa hành động của cả đội vì một panel đang pending. Ghé
 
 ## PC-03: HUD
 
-MOD-24 dùng lại `IGameStateReader.Read()` của 3.5. Online đọc bản sao được MOD-19 cho phép nhận; offline đọc bản tổng hợp MOD-04. Các module dưới đây là nguồn state, HUD không gọi implementation của họ.
+MOD-24 dùng lại `IGameStateReader.ReadHud()` của 3.5. Online đọc bản sao được MOD-19 cho phép nhận; offline đọc bản tổng hợp MOD-04. Các module dưới đây là nguồn state, HUD không gọi implementation của họ.
 
 | Thành phần | Nguồn dữ liệu | Khi cập nhật |
 | --- | --- | --- |
@@ -124,7 +137,7 @@ MOD-24 dùng lại `IGameStateReader.Read()` của 3.5. Online đọc bản sao 
 | Timer | `TurnState.remainingTimeMs` | Dữ liệu thời gian chính thức cập nhật |
 | Wind | `EnvironmentState`, MOD-15 | State mới, `WindChanged` |
 | Cảnh báo hazard | `EnvironmentState`, MOD-15 | State mới, `HazardStarted`/`HazardEnded` |
-| Scrap | `InventoryState`, MOD-11 | State mới, `InventoryChanged` |
+| Nguyên liệu | `InventoryState.materials` theo MaterialId, MOD-11 | State mới, `InventoryChanged` |
 | Weapon slots | Inventory và WeaponSelectionState, MOD-11/09 | State mới hoặc lựa chọn đã xác nhận |
 | Ability slot | `AbilityState`, MOD-13 và cấu hình đọc được | State mới, `AbilityUsed` |
 | Góc ngắm | Ý định cục bộ MOD-23, đối chiếu cấu hình MOD-09 | Input ngắm thay đổi |
@@ -132,7 +145,7 @@ MOD-24 dùng lại `IGameStateReader.Read()` của 3.5. Online đọc bản sao 
 
 ### Khởi tạo và cập nhật
 
-Mọi thành phần đọc baseline khi khởi tạo. Dữ liệu chưa sẵn sàng hiển thị đang tải/chưa biết, không mặc định thành 0. Timer UI hết không tự chuyển lượt; cách dùng thêm deadline server cần review model.
+Mọi thành phần đọc baseline khi khởi tạo. Dữ liệu chưa sẵn sàng hiển thị đang tải/chưa biết, không mặc định thành 0. Timer UI hết không tự chuyển lượt; đọc actionDeadlineMs/remainingTimeMs của TurnState, không tự đổi pha.
 
 `IGameplayEventSource` là abstraction đề xuất cho thông báo state/event. Provider online thông báo sau khi cập nhật bản sao, offline dùng thay đổi được authority xác nhận.
 
@@ -144,9 +157,9 @@ event Action StateChanged;
 event Action<ConfirmedGameplayEvent> EventReceived;
 ```
 
-`StateChanged` báo cần đọc lại. `ConfirmedGameplayEvent` cần match, EventId, loại và payload theo 3.4; model cụ thể còn chờ review.
+`StateChanged` báo cần đọc lại; envelope dùng MatchId và Revision Draft. `ConfirmedGameplayEvent` cần match, EventId, loại và payload theo 3.4; payload lấy từ [Event registry](shared-data-models.md#event-registry); visibility và cách gom thông báo còn TBD.
 
-Đăng ký/đệm thông báo trước, đọc baseline rồi xử lý cập nhật nối tiếp để không mất thay đổi trong lúc bind. Readiness/version của view còn cần bổ sung; event không tự giải quyết thứ tự dữ liệu.
+Đăng ký/đệm thông báo trước, đọc baseline rồi xử lý cập nhật nối tiếp để không mất thay đổi trong lúc bind. MatchReadModel có isReady/matchRevision; event không tự giải quyết thứ tự dữ liệu.
 
 ### Đóng và mở lại UI
 
@@ -161,7 +174,7 @@ Luật triển khai trong MOD-24, đọc Inventory và WeaponSelectionState qua 
 | Thao tác | Dữ liệu hoặc yêu cầu |
 | --- | --- |
 | Mở Backpack | Đọc Inventory hiện tại |
-| Xem Scrap/vật phẩm | Đọc Scrap và số lượng do Inventory sở hữu |
+| Xem nguyên liệu | Đọc MaterialStack theo MaterialId; MAT-01 là Metal Scrap, không cộng scrapCount riêng |
 | Xem thông tin vũ khí | Cấu hình vũ khí được phép đọc |
 | Chọn vũ khí | Gửi `SelectWeaponCommand` |
 | Đóng Backpack | Chỉ thay trạng thái panel cục bộ |
@@ -185,7 +198,7 @@ Luật triển khai trong MOD-24. Recipe/chi phí đi qua dữ liệu chỉ đ�
 
 Thiếu dữ liệu hoặc được biết là không khả dụng thì disable nút. Trong lúc chờ, dùng trạng thái PC-02. Chỉ hiển thị tiêu hao/sản phẩm đã được xác nhận nhất quán, không cộng trừ riêng từ event; cách nhận diện nhóm cập nhật tài nguyên theo 3.6.
 
-UI không tạo bộ luật craft thứ hai. Recipe projection và cách thể hiện lỗi cần nhóm review, không tự chốt cost/balance.
+Recipe projection Draft gồm RecipeId, MaterialStack[] ingredients, EnergyAmount energyCost, WeaponId output và availability/lỗi TBD. UI không giữ bản cost/balance có quyền sửa riêng.
 
 ## PC-06: Weapon và Ability UI
 
@@ -199,7 +212,7 @@ Luật triển khai trong MOD-24.
 | Trạng thái kỹ năng | AbilityState và cấu hình đọc được |
 | Dùng kỹ năng | UseAbilityCommand |
 
-Preview và pending là cục bộ. UI không tự tiêu hao lượt dùng hoặc xác nhận target/chi phí. Giới hạn, availability và kiểu target chờ DES-003/004.
+Preview và pending là cục bộ. UI không tự tiêu hao lượt dùng hoặc xác nhận target/chi phí. Projection ability/weapon gồm ID, ownership/selection, remainingUses, cost và availability/target TBD. Giới hạn, availability và kiểu target theo [4.5](https://github.com/Tienluat123/scrappy-goblins/issues/10) và cấu hình 4.6; phần Provisional cần duyệt trước áp dụng.
 
 ## PC-07: Authentication và Profile UI
 
@@ -302,7 +315,7 @@ First Playable có thể dùng placeholder. Predicted VFX và cách đối chi�
 
 ## PC-13: Scene Management
 
-MOD-28 điều phối chuyển scene; Bootstrap ghép dịch vụ, không thay trách nhiệm navigation. Đã đối chiếu scene và Build Profiles với [scene setup](scene-setup.md).
+MOD-28 điều phối chuyển scene; Bootstrap ghép dịch vụ, không thay trách nhiệm navigation. Danh sách scene và Build Profiles theo [scene setup](scene-setup.md).
 
 ### Danh sách scene
 
@@ -328,7 +341,7 @@ Task<SceneTransitionResult> NavigateAsync(
     CancellationToken cancellationToken);
 ```
 
-SceneId ánh xạ sáu scene hiện có. Context mang định danh tiến trình/match để đối chiếu, không nhận cờ tự khai để bỏ admission. Shared không chứa Unity Scene hoặc NetworkManager.
+SceneId là khóa enum Draft ánh xạ sáu scene hiện có; SceneTransitionContext mang match/allocation/process identity, không nhận cờ tự khai để bỏ admission. Field/kiểu chi tiết còn TBD. Shared không chứa Unity Scene hoặc NetworkManager.
 
 Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo đảm Unity đã hủy load; cần bỏ callback cũ và giữ một tiến trình điều phối duy nhất.
 
@@ -342,7 +355,7 @@ Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo
 | MainMenu | Create/JoinLobby thành công | Lobby |
 | Lobby | Allocation đúng và admission thành công | Arena_Prototype |
 | MainMenu đang tìm trận | Allocation đúng và admission thành công | Arena_Prototype |
-| MainMenu offline | Local simulation được khởi tạo | Arena_Prototype |
+| MainMenu offline (**route Provisional/TBD**) | Local simulation được khởi tạo; điểm vào chưa được duyệt | Arena_Prototype |
 | Arena_Prototype | MatchResult chính thức đã có | Results |
 | Results | Người chơi chọn quay lại, cleanup hoàn tất | MainMenu |
 | Lobby | LeaveLobby hoặc mất phòng được backend xác nhận | MainMenu |
@@ -378,50 +391,15 @@ Luật có thể dựng UI trong Sandbox_UI bằng mock cùng contract productio
 
 Mock không tính lại damage, craft cost hoặc cập nhật Inventory theo bộ luật riêng. Có thể thử phản hồi tức thời, chậm, lặp hoặc đến sau khi đóng panel.
 
-Bootstrap chỉ nối mock tường minh trong sandbox/test. Production dùng adapter thật, không tự thay bằng mock khi mất mạng hoặc backend lỗi. Bước này chưa tạo mock hay sửa scene.
+Bootstrap chỉ nối mock tường minh trong sandbox/test. Production dùng adapter thật, không tự thay bằng mock khi mất mạng hoặc backend lỗi.
 
-## Phần cần review
+## Tiêu chí nghiệm thu Presentation
 
-| Nội dung | Người phối hợp |
+| Nhóm | Kết quả cần quan sát |
 | --- | --- |
-| SubmissionReceipt, pending/callback lifetime, RequestId/InputSequence | Luật + Khôi + Khoa |
-| MatchReadModel, recipe/ability/weapon projection, readiness/version của view | Luật + Khoa + Khôi |
-| ConfirmedGameplayEvent và thông báo StateChanged | Khoa + Khôi + Luật |
-| IAuthenticationService cho auth/profile, chưa có chữ ký trong 3.6 | Khôi + Luật |
-| ILobbyService cho thao tác phòng, chưa có chữ ký trong 3.6 | Khôi + Luật |
-| IMatchmakingService cho tìm/hủy trận, chưa có chữ ký trong 3.6 | Khôi + Luật |
-| IMatchConnectionService cho kết nối trận, chưa có chữ ký trong 3.6 | Khôi + Luật |
-| SceneId, SceneTransitionContext/Result, driver load và offline chưa đăng nhập | Luật + Khôi |
-| Charge, availability, EndTurn, target/usage và cost | DES-003/004, Luật + Khoa; Khôi review tích hợp |
-
-Các kiểu trao đổi mới là đề xuất, chưa sửa Shared Data Models hoặc chữ ký 3.5/3.6. View state chỉ dùng trong Presentation không bắt buộc đưa vào Shared. Giữ GameplayCommand, CommandResult và event hiện có; ActionCommand, ActionResult và TurnChanged trong ví dụ đầu vào không trở thành bộ tên chính thức mới.
-
-## Kiểm chứng khi triển khai
-
-Đây là tiêu chí thiết kế, chưa có kết quả runtime ở bước 3.7.
-
-| Ca kiểm tra | Kết quả cần quan sát |
-| --- | --- |
-| Binding | Đúng action và phím trong asset hiện tại |
-| UI focus | Enter/W/Space/scroll không đồng thời kích hoạt gameplay |
-| Move thả/mất focus | Kết thúc ý định cũ, không tự tiếp tục khi mở lại |
-| Charge bị hủy | Không tự bắn khi mất focus hoặc đổi phase |
-| Fire hợp lệ | Một thao tác tạo một request, authority kiểm tra lực |
-| HUD khởi tạo/mở lại | Đọc baseline, không mất cập nhật lúc bind |
-| HUD thiếu dữ liệu | Hiển thị chưa sẵn sàng, không mặc định số 0 |
-| State mới/cũ | Hiển thị theo provider, revision cũ không rollback |
-| Hai đồng đội | Mỗi actor hiển thị đúng tài nguyên, không bị khóa chung |
-| Craft/chọn vũ khí/ability | Hiển thị pending, chặn double-click đúng thao tác |
-| Request bị từ chối | Hiển thị lỗi, không tự sửa tài nguyên |
-| Craft được chấp nhận | Hiển thị tài nguyên và sản phẩm đã xác nhận nhất quán |
-| Login lỗi | Không chuyển sang MainMenu |
-| Lobby/matchmaking | Theo state backend, callback cũ không đưa vào sai trận |
-| Scene online | Một driver chuyển, chỉ bật input sau readiness |
-| Scene offline | Không bắt đăng nhập, không dùng mock production |
-| Results | Chỉ hiển thị MatchResult chính thức |
-| Unload/đổi match | Bỏ subscription và callback hết vòng đời |
-| Pause online | Không dừng server |
-| Camera/animation | Không sửa vị trí goblin, damage hoặc timing authority |
-| Event nổ bị lặp | Không phát hiệu ứng hai lần hoặc gây damage |
-| Mock | Cùng contract, thử được phản hồi tức thời/chậm/lỗi không cần server |
-| Tỷ lệ màn hình | Bố cục vẫn dùng được bằng chuột và bàn phím |
+| Input | Binding khớp asset; UI focus chặn Enter/W/Space/scroll vào gameplay; thả Move/mất focus dừng ý định cũ, không tự tiếp tục |
+| Charge và Fire | Release/timeout theo lifecycle, một phát/ChargeId; hủy theo policy đã duyệt, UI timer không tự bắn; authority xác minh lực và canceled không giả thành release |
+| HUD và state | Khởi tạo/mở lại đọc baseline, không mất cập nhật lúc bind; thiếu dữ liệu hiện chưa sẵn sàng, revision cũ không rollback; hai actor không dùng nhầm tài nguyên hoặc bị khóa chung |
+| Yêu cầu UI | Pending chặn double-click đúng thao tác; Rejected không tự sửa kho; Accepted craft chỉ hiển thị giao dịch hoàn chỉnh; phản hồi offline tức thời/chậm/lỗi và callback đến muộn đều ghép đúng actor/request |
+| Auth, lobby và scene | Login lỗi không chuyển menu; backend state/callback cũ không đưa sai trận; online có một driver và chờ readiness; offline không bắt đăng nhập hoặc dùng mock production; Results chỉ đọc kết quả chính thức |
+| Vòng đời và hiển thị | Unload/đổi match bỏ callback/subscription; Pause không dừng server; camera/animation không sửa gameplay/timing; event lặp không phát nổ lần hai; mock cùng contract và UI vẫn dùng được bằng chuột/bàn phím khi đổi tỷ lệ |

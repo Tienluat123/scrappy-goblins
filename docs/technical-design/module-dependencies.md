@@ -1,14 +1,10 @@
 # Quy tắc phụ thuộc giữa các module
 
-**DES-001**, bước 3.3, phiên bản `0.1.3`, trạng thái **Draft**
-
-Luật phụ trách, Khoa và Khôi phối hợp review
-
-Cập nhật ngày 11/12/2026 tại [task #8](https://github.com/Tienluat123/scrappy-goblins/issues/8)
+**DES-001**, bước 3.3, phiên bản `0.1.2`, trạng thái **Approved cho DES-001**. Luật phụ trách, Khoa và Khôi phối hợp review. Cập nhật ngày 11/12/2026 tại [task #8](https://github.com/Tienluat123/scrappy-goblins/issues/8)
 
 ## Phạm vi
 
-Đề xuất 6 assembly, tức 6 nhóm code biên dịch riêng, cho 28 module đã có trong [architecture](architecture.md). Shared và Bootstrap hỗ trợ tổ chức code, không thêm module gameplay
+Ranh giới 6 assembly, tức 6 nhóm code biên dịch riêng, cho 28 module đã có trong [architecture](architecture.md). Shared và Bootstrap hỗ trợ tổ chức code, không thêm module gameplay
 
 **Compile-time dependency** là tham chiếu để dùng kiểu/class của nhóm khác, còn **runtime interaction** là trao đổi khi game chạy, có thể thông qua contract mà không biết class cụ thể
 
@@ -27,9 +23,9 @@ Tên `Shared` tương ứng `ScrappyGoblins.Shared`, các nhóm còn lại dùng
 | Presentation | Input, UI, Camera, animation, Audio/VFX | Shared |
 | Bootstrap | Khởi tạo và ghép implementation | Shared, Gameplay, Core, Online, Presentation |
 
-Shared chứa interface và dữ liệu trao đổi thực sự dùng chung, ưu tiên C# thuần, không chứa gameplay implementation, SDK/UI types trong public contract hay state toàn game cho mọi module cùng sửa. Cấu hình riêng của tính năng vẫn thuộc tính năng, kiểu dữ liệu và chữ ký cụ thể theo [DES-002](https://github.com/Tienluat123/scrappy-goblins/issues/9)
+Shared chứa interface và dữ liệu trao đổi thực sự dùng chung, ưu tiên C# thuần, không chứa gameplay implementation, SDK/UI types trong public contract hay state toàn game cho mọi module cùng sửa. Cấu hình riêng của tính năng vẫn thuộc tính năng, kiểu dữ liệu và chữ ký cụ thể theo [DES-002](interface-contracts.md)
 
-Bootstrap là nơi ghép hệ thống, còn gọi là composition root, tạo và giải phóng các implementation theo Online/Offline, không xử lý luật chơi hay thay phần mở/đóng scene của Scene Management. Dùng constructor, hàm khởi tạo hoặc serialized reference khi phù hợp, chưa thêm framework DI
+Bootstrap là nơi ghép hệ thống, còn gọi là composition root, tạo và giải phóng các implementation theo Online/Offline, không xử lý luật chơi hay thay phần mở/đóng scene của Scene Management. Dùng constructor, hàm khởi tạo hoặc serialized reference khi phù hợp; không yêu cầu framework DI
 
 ## Giao tiếp khi chạy
 
@@ -47,7 +43,7 @@ Mũi tên event tới UI/Audio/VFX mô tả trao đổi khi chạy qua contract,
 
 | Phần việc | Online | Offline Practice |
 | --- | --- | --- |
-| Nguồn hành động | Người chơi qua Network adapter | Người chơi hoặc AI qua Local adapter |
+| Nguồn hành động | Người chơi qua Network adapter hoặc bot tại authority | Người chơi hoặc AI qua Local adapter |
 | Core và Gameplay chạy ở | Dedicated Match Server | Mô phỏng cục bộ |
 | Nguồn dữ liệu cho UI | State đã đồng bộ về Client | State cục bộ |
 | Nakama | Tài khoản, lobby và kết nối trận | Không bắt buộc để mô phỏng trận |
@@ -71,12 +67,12 @@ Bootstrap gắn nguồn đọc phù hợp cho HUD, online đọc bản đã đ�
 | DEP-09 | Online và Offline dùng chung Core/Gameplay |
 | DEP-10 | Package ngoài chỉ được tham chiếu ở nơi cần sử dụng |
 
-## Triển khai và phần chờ review
+## Vị trí assembly và trạng thái
 
-Sau khi chốt bước 3.8 mới dự kiến tạo `Assets/_Game/<Group>/ScrappyGoblins.<Group>.asmdef` cho 6 nhóm, Shared và Bootstrap là hai thư mục đề xuất bổ sung. Định nghĩa dùng chung ở `Core/Common/` sẽ chuyển đúng nơi cần, không giữ hai bản contract hoặc để Shared tham chiếu Core
+Thiết kế dùng `Assets/_Game/<Group>/ScrappyGoblins.<Group>.asmdef` cho 6 nhóm. Checkout hiện chưa có `.asmdef` hoặc folder Shared/Bootstrap; đây vẫn là đường dẫn dự kiến, không phải assembly đã triển khai. Định nghĩa dùng chung ở `Core/Common/` sẽ chuyển đúng nơi cần, không giữ hai bản contract hoặc để Shared tham chiếu Core
 
 Khi bắt đầu automated tests mới tạo `ScrappyGoblins.Tests.EditMode` và `ScrappyGoblins.Tests.PlayMode`, test tham chiếu nhóm đang kiểm thử, runtime không tham chiếu test. Package ngoài chỉ được cấu hình ở nơi cần dùng, các reference tự động cũng phải được rà lại
 
-Nhóm cần review bản 3.2, sáu assembly, vị trí contract và mapping từ Core/Common, còn reference package cùng khởi tạo Client/Server phải kiểm chứng khi tạo assembly và build. Hiện chưa tạo `.asmdef`, interface, code hay thay đổi thư mục Unity, kiểm tra đồ thị tài liệu không thay cho compile/build
+Reference package và khởi tạo Client/Server cần kiểm chứng khi tạo assembly/build; đồ thị tài liệu không thay cho compile/build.
 
 Theo [Unity Manual về assembly references](https://docs.unity.com/en-us/engine/6000.0/manual/programming-environment/script-compilation/assembly-definition-files/assembly-definitions-referencing), không được tạo vòng tham chiếu hoặc để custom assembly tham chiếu kiểu trong predefined assembly như `Assembly-CSharp`
