@@ -36,7 +36,7 @@ Môi trường phát triển cục bộ tách riêng tiến trình mô phỏng t
 | Nakama Server (thiết lập ở `BE-001`) | `TCP 7350` (HTTP/WS API), `7349` (gRPC), `7351` (Console) | Xác thực tài khoản, profile, lobby/matchmaking và lưu trữ |
 | Cơ sở dữ liệu của Nakama (thiết lập ở `BE-001`) | `TCP 5432` (PostgreSQL nội bộ Docker) | Lưu dữ liệu bền vững cho Nakama |
 
-Asset cấu hình mặc định nằm tại `Assets/_Game/Settings/Networking/DefaultNetworkEndpointConfig.asset` (`NetworkEndpointConfig`), giữ địa chỉ kết nối `127.0.0.1`, địa chỉ lắng nghe sandbox `127.0.0.1`, cổng `7777`, mã giao thức `SG-NET-001`, `ConnectTimeoutMs = 1000`, `MaxConnectAttempts = 10` và `DisconnectTimeoutMs = 10000`. Khi khởi động, `NetworkEndpointConfig.Resolve()` áp dụng thứ tự ưu tiên từ cao xuống thấp:
+Asset cấu hình mặc định nằm tại `Assets/_Game/Settings/Networking/Resources/DefaultNetworkEndpointConfig.asset` (`NetworkEndpointConfig`), giữ địa chỉ kết nối `127.0.0.1`, địa chỉ lắng nghe sandbox `127.0.0.1`, cổng `7777`, mã giao thức `SG-NET-001`, `ConnectTimeoutMs = 1000`, `MaxConnectAttempts = 10` và `DisconnectTimeoutMs = 10000`. Khi khởi động, `NetworkEndpointConfig.Resolve()` áp dụng thứ tự ưu tiên từ cao xuống thấp:
 
 | Nguồn cấu hình | Tham số hỗ trợ | Ví dụ sử dụng |
 | --- | --- | --- |

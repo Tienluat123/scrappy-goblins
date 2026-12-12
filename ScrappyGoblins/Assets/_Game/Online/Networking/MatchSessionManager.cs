@@ -18,7 +18,9 @@ namespace ScrappyGoblins.Online.Networking
     public sealed class MatchSessionManager : MonoBehaviour
     {
         public const string LogPrefix = "[NET-003]";
+        public const string EndpointConfigResourcePath = "DefaultNetworkEndpointConfig";
 
+        [Tooltip("Optional override; when empty, Resources/DefaultNetworkEndpointConfig is loaded.")]
         [SerializeField] private NetworkEndpointConfig _endpointConfig;
 
         private readonly MatchSessionStateMachine _stateMachine = new MatchSessionStateMachine();
@@ -59,8 +61,8 @@ namespace ScrappyGoblins.Online.Networking
         {
             if (Instance != null && Instance != this)
             {
-                Debug.LogWarning($"{LogPrefix}[WARN] Duplicate MatchSessionManager on '{name}' destroyed.", this);
-                Destroy(gameObject);
+                Debug.LogWarning($"{LogPrefix}[WARN] Duplicate MatchSessionManager on '{name}' removed.", this);
+                Destroy(this);
                 return;
             }
 
@@ -71,6 +73,22 @@ namespace ScrappyGoblins.Online.Networking
             }
             DontDestroyOnLoad(gameObject);
             _stateMachine.Changed += LogTransition;
+            ResolveEndpointConfig();
+        }
+
+        private void ResolveEndpointConfig()
+        {
+            if (_endpointConfig == null)
+            {
+                _endpointConfig = Resources.Load<NetworkEndpointConfig>(EndpointConfigResourcePath);
+            }
+
+            if (_endpointConfig == null)
+            {
+                // Built-in defaults still honor SG_NET_* and -address/-port through Resolve().
+                _endpointConfig = ScriptableObject.CreateInstance<NetworkEndpointConfig>();
+                LogWarning($"Resources/{EndpointConfigResourcePath} not found; using built-in endpoint defaults.");
+            }
         }
 
         private void OnDestroy()
@@ -97,11 +115,6 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>Connects to the Dedicated Server resolved from NetworkEndpointConfig (asset, SG_NET_* or CLI overrides).</summary>
         public bool StartOnlineClient()
         {
-            if (_endpointConfig == null)
-            {
-                return StartOnlineClient(NetworkEndpointConfig.DefaultConnectIpv4, NetworkEndpointConfig.DefaultMatchPort);
-            }
-
             ResolvedNetworkEndpoint endpoint = _endpointConfig.Resolve(onWarning: LogWarning);
             return StartOnlineClient(endpoint.ConnectAddress, endpoint.Port, endpoint.ProtocolVersion);
         }
@@ -192,9 +205,15 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>Called by DedicatedServerBootstrap once its readiness checks pass.</summary>
         public void AttachDedicatedServer(string endpointDetail)
         {
+            // The bootstrap owns this process's lifecycle; a stale local session must not hide the running server.
+            if (Current.IsActive && Current.Mode != MatchSessionMode.DedicatedServer)
+            {
+                StopSession("replaced by dedicated server session");
+            }
+
             if (!_stateMachine.TryBegin(MatchSessionMode.DedicatedServer, "Dedicated server bootstrap starting.", out string error))
             {
-                LogWarning($"Could not attach dedicated server session: {error}");
+                Debug.LogError($"{LogPrefix}[ERROR] Could not attach dedicated server session: {error}", this);
                 return;
             }
 
@@ -279,12 +298,9 @@ namespace ScrappyGoblins.Online.Networking
                 _networkManager.NetworkConfig = new NetworkConfig();
             }
 
-            if (_endpointConfig != null)
-            {
-                _transport.ConnectTimeoutMS = _endpointConfig.ConnectTimeoutMs;
-                _transport.MaxConnectAttempts = _endpointConfig.MaxConnectAttempts;
-                _transport.DisconnectTimeoutMS = _endpointConfig.DisconnectTimeoutMs;
-            }
+            _transport.ConnectTimeoutMS = _endpointConfig.ConnectTimeoutMs;
+            _transport.MaxConnectAttempts = _endpointConfig.MaxConnectAttempts;
+            _transport.DisconnectTimeoutMS = _endpointConfig.DisconnectTimeoutMs;
 
             _transport.SetConnectionData(address, port);
             if (!MatchNetworkConfig.ApplyMatchSettings(_networkManager.NetworkConfig))
@@ -311,6 +327,7 @@ namespace ScrappyGoblins.Online.Networking
             if (_clientCallbacksBound || _networkManager == null) return;
             _networkManager.OnClientConnectedCallback += HandleClientConnected;
             _networkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            _networkManager.OnClientStopped += HandleClientStopped;
             _clientCallbacksBound = true;
         }
 
@@ -321,6 +338,7 @@ namespace ScrappyGoblins.Online.Networking
             {
                 _networkManager.OnClientConnectedCallback -= HandleClientConnected;
                 _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+                _networkManager.OnClientStopped -= HandleClientStopped;
             }
             _clientCallbacksBound = false;
         }
@@ -345,10 +363,24 @@ namespace ScrappyGoblins.Online.Networking
             FailAndCleanUp(message);
         }
 
+        /// <summary>
+        /// Raised when NGO stops the client without a local disconnect event, e.g. a transport failure
+        /// or a NetworkManager.Shutdown() called by other code. Our own shutdowns unbind first, so they never land here.
+        /// </summary>
+        private void HandleClientStopped(bool wasHost)
+        {
+            if (Current.Mode != MatchSessionMode.OnlineClient || !Current.IsActive) return;
+            FailAndCleanUp("NGO client stopped unexpectedly (transport failure or external shutdown).");
+        }
+
+        /// <summary>
+        /// Shuts the transport down before raising Failed, so SessionChanged subscribers never see a live NGO session.
+        /// NGO may still report ShutdownInProgress for a frame; a retry from the handler is rejected with a retry hint.
+        /// </summary>
         private void FailAndCleanUp(string reason)
         {
-            _stateMachine.TryMarkFailed(reason);
             ShutDownClientTransport();
+            _stateMachine.TryMarkFailed(reason);
         }
 
         private void ShutDownClientTransport()
