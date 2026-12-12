@@ -470,7 +470,7 @@ Tầm, damage, Health, thời hạn và giới hạn nhịp bắn ở 4.6 vẫn 
 | Decoy | Hiện cho cả hai đội, không di chuyển, không gây damage hoặc cản đường goblin; nhận đạn/nổ như mục tiêu và được turret địch chọn |
 | Kết thúc Decoy | Bị phá, Vanish hết hoặc chủ bị loại thì xóa; không sinh lượt, loot hay điểm thưởng |
 
-Health của Decoy, thời hạn Vanish và thời gian dấu ! theo 4.6. Dấu ! là phản hồi được phép lộ tại một điểm cố định, không phải cập nhật vị trí Sneak; gửi lại cùng tác động không tạo thêm dấu. Luật lọc state, hiện lại và kết nối lại theo [Networking Contracts](../technical-design/networking-backend-contracts.md); encoding và cơ chế đồng bộ cụ thể cần kiểm chứng trước khi triển khai.
+Health của Decoy, thời hạn Vanish và thời gian dấu ! theo 4.6. Dấu ! là phản hồi được phép lộ tại một điểm cố định, không phải cập nhật vị trí Sneak; gửi lại cùng tác động không tạo thêm dấu. Luật lọc state, hiện lại và kết nối lại theo [Networking Contracts](../technical-design/contracts/networking-backend-contracts.md); encoding và cơ chế đồng bộ cụ thể cần kiểm chứng trước khi triển khai.
 
 ### 4.5.5 Digger
 
