@@ -134,7 +134,7 @@ the Player/Editor/Physics configuration, layers, controls, rendering, and build
 profiles. See [Networking environment](docs/technical-design/unity/networking-environment.md)
 for the NGO/Unity Transport setup, configurable endpoints, `Sandbox_Network`
 diagnostics, Nakama boundary, and multi-client / 150 ms RTT simulation workflow,
-and [Dedicated Server setup](docs/technical-design/dedicated-server-setup.md)
+and [Dedicated Server setup](docs/technical-design/unity/dedicated-server-setup.md)
 for building and running the headless match server (`NET-002`).
 The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
 record the team's agreed behavior for future gameplay implementation.
