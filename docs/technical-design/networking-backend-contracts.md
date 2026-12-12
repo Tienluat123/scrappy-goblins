@@ -197,6 +197,8 @@ Global matchRevision có thể không liên tiếp sau lọc visibility; dùng �
 
 Health, Energy, Inventory và lượt là state cần duy trì; NetworkVariables hoặc state messages là ứng viên. Hiệu ứng nổ/âm thanh là event nhất thời, có thể chọn kênh khác nếu mất event không làm sai state. UI mở lại đọc state hiện tại, không trừ Health vì nhận `ProjectileExploded`. Không gửi toàn bộ GameStateSnapshot mỗi frame; tick rate, tần suất, visibility và cách nhóm thay đổi tài nguyên cùng hành động chờ prototype/review.
 
+Vanish dùng lọc từ server ngay từ lần triển khai đầu: MOD-19 không gửi vị trí, chuyển động, Health hoặc state riêng đang ẩn của Sneak cho đội đối thủ, kể cả trong baseline/reconnect. Chủ và đồng đội vẫn nhận phần dữ liệu được phép. Server giữ thực thể để xử lý va chạm/damage. Khi hết Vanish, gửi trạng thái hiện tại được phép trước khi hiện nhân vật, không phát lại đường đi/sự kiện riêng trong lúc ẩn. Chỉ phản hồi dấu ! tại điểm tác động cố định của Core Rules 4.5.4 được công bố cho đội tấn công; không biến phản hồi này thành luồng theo dõi vị trí. Schema/encoding và khôi phục replica cần Khôi kiểm chứng, không đổi quyết định ai được nhìn thấy dữ liệu.
+
 ## Đồng bộ terrain
 
 Server sở hữu mask và collider chính thức. Client chỉ áp dụng thay đổi được server xác nhận; cùng phép phá không mặc định cho kết quả giống nhau trên mọi máy.

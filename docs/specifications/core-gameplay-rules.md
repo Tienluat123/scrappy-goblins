@@ -2,7 +2,7 @@
 
 **DES-003**, bước 4.1–4.5, phiên bản `0.6.4`, cập nhật 12/12/2026
 
-**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
+**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](game-data-balance.md); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
 
 ## 4.1 Trận đấu, lượt và round
 
@@ -19,7 +19,7 @@ Một **lượt** là thời gian một đội được hành động, kèm ph�
 | Thời gian hành động | Theo Team Turn Duration, dùng chung cho cả đội |
 | Thời lượng mong muốn | Target Average Match Duration là mục tiêu trung bình, không phải hạn kết thúc trận |
 
-Trước khi bắt đầu, kiểm tra đội, người chơi, bản đồ và trạng thái sẵn sàng. Ghi lại đội và máu tối đa ban đầu của từng goblin để tính điểm cuối trận. Thời hạn chờ sẵn sàng là Provisional trong [Match Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+Trước khi bắt đầu, kiểm tra đội, người chơi, bản đồ và trạng thái sẵn sàng. Ghi lại đội và máu tối đa ban đầu của từng goblin để tính điểm cuối trận. Thời hạn chờ sẵn sàng là Provisional trong [Match Configuration](game-data-balance.md#461-match-configuration).
 
 Trận đi từ chờ sẵn sàng, sang thi đấu rồi kết thúc. Khi đã có kết quả chính thức, không nhận hành động gameplay mới. Online do Dedicated Server quyết định; Offline Practice dùng cùng luật nhưng xử lý ngay trên máy.
 
@@ -55,7 +55,7 @@ Người đã kết thúc không được hành động lại trong lượt đó
 
 Resolve dùng giới hạn cấu hình, tính từ lúc cả đội ngừng hành động. Nếu xử lý xong sớm thì tiếp tục trận ngay. Nếu quá hạn hoặc Resolve gặp lỗi, dừng trận, báo lỗi kỹ thuật và cho về menu, **không tính thắng thua**. Không coi lỗi này là kết quả hòa hoặc Resolve thành công.
 
-Giới hạn Resolve là mốc thử ở [Match Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11), cần phù hợp thời gian bay của đạn và dựng collider.
+Giới hạn Resolve là mốc thử ở [Match Configuration](game-data-balance.md#461-match-configuration), cần phù hợp thời gian bay của đạn và dựng collider.
 
 ### 4.1.5 Xác định thắng thua
 
@@ -77,7 +77,7 @@ Chờ Resolve liên quan hoàn tất rồi mới xác định kết quả. Khôn
 
 ### 4.1.6 Khi mất kết nối
 
-Sau thời hạn mất liên lạc ở [Match Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11), server xác nhận mất kết nối rồi cho bot điều khiển goblin còn sống của người đó. Đây là mất tín hiệu kết nối, không phải người chơi đứng yên hoặc không bấm nút. Bot chạy trên server, tuân theo cùng luật lượt và Energy.
+Sau thời hạn mất liên lạc ở [Match Configuration](game-data-balance.md#461-match-configuration), server xác nhận mất kết nối rồi cho bot điều khiển goblin còn sống của người đó. Đây là mất tín hiệu kết nối, không phải người chơi đứng yên hoặc không bấm nút. Bot chạy trên server, tuân theo cùng luật lượt và Energy.
 
 Giữ nguyên goblin, đội, máu, tài nguyên và trạng thái đã kết thúc hành động. Bot không được đi thêm nếu người chơi đã kết thúc trong lượt đó, không điều khiển goblin đã bị loại và không chạy cùng lúc với điều khiển của người chơi.
 
@@ -98,7 +98,7 @@ Mỗi người điều khiển một goblin. Mỗi nhân vật có đúng một 
 
 ### 4.2.2 Chỉ số nhân vật
 
-Danh sách, vai trò, Health, Energy, tốc độ, lực nhảy, Mass và tham chiếu kỹ năng theo [Character Data](https://github.com/Tienluat123/scrappy-goblins/issues/11). Khác biệt chỉ số giữa bốn nhân vật vẫn là Provisional; CharacterId nhận diện loại nhân vật, EntityId nhận diện goblin trong trận.
+Danh sách, vai trò, Health, Energy, tốc độ, lực nhảy, Mass và tham chiếu kỹ năng theo [Character Data](game-data-balance.md#462-character-data). Khác biệt chỉ số giữa bốn nhân vật vẫn là Provisional; CharacterId nhận diện loại nhân vật, EntityId nhận diện goblin trong trận.
 
 ### 4.2.3 Máu và bị loại
 
@@ -108,7 +108,7 @@ Danh sách, vai trò, Health, Energy, tốc độ, lực nhảy, Mass và tham c
 | Nhận sát thương | Combat tính sát thương, Character cập nhật máu hợp lệ rồi thông báo thay đổi |
 | Máu về 0 | Bị loại ngay sau khi áp dụng damage: ngừng hành động, xử lý đồ rơi một lần theo 4.4.7; xét thắng/thua vẫn chờ Resolve |
 | Rơi ngoài arena | Bị loại ngay khi rơi xuống vực bên ngoài arena; chỉ chạm hoặc vượt mép hai bên không tự tính là rơi xuống vực |
-| Fall Damage | Có sát thương khi tiếp đất sau cú rơi; cách đo/ngưỡng/công thức là Provisional tại [4.6.9.4](https://github.com/Tienluat123/scrappy-goblins/issues/11) |
+| Fall Damage | Có sát thương khi tiếp đất sau cú rơi; cách đo/ngưỡng/công thức là Provisional tại [4.6.9.4](game-data-balance.md#4694-fall-damage) |
 | Tự hồi máu | Không tự hồi trong lượt hoặc giữa các lượt. Hồi Energy không hồi máu |
 | Hồi sinh | Không hồi sinh trong trận. Goblin bị loại không hành động và không làm đội phải chờ kết thúc, theo 4.1 |
 
@@ -158,7 +158,7 @@ Goblin Toss cho phép nhấc và ném đồng đội để hỗ trợ di chuyể
 | Điều kiện | Cùng đội đang có lượt, cả hai còn sống, chưa kết thúc hành động, đang chạm đất và trong tầm cấu hình; không tham gia lần ném khác |
 | Đồng ý | Bắt buộc người bị ném chấp nhận. Đề nghị hết hạn theo cấu hình nếu không được chấp nhận; chỉ một đề nghị đang chờ cho cặp đồng đội |
 | Energy | Người ném trả phí cấu hình khi thực sự ném thành công; người bị ném không trả phí Goblin Toss |
-| Tầm ném | Theo [thông số Goblin Toss](https://github.com/Tienluat123/scrappy-goblins/issues/11); tầm thực tế phụ thuộc vật lý, địa hình và điều khiển trên không |
+| Tầm ném | Theo [thông số Goblin Toss](game-data-balance.md#4682-thông-số-goblin-toss); tầm thực tế phụ thuộc vật lý, địa hình và điều khiển trên không |
 | Lực ném | Không nạp lực; dùng vận tốc/góc cấu hình theo hướng người ném quay mặt |
 
 Khi đồng đội chấp nhận, kiểm tra lại điều kiện và Energy rồi mới trừ phí và ném một lần. Không đồng ý, hết hạn, hết lượt hoặc điều kiện không còn hợp lệ thì hủy đề nghị, không mất Energy. Không nhấc giữ đồng đội trong lúc đang chờ họ đồng ý; bot không tự chấp nhận đề nghị.
@@ -167,7 +167,7 @@ Giữ luật vật lý và điều khiển trên không ở 4.2.4. Chuyển đ�
 
 ## 4.3 Chiến đấu, vũ khí và địa hình
 
-Online do server quyết định kết quả; offline dùng cùng luật. Thuộc tính từng vũ khí và các profile Provisional nằm ở [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+Online do server quyết định kết quả; offline dùng cùng luật. Thuộc tính từng vũ khí và các profile Provisional nằm ở [Weapon Data](game-data-balance.md#465-weapon-data).
 
 ### 4.3.1 Thao tác chiến đấu
 
@@ -229,7 +229,7 @@ Tại deadline, authority chụp các lần nạp còn hợp lệ trước khi m
 
 Không giới hạn mỗi goblin chỉ bắn một lần mỗi lượt. Số vũ khí sở hữu không phải số lần bắn; bản luật hiện tại không có độ bền, kho đạn hoặc thao tác nạp đạn.
 
-Phân nhóm và 12 profile vũ khí nằm tại [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11). Các tác dụng bổ sung được ghi Provisional tại profile tương ứng.
+Phân nhóm và 12 profile vũ khí nằm tại [Weapon Data](game-data-balance.md#465-weapon-data). Các tác dụng bổ sung được ghi Provisional tại profile tương ứng.
 
 ### 4.3.5 Vòng đời và va chạm của đạn
 
@@ -272,7 +272,7 @@ Không tự tính hai lần cho cùng mục tiêu do nhận trùng thông báo. 
 
 | Đẩy lùi | Quy định |
 | --- | --- |
-| Hướng | Provisional: hướng đẩy/hút theo [Physics Configuration](https://github.com/Tienluat123/scrappy-goblins/issues/11) |
+| Hướng | Provisional: hướng đẩy/hút theo [Physics Configuration](game-data-balance.md#469-physics-configuration) |
 | Mức lực | Lấy từ thông số vũ khí; thay đổi do kỹ năng thuộc 4.5 |
 | Energy | Không tiêu hao Energy của người bị đẩy |
 | Ngoài lượt | Vẫn xảy ra khi người bị đẩy không có quyền hành động |
@@ -316,7 +316,7 @@ Quy trình cập nhật:
 
 ## 4.4 Kho đồ, chế tạo và loot
 
-Luật dưới đây là **baseline prototype**. Online do server xác nhận, offline dùng cùng luật. Danh mục, công thức và lượng/tỷ lệ thưởng đặt tại [4.6.4–4.6.7](https://github.com/Tienluat123/scrappy-goblins/issues/11), không giữ thêm một bảng giá riêng ở đây.
+Luật dưới đây là **baseline prototype**. Online do server xác nhận, offline dùng cùng luật. Danh mục, công thức và lượng/tỷ lệ thưởng đặt tại [4.6.4–4.6.7](game-data-balance.md#464-material-data), không giữ thêm một bảng giá riêng ở đây.
 
 ### 4.4.1 Kho đồ
 
@@ -402,7 +402,7 @@ Bị loại trên arena thì rơi 100% số lượng từng nguyên liệu và m
 
 ## 4.5 Kỹ năng và môi trường
 
-Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới đây. Thông số và profile đề xuất theo [Ability Data](https://github.com/Tienluat123/scrappy-goblins/issues/11) và [Environmental Events](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới đây. Thông số và profile đề xuất theo [Ability Data](game-data-balance.md#463-ability-data) và [Environmental Events](game-data-balance.md#4610-environmental-events).
 
 ### 4.5.1 Quy tắc kỹ năng
 
@@ -416,7 +416,7 @@ Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới
 | Từ chối/gửi lại | Không mất tài nguyên hoặc lượt dùng khi bị từ chối; yêu cầu lặp không tạo thêm hiệu ứng |
 | Quyền xử lý | Server áp dụng hiệu ứng online; offline dùng cùng luật. Không tự sửa state của module khác |
 
-Mìn và keo ở đây là thực thể/vùng hiệu ứng do Scrap Mine và Glue Bomb tạo ra, không phải kỹ năng nhân vật mới. Vòng đời, kích hoạt và tác dụng theo [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11), mục 4.6.5.2.
+Mìn và keo ở đây là thực thể/vùng hiệu ứng do Scrap Mine và Glue Bomb tạo ra, không phải kỹ năng nhân vật mới. Vòng đời, kích hoạt và tác dụng theo [Special Behavior](game-data-balance.md#4652-special-behavior).
 
 ### 4.5.2 Bruiser
 
@@ -499,7 +499,7 @@ Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được
 | Nội dung | Quy định |
 | --- | --- |
 | Hoạt động | Có Health, có thể bị người chơi tiêu diệt và có thể tấn công trong trận |
-| Tự hủy | Đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](https://github.com/Tienluat123/scrappy-goblins/issues/11), mục 4.6.10.2 |
+| Tự hủy | Đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](game-data-balance.md#46102-boss-nhỏ) |
 | Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
 | Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |
 
@@ -527,7 +527,7 @@ Vị trí, số đợt và thông số thuộc 4.6. Trận đã kết thúc thì
 
 Power Ring là vòng nằm **trên không**. Viên đạn bay qua vòng được cường hóa. Vòng không chặn hoặc làm đạn nổ chỉ vì đi qua.
 
-Hiệu ứng cụ thể, cộng dồn và hệ số là Provisional tại [Power Ring](https://github.com/Tienluat123/scrappy-goblins/issues/11).
+Hiệu ứng cụ thể, cộng dồn và hệ số là Provisional tại [Power Ring](game-data-balance.md#46106-power-ring).
 
 ### 4.5.11 Sạt lở
 
@@ -537,7 +537,7 @@ Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:**
 
 ### 4.5.12 Kế hoạch xuất hiện sự kiện
 
-Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc Late-game Pressure. Lịch cụ thể là **Provisional** tại [Environmental Events](https://github.com/Tienluat123/scrappy-goblins/issues/11); không bắt buộc mọi sự kiện xuất hiện trong mỗi trận. Gió và Supply Crate giữ tần suất riêng; mọi cảnh báo phải đủ thời gian đã quy định.
+Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc Late-game Pressure. Lịch cụ thể là **Provisional** tại [Environmental Events](game-data-balance.md#4610-environmental-events); không bắt buộc mọi sự kiện xuất hiện trong mỗi trận. Gió và Supply Crate giữ tần suất riêng; mọi cảnh báo phải đủ thời gian đã quy định.
 
 ### 4.5.13 Resolve và kết quả trận
 

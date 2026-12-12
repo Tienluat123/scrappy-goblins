@@ -54,7 +54,7 @@ Góc/thanh lực có thể hiển thị ngay trên Client; giới hạn lấy t�
 
 Fire hiện là Button gắn Space. Theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle), controller gửi StartCharge, cập nhật góc và release cùng ChargeId; authority tính/xác minh lực. Preview đọc ChargeState/cấu hình, không tự tạo projectile khi timer UI về 0.
 
-Input canceled khác release. Chính sách mất focus, modal, đổi vũ khí và EndTurn còn TBD tại lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
+Input canceled khác release. Hủy nạp khi mất focus, mở modal chặn điều khiển, đổi vũ khí thành công hoặc EndTurn được chấp nhận theo lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
 
 ### Input của UI
 
@@ -308,6 +308,8 @@ MOD-27 do nhóm phụ trách, Luật tích hợp. Nhận event đã xác nhận 
 | HazardStarted | Cảnh báo hazard |
 | TurnStarted | Thông báo lượt |
 | MatchEnded | Phản hồi kết quả |
+
+Với Sneak đang Vanish, đội đối thủ chỉ nhận phản hồi trúng đòn đã được MOD-19 lọc theo Core Rules 4.5.4: hiện dấu ! tại điểm tác động công bố sau khi server xác nhận mất máu. Không hiện sprite, Hit animation, tên, Health hoặc số damage của Sneak. Dấu đứng yên, hết sau thời gian cấu hình và chống lặp theo event; không tự suy đoán trúng đòn từ Client.
 
 Cùng EventId không phát lại hiệu ứng. Mở HUD không phát lại vụ nổ đã hết. Hiệu ứng không tạo damage, loot hoặc thay đổi kết quả.
 
