@@ -416,7 +416,7 @@ Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới
 | Từ chối/gửi lại | Không mất tài nguyên hoặc lượt dùng khi bị từ chối; yêu cầu lặp không tạo thêm hiệu ứng |
 | Quyền xử lý | Server áp dụng hiệu ứng online; offline dùng cùng luật. Không tự sửa state của module khác |
 
-Mìn và keo ở đây là thực thể/vùng hiệu ứng do Scrap Mine và Glue Bomb tạo ra, không phải kỹ năng nhân vật mới. Vòng đời, kích hoạt và tác dụng theo [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11), mục 4.6.5.2.
+Mìn và keo ở đây là thực thể/vùng hiệu ứng do Scrap Mine và Glue Bomb tạo ra, không phải kỹ năng nhân vật mới. Vòng đời, kích hoạt và tác dụng theo [Special Behavior](game-data-balance.md#4652-special-behavior).
 
 ### 4.5.2 Bruiser
 
@@ -499,7 +499,7 @@ Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được
 | Nội dung | Quy định |
 | --- | --- |
 | Hoạt động | Có Health, có thể bị người chơi tiêu diệt và có thể tấn công trong trận |
-| Tự hủy | Đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](https://github.com/Tienluat123/scrappy-goblins/issues/11), mục 4.6.10.2 |
+| Tự hủy | Đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](game-data-balance.md#46102-boss-nhỏ) |
 | Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
 | Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |
 
