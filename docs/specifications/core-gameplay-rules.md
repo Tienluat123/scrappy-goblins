@@ -1,6 +1,6 @@
 # Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1–4.5, phiên bản `0.6.3`, cập nhật 12/12/2026
+**DES-003**, bước 4.1–4.5, phiên bản `0.6.4`, cập nhật 12/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
 
@@ -179,7 +179,7 @@ Bắt đầu nạp lực và bắn chỉ khi goblin còn quyền hành động. 
 | Ngắm lên | Up Arrow | Tăng góc bắn trong giới hạn của vũ khí |
 | Ngắm xuống | Down Arrow | Giảm góc bắn trong giới hạn của vũ khí |
 | Nạp lực | Giữ Space | Thanh lực tăng từ 0% lên 100%, giảm về 0% rồi lặp lại |
-| Bắn | Thả Space | Yêu cầu bắn bằng góc và lực tại thời điểm thả |
+| Bắn | Thả Space | Gửi yêu cầu bắn cùng ChargeId; authority tính lực, không lấy lực Client làm kết quả |
 | Đào | F | Yêu cầu đào một vùng địa hình hợp lệ |
 
 Chạm 100% thì thanh lực đi xuống, chạm 0% thì đi lên. Đầy lực không tự bắn và không đứng yên ở mức tối đa. Giới hạn góc, tốc độ thanh lực và miền lực bắn theo 4.6; cách đo từ thời điểm bắt đầu/hủy nạp cần review contract.
@@ -373,11 +373,11 @@ Mất đất đỡ thì loot tiếp tục vật lý, không tự đưa vào kho.
 
 | Nội dung | Quy định |
 | --- | --- |
-| Xuất hiện | Một rương đầu mỗi round, điểm đất hợp lệ theo 4.6.7.5 |
+| Xuất hiện | Đầu mỗi round: 1 rương trong 1v1, 2 rương trong 2v2; điểm đất hợp lệ theo 4.6.7.5 |
 | Phần thưởng | Metal Scrap, một Light và gói nguyên liệu bổ sung theo giai đoạn ở 4.6.7 |
 | Mở nguyên vẹn | E trong tầm tương tác, cần có quyền hành động; trao thưởng nguyên vẹn cho người mở |
 | Bị phá | Tạo loot đã chọn một lần, không tự cấp cho người bắn phá |
-| Chưa mở | Giữ qua round, gói nguyên liệu không tăng tỷ lệ chỉ vì mở muộn |
+| Chưa mở | Chủ ý giữ tích lại qua round; tổng sinh tối đa 10 rương trong 1v1, 20 trong 2v2 qua 10 round. Không tự xóa hoặc sinh bù vì rương chưa mở; gói nguyên liệu không tăng tỷ lệ khi mở muộn |
 | Mở/phá đồng thời | Chỉ một kết quả được ghi nhận, không phát hai bộ thưởng |
 
 Vũ khí chọn khi xử lý mở/phá hợp lệ, theo tập ở 4.6.7.4. Sau khi đã có kết quả, gửi lại không chọn lại. Rương đã mở không tạo thêm bộ thưởng nếu hình rương sau đó bị phá. Nếu cấp thưởng lỗi giữa chừng, không báo đã nhận hoàn tất hoặc để nguồn có thể cấp trùng phần đã trao.
@@ -415,6 +415,8 @@ Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới
 | Chấp nhận | Trừ chi phí và lượt dùng nhất quán khi kích hoạt thành công |
 | Từ chối/gửi lại | Không mất tài nguyên hoặc lượt dùng khi bị từ chối; yêu cầu lặp không tạo thêm hiệu ứng |
 | Quyền xử lý | Server áp dụng hiệu ứng online; offline dùng cùng luật. Không tự sửa state của module khác |
+
+Mìn và keo ở đây là thực thể/vùng hiệu ứng do Scrap Mine và Glue Bomb tạo ra, không phải kỹ năng nhân vật mới. Vòng đời, kích hoạt và tác dụng theo [Weapon Data](https://github.com/Tienluat123/scrappy-goblins/issues/11), mục 4.6.5.2.
 
 ### 4.5.2 Bruiser
 
@@ -466,6 +468,7 @@ Tầm, damage, Health, thời hạn và giới hạn nhịp bắn ở 4.6 vẫn 
 | Ai thấy Sneak | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên hoặc thanh máu. Server không gửi vị trí/trạng thái riêng đang ẩn cho phía địch |
 | Nhận/gây damage | Không làm mất Vanish; đạn, vụ nổ và hiệu ứng bắn vẫn hiện, không miễn damage. Client không dùng hiệu ứng để nhận thêm state ẩn |
 | Phản hồi trúng Sneak | Khi đạn/nổ của đối thủ làm Sneak đang Vanish mất máu, server xác nhận rồi báo cho đội tấn công: hiện dấu **!** ngắn tại điểm tác động được công bố. Không bám theo Sneak, không hiện nhân vật, tên, Health hoặc số damage; không kết thúc hay kéo dài Vanish. Không phát khi chỉ bắn hụt hoặc chưa gây damage |
+| Va chạm khi tàng hình | Giữ nguyên Player–Player với cả đối thủ và đồng đội; vẫn có thể cản đường hoặc làm bề mặt đỡ để nhảy. Đây là dấu vết vật lý được chấp nhận, không cấp thêm state ẩn cho Client. Không có đi xuyên hoặc bước tách chồng riêng khi hiện lại vì collider không bị tắt |
 | Kết thúc Vanish | Hết thời hạn cấu hình hoặc Sneak bị loại; không kích hoạt lại/cộng dồn khi còn hiệu lực |
 | Decoy | Hiện cho cả hai đội, không di chuyển, không gây damage hoặc cản đường goblin; nhận đạn/nổ như mục tiêu và được turret địch chọn |
 | Kết thúc Decoy | Bị phá, Vanish hết hoặc chủ bị loại thì xóa; không sinh lượt, loot hay điểm thưởng |
@@ -496,7 +499,7 @@ Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được
 | Nội dung | Quy định |
 | --- | --- |
 | Hoạt động | Có Health, có thể bị người chơi tiêu diệt và có thể tấn công trong trận |
-| Tự hủy | Sau số round được cấu hình, tự phát nổ nếu chưa bị tiêu diệt |
+| Tự hủy | Đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](https://github.com/Tienluat123/scrappy-goblins/issues/11), mục 4.6.10.2 |
 | Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
 | Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |
 
