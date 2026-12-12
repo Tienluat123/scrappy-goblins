@@ -1,0 +1,115 @@
+# Thiết lập và vận hành Dedicated Server cục bộ
+
+**NET-002**, phiên bản `0.1.0`
+
+Khôi phụ trách, phối hợp với Luật và Khoa
+
+Cập nhật ngày 12/12/2026 tại [task #13](https://github.com/Tienluat123/scrappy-goblins/issues/13)
+
+## Phạm vi và kiến trúc khởi chạy
+
+Tài liệu này thiết lập baseline **Headless Dedicated Match Server** cho `ScrappyGoblins/` trên nền Unity 6.3 LTS, tiếp nối [môi trường mạng NET-001](networking-environment.md) và kiến trúc [DES-001](architecture.md). Bước `NET-002` cung cấp điểm khởi chạy server không giao diện đồ họa, cơ chế đọc và kiểm tra nghiêm ngặt cấu hình lắng nghe, kiểm tra sẵn sàng (`readiness check`), quy trình đóng gói bản build `Server_Linux` và log vòng đời rõ ràng cho cả trường hợp khởi chạy thành công, dừng bình thường lẫn lỗi cấu hình. Phần đồng bộ gameplay, cấp phát tự động từ phòng chờ và luồng trận hoàn chỉnh thuộc cột mốc `M-02`.
+
+Để tránh xung đột trên scene dùng chung `Assets/_Game/Scenes/Arenas/Arena_Prototype.unity` (scene duy nhất trong `Server_Linux.asset`), `DedicatedServerBootstrap` tại `Assets/_Game/Online/MatchServer/` kích hoạt qua `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` **chỉ khi** bản build được biên dịch với `StandaloneBuildSubtarget.Server` (`UNITY_SERVER`) hoặc tiến trình được truyền rõ cờ `-dedicatedServer` (`SG_DEDICATED_SERVER=1`). Khi mở bất kỳ scene nào ở chế độ Client hoặc Play Mode thông thường trong Editor, bootstrap này hoàn toàn không sinh đối tượng hay chiếm cổng mạng.
+
+## Quan hệ giữa Client, Dedicated Server và Nakama
+
+Ba nhóm tiến trình trong môi trường phát triển cục bộ chạy độc lập và giao tiếp qua cổng tách biệt:
+
+| Tiến trình | Cổng mặc định | Trách nhiệm trong hệ thống |
+| --- | --- | --- |
+| Cụm Nakama + PostgreSQL (`BE-001`) | `TCP 7350` (HTTP/WS), `7349` (gRPC), `7351` (Console), `5432` (DB) | Xác thực tài khoản, profile, phòng chờ, tìm trận và lưu trữ lâu dài; không mô phỏng vật lý hay luật trận |
+| Unity Dedicated Match Server (`NET-002`) | `UDP 7777` (mặc định bind `0.0.0.0`) | Chạy headless (`IsServer=true, IsClient=false`), khóa nhịp mô phỏng (`vSyncCount = 0`, `targetFrameRate = tickRate`), kiểm tra `ConnectionApproval` (mã giao thức + giới hạn `maxClients`) và sau này điều phối `Core`/`Gameplay` |
+| Unity Game Client | Kết nối tới `TCP 7350` (Nakama) và `UDP 7777` (Match Server) | Đăng nhập/tìm trận qua Nakama, sau đó kết nối UDP vào Match Server để gửi yêu cầu hành động và hiển thị state đã xác nhận |
+
+Chính sách `insecureHttpOption = 0` trong `PlayerSettings` tiếp tục được giữ nguyên làm mặc định an toàn theo [cấu hình project](project-settings.md). Dedicated Server chạy độc lập ở tầng UDP `UnityTransport` nên không cần hạ mức bảo mật HTTP của Client.
+
+## Cấu hình lắng nghe và nguyên tắc Fail-Fast
+
+Khác với `Sandbox_Network` (nơi lỗi nhập cổng trên giao diện chỉ cảnh báo rồi quay về mặc định), `DedicatedServerConfig` áp dụng kiểm tra nghiêm ngặt: nếu bất kỳ tham số dòng lệnh hoặc biến môi trường nào thiếu giá trị, sai định dạng IPv4 hoặc vượt miền hợp lệ, server ghi ngay `[NET-002][FATAL] Configuration failure: ...`, cập nhật trạng thái `failed` vào file sức khỏe (nếu có) và thoát với mã lỗi khác `0` (`exit code 1`).
+
+Thứ tự ưu tiên cấu hình từ cao xuống thấp là: **Tham số dòng lệnh (CLI) → Biến môi trường → Giá trị mặc định**.
+
+| Tham số CLI | Biến môi trường | Mặc định | Miền hợp lệ và ý nghĩa |
+| --- | --- | --- | --- |
+| `-listen <ipv4>` | `SG_SERVER_LISTEN` | `0.0.0.0` | Địa chỉ IPv4 dạng bốn octet (`0.0.0.0` cho mọi interface/container, `127.0.0.1` khi chỉ nghe cục bộ) |
+| `-port <port>` | `SG_SERVER_PORT` | `7777` | Số nguyên `1..65535`, cổng UDP của `UnityTransport` |
+| `-protocol <tag>` | `SG_SERVER_PROTOCOL` | `SG-NET-001` | Chuỗi `1..64` ký tự đối chiếu trong `ConnectionApproval` |
+| `-tickRate <hz>` | `SG_SERVER_TICK_RATE` | `30` | Số nguyên `10..120` (Hz), áp dụng cho cả `Application.targetFrameRate` và `NetworkConfig.TickRate` |
+| `-maxClients <n>` | `SG_SERVER_MAX_CLIENTS` | `4` | Số nguyên `1..16`, số kết nối Client tối đa trước khi từ chối với lý do `Server full` |
+| `-healthFile <path>` | `SG_SERVER_HEALTH_FILE` | *(trống)* | Đường dẫn file JSON ghi nguyên tử trạng thái `ready`, `stopped` hoặc `failed` cho script/container probe |
+| `-autoShutdownSeconds <s>` | `SG_SERVER_AUTO_SHUTDOWN_SECONDS` | `0` | Số thực `0..86400`; `0` là chạy liên tục, `> 0` tự dừng sạch sau `s` giây để phục vụ smoke test tự động |
+
+## Hướng dẫn Build Dedicated Server
+
+`DedicatedServerBuildRunner` đọc trực tiếp danh sách scene được bật từ `Assets/_Game/Settings/BuildProfiles/Server_Linux.asset` (`Arena_Prototype.unity`) và xuất bản build vào thư mục `builds/server/` (đã được `.gitignore` loại trừ). Thành viên cần cài module **Linux Dedicated Server Build Support** (hoặc module Dedicated Server tương ứng với hệ điều hành chủ) trong Unity Hub.
+
+### Cách 1: Build từ menu trong Unity Editor
+
+- Mở menu `Scrappy Goblins > Dedicated Server > Build Server_Linux (Linux x86_64 Headless)` để tạo file thực thi `builds/server/linux-x64/scrappy-goblins-server.x86_64`.
+- Hoặc chọn `Scrappy Goblins > Dedicated Server > Build Host-OS Dedicated Server` nếu đã cài module Dedicated Server của chính hệ điều hành đang dùng.
+
+### Cách 2: Build tái lập bằng script dòng lệnh
+
+Trên macOS / Linux:
+
+```sh
+./scripts/build/build-dedicated-server.sh linux64
+```
+
+Trên Windows PowerShell:
+
+```powershell
+.\scripts\build\build-dedicated-server.ps1 -Target linux64
+```
+
+Nếu Unity 6.3 được cài ở đường dẫn tùy chỉnh, đặt biến môi trường `UNITY_EDITOR_PATH` trỏ tới file thực thi `Unity` (`Unity.exe` trên Windows) trước khi gọi script.
+
+## Hướng dẫn chạy và kiểm chứng cục bộ
+
+### 1. Chạy trực tiếp bản build `Server_Linux`
+
+Trên máy Linux (như môi trường Linux của Khoa hoặc máy chủ triển khai; bản build `StandaloneBuildSubtarget.Server` vốn đã chạy headless nên không cần thêm `-batchmode -nographics`):
+
+```sh
+./builds/server/linux-x64/scrappy-goblins-server.x86_64 \
+  -listen 0.0.0.0 -port 7777 -tickRate 30 -maxClients 4 \
+  -healthFile /tmp/scrappy-server-health.json \
+  -logFile -
+```
+
+Trên Windows hoặc macOS đã bật Docker Desktop, có thể chạy trực tiếp đúng file nhị phân Linux vừa build trong container Linux không giao diện (trên Apple Silicon thêm `--platform linux/amd64`):
+
+```sh
+docker run --rm --platform linux/amd64 \
+  -p 127.0.0.1:7777:7777/udp \
+  -v "$(pwd)/builds/server/linux-x64:/srv" \
+  debian:bookworm-slim \
+  /srv/scrappy-goblins-server.x86_64 -listen 0.0.0.0 -port 7777 -logFile -
+```
+
+### 2. Chạy thử chế độ Headless nhanh từ Unity CLI (mọi hệ điều hành)
+
+Khi cần kiểm tra nhanh logic bootstrap/readiness trên Windows hoặc macOS mà chưa cần đóng gói binary:
+
+```sh
+Unity -batchmode -nographics \
+  -projectPath ScrappyGoblins \
+  -dedicatedServer -listen 127.0.0.1 -port 7777 -autoShutdownSeconds 5 \
+  -logFile -
+```
+
+Khi server đang lắng nghe ở `127.0.0.1:7777`, có thể mở `Sandbox_Network` trong một cửa sổ Editor khác và bấm **Start Client** để xác nhận bắt tay `SG-NET-001` trực tiếp với tiến trình Dedicated Server.
+
+## Log vòng đời và kiểm tra sẵn sàng (Readiness Check)
+
+Sau khi gọi `NetworkManager.StartServer()`, `DedicatedServerBootstrap` thực hiện bước kiểm tra sẵn sàng tối thiểu: xác minh `IsServer == true`, `IsListening == true`, `IsClient == false`, cổng `UnityTransport` khớp cấu hình và `ConnectionApprovalCallback` đã đăng ký trước khi phát tín hiệu `[READY]`:
+
+| Giai đoạn | Dấu hiệu log trên stdout / logFile | Mã thoát |
+| --- | --- | --- |
+| Bắt đầu khởi tạo | `[NET-002][INFO] Dedicated server bootstrap starting (unity=..., scene='Arena_Prototype', batchMode=True, headlessGraphics=True).` | — |
+| Sẵn sàng nhận kết nối | `[NET-002][READY] Dedicated server ready — endpoint=udp://0.0.0.0:7777 protocol='SG-NET-001' tickRate=30Hz maxClients=4 source=CommandLine.` | — |
+| Dừng bình thường (`SIGINT`/`SIGTERM`/thoát) | `[NET-002][INFO] Graceful shutdown initiated...` → `[NET-002][STOPPED] Dedicated server shut down cleanly (uptime=...).` | `0` |
+| Lỗi cấu hình hoặc kẹt cổng UDP | `[NET-002][FATAL] Configuration failure: ...` hoặc `[NET-002][FATAL] Transport failed to bind udp://...` (không phát `[READY]`) | `1` |
+
+Khi truyền `-healthFile`, file JSON được ghi nguyên tử (ghi file `.tmp` rồi đổi tên) với trường `"status"` chuyển từ `"ready"` sang `"stopped"` (hoặc `"failed"` kèm `"detail"` nếu khởi động lỗi), cho phép script kiểm thử hoặc trình điều phối cục bộ kiểm tra trạng thái sẵn sàng mà không cần phân tích toàn bộ luồng log của Unity.
