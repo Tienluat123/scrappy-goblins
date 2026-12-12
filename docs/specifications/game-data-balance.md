@@ -1,6 +1,6 @@
 # Dữ liệu và cân bằng game
 
-**DES-004**, bước 4.6, phiên bản `0.7.3`, cập nhật 12/12/2026
+**DES-004**, bước 4.6, phiên bản `0.7.4`, cập nhật 12/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](https://github.com/Tienluat123/scrappy-goblins/issues/15).
 
@@ -277,10 +277,10 @@ Mục tiêu prototype là tạo được vài vũ khí phù hợp mỗi người
 
 | Thông số | Giá trị |
 | --- | --- |
-| Pickup Radius | 0,75 u, đo từ tâm collider goblin tới nguồn |
-| Tinkerer Metal Scrap Radius | 1,5 u; loại khác dùng Pickup Radius |
-| Interaction Range | 1,5 u |
-| Supply Crate Spawn | Đầu mỗi round: 1 trong 1v1, 2 trong 2v2; điểm đất hợp lệ |
+| Pickup Radius | 0,75 u, khoảng cách ngắn nhất từ vị trí loot tới bề mặt collider chính của goblin; loot nằm trong collider tính là 0 |
+| Tinkerer Metal Scrap Radius | 1,5 u, cùng cách đo từ bề mặt collider; loại khác dùng Pickup Radius |
+| Interaction Range | 1,5 u; giữ đo từ tâm collider goblin tới nguồn cho thao tác E, độc lập với bán kính tự nhặt |
+| Supply Crate Spawn | Đầu mỗi round: 1 trong 1v1, 2 trong 2v2; mỗi round sinh đúng một đợt, retry không sinh thêm. Tổng tối đa 10/20 trong 10 round; rương cũ được tích lại |
 | Supply Crate Side | 1v1 ưu tiên nửa có ít rương đã sinh hơn; 2v2 sinh một rương mỗi nửa arena |
 | Gold Chest Position | Điểm trung tâm chuẩn bị sẵn, không chồng người/vật rắn |
 
@@ -359,7 +359,7 @@ TimeManager lưu Fixed Timestep dưới dạng tỉ lệ.
 | Scrap Bomb | 3–12 | 1 | Có | 6 | 1,5 | 0,8 | 4 |
 | Bouncy Grenade | 3–10 | 1 | Có | 2,5, nổ theo hẹn | 1,8 | 0,8 | 4 |
 | Scrap Shotgun | 10–18 | 0,3 | Không | 0,6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
-| Saw Disc | 6–10 | 0 | Không | 1 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 0,4 | 1 |
+| Saw Disc | 6–10 | 0 | Không | 1 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
 | Scrap Mine | Đặt tại chỗ | Không áp dụng | Không | Theo Special Behavior | 1,5 | 0,6 | 5 |
 | Air Blaster | Không áp dụng | Không áp dụng | Không | Tác động một lần | Nón tầm 4–8 | 0 | 9, đẩy ra theo hướng bắn |
 | Glue Bomb | 3–10 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
@@ -412,6 +412,7 @@ Rơi xuống vực ngoài arena vẫn bị loại ngay theo luật đã chốt. 
 | Chỉnh hướng trên không | Gia tốc ngang tối đa 12 u/s², giới hạn theo Movement Speed; không xóa vận tốc do lực ngoài |
 | Thả phím | Giảm phần vận tốc điều khiển về 0 trong 0,15 giây, giữ trọng lực và lực ngoài |
 | Đẩy goblin khác | Giữ va chạm vật lý hiện có, không thêm động tác đẩy riêng |
+| Va chạm Sneak | Tàng hình không đổi collider, layer hoặc bộ lọc Player–Player; server giữ va chạm với mọi đội theo 4.5.4 |
 | Chạm đất để nhảy | Theo 4.2.4: bề mặt rắn đỡ phía dưới, gồm Terrain/Player/Shield Wall/turret; bỏ qua trigger và tiếp xúc bên hông |
 | Dốc/bậc | Chưa thêm cơ chế leo bậc riêng; kiểm tra di chuyển và nhảy theo collider thực tế |
 
@@ -445,7 +446,7 @@ Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải �
 | Số lượng / Health | 1 boss/ô sự kiện, 60 HP |
 | Tấn công | Đánh dấu goblin sống đang hiện gần nhất lúc báo; bằng khoảng cách dùng EntityId ổn định. Không có mục tiêu hợp lệ thì bỏ đòn, không dò vị trí Sneak ẩn. 15 HP, bán kính 1 u, không phá đất |
 | Thời điểm | Bắn ở đầu Act của lượt đầu round thứ hai trong ô; không bắt đầu đòn mới trong Resolve |
-| Tự nổ | Nếu chưa bị diệt, nổ khi đóng Act của lượt thứ hai trong ô, để Resolve xử lý trước round sau |
+| Tự nổ | Nếu chưa bị diệt, nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô, sau mốc tấn công; Resolve xử lý trước round sau |
 | Vụ tự nổ | 25 HP, bán kính 2 u, phá đất bán kính 0,6 u |
 | Phần thưởng | Theo 4.6.7, không thưởng nếu tự nổ |
 
