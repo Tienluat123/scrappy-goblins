@@ -361,9 +361,9 @@ Truy vấn state chi tiết dùng bản đọc Game State khi phù hợp, không
 | Gửi lại sau đổi lượt | Trả kết quả đã lưu, không mở lại charge; request mới hết quyền bị từ chối |
 | Không đủ Energy | Không spawn hoặc tính phí; terminal state/hiển thị charge cần review, không tự EndTurn |
 
-**TBD về gameplay:** giữ/hủy nạp khi đổi vũ khí, EndTurn, mở modal hoặc mất focus. Input canceled không tự được coi là release. Hết timer phải phân biệt với hủy input vì đổi phase; [Project Settings](../unity/project-settings.md#quyền-điều-phối-input) ghi nhận chính sách hủy chưa chốt; thứ tự timeout/disable cần nhóm duyệt trước code.
+**Luật charge:** đổi vũ khí thành công, EndTurn được chấp nhận, mở menu chặn điều khiển hoặc mất focus thì hủy nạp, không bắn/không trừ phí; nạp lại từ đầu. Input canceled không phải release. Auto-fire tại deadline được xử lý trước disable input vì chuyển pha, theo Core Rules 4.3.1–4.3.3.
 
-**TBD về mô phỏng:** thời điểm nhận StartCharge so với clock Client, thứ tự hai phát cùng deadline, cutoff góc khi packet đến trễ và cách giới hạn cập nhật góc. Các field/message trên là schema Draft, không chốt bù trễ hoặc tần suất mạng.
+**Luật cùng deadline:** chụp charge hợp lệ trước mô phỏng, xử lý PlayerId tăng dần và tạo các phát hợp lệ trước bước vật lý tiếp theo; dùng clock authority và góc hợp lệ đã nhận trước deadline, không chờ packet trễ. Chi tiết StartCharge admission, nhịp gửi/giới hạn cập nhật góc và bù trễ vẫn TBD; field/message giữ trạng thái Draft.
 
 ## Giao dịch tài nguyên và spawn
 
