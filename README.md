@@ -85,7 +85,7 @@ remain in the verification record with their original Editor version; current
 Unity 6.3 scene and team acceptance evidence is tracked in SET-007. Networking
 sandbox verification is documented separately in NET-001; gameplay systems remain
 unimplemented. See
-[local Nakama and PostgreSQL setup](docs/technical-design/backend-nakama-setup.md)
+[local Nakama and PostgreSQL setup](docs/technical-design/unity/backend-nakama-setup.md)
 for starting, checking, and persisting the local backend services (`BE-001`).
 
 ## Project organization

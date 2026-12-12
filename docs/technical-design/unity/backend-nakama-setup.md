@@ -8,7 +8,7 @@ Cập nhật ngày 11/12/2026 tại [task #14](https://github.com/Tienluat123/sc
 
 ## Phạm vi và phiên bản tương thích
 
-Tài liệu này cung cấp cấu hình Docker Compose cục bộ cho cụm dịch vụ **Nakama** và **PostgreSQL** theo kiến trúc [DES-001](architecture.md). Bước `BE-001` chuẩn bị hạ tầng dịch vụ có thể tái lập trên Windows, macOS (Intel/Apple Silicon) và Linux cho các task xác thực tài khoản, profile, lobby, matchmaking và lưu trữ dữ liệu về sau. Các luồng đăng nhập, phòng chờ, matchmaking hay cấp phát Match Server sẽ được triển khai ở những task backend tiếp theo, không nằm trong phạm vi cấu hình nền tảng này.
+Tài liệu này cung cấp cấu hình Docker Compose cục bộ cho cụm dịch vụ **Nakama** và **PostgreSQL** theo kiến trúc [DES-001](../architecture/architecture.md). Bước `BE-001` chuẩn bị hạ tầng dịch vụ có thể tái lập trên Windows, macOS (Intel/Apple Silicon) và Linux cho các task xác thực tài khoản, profile, lobby, matchmaking và lưu trữ dữ liệu về sau. Các luồng đăng nhập, phòng chờ, matchmaking hay cấp phát Match Server sẽ được triển khai ở những task backend tiếp theo, không nằm trong phạm vi cấu hình nền tảng này.
 
 | Thành phần | Phiên bản pin | Vai trò |
 | --- | --- | --- |
