@@ -220,7 +220,9 @@ controllers, firing/explosions, destructible terrain and collection rewards have
 not been implemented. Nakama and dedicated-server work is tracked separately in
 BE-001 and NET-002. Bootstrap
 does not automatically advance to Login; open a sandbox directly for experiments.
-Build profiles are saved, but executable builds have not been verified.
+Build profiles are saved. Server validation on the pinned Editor is tracked in
+[NET-002](https://github.com/Tienluat123/scrappy-goblins/issues/13); existing runtime
+evidence uses a different Unity 6.3 patch.
 
 ## Team
 
