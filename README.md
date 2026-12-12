@@ -129,7 +129,10 @@ PR DES-001 chỉ bổ sung tài liệu, chưa thay baseline Editor/package bên 
 
 See [Project Settings baseline](docs/technical-design/project-settings.md) for
 the Player/Editor/Physics configuration, layers, controls, rendering, and build
-profiles. The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
+profiles. See [Networking environment](docs/technical-design/networking-environment.md)
+for the NGO/Unity Transport setup, configurable endpoints, `Sandbox_Network`
+diagnostics, Nakama boundary, and multi-client / 150 ms RTT simulation workflow.
+The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
 record the team's agreed behavior for future gameplay implementation.
 
 ## Scenes and development ownership
