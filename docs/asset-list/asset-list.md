@@ -194,9 +194,9 @@ Audio dùng chung theo CSV, không che cảnh báo. Track dài loop liền khi c
 
 ## 4.7.5 Tên file, thư mục và truy vết
 
-Tên file theo [PascalCase](../technical-design/project-structure.md#đặt-tên-và-namespace), giữ tên hiện có và đuôi viết thường để khớp Git LFS.
+Tên file theo [PascalCase](../technical-design/unity/project-structure.md#đặt-tên-và-namespace), giữ tên hiện có và đuôi viết thường để khớp Git LFS.
 
-File Path trong CSV dùng `C/` = `ScrappyGoblins/Assets/_Game/Content/`, theo [Project Structure](../technical-design/project-structure.md). Đường dẫn dự kiến không chứng minh asset đã tồn tại. Nhiều Asset ID có thể cùng File Path khi Reuse Plan chỉ rõ Sprite nguồn; bảy icon nguyên liệu trỏ trực tiếp về world sprite tương ứng. Asset ID theo vai trò không đồng nghĩa phải có file mới. Metal Scrap dùng `Items/Scrap/`; GameData tách khỏi hình/âm thanh. Ghi đường dẫn nguồn chỉnh sửa thực tế vào Source/License trước nghiệm thu.
+File Path trong CSV dùng `C/` = `ScrappyGoblins/Assets/_Game/Content/`, theo [Project Structure](../technical-design/unity/project-structure.md). Đường dẫn dự kiến không chứng minh asset đã tồn tại. Nhiều Asset ID có thể cùng File Path khi Reuse Plan chỉ rõ Sprite nguồn; bảy icon nguyên liệu trỏ trực tiếp về world sprite tương ứng. Asset ID theo vai trò không đồng nghĩa phải có file mới. Metal Scrap dùng `Items/Scrap/`; GameData tách khỏi hình/âm thanh. Ghi đường dẫn nguồn chỉnh sửa thực tế vào Source/License trước nghiệm thu.
 
 Source/License giữ S1 = dự kiến tự sản xuất, tác giả/nguồn chỉnh sửa còn TBD; S2 = nguồn trong repo, vẫn cần truy vết tác giả/giấy phép; S3 = nguồn ngoài/font chưa chọn, giấy phép TBD. Khi có file thật phải thay mã nguồn chung bằng tác giả, đường dẫn chỉnh sửa, nguồn và điều kiện dùng cụ thể. Tiêu chí AC-* tra ở 4.7.7.
 

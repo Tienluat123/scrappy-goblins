@@ -4,7 +4,7 @@
 
 ## Phạm vi và quyền xử lý
 
-Khi đạn trúng goblin, Combat tính damage rồi nhờ Character cập nhật Health, còn UI chỉ hiển thị kết quả. Bản này làm rõ mỗi module nhận gì, trả gì và được sửa dữ liệu nào, theo 28 mã, tên, nhóm và phân công trong [Architecture](architecture.md). Kiểu dữ liệu và thao tác cụ thể thuộc [DES-002](interface-contracts.md), hướng phụ thuộc thuộc [bước 3.3](module-dependencies.md).
+Khi đạn trúng goblin, Combat tính damage rồi nhờ Character cập nhật Health, còn UI chỉ hiển thị kết quả. Bản này làm rõ mỗi module nhận gì, trả gì và được sửa dữ liệu nào, theo 28 mã, tên, nhóm và phân công trong [Architecture](architecture.md). Kiểu dữ liệu và thao tác cụ thể thuộc [DES-002](../contracts/interface-contracts.md), hướng phụ thuộc thuộc [bước 3.3](module-dependencies.md).
 
 Chỉ module sở hữu được thay đổi dữ liệu gốc qua thao tác hợp lệ. Online dùng Dedicated Match Server quyết định gameplay, Offline Practice dùng cùng Core/Gameplay trong mô phỏng cục bộ mà không bắt buộc kết nối NGO hay Nakama. Client gửi yêu cầu rồi hiển thị state đã xác nhận, không tự quyết định damage, chi phí, phần thưởng hoặc kết quả trận. Gameplay độc lập với Presentation và Nakama.
 
@@ -65,9 +65,9 @@ Art, animation và audio là việc chung của nhóm, Luật phụ trách tích
 | Luồng phối hợp | Trách nhiệm cần giữ |
 | --- | --- |
 | Bắn và áp dụng damage | Weapon & Projectile kiểm tra quyền, Inventory và Energy rồi phối hợp áp dụng chi phí và tạo đạn một lần. Khi impact, Combat tính tác động và nhờ nơi sở hữu áp dụng. Chỉ báo damage đã xác nhận sau khi Character cập nhật, mỗi projectile xử lý một lần nổ |
-| Chuyển lượt và phục hồi Energy | Turn & Round dùng tiến độ Resolution để ngừng nhận điều khiển mới và chuyển lượt theo luật, yêu cầu Energy phục hồi qua Energy System. Đạn và knockback đang tồn tại tiếp tục trong Resolve, thời điểm, mức phục hồi và actor theo [4.1–4.2](https://github.com/Tienluat123/scrappy-goblins/issues/10) |
+| Chuyển lượt và phục hồi Energy | Turn & Round dùng tiến độ Resolution để ngừng nhận điều khiển mới và chuyển lượt theo luật, yêu cầu Energy phục hồi qua Energy System. Đạn và knockback đang tồn tại tiếp tục trong Resolve, thời điểm, mức phục hồi và actor theo [4.1–4.2](../../specifications/core-gameplay-rules.md#42-nhân-vật-di-chuyển-và-energy) |
 | Crafting và tài nguyên | Crafting kiểm tra công thức rồi phối hợp Inventory/Energy như một hành động thống nhất. Thất bại không được trừ một phần tài nguyên hoặc cấp một phần sản phẩm, cơ chế phối hợp thuộc DES-002 |
-| Loot và Inventory | Loot xác minh quyền nhận và ghi nhận việc nhận/phát loot một lần, cấp qua Inventory. Thất bại không được cấp một phần hoặc làm mất pickup sai, giữ [quy tắc đạn/crate/chest đã chốt](../game-design/projectile-interactions.md) |
+| Loot và Inventory | Loot xác minh quyền nhận và ghi nhận việc nhận/phát loot một lần, cấp qua Inventory. Thất bại không được cấp một phần hoặc làm mất pickup sai, giữ [quy tắc đạn/crate/chest đã chốt](../../game-design/projectile-interactions.md) |
 | Đồng bộ gameplay | Nơi sở hữu áp dụng thay đổi trước khi phát event xác nhận. Game State gom bản đọc, State Synchronization chuyển dữ liệu được phép và duy trì bản sao. HUD online đọc state đã đồng bộ, khi mở lại đọc state hiện tại trước rồi theo dõi event |
 | Quyền xử lý Online/Offline | Yêu cầu online đi qua ngữ cảnh server đã xác thực vào cùng luật Core/Gameplay được dùng cục bộ offline. Truyền dữ liệu qua mạng không quyết định gameplay, mô phỏng offline không bắt buộc đăng nhập backend hoặc có phiên mạng |
 

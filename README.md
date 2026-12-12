@@ -41,9 +41,8 @@ git lfs pull
 
 In Unity Hub, add the existing `ScrappyGoblins/` folder and open it with
 **6000.3.30f1**. Let Unity resolve packages and finish importing before entering
-Play Mode. This branch contains the Unity 6.3 verification candidate. Before its PR is
-merged, reviewers should check out `chore/SET-007-unity-63`; after merge, use
-`develop`. Record the exact commit and results in
+Play Mode. Unity 6.3 migration was merged in PR #18; use `develop` for the
+accepted baseline. Record the exact commit and results in
 [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
 
 For Linux server builds, install Linux Dedicated Server Build Support and the
@@ -55,7 +54,7 @@ Linux build module for the selected scripting backend. Windows Build Support
 The manifest targets Unity **6000.3.30f1** and Package Manager has regenerated
 its lock file in that Editor. Keep both `ScrappyGoblins/Packages/manifest.json`
 and `ScrappyGoblins/Packages/packages-lock.json` in version control.
-Scene/Play Mode confirmation and team acceptance remain tracked in SET-007.
+Dated Scene/Play Mode and team acceptance evidence is tracked in SET-007.
 
 | Package | Version | Purpose |
 | --- | --- | --- |
@@ -83,8 +82,10 @@ https://github.com/heroiclabs/nakama-unity.git?path=/Packages/Nakama#v3.23.0
 The regenerated lock records Nakama commit
 `704f5da244a49d942f383965f5549420522eb8e0`. Earlier scene verification results
 remain in the verification record with their original Editor version; current
-Unity 6.3 scene and team acceptance are tracked in SET-007. See
-[local Nakama and PostgreSQL setup](docs/technical-design/backend-nakama-setup.md)
+Unity 6.3 scene and team acceptance evidence is tracked in SET-007. Networking
+sandbox verification is documented separately in NET-001; gameplay systems remain
+unimplemented. See
+[local Nakama and PostgreSQL setup](docs/technical-design/unity/backend-nakama-setup.md)
 for starting, checking, and persisting the local backend services (`BE-001`).
 
 ## Project organization
@@ -105,7 +106,7 @@ Game code and content live under `ScrappyGoblins/Assets/_Game/`, organized into
 Core, Gameplay, Online, Presentation, Content, Scenes, Settings, and Tests.
 `Assets/ThirdParty/` is reserved for manually imported external assets; Package
 Manager dependencies stay in Packages. See
-[project structure and naming conventions](docs/technical-design/project-structure.md)
+[project structure and naming conventions](docs/technical-design/unity/project-structure.md)
 for the directory map, ownership, namespaces, and empty-folder conventions.
 
 The template Welcome content has been removed. Existing template scenes,
@@ -117,20 +118,20 @@ in the Project Settings guide.
 
 ## Kiến trúc hệ thống
 
-Xem [bản dự thảo kiến trúc DES-001](docs/technical-design/architecture.md) bằng
+Xem [kiến trúc DES-001](docs/technical-design/architecture/architecture.md) bằng
 tiếng Việt: ranh giới Client/Match Server/Nakama, danh mục module logic, nguyên
 tắc phối hợp và các quyết định cần cả nhóm review. Đây là tài liệu thiết kế,
 chưa phải code gameplay hoặc interface đã chốt.
 
-Thiết kế hướng tới Unity **6000.3.30f1 LTS**. Cấu hình Unity đang được chuyển
-riêng ở [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7);
-PR DES-001 chỉ bổ sung tài liệu, chưa thay baseline Editor/package bên dưới.
+Baseline Editor là Unity **6000.3.30f1 LTS**, đã được merge trong PR #18.
+Xem [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7) để đối chiếu
+báo cáo kiểm tra trên máy từng thành viên.
 
 ## Shared settings
 
-See [Project Settings baseline](docs/technical-design/project-settings.md) for
+See [Project Settings baseline](docs/technical-design/unity/project-settings.md) for
 the Player/Editor/Physics configuration, layers, controls, rendering, and build
-profiles. See [Networking environment](docs/technical-design/networking-environment.md)
+profiles. See [Networking environment](docs/technical-design/unity/networking-environment.md)
 for the NGO/Unity Transport setup, configurable endpoints, `Sandbox_Network`
 diagnostics, Nakama boundary, and multi-client / 150 ms RTT simulation workflow.
 The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
@@ -138,7 +139,7 @@ record the team's agreed behavior for future gameplay implementation.
 
 ## Scenes and development ownership
 
-See [base scenes and sandboxes](docs/technical-design/scene-setup.md) for all 11
+See [base scenes and sandboxes](docs/technical-design/unity/scene-setup.md) for all 11
 scene paths, scene editing ownership, placeholder behavior, and the shared client
 versus dedicated-server scene lists. Luật owns Arena_Prototype integration; Khoa
 uses the gameplay sandboxes and Khôi uses Sandbox_Network.
@@ -170,7 +171,8 @@ The [scene verification record](docs/testing/scene-setup-verification.md) docume
 117 passing local Editor/Play Mode checks on the previous Unity 6.6 baseline,
 including physics, pickup triggers,
 simulated input/UI events, sorting, and lighting. Three-machine/fresh-clone
-verification remains step 2.10 and must be repeated on the accepted Unity 6.3 baseline.
+verification on the accepted Unity 6.3 baseline is recorded in SET-007; older
+evidence retains its original Editor version.
 
 ## Version control
 
@@ -212,8 +214,9 @@ Current stage: **M-01 — Concept & Technical Setup**. The shared Unity foundati
 is prepared for gameplay, networking, and backend implementation.
 
 Scenes, controls, and data values are placeholders. Scene transitions, character
-controllers, firing/explosions, destructible terrain, collection rewards, Nakama
-services, and dedicated-server execution have not been implemented. Bootstrap
+controllers, firing/explosions, destructible terrain and collection rewards have
+not been implemented. Nakama and dedicated-server work is tracked separately in
+BE-001 and NET-002. Bootstrap
 does not automatically advance to Login; open a sandbox directly for experiments.
 Build profiles are saved, but executable builds have not been verified.
 

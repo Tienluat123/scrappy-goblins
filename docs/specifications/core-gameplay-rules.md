@@ -2,7 +2,7 @@
 
 **DES-003**, bước 4.1–4.5, phiên bản `0.6.4`, cập nhật 12/12/2026
 
-**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](game-data-balance.md); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
+**Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](game-data-balance.md); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/contracts/interface-contracts.md).
 
 ## 4.1 Trận đấu, lượt và round
 
@@ -140,11 +140,11 @@ Trọng lực, rơi, phản ứng va chạm và lực đẩy lùi vẫn hoạt �
 | Thiếu/hết Energy | Từ chối hành động không đủ phí, ngừng phần di chuyển không trả được. Vẫn cho thao tác miễn phí nếu được phép; không tự kết thúc hành động của người chơi hoặc lượt đội |
 | Khởi tạo/kết thúc | Bắt đầu với Max Energy; EndTurn miễn phí và vẫn dùng được khi Energy bằng 0 |
 
-Giữ phí lẻ trong lượt qua các bước mô phỏng, nhả phím, bị chặn hoặc đổi người điều khiển; đặt lại phần lẻ cùng ngân sách lượt mới. Không để Energy âm hoặc cho đi vượt phần đã trả phí. Đơn vị lưu/làm tròn theo đề xuất [EnergyAmount](../technical-design/shared-data-models.md#energyamount); xử lý bước đi cuối khi không đủ phí còn TBD.
+Giữ phí lẻ trong lượt qua các bước mô phỏng, nhả phím, bị chặn hoặc đổi người điều khiển; đặt lại phần lẻ cùng ngân sách lượt mới. Không để Energy âm hoặc cho đi vượt phần đã trả phí. Đơn vị lưu/làm tròn theo đề xuất [EnergyAmount](../technical-design/contracts/shared-data-models.md#energyamount); xử lý bước đi cuối khi không đủ phí còn TBD.
 
 ### 4.2.6 Kiểm tra và trường hợp đặc biệt
 
-Quyền hành động và gửi lại theo [validation/retry](../technical-design/interface-contracts.md#validation-và-error-handling). Di chuyển đang diễn ra cũng phải được kiểm tra quyền và phí; nhảy không hợp lệ không mất Energy.
+Quyền hành động và gửi lại theo [validation/retry](../technical-design/contracts/interface-contracts.md#validation-và-error-handling). Di chuyển đang diễn ra cũng phải được kiểm tra quyền và phí; nhảy không hợp lệ không mất Energy.
 
 Thả phím, mất focus hoặc UI nhận input thì dừng ý định di chuyển chủ động, không dừng vật lý. Input expiry và ngưỡng bị chặn còn TBD. Auto-fire tại hạn theo 4.3.3, tách khỏi thao tác hủy input.
 
@@ -473,7 +473,7 @@ Tầm, damage, Health, thời hạn và giới hạn nhịp bắn ở 4.6 vẫn 
 | Decoy | Hiện cho cả hai đội, không di chuyển, không gây damage hoặc cản đường goblin; nhận đạn/nổ như mục tiêu và được turret địch chọn |
 | Kết thúc Decoy | Bị phá, Vanish hết hoặc chủ bị loại thì xóa; không sinh lượt, loot hay điểm thưởng |
 
-Health của Decoy, thời hạn Vanish và thời gian dấu ! theo 4.6. Dấu ! là phản hồi được phép lộ tại một điểm cố định, không phải cập nhật vị trí Sneak; gửi lại cùng tác động không tạo thêm dấu. Luật lọc state, hiện lại và kết nối lại theo [Networking Contracts](../technical-design/networking-backend-contracts.md); encoding và cơ chế đồng bộ cụ thể cần kiểm chứng trước khi triển khai.
+Health của Decoy, thời hạn Vanish và thời gian dấu ! theo 4.6. Dấu ! là phản hồi được phép lộ tại một điểm cố định, không phải cập nhật vị trí Sneak; gửi lại cùng tác động không tạo thêm dấu. Luật lọc state, hiện lại và kết nối lại theo [Networking Contracts](../technical-design/contracts/networking-backend-contracts.md); encoding và cơ chế đồng bộ cụ thể cần kiểm chứng trước khi triển khai.
 
 ### 4.5.5 Digger
 
