@@ -1,6 +1,6 @@
 # Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1–4.5, phiên bản `0.6.2`, cập nhật 12/12/2026
+**DES-003**, bước 4.1–4.5, phiên bản `0.6.3`, cập nhật 12/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/interface-contracts.md).
 
@@ -73,7 +73,7 @@ Chờ Resolve liên quan hoàn tất rồi mới xác định kết quả. Khôn
 Điểm đội = Tổng máu còn lại / Tổng máu tối đa lúc bắt đầu trận
 ```
 
-Đội có tỉ lệ cao hơn thắng. Goblin bị loại còn 0 máu, nhưng máu tối đa ban đầu của nó vẫn được tính ở mẫu số. Không thay mẫu số bằng máu tối đa về sau hoặc so sánh phần trăm đã làm tròn trên HUD. Game chỉ công bố kết quả chính thức một lần.
+Đội có tỉ lệ cao hơn thắng. Goblin bị loại còn 0 máu, nhưng máu tối đa ban đầu của nó vẫn được tính ở mẫu số. Không thay mẫu số bằng máu tối đa về sau hoặc so sánh phần trăm đã làm tròn trên HUD. So sánh bằng tích chéo số nguyên rộng: máu còn A × máu tối đa đầu trận B với máu còn B × máu tối đa đầu trận A; không dùng float equality. Game chỉ công bố kết quả chính thức một lần.
 
 ### 4.1.6 Khi mất kết nối
 
@@ -104,9 +104,9 @@ Danh sách, vai trò, Health, Energy, tốc độ, lực nhảy, Mass và tham c
 
 | Tình huống | Quy định |
 | --- | --- |
-| Máu ban đầu | **TBD:** đầy máu theo cấu hình vẫn là đề xuất. Giữ Max Health ban đầu để tính điểm ở 4.1 |
+| Máu ban đầu | Bắt đầu đầy Max Health theo cấu hình; giữ Max Health ban đầu để tính điểm ở 4.1 |
 | Nhận sát thương | Combat tính sát thương, Character cập nhật máu hợp lệ rồi thông báo thay đổi |
-| Máu về 0 | **TBD:** đề xuất bị loại ngay khi hết máu vẫn cần xác nhận |
+| Máu về 0 | Bị loại ngay sau khi áp dụng damage: ngừng hành động, xử lý đồ rơi một lần theo 4.4.7; xét thắng/thua vẫn chờ Resolve |
 | Rơi ngoài arena | Bị loại ngay khi rơi xuống vực bên ngoài arena; chỉ chạm hoặc vượt mép hai bên không tự tính là rơi xuống vực |
 | Fall Damage | Có sát thương khi tiếp đất sau cú rơi; cách đo/ngưỡng/công thức là Provisional tại [4.6.9.4](https://github.com/Tienluat123/scrappy-goblins/issues/11) |
 | Tự hồi máu | Không tự hồi trong lượt hoặc giữa các lượt. Hồi Energy không hồi máu |
@@ -120,7 +120,7 @@ Danh sách, vai trò, Health, Energy, tốc độ, lực nhảy, Mass và tham c
 | W | Nhảy một lần khi chạm đất và đủ Energy; không nhảy thêm trên không hoặc do giữ phím/gửi lại yêu cầu |
 | Chỉnh hướng trên không | Cho phép điều khiển ngang khi còn quyền và đủ Energy. Mức lực và gia tốc để chốt ở 4.6/prototype |
 | Thả phím | Ngừng điều khiển chủ động và phí tương ứng; không xóa trọng lực, vận tốc hoặc lực đẩy lùi. Cách giảm tốc còn TBD |
-| Chạm đất | Giữ kiểm tra Terrain, bỏ qua trigger. Đứng trên goblin khác có được nhảy không còn TBD |
+| Chạm đất | Được nhảy khi có bề mặt rắn đỡ phía dưới: Terrain, goblin, Shield Wall hoặc turret. Không tính trigger, tiếp xúc bên hông hoặc đầu |
 | Va chạm | Giữ Player–Terrain và Player–Player, không xuyên địa hình rắn. Đẩy người, đi dốc và leo bậc cần thử bằng prototype |
 | Mất quyền/hết Energy | Ngừng điều khiển chủ động khi hết lượt, người chơi đã kết thúc, goblin bị loại hoặc hết Energy |
 
@@ -138,7 +138,7 @@ Trọng lực, rơi, phản ứng va chạm và lực đẩy lùi vẫn hoạt �
 | Hành động từng lần | Kiểm tra đủ phí rồi thực hiện và trừ phí nhất quán. Từ chối thì không trừ |
 | Miễn phí | Ngắm, UI/camera và chuyển động do vật lý. Bắn, đào, chế tạo và kỹ năng có chi phí riêng ở 4.6 |
 | Thiếu/hết Energy | Từ chối hành động không đủ phí, ngừng phần di chuyển không trả được. Vẫn cho thao tác miễn phí nếu được phép; không tự kết thúc hành động của người chơi hoặc lượt đội |
-| Giá trị chưa chốt | Energy khởi tạo trước lượt đầu và miễn phí EndTurn vẫn là đề xuất/TBD |
+| Khởi tạo/kết thúc | Bắt đầu với Max Energy; EndTurn miễn phí và vẫn dùng được khi Energy bằng 0 |
 
 Giữ phí lẻ trong lượt qua các bước mô phỏng, nhả phím, bị chặn hoặc đổi người điều khiển; đặt lại phần lẻ cùng ngân sách lượt mới. Không để Energy âm hoặc cho đi vượt phần đã trả phí. Đơn vị lưu/làm tròn theo đề xuất [EnergyAmount](../technical-design/shared-data-models.md#energyamount); xử lý bước đi cuối khi không đủ phí còn TBD.
 
@@ -189,8 +189,8 @@ Chạm 100% thì thanh lực đi xuống, chạm 0% thì đi lên. Đầy lực 
 ### 4.3.2 Một phát bắn diễn ra thế nào
 
 1. Người chơi chọn vũ khí trong Inventory, chỉnh góc rồi giữ Space để nạp lực.
-2. Khi thả Space, Client gửi yêu cầu bắn; thanh lực trên màn hình chưa phải kết quả server đã chấp nhận.
-3. Authority kiểm tra quyền theo Interface Contracts, quyền sở hữu vũ khí, góc/lực và đủ Energy theo cấu hình.
+2. Khi thả Space, Client gửi yêu cầu bắn cùng ChargeId; góc/lực preview chỉ để đối chiếu, không phải kết quả chính thức.
+3. Authority tính lực từ clock nạp của mình, dùng góc hợp lệ mới nhất và kiểm tra quyền, vũ khí, giới hạn cùng Energy; không lấy power do Client khai làm lực chính thức.
 4. Hợp lệ thì server trừ phí và tạo đạn một lần. Nếu bị từ chối, không tạo đạn và không trừ Energy.
 5. Đạn bay, va chạm rồi mới áp dụng sát thương, đẩy lùi hoặc phá đất theo tác dụng của vũ khí.
 
@@ -279,7 +279,7 @@ Không tự tính hai lần cho cùng mục tiêu do nhận trùng thông báo. 
 | Rơi xuống vực | Có thể khiến goblin bị loại theo 4.2; vượt mép trái/phải tự nó không gây loại |
 | Tiếp đất | Áp dụng Fall Damage theo 4.2.3, kể cả cú rơi do đẩy lùi |
 
-Combat tính tác động, Character cập nhật máu, Movement áp dụng lực và Terrain phá đất. Chỉ thông báo sát thương đã áp dụng sau khi Character xác nhận; Client và hiệu ứng hình ảnh không tự trừ máu. Điều kiện loại do hết máu giữ theo phần chưa chốt ở 4.2.
+Combat tính tác động, Character cập nhật máu, Movement áp dụng lực và Terrain phá đất. Chỉ thông báo sát thương đã áp dụng sau khi Character xác nhận; Client và hiệu ứng hình ảnh không tự trừ máu. Health về 0 thì loại theo 4.2.3, còn kết quả trận chờ Resolve.
 
 ### 4.3.7 Phá địa hình
 
@@ -312,7 +312,7 @@ Quy trình cập nhật:
 | Không hợp lệ | Không đào và không trừ phí |
 | Scrap | Có thể phát hiện tài nguyên; quy tắc nhận và cấp Scrap thuộc 4.4 |
 
-**TBD:** cách chọn điểm/hướng đào. Tầm/bán kính có giá trị Provisional tại 4.6.9.5; đào không trực tiếp cộng nguyên liệu.
+Đào theo góc ngắm hiện tại, từ điểm ra đào của goblin tới khoảng cách cố định trong 4.6.9.5; kiểm tra đoạn tới mục tiêu để không đào xuyên đất bất hoại hoặc tường. Tầm/bán kính vẫn là thông số prototype; đào không trực tiếp cộng nguyên liệu.
 
 ## 4.4 Kho đồ, chế tạo và loot
 
@@ -389,14 +389,14 @@ Vũ khí chọn khi xử lý mở/phá hợp lệ, theo tập ở 4.6.7.4. Sau k
 | Xuất hiện | Một rương có sẵn đầu trận tại vị trí trung tâm hợp lệ |
 | Phần thưởng | Metal Scrap, một Heavy và gói bổ sung ở 4.6.7; dùng tỷ lệ round 1 cho gói nguyên liệu |
 | Mở | E khi đến gần, còn quyền hành động và chưa kết thúc; người mở hợp lệ nhận thưởng |
-| Đạn bắn trúng | Không phá hoặc mở rương; phản ứng projectile với rương vẫn theo phần chưa chốt ở 4.3 |
+| Đạn bắn trúng | Đi xuyên Gold Chest; bỏ qua collider rương trong xử lý impact. Không phá, mở hoặc kích nổ vì chạm rương |
 | Chưa mở/đã trao | Giữ qua round; chỉ trao một lần, không tăng tỷ lệ nguyên liệu khi giữ đến cuối trận |
 
 Nếu đã sở hữu đủ nhóm Heavy thì phần vũ khí đổi thành lượng Metal Scrap đã định ở 4.6.7.4. Không tự thêm tác động bất lợi quanh rương.
 
 ### 4.4.7 Đồ rơi khi bị loại
 
-Rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Scrap Bomb một bản. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
+Bị loại trên arena thì rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Scrap Bomb một bản. Rơi xuống vực thì không tạo loot; xóa kho nguồn cùng lần bị loại, không chuyển đồ về chỗ an toàn. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
 
 Đồng đội và đối thủ đều được nhận: nguyên liệu tự nhặt, vũ khí cần E và quyền hành động. Vũ khí rơi đã sở hữu được đổi thành Metal Scrap theo nhóm ở 4.6.7.4, không thêm bản sao. Đồ rơi xuống vực bị dọn, không hoàn tài nguyên hoặc chuyển tới nơi an toàn.
 
@@ -410,6 +410,7 @@ Tác dụng đã chốt và phần Provisional/TBD được phân biệt dưới
 | --- | --- |
 | Chủ động | Dùng Q; cần còn sống, đang có quyền hành động, chưa kết thúc, đủ chi phí và còn lượt dùng |
 | Giới hạn | Mỗi kỹ năng chủ động có số lần dùng tối đa trong một trận; không hồi lượt dùng chỉ vì sang round, đổi người/bot hoặc kết nối lại |
+| Thời hạn thực thể | Tường, turret, mìn và keo dùng số lượt đội, tính cả lượt tạo; hết sau Resolve của lượt cuối, trước Hand Over. Không dùng số round để ưu tiên đội đi trước |
 | Bị động | Hoạt động theo điều kiện của kỹ năng, không trực tiếp trừ Energy |
 | Chấp nhận | Trừ chi phí và lượt dùng nhất quán khi kích hoạt thành công |
 | Từ chối/gửi lại | Không mất tài nguyên hoặc lượt dùng khi bị từ chối; yêu cầu lặp không tạo thêm hiệu ứng |
