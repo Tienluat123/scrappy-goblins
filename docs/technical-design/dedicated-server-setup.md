@@ -10,7 +10,7 @@ Cập nhật ngày 12/12/2026 tại [task #13](https://github.com/Tienluat123/sc
 
 Tài liệu này thiết lập baseline **Headless Dedicated Match Server** cho `ScrappyGoblins/` trên nền Unity 6.3 LTS, tiếp nối [môi trường mạng NET-001](networking-environment.md) và kiến trúc [DES-001](architecture.md). Bước `NET-002` cung cấp điểm khởi chạy server không giao diện đồ họa, cơ chế đọc và kiểm tra nghiêm ngặt cấu hình lắng nghe, kiểm tra sẵn sàng (`readiness check`), quy trình đóng gói bản build `Server_Linux` và log vòng đời rõ ràng cho cả trường hợp khởi chạy thành công, dừng bình thường lẫn lỗi cấu hình. Phần đồng bộ gameplay, cấp phát tự động từ phòng chờ và luồng trận hoàn chỉnh thuộc cột mốc `M-02`.
 
-Để tránh xung đột trên scene dùng chung `Assets/_Game/Scenes/Arenas/Arena_Prototype.unity` (scene duy nhất trong `Server_Linux.asset`), `DedicatedServerBootstrap` tại `Assets/_Game/Online/MatchServer/` kích hoạt qua `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` **chỉ khi** bản build được biên dịch với `StandaloneBuildSubtarget.Server` (`UNITY_SERVER`) hoặc tiến trình được truyền rõ cờ `-dedicatedServer` / `-netMode server` (`SG_DEDICATED_SERVER=1` hoặc `SG_NET_MODE=server`). Khi mở bất kỳ scene nào ở chế độ Client hoặc Play Mode thông thường trong Editor, bootstrap này hoàn toàn không sinh đối tượng hay chiếm cổng mạng.
+Để tránh xung đột trên scene dùng chung `Assets/_Game/Scenes/Arenas/Arena_Prototype.unity` (scene duy nhất trong `Server_Linux.asset`), `DedicatedServerBootstrap` tại `Assets/_Game/Online/MatchServer/` kích hoạt qua `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` **chỉ khi** bản build được biên dịch với `StandaloneBuildSubtarget.Server` (`UNITY_SERVER`) hoặc tiến trình được truyền rõ cờ `-dedicatedServer` (hoặc `SG_DEDICATED_SERVER=1`). `-netMode server` / `SG_NET_MODE=server` không kích hoạt bootstrap vì `NetworkSandboxController` của NET-001 đã tự khởi động server từ các cờ này trên cùng `NetworkManager`. Khi mở bất kỳ scene nào ở chế độ Client hoặc Play Mode thông thường trong Editor, bootstrap này hoàn toàn không sinh đối tượng hay chiếm cổng mạng.
 
 ## Quan hệ giữa Client, Dedicated Server và Nakama
 
@@ -28,13 +28,13 @@ Chính sách `insecureHttpOption = 0` trong `PlayerSettings` tiếp tục đư�
 
 Khác với `Sandbox_Network` (nơi lỗi nhập cổng trên giao diện chỉ cảnh báo rồi quay về mặc định), `DedicatedServerConfig` áp dụng kiểm tra nghiêm ngặt: nếu bất kỳ tham số dòng lệnh hoặc biến môi trường nào thiếu giá trị, sai định dạng IPv4 hoặc vượt miền hợp lệ, server đọc trước đường dẫn `-healthFile` / `SG_SERVER_HEALTH_FILE` (nếu có), ghi ngay `[NET-002][FATAL] Configuration failure: ...`, ghi đè trạng thái `failed` vào file sức khỏe để không lưu lại trạng thái cũ và thoát với mã lỗi `1`.
 
-Thứ tự ưu tiên cấu hình từ cao xuống thấp là: **Tham số dòng lệnh (CLI) → Biến môi trường (`SG_SERVER_*`, hỗ trợ alias `SG_NET_*` của NET-001) → Giá trị mặc định**.
+Thứ tự ưu tiên cấu hình từ cao xuống thấp là: **Tham số dòng lệnh (CLI) → Biến môi trường (`SG_SERVER_*`, hỗ trợ alias `SG_NET_LISTEN` / `SG_NET_PORT` của NET-001) → Giá trị mặc định**.
 
 | Tham số CLI | Biến môi trường | Mặc định | Miền hợp lệ và ý nghĩa |
 | --- | --- | --- | --- |
 | `-listen <ipv4>` | `SG_SERVER_LISTEN` (alias `SG_NET_LISTEN`) | `0.0.0.0` | Địa chỉ IPv4 dạng bốn octet (`0.0.0.0` cho mọi interface/container, `127.0.0.1` khi chỉ nghe cục bộ) |
 | `-port <port>` | `SG_SERVER_PORT` (alias `SG_NET_PORT`) | `7777` | Số nguyên `1..65535`, cổng UDP của `UnityTransport` |
-| `-protocol <tag>` | `SG_SERVER_PROTOCOL` (alias `SG_NET_PROTOCOL`) | `SG-NET-001` | Chuỗi `1..64` ký tự đối chiếu qua `NetworkDiagnosticsLogger.TryValidateClientProtocolPayload` |
+| `-protocol <tag>` | `SG_SERVER_PROTOCOL` (không có alias `SG_NET_*` vì client NET-001 không đọc biến này) | `SG-NET-001` | Chuỗi `1..64` ký tự đối chiếu qua `NetworkDiagnosticsLogger.TryValidateClientProtocolPayload` |
 | `-tickRate <hz>` | `SG_SERVER_TICK_RATE` | `30` | Số nguyên `10..120` (Hz), áp dụng cho cả `Application.targetFrameRate` và `NetworkConfig.TickRate` |
 | `-maxClients <n>` | `SG_SERVER_MAX_CLIENTS` | `4` | Số nguyên `1..16`, số kết nối Client tối đa trước khi từ chối với lý do `Server full` |
 | `-healthFile <path>` | `SG_SERVER_HEALTH_FILE` | *(trống)* | Đường dẫn file JSON ghi nguyên tử (`File.Replace` từ file `.tmp`) trạng thái `ready`, `stopped` hoặc `failed` |

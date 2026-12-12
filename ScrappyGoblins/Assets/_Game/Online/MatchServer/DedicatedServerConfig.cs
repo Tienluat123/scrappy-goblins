@@ -41,7 +41,7 @@ namespace ScrappyGoblins.Online.MatchServer
 
     /// <summary>
     /// Resolves and strictly validates headless Dedicated Server launch configuration (NET-002).
-    /// Accepts both SG_SERVER_* variables and NET-001 SG_NET_* aliases so shared networking workflows remain consistent.
+    /// Accepts SG_SERVER_* variables plus the NET-001 SG_NET_LISTEN / SG_NET_PORT aliases so shared networking workflows remain consistent.
     /// </summary>
     public static class DedicatedServerConfig
     {
@@ -69,20 +69,15 @@ namespace ScrappyGoblins.Online.MatchServer
 #if UNITY_SERVER
             return true;
 #else
-            if (HasFlag(args, "-dedicatedServer") || HasServerNetModeFlag(args))
+            // -netMode / SG_NET_MODE are intentionally not activation signals: NET-001's
+            // NetworkSandboxController already starts its own server from them on the same NetworkManager.
+            if (HasFlag(args, "-dedicatedServer"))
             {
                 return true;
             }
 
             Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
-            if (IsTruthyFlag(getEnv("SG_DEDICATED_SERVER")))
-            {
-                return true;
-            }
-
-            string envMode = getEnv("SG_NET_MODE");
-            return NetworkEndpointConfig.TryParseLaunchMode(envMode, out NetworkLaunchMode parsedMode)
-                && parsedMode == NetworkLaunchMode.Server;
+            return IsTruthyFlag(getEnv("SG_DEDICATED_SERVER"));
 #endif
         }
 
@@ -258,9 +253,11 @@ namespace ScrappyGoblins.Online.MatchServer
                 hasEnv = true;
             }
 
-            if (TryReadEnvWithAlias(getEnv, "SG_SERVER_PROTOCOL", "SG_NET_PROTOCOL", out string rawProtocol, out string protoSource))
+            // No SG_NET_* alias for the protocol: NET-001 clients do not read one, so it would split client and server.
+            string rawProtocol = getEnv("SG_SERVER_PROTOCOL");
+            if (!string.IsNullOrWhiteSpace(rawProtocol))
             {
-                if (!TryValidateProtocol(rawProtocol, protoSource, out protocol, out error)) return false;
+                if (!TryValidateProtocol(rawProtocol, "SG_SERVER_PROTOCOL", out protocol, out error)) return false;
                 hasEnv = true;
             }
 
@@ -535,21 +532,6 @@ namespace ScrappyGoblins.Online.MatchServer
             for (int i = 0; i < args.Length; i++)
             {
                 if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static bool HasServerNetModeFlag(string[] args)
-        {
-            if (args == null) return false;
-            for (int i = 0; i + 1 < args.Length; i++)
-            {
-                if (string.Equals(args[i], "-netMode", StringComparison.OrdinalIgnoreCase)
-                    && NetworkEndpointConfig.TryParseLaunchMode(args[i + 1], out NetworkLaunchMode mode)
-                    && mode == NetworkLaunchMode.Server)
                 {
                     return true;
                 }

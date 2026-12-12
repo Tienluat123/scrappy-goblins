@@ -14,7 +14,7 @@ namespace ScrappyGoblins.Online.MatchServer
     /// <summary>
     /// Headless Dedicated Server entry point, readiness probe, and lifecycle manager (NET-002).
     /// Auto-activates only in Dedicated Server builds (UNITY_SERVER) or when launched explicitly
-    /// with -dedicatedServer / SG_DEDICATED_SERVER=1 / -netMode server / SG_NET_MODE=server.
+    /// with -dedicatedServer / SG_DEDICATED_SERVER=1. NET-001's -netMode / SG_NET_MODE stay owned by NetworkSandboxController.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class DedicatedServerBootstrap : MonoBehaviour

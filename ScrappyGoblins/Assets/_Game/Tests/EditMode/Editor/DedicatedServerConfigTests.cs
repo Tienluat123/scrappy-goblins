@@ -115,30 +115,38 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             Func<string, string> env = Env(
                 ("SG_NET_LISTEN", "127.0.0.1"),
-                ("SG_NET_PORT", "7803"),
-                ("SG_NET_PROTOCOL", "SG-ALIAS"));
+                ("SG_NET_PORT", "7803"));
 
             DedicatedServerSettings settings = ResolveValid(NoArgs, env);
 
             Assert.AreEqual("127.0.0.1", settings.ListenAddress);
             Assert.AreEqual(7803, settings.Port);
-            Assert.AreEqual("SG-ALIAS", settings.ProtocolVersion);
             Assert.AreEqual("Environment", settings.ConfigSource);
+        }
+
+        [Test]
+        public void TryResolve_NetProtocolVariable_IsNotAnAlias()
+        {
+            // NET-001 clients never read SG_NET_PROTOCOL, so honoring it server-side would reject every client.
+            DedicatedServerSettings settings = ResolveValid(NoArgs, Env(("SG_NET_PROTOCOL", "SG-OTHER")));
+
+            Assert.AreEqual(DedicatedServerConfig.DefaultProtocol, settings.ProtocolVersion);
+            Assert.AreEqual("Defaults", settings.ConfigSource);
         }
 
         [Test]
         public void TryResolve_ServerVariables_TakePrecedenceOverNetAliases()
         {
             Func<string, string> env = Env(
+                ("SG_SERVER_LISTEN", "127.0.0.1"),
+                ("SG_NET_LISTEN", "0.0.0.0"),
                 ("SG_SERVER_PORT", "7804"),
-                ("SG_NET_PORT", "7805"),
-                ("SG_SERVER_PROTOCOL", "SG-SERVER"),
-                ("SG_NET_PROTOCOL", "SG-NET"));
+                ("SG_NET_PORT", "7805"));
 
             DedicatedServerSettings settings = ResolveValid(NoArgs, env);
 
+            Assert.AreEqual("127.0.0.1", settings.ListenAddress);
             Assert.AreEqual(7804, settings.Port);
-            Assert.AreEqual("SG-SERVER", settings.ProtocolVersion);
         }
 
         [Test]
@@ -335,11 +343,18 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void ShouldActivateDedicatedServer_CommandLineSignals_Activate()
+        public void ShouldActivateDedicatedServer_DedicatedServerFlag_Activates()
         {
             Assert.IsTrue(DedicatedServerConfig.ShouldActivateDedicatedServer(new[] { "-dedicatedServer" }, Env()));
-            Assert.IsTrue(DedicatedServerConfig.ShouldActivateDedicatedServer(new[] { "-netMode", "server" }, Env()));
-            Assert.IsFalse(DedicatedServerConfig.ShouldActivateDedicatedServer(new[] { "-netMode", "client" }, Env()));
+        }
+
+        [TestCase("server")]
+        [TestCase("dedicated")]
+        [TestCase("client")]
+        public void ShouldActivateDedicatedServer_NetModeFlag_IsLeftToSandbox(string mode)
+        {
+            // NetworkSandboxController owns -netMode; activating here too would start two servers on one NetworkManager.
+            Assert.IsFalse(DedicatedServerConfig.ShouldActivateDedicatedServer(new[] { "-netMode", mode }, Env()));
         }
 
         [TestCase("1", ExpectedResult = true)]
@@ -352,13 +367,12 @@ namespace ScrappyGoblins.Tests.EditMode
             return DedicatedServerConfig.ShouldActivateDedicatedServer(NoArgs, Env(("SG_DEDICATED_SERVER", raw)));
         }
 
-        [TestCase("server", ExpectedResult = true)]
-        [TestCase("Dedicated", ExpectedResult = true)]
-        [TestCase("host", ExpectedResult = false)]
-        [TestCase("bogus", ExpectedResult = false)]
-        public bool ShouldActivateDedicatedServer_NetModeVariable_ActivatesOnlyForServer(string raw)
+        [TestCase("server")]
+        [TestCase("Dedicated")]
+        [TestCase("host")]
+        public void ShouldActivateDedicatedServer_NetModeVariable_IsLeftToSandbox(string raw)
         {
-            return DedicatedServerConfig.ShouldActivateDedicatedServer(NoArgs, Env(("SG_NET_MODE", raw)));
+            Assert.IsFalse(DedicatedServerConfig.ShouldActivateDedicatedServer(NoArgs, Env(("SG_NET_MODE", raw))));
         }
 #else
         [Test]
