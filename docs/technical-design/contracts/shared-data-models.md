@@ -177,9 +177,20 @@ ProjectileDefinitionId? childProjectileDefinitionId
 int childCount
 int? durationTeamTurns
 string behaviorId
+TBD effectParameters
 ```
 
-Damage lưu trên mỗi projectile/thành phần, không lưu thêm tổng damage trong WeaponDefinition. Shotgun bắn 5 projectile ×8 HP; Cluster tạo một bom mẹ 0 HP, tách 3 projectile con ×20 HP. Các thông số lấy từ 4.6, tổng ở Weapon Overview là suy ra. Speed dùng u/s, radius dùng u, impulse dùng N·s; tốc độ nằm trong min..max, góc/lực nạp thuộc WeaponDefinition. Schema effectParameters đặc thù nảy/khoan/hút/keo còn Draft/TBD.
+Damage lưu trên mỗi projectile/thành phần, không lưu thêm tổng damage trong WeaponDefinition. Shotgun bắn 5 projectile ×8 HP; Cluster tạo một bom mẹ 0 HP, tách 3 projectile con ×20 HP. Các thông số lấy từ 4.6, tổng ở Weapon Overview là suy ra. Speed dùng u/s, radius dùng u, impulse dùng N·s; tốc độ nằm trong min..max, góc/lực nạp thuộc WeaponDefinition. Schema effectParameters còn Draft/TBD; các giá trị ở 4.6 không có nghĩa là schema đặc thù đã hoàn tất:
+
+| Profile | Tham số schema còn cần định nghĩa trước triển khai |
+| --- | --- |
+| Shotgun | Góc tỏa và cách rải các viên |
+| Cluster, nổ trễ | Hướng từng bom con, fuse và điều kiện tách/nổ |
+| Air Blaster | Góc hình nón, tầm tối thiểu/tối đa và truy vấn vật chắn |
+| Scrap Mine | Bán kính kích hoạt, thời gian sẵn sàng, giới hạn mỗi goblin, tầm đặt, Health và trigger/collider |
+| Nảy/khoan/hút/keo | Hệ số nảy, độ sâu khoan, bán kính/thời điểm hút, vùng và hệ số chậm |
+
+Giá trị lấy từ Special Behavior/Physics Configuration; encoding còn TBD, không chép thành một bộ balance thứ hai.
 
 ### RecipeDefinition
 
@@ -660,6 +671,8 @@ Readiness chỉ đúng sau baseline/scene/collider cần thiết. Event không t
 
 Với phản hồi trúng Sneak đang Vanish, MOD-19 không chuyển nguyên payload DamageApplied cho đội đối thủ. Chỉ công bố điểm tác động cố định và định danh phản hồi để chống lặp; bỏ actorId/targetId ẩn, Health, số damage và mọi cập nhật vị trí theo thời gian. Đây là ngoại lệ phản hồi có chủ đích của Core Rules 4.5.4, không cho phép gửi state ẩn còn lại. Encoding của phản hồi giữ trạng thái Draft.
 
+DamageApplied mang impactPosition do authority xác định: điểm va chạm cho đòn trực tiếp, điểm nhận tác động cho AoE hoặc tiếp đất. Phát sau khi owner xác nhận trừ máu, không phụ thuộc ProjectileExploded. MOD-19 dùng sourceActorId để xác định đội tấn công và lọc thành phản hồi ! chỉ gồm điểm tác động cố định cùng EventId; không gửi targetId, sourceActorId ẩn, Health hoặc số damage cho đối thủ. Điểm tác động không cập nhật theo di chuyển sau đó; không phát dấu ! cho bắn hụt hoặc damage bằng 0.
+
 ## Yêu cầu hành động và phản hồi
 
 ### CommandContext
@@ -784,7 +797,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | HealthChanged | MOD-05 | EntityId actorId, int previous, int current | Sau thay đổi được xác nhận |
 | EnergyChanged | MOD-07 | EntityId actorId, EnergyAmount previous, EnergyAmount current | Sau thay đổi được xác nhận |
 | PlayerEliminated | MOD-05 | EntityId actorId | Tên chỉ goblin bị loại, không phải rời trận; naming cần review |
-| DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage | Owner Health là MOD-05/13/15 theo loại mục tiêu; nguồn damage TBD |
+| DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage, Vector2Data impactPosition, EntityId? sourceActorId | Owner Health là MOD-05/13/15 theo loại mục tiêu; sourceActorId là goblin gây đòn (turret dùng chủ), null cho tác động không thuộc goblin |
 | ProjectileSpawned | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Sau thay đổi được xác nhận |
 | ProjectileExploded | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Chỉ khi nổ thật, một lần/projectile |
 | TerrainChanged | MOD-10 | TerrainId terrainId, Revision revision | Không chứng minh collider sẵn sàng |
