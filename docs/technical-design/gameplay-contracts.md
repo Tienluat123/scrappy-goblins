@@ -1,0 +1,386 @@
+# Giao tiếp giữa các module gameplay
+
+**DES-002**, bước 3.5, phiên bản `0.2.0`, trạng thái **Draft**, cập nhật 12/12/2026
+
+Luật soạn, Khoa review gameplay, Khôi review quyền xử lý và đồng bộ tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9)
+
+## Quy tắc chung
+
+Schema/chữ ký là **Draft**. Dùng [quy ước Command/Result, validation và retry](interface-contracts.md), [dữ liệu chung](shared-data-models.md), [quyền ghi state](module-responsibilities.md) và [dependency](module-dependencies.md). Online dùng authority trên Dedicated Server, offline dùng local simulation; AI cũng đi qua dispatcher. Tác động nội bộ nhận AuthorityContext do host tin cậy tạo, không mở thành quyền ghi cho Client.
+
+Rejected không để lại thay đổi dở dang. Accepted xác nhận thao tác đã commit, không xác nhận projectile đã hoàn tất. Lỗi sau Accepted là lỗi xử lý tác động đang chờ, không đổi phản hồi cũ thành Rejected hoặc tua lại toàn bộ physics.
+
+## Interface đề xuất
+
+Mỗi interface ghi provider/consumer, chữ ký và bảo đảm riêng. Kiểu nội bộ theo [schema nội bộ](shared-data-models.md#kiểu-nội-bộ-và-kết-quả-xử-lý).
+
+`IMatchService`, `IActionDispatcher`, `IActionAuthorization`, `IGameStateReader` và `IGameplayEventSource` là cổng trong `ScrappyGoblins.Shared`; Core cung cấp implementation, Bootstrap nối cho Online/Presentation. `AuthorityContext`, `OperationResult<T>`, `GameplayCommand` và các model đi qua các cổng này cũng thuộc Shared. Các service chi tiết còn lại là contract nội bộ Gameplay/Core, không bắt Online/Presentation tham chiếu implementation.
+
+### Core và điều phối
+
+#### IMatchService
+
+**Provider:** MOD-01 · **Consumers:** host mô phỏng gọi.
+
+```csharp
+OperationResult<MatchState> Start(
+    AuthorityContext authority,
+    MatchSetup setup);
+
+OperationResult<MatchResult> Finish(
+    AuthorityContext authority);
+```
+
+- Kiểm tra cấu hình, roster, readiness và vòng đời trận.
+- Match đánh giá điều kiện kết thúc, không nhận đội thắng do Client khai.
+- Giữ Initial Max Health, điểm đội và kết thúc vì lỗi riêng với thắng/hòa; sở hữu kết quả, phát `MatchStarted`/`MatchEnded` một lần.
+
+#### ITurnService
+
+**Provider:** MOD-02 · **Consumers:** Core/dispatcher gọi.
+
+```csharp
+OperationResult<TurnState> Advance(
+    AuthorityContext authority);
+
+OperationResult<TurnState> RequestEnd(
+    AuthorityContext authority,
+    EndTurnCommand command);
+```
+
+- Đọc tiến độ Resolution hiện tại, kiểm tra quyền và luật chuyển lượt.
+- Sở hữu đội, round, phase, timer; nhờ Energy phục hồi theo luật.
+- Phát `TurnStarted`, `TurnEnded`, `PhaseChanged` sau thay đổi hợp lệ.
+- Ghi ActorActionState riêng từng goblin theo [4.1.3](https://github.com/Tienluat123/scrappy-goblins/issues/10); dừng ý định khi đóng pha, giữ đạn/knockback/collider trong Resolve. Reset Energy một lần theo TurnId.
+
+#### IResolutionService
+
+**Provider:** MOD-03 · **Consumers:** Turn/Match gọi.
+
+```csharp
+OperationResult<ResolutionState> Evaluate(
+    AuthorityContext authority);
+```
+
+- Theo dõi toàn bộ projectile, chuyển động và terrain liên quan, không chạy lại physics.
+- Còn việc chờ hoặc lỗi chưa xử lý thì chưa được coi là đủ điều kiện chuyển lượt.
+
+#### IGameStateReader
+
+**Provider:** MOD-04 · **Consumers:** Core, AI, đồng bộ và UI đọc.
+
+```csharp
+OperationResult<GameStateSnapshot> Read();
+
+OperationResult<MatchReadModel> ReadHud();
+```
+
+- Gắn với match và quyền xem từ lúc nối hệ thống.
+- Chỉ đọc, không phát event hoặc sửa gameplay.
+- HUD dùng ReadHud và MatchReadModel; online đọc adapter bản sao đã lọc của MOD-19.
+- Chính sách ẩn thông tin còn TBD.
+
+#### IActionDispatcher
+
+**Provider:** đề xuất thuộc điều phối Core MOD-01/02 · **Consumers:** gateway online/local và AI gọi.
+
+```csharp
+OperationResult<CommandResult> Dispatch(
+    CommandContext caller,
+    GameplayCommand command);
+
+OperationResult<InputSequence> SubmitMoveInput(
+    CommandContext caller,
+    MoveInput input);
+
+OperationResult<MovementState> StopMoveInput(
+    AuthorityContext authority,
+    EntityId actorId);
+
+OperationResult<InputSequence> SubmitChargeAim(
+    CommandContext caller,
+    ChargeAimInput input);
+```
+
+- Xác thực, chống lặp và chuyển yêu cầu đến nơi thực thi.
+- Không giữ bản sao Health/Energy hoặc mô phỏng physics.
+- Kết quả nhận input dùng nội bộ, không quy định phản hồi mạng cho từng mẫu MoveInput. StopMoveInput chỉ nhận authority context tin cậy khi disconnect/lease hết hạn/đóng pha; không cho Client dừng actor khác.
+
+#### IActionAuthorization
+
+**Provider:** MOD-02 cung cấp qua Shared · **Consumers:** dispatcher và gameplay dùng.
+
+```csharp
+OperationResult<TurnState> Check(
+    CommandContext caller,
+    GameplayCommand command);
+
+OperationResult<TurnState> CheckMove(
+    CommandContext caller,
+    MoveInput input);
+```
+
+- Chỉ đọc quyền điều khiển và điều kiện match/lượt/phase.
+- Có thể từ chối `Unauthorized`, `StaleTurn`, `ActionNotAllowed`; không trừ tài nguyên.
+- Gameplay nhận abstraction qua Bootstrap, không tham chiếu Core implementation.
+
+### Gameplay
+
+#### ICharacterService
+
+**Provider:** MOD-05 · **Consumers:** Combat và bên điều phối hiệu ứng gọi.
+
+```csharp
+OperationResult<CharacterState> ApplyDamage(
+    AuthorityContext authority,
+    DamageRequest damage);
+```
+
+- Kiểm tra mục tiêu và tác động tin cậy, cập nhật Health/trạng thái Character.
+- Phát `HealthChanged`, `PlayerEliminated` theo luật; không tính damage vũ khí hoặc sửa Movement.
+
+#### IMovementService
+
+**Provider:** MOD-06 · **Consumers:** dispatcher, Combat và host gọi.
+
+```csharp
+OperationResult<InputSequence> SetInput(
+    AuthorityContext authority,
+    MoveInput input);
+
+OperationResult<MovementState> StopInput(
+    AuthorityContext authority,
+    EntityId actorId);
+
+OperationResult<MovementState> Jump(
+    AuthorityContext authority,
+    JumpCommand command);
+
+OperationResult<MovementState> ApplyKnockback(
+    AuthorityContext authority,
+    KnockbackRequest effect);
+```
+
+- Kiểm tra sequence, quyền, điều kiện di chuyển/nhảy; phối hợp Energy khi có phí.
+- Sở hữu chuyển động. Sequence cũ không thay ý định mới hoặc bị tính phí lại; expiry/sequence khi đổi kết nối còn TBD. Nhảy được chấp nhận phải cùng áp dụng chuyển động và phí.
+- Dừng input không xóa vận tốc, trọng lực hoặc knockback.
+- Nhịp mô phỏng là việc nội bộ, không thêm public Advance chỉ để bọc mỗi frame.
+
+#### IEnergyService
+
+**Provider:** MOD-07 · **Consumers:** Movement, Weapon, Crafting, Ability và Turn gọi.
+
+```csharp
+OperationResult<EnergyState> Apply(
+    AuthorityContext authority,
+    EnergyChange change);
+```
+
+- Kiểm tra chi phí/phục hồi theo cấu hình, sở hữu Energy hiện tại.
+- Thiếu Energy thì không thay đổi.
+- `EnergyChanged` chỉ xác nhận phần đã commit trong hành động liên quan.
+
+#### ICombatService
+
+**Provider:** MOD-08 · **Consumers:** Projectile, Ability và Environment gọi.
+
+```csharp
+OperationResult<ImpactResult> ResolveImpact(
+    AuthorityContext authority,
+    ImpactRequest impact);
+```
+
+- Nhận tác động đã xác minh, tính damage rồi gọi Character/Movement/Terrain/Loot áp dụng.
+- Không ghi state nội bộ của họ.
+- Phát `DamageApplied` sau khi owner Health xác nhận: Character cho goblin, Ability cho tường/turret, Environment cho boss.
+
+#### IWeaponService
+
+**Provider:** MOD-09 · **Consumers:** dispatcher gọi.
+
+```csharp
+OperationResult<ChargeState> StartCharge(
+    AuthorityContext authority,
+    StartChargeCommand command);
+
+OperationResult<ChargeState> UpdateChargeAim(
+    AuthorityContext authority,
+    ChargeAimInput input);
+
+OperationResult<ChargeState> CancelCharge(
+    AuthorityContext authority,
+    CancelChargeCommand command);
+
+OperationResult<WeaponSelectionState> Select(
+    AuthorityContext authority,
+    SelectWeaponCommand command);
+
+OperationResult<IReadOnlyList<ProjectileState>> Fire(
+    AuthorityContext authority,
+    FireCommand command);
+```
+
+- Kiểm tra sở hữu, cấu hình, góc/lực và Energy.
+- Chi phí cùng spawn phải nhất quán, sau đó phát `ProjectileSpawned`.
+- Projectile giữ nguồn/cấu hình riêng. ChargeState và nguồn tự bắn tại hạn theo [charge lifecycle](#charge-lifecycle); release và timeout cùng ChargeId chỉ tạo một phát.
+- Danh sách trả về không tự thêm hành vi bắn nhiều đạn; số lượng theo cấu hình được duyệt.
+
+#### IProjectileService
+
+**Provider:** MOD-09 · **Consumers:** host physics gọi.
+
+```csharp
+OperationResult<ImpactResult> ResolveContact(
+    AuthorityContext authority,
+    ImpactRequest impact);
+```
+
+- Xác minh contact, vòng đời và [quy tắc đạn](../game-design/projectile-interactions.md), chống lặp trước khi gọi Combat.
+- Phát `ProjectileExploded` khi có nổ thật, không lặp tác động do nhiều callback.
+- Cần theo dõi tiến độ lỗi, không bỏ dấu đã xử lý rồi chạy lại toàn bộ.
+
+#### ITerrainService
+
+**Provider:** MOD-10 · **Consumers:** điều phối Dig, Combat và Resolution gọi.
+
+```csharp
+OperationResult<TerrainChangeReceipt> Dig(
+    AuthorityContext authority,
+    DigCommand command);
+
+OperationResult<TerrainChangeReceipt> Destroy(
+    AuthorityContext authority,
+    TerrainChange change);
+
+OperationResult<TerrainChangeReceipt> ReadProgress(
+    TerrainId terrainId,
+    Revision revision);
+```
+
+- Kiểm tra mục tiêu/revision, sở hữu mask và dựng collider.
+- Phân biệt đang chờ, sẵn sàng và lỗi.
+- `TerrainChanged` báo thay đổi/revision, không tự chứng minh collider sẵn sàng.
+- Thời điểm phát event so với dựng collider cần chốt; Resolution đọc tiến độ riêng. Dig phối hợp phí và terrain nguyên vẹn; collider phải sẵn sàng đúng revision trước chuyển lượt.
+
+#### IInventoryService
+
+**Provider:** MOD-11 · **Consumers:** Weapon, Crafting, Loot và Ability gọi.
+
+```csharp
+OperationResult<InventoryState> Apply(
+    AuthorityContext authority,
+    InventoryChange change);
+```
+
+- Kiểm tra MaterialId, số lượng, WeaponId duy nhất và revision; sở hữu nguyên liệu/vũ khí. MAT-01 chỉ có một số lượng.
+- Không áp dụng một phần khi thất bại.
+- Phát `InventoryChanged` sau commit.
+
+#### ICraftingService
+
+**Provider:** MOD-12 · **Consumers:** dispatcher gọi.
+
+```csharp
+OperationResult<InventoryState> Craft(
+    AuthorityContext authority,
+    CraftCommand command);
+```
+
+- Kiểm tra công thức/quyền mở, phối hợp Inventory/Energy tiêu hao và cấp sản phẩm thống nhất.
+- Thành công mới phát `WeaponCrafted` nếu là vũ khí.
+- Không giữ kho tài nguyên riêng.
+
+#### IAbilityService
+
+**Provider:** MOD-13 · **Consumers:** dispatcher gọi.
+
+```csharp
+OperationResult<AbilityState> Use(
+    AuthorityContext authority,
+    UseAbilityCommand command);
+```
+
+- Kiểm tra kỹ năng, mục tiêu, giới hạn dùng và Energy.
+- Sở hữu trạng thái sử dụng, nhờ nơi sở hữu áp dụng hiệu ứng.
+- Phát `AbilityUsed` sau thành công; kiểu mục tiêu và phạm vi giao dịch còn TBD.
+
+#### ILootService
+
+**Provider:** MOD-14 · **Consumers:** host tương tác, Combat hoặc dispatcher gọi tùy luật nhặt.
+
+```csharp
+OperationResult<LootState> Collect(
+    AuthorityContext authority,
+    LootClaim claim);
+```
+
+- Xác minh loot và tương tác hợp lệ.
+- Nhận loot và cấp Inventory phải cùng thành công, trùng yêu cầu không cấp thêm.
+- Phát `LootCollected` sau cấp.
+- Crate phát loot một lần, Gold Chest không mở bằng đạn.
+
+#### IEnvironmentService
+
+**Provider:** MOD-15 · **Consumers:** điều phối lượt/round gọi.
+
+```csharp
+OperationResult<EnvironmentState> Advance(
+    AuthorityContext authority);
+```
+
+- Cập nhật gió/vòng đời sự kiện theo luật và thời gian tin cậy, áp dụng tác động qua nơi sở hữu.
+- Phát `WindChanged`, `HazardStarted`, `HazardEnded` sau xác nhận.
+- Schema lịch và thông số Provisional theo 4.6.10; không bốc lại lịch khi reconnect, không bắt thực thể lâu dài tự giữ Resolve. Chính sách đòn mới trong Resolve vẫn TBD ở 4.5.13.
+
+#### IAIController
+
+**Provider:** MOD-16 · **Consumers:** host offline hoặc host authority online khi được cấp quyền bot.
+
+```csharp
+OperationResult<AIIntent> Decide(
+    CommandContext caller,
+    GameStateSnapshot state);
+```
+
+- Chọn không hành động, command hoặc MoveInput cho actor được điều khiển.
+- Host chuyển qua dispatcher để kiểm tra state mới nhất.
+- AI không sửa gameplay hoặc bỏ qua chi phí; dùng ControlAssignment hiện hành, không điều khiển đồng thời với người chơi. Milestone bot online còn TBD, không mặc định bắt buộc trong First Playable.
+
+Truy vấn state chi tiết dùng bản đọc Game State khi phù hợp, không cần getter public cho mọi trường. Lỗi nghiệp vụ giữ bộ `ActionError` ở 3.4; lỗi mô phỏng/cấu hình/collider dùng nhánh lỗi nội bộ đề xuất, cách phục hồi còn chờ chốt.
+
+## Charge lifecycle
+
+**Provisional về cơ chế kỹ thuật.** StartCharge tạo ChargeState tại authority sau xác minh; mốc bắt đầu dùng clock authority. ChargeAimInput cập nhật góc hợp lệ mới nhất theo sequence, không nhận power Client như kết quả chính thức. Release gọi Fire với ChargeId; lực được tính/xác minh từ thời gian nạp và cấu hình 4.6. Góc/lực trong payload phục vụ đối chiếu preview.
+
+| Mốc | Xử lý |
+| --- | --- |
+| Bắt đầu | Gắn charge với match, actor, TurnId và vũ khí; trạng thái tồn tại đến terminal state |
+| Thả Space | Xác minh charge, quyền, vũ khí, góc/lực và Energy; commit phí/spawn rồi đánh dấu Fired |
+| Hết timer đội | Authority chụp charge/góc/lực hợp lệ tại deadline trước khi đóng Act; nếu đủ điều kiện thì đi cùng đường Fire nội bộ, sau đó Resolve |
+| Release trùng timeout | Dùng khóa (match, actor, turn, chargeId) cho phát bắn; chỉ một chuyển Charging → Fired được commit, dù khác RequestId |
+| Gửi lại sau đổi lượt | Trả kết quả đã lưu, không mở lại charge; request mới hết quyền bị từ chối |
+| Không đủ Energy | Không spawn hoặc tính phí; terminal state/hiển thị charge cần review, không tự EndTurn |
+
+**Luật charge:** đổi vũ khí thành công, EndTurn được chấp nhận, mở menu chặn điều khiển hoặc mất focus thì hủy nạp, không bắn/không trừ phí; nạp lại từ đầu. Input canceled không phải release. Auto-fire tại deadline được xử lý trước disable input vì chuyển pha, theo Core Rules 4.3.1–4.3.3.
+
+**Luật cùng deadline:** chụp charge hợp lệ trước mô phỏng, xử lý PlayerId tăng dần và tạo các phát hợp lệ trước bước vật lý tiếp theo; dùng clock authority và góc hợp lệ đã nhận trước deadline, không chờ packet trễ. Chi tiết StartCharge admission, nhịp gửi/giới hạn cập nhật góc và bù trễ vẫn TBD; field/message giữ trạng thái Draft.
+
+## Giao dịch tài nguyên và spawn
+
+**Phương án Provisional:** authority điều phối một luồng ghi state mô phỏng, các module sở hữu chuẩn bị delta trên dữ liệu tạm. Chưa publish state/event hoặc bật projectile vào mô phỏng trong giai đoạn chuẩn bị. Không dùng hai lệnh Apply độc lập như bằng chứng giao dịch nguyên vẹn.
+
+1. Xác thực, tra kết quả cũ và nhận OperationId ổn định. Kiểm tra lại quyền, revision, nguyên liệu, Energy, WeaponId/loot ngay trước commit.
+2. Các owner chuẩn bị toàn bộ thay đổi và tài nguyên cần spawn trên dữ liệu tạm. Thất bại thì bỏ toàn bộ phần chuẩn bị; state chính thức không đổi.
+3. Commit các delta cùng bản ghi OperationId/kết quả trong một ranh giới công bố tại authority, không có callback, network I/O hoặc hành động xen giữa. Owner vẫn là bên áp dụng state của mình.
+4. Revision của các thay đổi gắn cùng commit; chỉ sau commit mới publish bản state nhất quán và event. Client nhận đủ nhóm cập nhật mới hiển thị giao dịch hoàn tất.
+
+| Luồng | Phần phải cùng commit |
+| --- | --- |
+| Fire | Energy và projectile đã chuẩn bị; không tiêu hao vật liệu mỗi phát. Impact là giai đoạn xử lý tiếp theo, không nằm trong giao dịch spawn |
+| Craft | Tất cả MaterialStack, Energy và quyền sở hữu WeaponId; kiểm tra trùng tại commit, thất bại không mất bất kỳ phần nào |
+| Loot | Trạng thái nguồn/claim, vật liệu hoặc vũ khí/chuyển đổi trùng và Inventory; một nguồn chỉ có một người nhận theo phân xử 4.4.4 |
+| Đồ rơi khi bị loại | Chuyển khỏi kho nguồn và tạo gói loot gắn cùng lần bị loại, không sinh hai bộ thưởng |
+
+API prepare/commit, cách bảo đảm bước công bố không thất bại và cơ chế journal/recovery còn **TBD** trước code Craft/Fire/Loot. Nếu commit gặp lỗi bất ngờ, đóng mô phỏng và giữ OperationId/lỗi để phục hồi, không báo Accepted, hoàn tiền hoặc chạy lại toàn bộ một cách mù quáng. Cơ chế này là giao dịch runtime trong match; không thay transaction lưu kết quả backend.
+
+Không khóa hành động của cả đội trong lúc chờ mạng. Chỉ serialize phần commit tại authority; thứ tự xử lý hành động cùng nhịp ngoài luật claim đã chốt còn TBD.
