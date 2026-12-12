@@ -8,7 +8,7 @@ Tài liệu được review trong [Draft PR #21](https://github.com/Tienluat123/
 
 ## Những phần đã chốt
 
-Giữ 28 module, tên và phân công trong [Architecture](architecture.md), quyền ghi state theo [Module Responsibilities](module-responsibilities.md), cùng 6 ranh giới assembly và 10 tham chiếu không có vòng trong [Module Dependencies](module-dependencies.md).
+Giữ 28 module, tên và phân công trong [Architecture](../architecture/architecture.md), quyền ghi state theo [Module Responsibilities](../architecture/module-responsibilities.md), cùng 6 ranh giới assembly và 10 tham chiếu không có vòng trong [Module Dependencies](../architecture/module-dependencies.md).
 
 Online dùng Dedicated Server quyết định gameplay; Offline Practice dùng cùng logic qua local simulation. Game State tổng hợp dữ liệu chỉ đọc, Presentation không sửa gameplay, networking không viết lại luật chơi.
 
@@ -29,13 +29,13 @@ Các điểm dưới đây **Blocking** đối với phần triển khai phụ t
 
 | Phần còn thiếu | Nơi cập nhật | Phụ trách |
 | --- | --- | --- |
-| Kiểu ID cuối cùng, field của context/command và các nhánh kết quả/lỗi | [3.4](shared-data-models.md), [3.5](gameplay-contracts.md) | Khoa + Khôi |
-| Chọn thêm actor vào phản hồi hay bảo đảm RequestId đủ duy nhất để tra actor | 3.4, [3.7](presentation-contracts.md) | Khôi + Khoa |
+| Kiểu ID cuối cùng, field của context/command và các nhánh kết quả/lỗi | [3.4](../contracts/shared-data-models.md), [3.5](../contracts/gameplay-contracts.md) | Khoa + Khôi |
+| Chọn thêm actor vào phản hồi hay bảo đảm RequestId đủ duy nhất để tra actor | 3.4, [3.7](../contracts/presentation-contracts.md) | Khôi + Khoa |
 | Field bản đọc HUD, readiness/version, event envelope và dữ liệu cấu hình được phép xem | 3.4, 3.7 | Luật + Khoa + Khôi |
 | Cách phối hợp commit, xử lý lỗi và phát event giữa các module sở hữu tài nguyên | 3.5 | Khoa + Khôi |
-| Request/result, chữ ký dịch vụ và cơ chế bảo vệ/xác minh admission | [3.6](networking-backend-contracts.md), 3.7 | Khôi + Luật |
+| Request/result, chữ ký dịch vụ và cơ chế bảo vệ/xác minh admission | [3.6](../contracts/networking-backend-contracts.md), 3.7 | Khôi + Luật |
 | Chọn driver load Arena và điểm vào offline trong các scene hiện có | 3.7 | Luật + Khôi + Khoa |
 
-Hành vi phase, EndTurn, reset Energy, charge, targeting và Resolve theo [Core Rules](https://github.com/Tienluat123/scrappy-goblins/issues/10); giá trị theo [Game Data & Balance](https://github.com/Tienluat123/scrappy-goblins/issues/11). [Schema hiện hành](shared-data-models.md) và [cơ chế commit/charge Draft](gameplay-contracts.md) vẫn cần Khoa/Khôi review; R1–R6 không tự phê duyệt các phương án mới. Terrain encoding, tần suất đồng bộ và kiểm tra nội dung chờ prototype.
+Hành vi phase, EndTurn, reset Energy, charge, targeting và Resolve theo [Core Rules](../../specifications/core-gameplay-rules.md); giá trị theo [Game Data & Balance](../../specifications/game-data-balance.md). [Schema hiện hành](../contracts/shared-data-models.md) và [cơ chế commit/charge Draft](../contracts/gameplay-contracts.md) vẫn cần Khoa/Khôi review; R1–R6 không tự phê duyệt các phương án mới. Terrain encoding, tần suất đồng bộ và kiểm tra nội dung chờ prototype.
 
 BE-001 kiểm tra nền Nakama/PostgreSQL cục bộ. Cấp phát trận và lưu kết quả tin cậy cần task triển khai phù hợp được xác định sau, không tự mở rộng điều kiện hoàn thành BE-001.

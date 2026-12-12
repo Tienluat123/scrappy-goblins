@@ -12,7 +12,7 @@ Ranh giới 6 assembly, tức 6 nhóm code biên dịch riêng, cho 28 module đ
 
 Tên `Shared` tương ứng `ScrappyGoblins.Shared`, các nhóm còn lại dùng cùng tiền tố. **A → B** nghĩa là A được phép tham chiếu B, cùng cách đọc hàng sử dụng và cột được tham chiếu trong Dependency Matrix
 
-![Assembly Dependencies: sáu assembly với hướng tham chiếu từ bên sử dụng đến bên được tham chiếu.](../assets/diagrams/assembly-dependencies.svg)
+![Assembly Dependencies: sáu assembly với hướng tham chiếu từ bên sử dụng đến bên được tham chiếu.](../../assets/diagrams/assembly-dependencies.svg)
 
 | Assembly | Phần việc | Được tham chiếu nội bộ |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Tên `Shared` tương ứng `ScrappyGoblins.Shared`, các nhóm còn lại dùng
 | Presentation | Input, UI, Camera, animation, Audio/VFX | Shared |
 | Bootstrap | Khởi tạo và ghép implementation | Shared, Gameplay, Core, Online, Presentation |
 
-Shared chứa interface và dữ liệu trao đổi thực sự dùng chung, ưu tiên C# thuần, không chứa gameplay implementation, SDK/UI types trong public contract hay state toàn game cho mọi module cùng sửa. Cấu hình riêng của tính năng vẫn thuộc tính năng, kiểu dữ liệu và chữ ký cụ thể theo [DES-002](interface-contracts.md)
+Shared chứa interface và dữ liệu trao đổi thực sự dùng chung, ưu tiên C# thuần, không chứa gameplay implementation, SDK/UI types trong public contract hay state toàn game cho mọi module cùng sửa. Cấu hình riêng của tính năng vẫn thuộc tính năng, kiểu dữ liệu và chữ ký cụ thể theo [DES-002](../contracts/interface-contracts.md)
 
 Bootstrap là nơi ghép hệ thống, còn gọi là composition root, tạo và giải phóng các implementation theo Online/Offline, không xử lý luật chơi hay thay phần mở/đóng scene của Scene Management. Dùng constructor, hàm khởi tạo hoặc serialized reference khi phù hợp; không yêu cầu framework DI
 

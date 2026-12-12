@@ -1,8 +1,6 @@
 # Cấu hình Unity Project
 
-Đây là cấu hình nền tảng nhóm chốt ở bước 2.7 ngày 10/12/2026, hiện chuyển mục tiêu sang Unity **6000.3.30f1 LTS** với project trong `ScrappyGoblins/`. Các giá trị vật lý và phím điều khiển là cấu hình ban đầu, có thể điều chỉnh sau khi thử nghiệm gameplay.
-
-Package đã resolve trên Editor 6.3, phần xác nhận settings, Console và Build Profiles tiếp tục theo [SET-007](https://github.com/Tienluat123/scrappy-goblins/issues/7).
+Cấu hình nền tảng của `ScrappyGoblins/` trên Unity **6000.3.30f1 LTS**. Giá trị vật lý và input là baseline để kiểm chứng qua prototype.
 
 ## Player, Editor, Time và Physics 2D
 
@@ -24,7 +22,7 @@ Package đã resolve trên Editor 6.3, phần xác nhận settings, Console và 
 | Queries Hit Triggers / Start In Colliders | On / On |
 | Reuse Collision Callbacks / Auto Sync Transforms | On / Off |
 
-Template ban đầu tắt Domain Reload, nhóm bật lại cả hai chế độ reload để tránh giữ biến static giữa các lần Play. Fixed Timestep chỉ quy định nhịp vật lý, còn nhịp đồng bộ mạng sẽ được xác định trong task networking. HUD dự kiến dùng độ phân giải tham chiếu 1920 × 1080 (16:9), chưa tạo Canvas trong bước 2.7.
+Domain Reload và Scene Reload đều bật để tránh giữ biến static giữa các lần Play. Fixed Timestep quy định nhịp vật lý; nhịp mạng xác định riêng. Chuẩn UI theo [Asset List](../../asset-list/asset-list.md#4731-kích-thước-sprite).
 
 ## Tags, Physics Layers và va chạm
 
@@ -54,13 +52,13 @@ Collision Matrix quyết định layer nào được tương tác với nhau và
 
 Các cặp còn lại trong nhóm layer 8–15 đều tắt. Decoration không tương tác với cả 32 layer, các tương tác khác liên quan đến layer mặc định hoặc chưa dùng giữ nguyên cấu hình trước đó.
 
-Terrain–Terrain, Hazard–Hazard và Interactable–Interactable đang tắt vì các đối tượng mẫu hiện tại đứng yên. Trước khi thêm mảnh địa hình chuyển động, cần chốt layer riêng hoặc bật và kiểm tra Terrain–Terrain. Nếu xếp chồng thùng, cần kiểm tra Interactable–Interactable hoặc dùng bộ lọc cụ thể hơn. Hazard chuyển động cũng cần luật tương tác riêng. Các prototype tương ứng phải kiểm tra va chạm, trạng thái nằm yên hoặc xếp chồng, đối tượng sinh chồng nhau và vật lý trên server trước khi đổi matrix. Bản nền tảng chưa thêm các đối tượng hay layer mới này.
+Terrain–Terrain, Hazard–Hazard và Interactable–Interactable đang tắt vì các đối tượng mẫu hiện tại đứng yên. Trước khi thêm mảnh địa hình chuyển động, cần chốt layer riêng hoặc bật và kiểm tra Terrain–Terrain. Nếu xếp chồng thùng, cần kiểm tra Interactable–Interactable hoặc dùng bộ lọc cụ thể hơn. Hazard chuyển động cũng cần luật tương tác riêng. Các prototype tương ứng phải kiểm tra va chạm, trạng thái nằm yên hoặc xếp chồng, đối tượng sinh chồng nhau và vật lý trên server trước khi đổi matrix.
 
-Matrix chỉ cho phép tiếp xúc, còn sát thương, nhặt đồ, friendly fire và hành vi của rương cần code riêng theo [quy tắc đạn đã chốt](../game-design/projectile-interactions.md).
+Matrix chỉ cho phép tiếp xúc, còn sát thương, nhặt đồ, friendly fire và hành vi của rương cần code riêng theo [quy tắc đạn đã chốt](../../game-design/projectile-interactions.md).
 
 Pickup trong Sandbox_Movement có collider thân để nằm trên Terrain nhưng loại Player khỏi va chạm. Collider con CollectTrigger chỉ nhận Player, gồm cả bộ lọc tiếp xúc và callback. Bộ lọc đặt trên từng collider, không đặt chung trên Rigidbody2D, nên thân vẫn chạm Terrain và Boundary. Khi triển khai nhặt đồ, handler cần kiểm tra thêm component và danh tính Player hoặc đội trước khi trao vật phẩm.
 
-Giữ Queries Hit Triggers bật toàn cục. Mỗi raycast hoặc overlap phải truyền LayerMask phù hợp; kiểm tra mặt đất dùng Terrain và `ContactFilter2D.useTriggers=false` khi cần. Không dùng truy vấn thiếu mask cho mặt đất hoặc ngắm bắn, cũng không bật tắt cờ toàn cục quanh từng truy vấn. Trigger nhặt đồ và biên không phải mặt đất, còn đạn phải phân biệt Hazard dạng vật thể với vùng hiệu ứng. Bước 2.7 chỉ cấu hình, chưa tạo collider hay hệ thống xử lý sát thương.
+Giữ Queries Hit Triggers bật toàn cục. Mỗi raycast hoặc overlap phải truyền LayerMask phù hợp; kiểm tra mặt đất dùng Terrain và `ContactFilter2D.useTriggers=false` khi cần. Không dùng truy vấn thiếu mask cho mặt đất hoặc ngắm bắn, cũng không bật tắt cờ toàn cục quanh từng truy vấn. Trigger nhặt đồ và biên không phải mặt đất, còn đạn phải phân biệt Hazard dạng vật thể với vùng hiệu ứng.
 
 ## Sorting Layers và hiển thị
 
@@ -127,11 +125,13 @@ Controller đầu tiên cần xác định ngữ cảnh nào được nhận inp
 | Pause, backpack, crafting, nhập văn bản | Tắt | Bật UI module/map, giữ UI/Cancel |
 | Server hoặc không có người nhận input cục bộ | Tắt | Không nhận input UI cục bộ |
 
-Một bộ điều phối chịu trách nhiệm chuyển ngữ cảnh. Khi điều khiển nhân vật, tắt UI module/map của menu hoặc chặn rõ các action tương tác; hiển thị HUD không cần bật input menu. Khi mở menu, bật UI trước khi chờ Cancel. Escape mở Pause khi chơi, còn UI/Cancel đóng menu khi Gameplay đang tắt. Nếu việc đổi ngữ cảnh làm action bị canceled, phải hủy và đặt lại trạng thái tích lực, không coi đó là thao tác thả phím để bắn.
+Một bộ điều phối chịu trách nhiệm chuyển ngữ cảnh. Khi điều khiển nhân vật, tắt UI module/map của menu hoặc chặn rõ các action tương tác; hiển thị HUD không cần bật input menu. Khi mở menu, bật UI trước khi chờ Cancel. Escape mở Pause khi chơi, còn UI/Cancel đóng menu khi Gameplay đang tắt. Input canceled do đổi ngữ cảnh phải được phân biệt với thả phím; chính sách hủy charge theo [charge lifecycle](../contracts/gameplay-contracts.md#charge-lifecycle). Hết timer đội là nguồn auto-fire riêng, cần xử lý trước khi disable input của pha mới.
 
-Không gọi Enable cho toàn bộ asset hoặc để nhiều controller tự bật tắt độc lập. Controller của local player sau này cần sở hữu một input instance và điều phối UI module dùng cùng instance, tránh tắt asset mà UI khác đang dùng. Bản nền tảng chưa có controller input, chuyển scene, Pause hay Backpack.
+Không gọi Enable cho toàn bộ asset hoặc để nhiều controller tự bật tắt độc lập. Controller của local player sau này cần sở hữu một input instance và điều phối UI module dùng cùng instance, tránh tắt asset mà UI khác đang dùng.
 
 Map UI giữ Navigate, Submit, Cancel, Point, Click, ScrollWheel, MiddleClick, RightClick, TrackedDevicePosition và TrackedDeviceOrientation. Gameplay phải bị chặn khi nhập văn bản hoặc dùng menu, UI/Cancel vẫn hoạt động khi Gameplay tắt. Control Scheme gamepad, touch và XR có sẵn chưa đồng nghĩa với việc gameplay hỗ trợ các thiết bị đó.
+
+**Mapping cần bổ sung theo luật:** G cho Goblin Toss/consent và E cho mở rương/nhặt vũ khí. Hai binding này chưa có trong asset baseline; tên action và quyền ưu tiên với UI còn cần review. Fire vẫn là Button, controller xử lý giữ/thả theo charge lifecycle; không cần đổi interaction thành Hold để suy ra đã có gameplay.
 
 ## Build Profiles
 
@@ -146,15 +146,13 @@ Profile nằm trong `Assets/_Game/Settings/BuildProfiles/` và có Player Settin
 
 Các lựa chọn khớp với build module trên máy setup: Linux client dùng IL2CPP, Windows dùng Mono. Thành viên muốn build profile nào cần cài đúng module và công cụ biên dịch mà nền tảng đó yêu cầu.
 
-Build target đang dùng vẫn là macOS. Bước 2.8 đặt Global Scene List gồm sáu base scene cho cả ba Client kế thừa; Server_Linux dùng danh sách riêng chỉ có Arena_Prototype. Sandbox và SampleScene không nằm trong bản build, chi tiết ở [thiết lập scene](scene-setup.md).
+Build target đang dùng vẫn là macOS. Global Scene List gồm sáu base scene cho cả ba Client kế thừa; Server_Linux dùng danh sách riêng chỉ có Arena_Prototype. Sandbox và SampleScene không nằm trong bản build, chi tiết ở [thiết lập scene](scene-setup.md).
 
-Bản nền tảng chưa build executable, chạy backend hay triển khai server. Profile Server_Linux chỉ chuẩn bị cấu hình build, chưa có code để server kiểm tra và quyết định kết quả gameplay. Unity bật Multiplayer Roles khi chuẩn bị các profile Client và Server, nhưng cả hai danh sách loại bỏ component theo role vẫn trống.
+Server_Linux là cấu hình build Dedicated Server. Multiplayer Roles bật; cả hai danh sách loại bỏ component theo role còn trống.
 
-## Kết quả kiểm tra và phần còn lại
+## Bằng chứng kiểm tra
 
-Ngày 10/12/2026, kiểm tra trực tiếp trên Unity 6000.6.12f1 đạt cho tên sản phẩm, hiển thị desktop, Editor, Time, Physics, Tags/Layers, toàn bộ cặp va chạm, Sorting Layers, Input Actions, URP và bốn profile asset. Player Settings của từng profile được đọc lại đúng. SampleScene vào và thoát Play Mode với URP hoạt động, không ghi nhận lỗi trong phiên kiểm tra. Map UI, Control Scheme và GUID input được giữ nguyên, collision mask khớp chính sách, các asset URP và scene không liên quan không bị đổi.
-
-Kết quả trên xác nhận cấu hình và việc khởi chạy scene template. Hành vi va chạm, controller nhận input, ánh sáng scene mới, bản build Client/Server và kiểm tra trên cả ba máy thuộc các bước scene, prototype và SET-007. Script setup tạm đã được xóa khỏi Assets sau kiểm tra; [biên bản scene](../testing/scene-setup-verification.md) ghi lại các kiểm tra tiếp theo.
+[Kết quả theo ngày và phiên bản Editor](../../testing/scene-setup-verification.md#kiểm-tra-project-settings-ngày-10122026).
 
 ## Tài liệu tham khảo
 

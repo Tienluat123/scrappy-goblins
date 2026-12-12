@@ -6,7 +6,7 @@ Luật soạn, Khoa review gameplay, Khôi review quyền xử lý và đồng b
 
 ## Quy tắc chung
 
-Schema/chữ ký là **Draft**. Dùng [quy ước Command/Result, validation và retry](interface-contracts.md), [dữ liệu chung](shared-data-models.md), [quyền ghi state](module-responsibilities.md) và [dependency](module-dependencies.md). Online dùng authority trên Dedicated Server, offline dùng local simulation; AI cũng đi qua dispatcher. Tác động nội bộ nhận AuthorityContext do host tin cậy tạo, không mở thành quyền ghi cho Client.
+Schema/chữ ký là **Draft**. Dùng [quy ước Command/Result, validation và retry](interface-contracts.md), [dữ liệu chung](shared-data-models.md), [quyền ghi state](../architecture/module-responsibilities.md) và [dependency](../architecture/module-dependencies.md). Online dùng authority trên Dedicated Server, offline dùng local simulation; AI cũng đi qua dispatcher. Tác động nội bộ nhận AuthorityContext do host tin cậy tạo, không mở thành quyền ghi cho Client.
 
 Rejected không để lại thay đổi dở dang. Accepted xác nhận thao tác đã commit, không xác nhận projectile đã hoàn tất. Lỗi sau Accepted là lỗi xử lý tác động đang chờ, không đổi phản hồi cũ thành Rejected hoặc tua lại toàn bộ physics.
 
@@ -51,7 +51,7 @@ OperationResult<TurnState> RequestEnd(
 - Đọc tiến độ Resolution hiện tại, kiểm tra quyền và luật chuyển lượt.
 - Sở hữu đội, round, phase, timer; nhờ Energy phục hồi theo luật.
 - Phát `TurnStarted`, `TurnEnded`, `PhaseChanged` sau thay đổi hợp lệ.
-- Ghi ActorActionState riêng từng goblin theo [4.1.3](https://github.com/Tienluat123/scrappy-goblins/issues/10); dừng ý định khi đóng pha, giữ đạn/knockback/collider trong Resolve. Reset Energy một lần theo TurnId.
+- Ghi ActorActionState riêng từng goblin theo [4.1.3](../../specifications/core-gameplay-rules.md#413-khi-nào-ngừng-hành-động); dừng ý định khi đóng pha, giữ đạn/knockback/collider trong Resolve. Reset Energy một lần theo TurnId.
 
 #### IResolutionService
 
@@ -235,7 +235,7 @@ OperationResult<ImpactResult> ResolveContact(
     ImpactRequest impact);
 ```
 
-- Xác minh contact, vòng đời và [quy tắc đạn](../game-design/projectile-interactions.md), chống lặp trước khi gọi Combat.
+- Xác minh contact, vòng đời và [quy tắc đạn](../../game-design/projectile-interactions.md), chống lặp trước khi gọi Combat.
 - Phát `ProjectileExploded` khi có nổ thật, không lặp tác động do nhiều callback.
 - Cần theo dõi tiến độ lỗi, không bỏ dấu đã xử lý rồi chạy lại toàn bộ.
 

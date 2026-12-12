@@ -6,7 +6,7 @@
 
 Tìm được đối thủ chưa có nghĩa là server đã sẵn sàng. Backend cần gắn người chơi với đúng trận, chuẩn bị thông tin kết nối rồi Dedicated Server mới xác nhận quyền tham gia và gửi state ban đầu.
 
-Bản này dùng NGO **2.14.0**, Unity Transport **2.6.0**, Nakama Unity SDK **3.23.0** theo manifest hiện tại. Trách nhiệm giữ theo [Architecture](architecture.md), payload gameplay theo [Shared Data Models 3.4](shared-data-models.md) và [Gameplay Contracts 3.5](gameplay-contracts.md). Các operation và message dưới đây là thiết kế logic, chưa chốt API, RPC hoặc định dạng mạng.
+Bản này dùng NGO **2.14.0**, Unity Transport **2.6.0**, Nakama Unity SDK **3.23.0** theo manifest hiện tại. Trách nhiệm giữ theo [Architecture](../architecture/architecture.md), payload gameplay theo [Shared Data Models 3.4](shared-data-models.md) và [Gameplay Contracts 3.5](gameplay-contracts.md). Các operation và message dưới đây là thiết kế logic, chưa chốt API, RPC hoặc định dạng mạng.
 
 | Ranh giới | Công nghệ và nơi xử lý | Trách nhiệm |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Bản này dùng NGO **2.14.0**, Unity Transport **2.6.0**, Nakama Unity SDK **3
 | Client ↔ Nakama | Nakama SDK, MOD-20/21/22 | Tài khoản, profile, lobby, matchmaking và truy vấn dữ liệu được phép |
 | Dedicated Match Server ↔ Backend | Kênh dịch vụ tin cậy, MOD-18/21/22 | Cấp phát/gắn trận, xác minh admission và lưu kết quả chính thức; giao thức còn TBD |
 
-Nakama không mô phỏng đạn, damage hoặc terrain. Mô hình [session-based multiplayer](https://heroiclabs.com/docs/nakama/concepts/multiplayer/session-based/) hỗ trợ tích hợp server ngoài, nhưng nhóm vẫn phải chọn và nối cơ chế cấp phát. Prototype đề xuất chạy server thủ công; tự động hóa chờ task triển khai phù hợp theo [review 3.8](architecture-review.md), không bổ sung hạ tầng fleet phức tạp.
+Nakama không mô phỏng đạn, damage hoặc terrain. Mô hình [session-based multiplayer](https://heroiclabs.com/docs/nakama/concepts/multiplayer/session-based/) hỗ trợ tích hợp server ngoài, nhưng nhóm vẫn phải chọn và nối cơ chế cấp phát. Prototype đề xuất chạy server thủ công; tự động hóa chờ task triển khai phù hợp theo [review 3.8](../reviews/architecture-review.md), không bổ sung hạ tầng fleet phức tạp.
 
 ## Client và Nakama
 
@@ -236,7 +236,7 @@ Terrain báo tiến độ dựng collider riêng theo revision. Server không ho
 
 ## Match Server và Backend
 
-**Schema TBD:** server identity/allocation, receipt/conflict, retry bền vững và khôi phục khi restart. Xác thực nguồn báo kết quả là bắt buộc; task triển khai theo [review 3.8](architecture-review.md).
+**Schema TBD:** server identity/allocation, receipt/conflict, retry bền vững và khôi phục khi restart. Xác thực nguồn báo kết quả là bắt buộc; task triển khai theo [review 3.8](../reviews/architecture-review.md).
 
 Các operation sau cần danh tính server đã xác thực và quyền gắn với match/allocation. Hình thức HTTP, Nakama runtime RPC hoặc kênh dịch vụ khác còn TBD. Đây không phải API cho Unity Client gọi bằng server secret.
 
@@ -302,7 +302,7 @@ Retry không giải phóng instance của match khác. Không xóa mất kết q
 
 ### Xác nhận đã lưu kết quả
 
-Receipt kết quả chỉ thành công khi lưu trữ và các thay đổi liên quan được bảo đảm nhất quán. Giữ trạng thái chờ khi mất phản hồi, gửi lại an toàn cùng kết quả, không khẳng định đã lưu chỉ vì Client đã thấy Results. Schema receipt, cơ chế commit và chính sách giữ kết quả qua server restart cần thiết kế ở task backend phù hợp theo [ranh giới 3.8](architecture-review.md); không thêm thưởng hoặc thống kê ngoài phạm vi được duyệt.
+Receipt kết quả chỉ thành công khi lưu trữ và các thay đổi liên quan được bảo đảm nhất quán. Giữ trạng thái chờ khi mất phản hồi, gửi lại an toàn cùng kết quả, không khẳng định đã lưu chỉ vì Client đã thấy Results. Schema receipt, cơ chế commit và chính sách giữ kết quả qua server restart cần thiết kế ở task backend phù hợp theo [ranh giới 3.8](../reviews/architecture-review.md); không thêm thưởng hoặc thống kê ngoài phạm vi được duyệt.
 
 ## Lỗi, bảo mật và quyết định còn mở
 
@@ -314,7 +314,7 @@ Receipt kết quả chỉ thành công khi lưu trữ và các thay đổi liên
 | Command mới sai actor/lượt/tham số | Authority từ chối với lỗi gameplay đã có, không sửa state. Lỗi kết nối/backend tách khỏi ActionError, chưa tự thêm enum lỗi. |
 | Mất phản hồi command hoặc submit kết quả | Giữ trạng thái chờ và gửi lại cùng định danh/nội dung theo quy tắc, không tự hoàn tài nguyên hoặc ghi kết quả lần nữa. |
 | Thiếu state/terrain baseline | Ngừng áp dụng delta phụ thuộc, đồng bộ lại; không ghi state cũ đè state mới hoặc giả định collider đã sẵn sàng. |
-| Người chơi disconnect hoặc server crash | Dừng ý định input cũ; bot/reconnect theo [4.1.6](https://github.com/Tienluat123/scrappy-goblins/issues/10), với [ControlAssignment và AI](shared-data-models.md#controlassignment); giữ match và phục hồi kết quả khi server crash còn TBD. Không bổ sung host migration hoặc spectator. |
+| Người chơi disconnect hoặc server crash | Dừng ý định input cũ; bot/reconnect theo [4.1.6](../../specifications/core-gameplay-rules.md#416-khi-mất-kết-nối), với [ControlAssignment và AI](shared-data-models.md#controlassignment); giữ match và phục hồi kết quả khi server crash còn TBD. Không bổ sung host migration hoặc spectator. |
 
 MOD-18 giới hạn kích thước/tần suất message và kiểm tra giá trị hữu hạn, cấu hình/target hợp lệ trước khi chuyển vào gameplay. MOD-19 lọc state từ nguồn trước khi gửi; không gửi toàn bộ Inventory đối thủ rồi chỉ ẩn bằng UI. Credential/token không ghi vào log hoặc file repository; server secrets chỉ nằm phía dịch vụ tin cậy. Backend runtime/session/refresh key và HMAC key nếu dùng phải khác khóa client-facing NAKAMA_SOCKET_SERVER_KEY. Chữ ký HMAC chống sửa nội dung, không mã hóa credential hoặc thay kênh truyền được bảo vệ. Kênh bảo vệ, lưu token, giới hạn gói và rate limit phải được Khôi chốt, không xem approval hoặc SDK tồn tại là bằng chứng cấu hình đã an toàn.
 
