@@ -58,7 +58,7 @@ Số hữu hạn. Vị trí u, vận tốc u/s; hướng/lực ghi đơn vị th
 | MatchFormat | OneVsOne, TwoVsTwo |
 | TeamId | None, TeamA, TeamB; None không có quyền hành động |
 | MatchStatus | Waiting, Running, Finished, Faulted |
-| CharacterStatus | Alive, Eliminated; điều kiện Health về 0 vẫn TBD ở 4.2.3 |
+| CharacterStatus | Alive, Eliminated; Health về 0 thì loại theo Core Rules 4.2.3 |
 | ActionStatus | Accepted, Rejected; Accepted không có nghĩa impact đã xong |
 | ActionType | Jump, StartCharge, Fire, CancelCharge, Dig, Craft, SelectWeapon, UseAbility, EndTurn, CollectLoot, GoblinToss |
 | TurnPhase | Plan, ActTogether, Resolve, HandOver |
@@ -319,7 +319,7 @@ CharacterStatus status
 int initialMaxHealth
 ```
 
-Initial Max Health giữ nguyên để tính điểm, kể cả bị loại; máu khởi tạo và điều kiện loại khi Health về 0 vẫn TBD tại 4.2.3.
+Initial Max Health giữ nguyên để tính điểm, kể cả bị loại; bắt đầu đầy Max Health, Health về 0 thì loại theo 4.2.3.
 
 ### MovementState
 
