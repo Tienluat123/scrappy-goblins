@@ -342,7 +342,7 @@ Hai Scrap Bomb có tổng Base Damage lý thuyết 60 nếu đều trúng, chưa
 | Aim Angle | −85° đến +85° so với hướng ngang đang quay mặt | Đề xuất |
 | Wind Acceleration | Chọn đều một số trong −2 đến +2 u/s² khi bắt đầu round | Miền/cách chọn đề xuất; tần suất một lần/round đã chốt |
 | Self Damage / Friendly Fire | Hệ số 1,0 cho cả hai | Hệ số đề xuất; có hai loại damage này đã chốt |
-| Projectile Cleanup | Không nổ vì bị dọn; fuse riêng theo 4.3.5 | Luật đã chốt; biên vùng mô phỏng do arena cấu hình, cần đo bằng prototype |
+| Projectile Cleanup | Zone dưới map xóa đạn không gây nổ; lifetime và giới hạn mô phỏng là dọn dự phòng theo 4.3.5 | Đã chốt vị trí dưới map; tọa độ/kích thước zone và biên mô phỏng do arena cấu hình khi prototype |
 
 TimeManager lưu Fixed Timestep dưới dạng tỉ lệ.
 
