@@ -465,11 +465,12 @@ Tầm, damage, Health, thời hạn và giới hạn nhịp bắn ở 4.6 vẫn 
 | --- | --- |
 | Ai thấy Sneak | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên hoặc thanh máu. Server không gửi vị trí/trạng thái riêng đang ẩn cho phía địch |
 | Nhận/gây damage | Không làm mất Vanish; đạn, vụ nổ và hiệu ứng bắn vẫn hiện, không miễn damage. Client không dùng hiệu ứng để nhận thêm state ẩn |
+| Phản hồi trúng Sneak | Khi đạn/nổ của đối thủ làm Sneak đang Vanish mất máu, server xác nhận rồi báo cho đội tấn công: hiện dấu **!** ngắn tại điểm tác động được công bố. Không bám theo Sneak, không hiện nhân vật, tên, Health hoặc số damage; không kết thúc hay kéo dài Vanish. Không phát khi chỉ bắn hụt hoặc chưa gây damage |
 | Kết thúc Vanish | Hết thời hạn cấu hình hoặc Sneak bị loại; không kích hoạt lại/cộng dồn khi còn hiệu lực |
 | Decoy | Hiện cho cả hai đội, không di chuyển, không gây damage hoặc cản đường goblin; nhận đạn/nổ như mục tiêu và được turret địch chọn |
 | Kết thúc Decoy | Bị phá, Vanish hết hoặc chủ bị loại thì xóa; không sinh lượt, loot hay điểm thưởng |
 
-Health của Decoy và thời hạn Vanish theo 4.6. Lọc state ẩn và gửi baseline lại khi hiện hình cần bổ sung vào contract trước khi triển khai networking.
+Health của Decoy, thời hạn Vanish và thời gian dấu ! theo 4.6. Dấu ! là phản hồi được phép lộ tại một điểm cố định, không phải cập nhật vị trí Sneak; gửi lại cùng tác động không tạo thêm dấu. Lọc state ẩn và gửi baseline lại khi hiện hình cần bổ sung vào contract trước khi triển khai networking.
 
 ### 4.5.5 Digger
 

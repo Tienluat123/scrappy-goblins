@@ -302,6 +302,8 @@ MOD-27 do nhóm phụ trách, Luật tích hợp. Nhận event đã xác nhận 
 | ProjectileSpawned | Hiệu ứng và âm thanh bắn |
 | ProjectileExploded | Hiệu ứng và âm thanh nổ |
 | DamageApplied | Hiệu ứng và âm thanh trúng đòn |
+
+Với Sneak đang Vanish, đội đối thủ chỉ nhận phản hồi trúng đòn đã được MOD-19 lọc theo Core Rules 4.5.4: hiện dấu ! tại điểm tác động công bố sau khi server xác nhận mất máu. Không hiện sprite, Hit animation, tên, Health hoặc số damage của Sneak. Dấu đứng yên, hết sau thời gian cấu hình và chống lặp theo event; không tự suy đoán trúng đòn từ Client.
 | LootCollected | Phản hồi nhặt loot |
 | WeaponCrafted | Phản hồi craft |
 | AbilityUsed | Phản hồi kỹ năng |

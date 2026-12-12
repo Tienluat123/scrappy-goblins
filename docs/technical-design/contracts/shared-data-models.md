@@ -658,6 +658,8 @@ MatchResult? result
 
 Readiness chỉ đúng sau baseline/scene/collider cần thiết. Event không thay baseline; dữ liệu thiếu không biến thành số 0. Visibility và chi tiết recipe/weapon/ability projection còn TBD tại Presentation. Không gửi toàn bộ Inventory đối thủ hoặc toàn bộ snapshot mỗi frame.
 
+Với phản hồi trúng Sneak đang Vanish, MOD-19 không chuyển nguyên payload DamageApplied cho đội đối thủ. Chỉ công bố điểm tác động cố định và định danh phản hồi để chống lặp; bỏ actorId/targetId ẩn, Health, số damage và mọi cập nhật vị trí theo thời gian. Đây là ngoại lệ phản hồi có chủ đích của Core Rules 4.5.4, không cho phép gửi state ẩn còn lại. Encoding của phản hồi giữ trạng thái Draft.
+
 ## Yêu cầu hành động và phản hồi
 
 ### CommandContext
