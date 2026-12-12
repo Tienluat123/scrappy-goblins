@@ -1,6 +1,6 @@
 # Dữ liệu và cân bằng game
 
-**DES-004**, bước 4.6, phiên bản `0.7.1`, cập nhật 12/12/2026
+**DES-004**, bước 4.6, phiên bản `0.7.2`, cập nhật 12/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](https://github.com/Tienluat123/scrappy-goblins/issues/15).
 
@@ -44,7 +44,7 @@ Chỉ số dưới đây là **Provisional**, trừ Max Energy đã chốt. Máu
 
 ## 4.6.3 Ability Data
 
-Bảng chi phí/số lần dưới đây là **đề xuất**; các hành vi đã chốt vẫn theo 4.5. Đề xuất mới chỉ có hiệu lực sau khi được duyệt.
+Chi phí tạo/kích hoạt, số lần dùng, Health, thời hạn, tầm và hệ số dưới đây vẫn là **đề xuất**, trừ thu Shield Wall miễn phí đã chốt. Luật kích hoạt, mục tiêu và kết thúc kỹ năng theo [4.5](core-gameplay-rules.md#45-kỹ-năng-và-môi-trường).
 
 | Nhân vật | Chủ động | Energy | Lần dùng/trận | Bị động |
 | --- | --- | --- | --- | --- |
@@ -55,48 +55,42 @@ Bảng chi phí/số lần dưới đây là **đề xuất**; các hành vi đ�
 
 ### 4.6.3.1 Bruiser
 
-| Tham số/hành vi còn thiếu | Đề xuất |
+| Tham số prototype | Giá trị đề xuất |
 | --- | --- |
 | Shield Wall | Health 60, rộng 0,4 u, cao 2,5 u, đặt trước mặt 1,2 u trên đất hợp lệ; không đặt chồng goblin/vật rắn |
-| Vòng đời tường | Một tường/goblin, tồn tại 2 round tính cả round đặt; Q thu lại chỉ khi còn quyền hành động, không hoàn Energy hoặc lượt dùng |
-| Tạo lại | Cần tường cũ đã bị thu/phá/hết hạn; mỗi lần tạo mới trả phí và lượt dùng mới |
-| Chặn đạn | Chặn hai phía, kể cả đạn đồng đội; Bouncy Grenade nảy, Drill Rocket nổ tại tường, Saw Disc dừng. Damage làm giảm Health tường |
-| Ngoài lượt | Tường vẫn chắn; tạo/thu vẫn cần quyền hành động. Tường còn tồn tại không tự chặn Resolve |
+| Thời hạn tường | 2 round tính cả round đặt; luật tạo/thu/phá theo 4.5.2 |
 | Heavy Body | Giảm 25% knockback/lực hút combat; không giảm lực Goblin Toss hay vận tốc Drill Rush |
 
-Khi đã hết lần tạo, người chơi vẫn được thu tường đang có. Đề xuất này là ngoại lệ cần bổ sung vào kiểm tra Q, không đòi còn lượt tạo mới để thu. Tường không tự biến thành địa hình có thể đào; hết Health thì gỡ vật chắn một lần.
+Thu tường: 0 Energy và 0 lượt tạo mới, đã chốt tại 4.5.2. Ngoại lệ này cần được giữ trong kiểm tra Q; không đòi còn lượt tạo mới để thu.
 
 ### 4.6.3.2 Tinkerer
 
-| Tham số/hành vi còn thiếu | Đề xuất |
+| Tham số prototype | Giá trị đề xuất |
 | --- | --- |
 | Triển khai turret | Phóng tới điểm đặt trên đất hợp lệ trong tầm 6 u, có đường triển khai hợp lệ; một turret/goblin, từ chối tạo thêm khi cái trước còn tồn tại |
 | Chỉ số | Health 30, tầm bắn 8 u, 6 HP/phát, cách nhau ít nhất 2 giây, tối đa 3 phát mỗi lượt đội |
-| Mục tiêu | Địch hoặc Decoy địch gần nhất trong tầm và có đường bắn; không tự phát hiện Sneak đang Vanish |
-| Ngoài lượt | Được bắn trong Act của cả hai đội, giữ quyết định đã chốt; không bắt đầu phát mới trong Resolve |
-| Vòng đời | 2 round tính cả round tạo; dọn khi chủ bị loại; đạn đã bắn vẫn xử lý xong |
+| Thời hạn turret | 2 round tính cả round tạo; luật chọn mục tiêu/kết thúc theo 4.5.3 |
 | Magnetic Collector | Bán kính theo [Loot Interaction Range](#4675-khoảng-cách-và-mốc-sinh-loot); không hút vật lý hoặc nhặt vũ khí/mở rương từ xa |
 
 ### 4.6.3.3 Sneak
 
-| Tham số/hành vi còn thiếu | Đề xuất |
+| Tham số prototype | Giá trị đề xuất |
 | --- | --- |
 | Vanish | Kéo dài hết phần Act của lượt đội đối phương kế tiếp; không cộng dồn hoặc kích hoạt lại khi còn hiệu lực |
 | Khi tấn công | Giữ tàng hình như đã chốt; đạn và hiệu ứng bắn vẫn hiển thị, không có miễn damage |
 | Hiển thị | Chủ/đồng đội thấy viền mờ; địch không thấy goblin, tên và thanh máu. Dữ liệu ẩn cần Khôi review, không coi việc chỉ ẩn sprite là đủ |
 | Kết thúc sớm | Khi bị loại; không tự hủy do nhận damage hoặc tấn công |
-| Decoy | Mỗi lần Vanish tạo một bản sao đứng yên ở vị trí cũ, 1 HP, không gây damage/không cản đường; turret địch có thể ngắm bản sao |
-| Vòng đời Decoy | Biến mất khi trúng đạn hoặc Vanish hết; không sinh lượt/Scrap/điểm khi bị phá |
+| Decoy Health | 1 HP; vòng đời và quyền nhận damage theo 4.5.4 |
 
 ### 4.6.3.4 Digger
 
-| Tham số/hành vi còn thiếu | Đề xuất |
+| Tham số prototype | Giá trị đề xuất |
 | --- | --- |
 | Drill Rush | Tầm tối đa 5 u, tốc độ 8 u/s, đường khoan bán kính 0,65 u; chỉ khởi động khi chạm đất |
-| Va chạm | Dừng khi gặp đất không thể phá, tường hoặc goblin khác; không thêm damage tiếp xúc |
+| Va chạm | Theo luật đã chốt ở 4.5.5, không gây damage tiếp xúc |
 | Energy | Phí theo Ability Data, trả một lần khi chấp nhận; không tính thêm Movement cho chuyển động do kỹ năng |
 | Mất quyền hành động | Dừng phần lao chủ động, giữ vật lý và Fall Damage; không hoàn phí cho lần đã bắt đầu hợp lệ |
-| Hidden Treasure | 20% tạo thêm 1 Scrap khi Digger dùng Dig/Drill Rush lần đầu làm lộ một điểm Scrap hữu hạn |
+| Hidden Treasure | 20% làm rơi thêm 1 Metal Scrap; điều kiện và chống bốc lại theo 4.5.5 |
 | Chống farm | Mỗi điểm tài nguyên chỉ kiểm tra thưởng thêm một lần; đào lại cùng chỗ không thử lại xác suất |
 
 ## 4.6.4 Material Data
@@ -129,7 +123,7 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 
 Bản đầu có 12 điểm Metal Scrap trong 1v1, 20 điểm trong 2v2, phân bố đối xứng tại các điểm hợp lệ của arena. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
-Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap, Hidden Treasure vẫn Provisional tại 4.6.3.4.
+Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure vẫn Provisional tại 4.6.3.4.
 
 ### 4.6.4.2 Ý tưởng mở rộng
 
@@ -342,7 +336,7 @@ Hai Scrap Bomb có tổng Base Damage lý thuyết 60 nếu đều trúng, chưa
 | Aim Angle | −85° đến +85° so với hướng ngang đang quay mặt | Đề xuất |
 | Wind Acceleration | Chọn đều một số trong −2 đến +2 u/s² khi bắt đầu round | Miền/cách chọn đề xuất; tần suất một lần/round đã chốt |
 | Self Damage / Friendly Fire | Hệ số 1,0 cho cả hai | Hệ số đề xuất; có hai loại damage này đã chốt |
-| Projectile Cleanup | Dọn khi ra vùng mô phỏng hoặc hết thời gian sống; không tự nổ chỉ vì bị dọn. Loại có hẹn nổ vẫn theo fuse riêng | Đề xuất; vùng mô phỏng theo giới hạn bản đồ khi prototype |
+| Projectile Cleanup | Không nổ vì bị dọn; fuse riêng theo 4.3.5 | Luật đã chốt; biên vùng mô phỏng do arena cấu hình, cần đo bằng prototype |
 
 TimeManager lưu Fixed Timestep dưới dạng tỉ lệ.
 
@@ -373,17 +367,17 @@ Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực h�
 Damage đề xuất = ceil(Dmax × max(0, 1 − d/R) × các modifier hợp lệ)
 ```
 
-| Quy tắc còn thiếu | Đề xuất |
+| Thông số/quy tắc | Giá trị hoặc nguồn |
 | --- | --- |
-| Điểm đo d | Từ tâm nổ đến điểm gần nhất trên collider nhận damage |
+| Điểm đo d | Đã chốt tại 4.3.6: điểm gần tâm nổ nhất trên collider nhận damage |
 | R | Bán kính damage, phải >0; không dùng công thức nổ cho đòn chỉ trúng trực tiếp |
-| Đất/tường che | Chặn damage nổ và lực hút/đẩy nếu che hoàn toàn đường từ tâm tác động tới điểm nhận |
-| Damage trực tiếp và nổ | Đạn nổ chỉ tính damage nổ, không cộng thêm một phần damage va chạm mặc định |
+| Đất/tường che | Theo 4.3.6, xét trước thay đổi địa hình/tường của cùng tác động |
+| Damage trực tiếp và nổ | Đã chốt tại 4.3.6: đạn nổ không cộng thêm damage va chạm mặc định |
 | Nhiều đạn thành phần | Shotgun: từng viên tối đa một lần/mục tiêu; Cluster: mỗi bom con tối đa một lần/mục tiêu |
 | Làm tròn | Nhân các modifier trước, làm tròn lên HP một lần cho mỗi tác động; không làm tròn phần Energy mỗi frame |
 | Knockback hướng không xác định | Khi mục tiêu đúng tâm nổ, dùng hướng bay cuối của đạn; không sinh vector không hợp lệ |
 
-Thứ tự và dữ liệu chỗ chắn phải nhất quán trong cùng tác động. Các quy tắc này là Provisional bổ sung cho 4.3.
+Điểm đo, chỗ chắn và việc không cộng damage va chạm đã chốt ở 4.3.6. Công thức tuyến tính, làm tròn và quy tắc hướng lực khi trùng tâm vẫn Provisional; không coi toàn bộ bảng vật lý đã được duyệt.
 
 ### 4.6.9.4 Fall Damage
 
@@ -487,7 +481,7 @@ Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải �
 
 ### 4.6.10.7 Kết thúc đợt và Resolve
 
-Đề xuất không cho boss/turret bắt đầu đòn mới trong Resolve. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
+Boss/turret không bắt đầu đòn mới trong Resolve, theo luật đã chốt ở 4.5.13. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
 
 Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; Meteor/sạt lở phải xử lý xong trước ô tiếp theo. Không sinh đợt nguy hiểm mới nếu đợt trước chưa hoàn tất. Lịch này giữ riêng boss lớn và sạt lở, không đưa mọi sự kiện vào cùng một trận.
 
