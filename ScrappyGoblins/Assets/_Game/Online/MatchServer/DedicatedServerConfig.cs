@@ -42,19 +42,20 @@ namespace ScrappyGoblins.Online.MatchServer
     /// <summary>
     /// Resolves and strictly validates headless Dedicated Server launch configuration (NET-002).
     /// Accepts SG_SERVER_* variables plus the NET-001 SG_NET_LISTEN / SG_NET_PORT aliases so shared networking workflows remain consistent.
+    /// The tick rate is fixed by MatchNetworkConfig because NGO rejects clients whose NetworkConfig differs.
     /// </summary>
     public static class DedicatedServerConfig
     {
         public const string DefaultListenIpv4 = NetworkEndpointConfig.AllInterfacesIpv4; // 0.0.0.0
         public const ushort DefaultPort = NetworkEndpointConfig.DefaultMatchPort;        // 7777
         public const string DefaultProtocol = NetworkEndpointConfig.DefaultProtocolTag;  // SG-NET-001
-        public const int DefaultTickRate = 30;
-        public const int MinTickRate = 10;
-        public const int MaxTickRate = 120;
+        public const int DefaultTickRate = MatchNetworkConfig.TickRate;                  // 30, fixed
         public const int DefaultMaxClients = 4;
         public const int MinMaxClients = 1;
         public const int MaxAllowedClients = 16;
         public const float MaxAutoShutdownSeconds = 86400f;
+
+        public const string InvalidConfigSource = "invalid-config";
 
         public static bool ShouldActivateDedicatedServer(
             string[] commandLineArgs = null,
@@ -81,55 +82,235 @@ namespace ScrappyGoblins.Online.MatchServer
 #endif
         }
 
+        /// <summary>
+        /// Resolves settings with precedence CLI → Environment → Defaults. On failure, <paramref name="settings"/>
+        /// still carries the health file path and every endpoint value resolved before the error, so a "failed"
+        /// health snapshot replaces stale files and reports what the server attempted.
+        /// </summary>
         public static bool TryResolve(
             string[] commandLineArgs,
             Func<string, string> envGetter,
             out DedicatedServerSettings settings,
             out string failureReason)
         {
-            if (TryResolveCore(commandLineArgs, envGetter, out settings, out failureReason))
+            string[] args = commandLineArgs ?? Environment.GetCommandLineArgs();
+            Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
+            ResolutionState state = ResolutionState.Defaults();
+
+            bool ok = TryResolveHealthFile(args, getEnv, ref state, out failureReason)
+                && TryApplyEnvironment(getEnv, ref state, out failureReason)
+                && TryApplyCommandLine(args, ref state, out failureReason);
+
+            settings = new DedicatedServerSettings(
+                state.Listen,
+                state.Port,
+                state.Protocol,
+                DefaultTickRate,
+                state.MaxClients,
+                state.HealthFile,
+                ok ? state.AutoShutdownSeconds : 0f,
+                ok ? DetermineSourceLabel(state.HasEnv, state.HasCli) : InvalidConfigSource);
+            return ok;
+        }
+
+        private struct ResolutionState
+        {
+            public string Listen;
+            public ushort Port;
+            public string Protocol;
+            public int MaxClients;
+            public string HealthFile;
+            public float AutoShutdownSeconds;
+            public bool HasEnv;
+            public bool HasCli;
+
+            public static ResolutionState Defaults() => new ResolutionState
             {
+                Listen = DefaultListenIpv4,
+                Port = DefaultPort,
+                Protocol = DefaultProtocol,
+                MaxClients = DefaultMaxClients,
+                HealthFile = string.Empty
+            };
+        }
+
+        /// <summary>
+        /// Single owner of -healthFile / SG_SERVER_HEALTH_FILE parsing. Runs first so the path survives any
+        /// later validation failure; an invalid CLI value keeps the environment path.
+        /// </summary>
+        private static bool TryResolveHealthFile(string[] args, Func<string, string> getEnv, ref ResolutionState state, out string error)
+        {
+            error = string.Empty;
+            string rawEnv = getEnv("SG_SERVER_HEALTH_FILE");
+            if (!string.IsNullOrWhiteSpace(rawEnv))
+            {
+                state.HealthFile = rawEnv.Trim();
+                state.HasEnv = true;
+            }
+
+            if (args == null) return true;
+
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (!string.Equals(args[i], "-healthFile", StringComparison.OrdinalIgnoreCase)) continue;
+
+                if (!TryReadFlagValue(args, i, args[i], out string value, out error)) return false;
+                if (value.StartsWith("-", StringComparison.Ordinal))
+                {
+                    error = $"Invalid -healthFile value '{value}' (expected a file path, not another flag).";
+                    return false;
+                }
+
+                state.HealthFile = value;
+                state.HasCli = true;
+                i++;
+            }
+
+            return true;
+        }
+
+        private static bool TryApplyEnvironment(Func<string, string> getEnv, ref ResolutionState state, out string error)
+        {
+            error = string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(getEnv("SG_SERVER_TICK_RATE")))
+            {
+                error = TickRateNotConfigurableError("SG_SERVER_TICK_RATE");
+                return false;
+            }
+
+            // No SG_NET_* alias for the protocol: NET-001 clients do not read one, so it would split client and server.
+            return TryApplyEnvValue(getEnv, "SG_SERVER_LISTEN", "SG_NET_LISTEN", "-listen", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_PORT", "SG_NET_PORT", "-port", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_PROTOCOL", null, "-protocol", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_MAX_CLIENTS", null, "-maxClients", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_AUTO_SHUTDOWN_SECONDS", null, "-autoShutdownSeconds", ref state, out error);
+        }
+
+        private static bool TryApplyEnvValue(
+            Func<string, string> getEnv,
+            string primaryName,
+            string aliasName,
+            string flag,
+            ref ResolutionState state,
+            out string error)
+        {
+            error = string.Empty;
+            if (!TryReadEnvWithAlias(getEnv, primaryName, aliasName, out string raw, out string usedName)) return true;
+
+            state.HasEnv = true;
+            return TryApplyValue(raw, usedName, flag, ref state, out error);
+        }
+
+        private static bool TryApplyCommandLine(string[] args, ref ResolutionState state, out string error)
+        {
+            error = string.Empty;
+            if (args == null) return true;
+
+            for (int i = 0; i < args.Length; i++)
+            {
+                string flag = args[i];
+                if (string.Equals(flag, "-tickRate", StringComparison.OrdinalIgnoreCase))
+                {
+                    error = TickRateNotConfigurableError("-tickRate");
+                    return false;
+                }
+
+                if (!IsRecognizedValueFlag(flag))
+                {
+                    continue;
+                }
+
+                if (!TryReadFlagValue(args, i, flag, out string value, out error))
+                {
+                    return false;
+                }
+
+                i++;
+                if (string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue; // Already resolved and validated by TryResolveHealthFile.
+                }
+
+                if (!TryApplyValue(value, flag, flag, ref state, out error))
+                {
+                    return false;
+                }
+
+                state.HasCli = true;
+            }
+
+            return true;
+        }
+
+        private static bool IsRecognizedValueFlag(string flag)
+        {
+            return string.Equals(flag, "-listen", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-port", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-protocol", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-maxClients", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-autoShutdownSeconds", StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Validates one setting and writes it to <paramref name="state"/> only on success, so a failed
+        /// resolution keeps the last valid values for the "failed" health snapshot.
+        /// </summary>
+        private static bool TryApplyValue(string raw, string sourceName, string flag, ref ResolutionState state, out string error)
+        {
+            if (string.Equals(flag, "-listen", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryValidateIpv4(raw, sourceName, out string listen, out error)) return false;
+                state.Listen = listen;
                 return true;
             }
 
-            // Preserve the resolved health file path on validation failure so a "failed" snapshot
-            // overwrites any stale "ready"/"stopped" file from an earlier run.
-            settings = new DedicatedServerSettings(
-                DefaultListenIpv4,
-                DefaultPort,
-                DefaultProtocol,
-                DefaultTickRate,
-                DefaultMaxClients,
-                ResolveHealthFileEarly(commandLineArgs, envGetter),
-                0f,
-                "invalid-config");
-            return false;
-        }
-
-        private static string ResolveHealthFileEarly(string[] commandLineArgs, Func<string, string> envGetter)
-        {
-            Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
-            string fromEnv = getEnv("SG_SERVER_HEALTH_FILE");
-            string resolved = string.IsNullOrWhiteSpace(fromEnv) ? string.Empty : fromEnv.Trim();
-
-            string[] args = commandLineArgs ?? Environment.GetCommandLineArgs();
-            if (args != null)
+            if (string.Equals(flag, "-port", StringComparison.OrdinalIgnoreCase))
             {
-                for (int i = 0; i + 1 < args.Length; i++)
-                {
-                    if (string.Equals(args[i], "-healthFile", StringComparison.OrdinalIgnoreCase)
-                        && !string.IsNullOrWhiteSpace(args[i + 1]))
-                    {
-                        string candidate = args[i + 1].Trim();
-                        if (!candidate.StartsWith("-", StringComparison.Ordinal))
-                        {
-                            resolved = candidate;
-                        }
-                    }
-                }
+                if (!TryValidatePort(raw, sourceName, out ushort port, out error)) return false;
+                state.Port = port;
+                return true;
             }
 
-            return resolved;
+            if (string.Equals(flag, "-protocol", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryValidateProtocol(raw, sourceName, out string protocol, out error)) return false;
+                state.Protocol = protocol;
+                return true;
+            }
+
+            if (string.Equals(flag, "-maxClients", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryValidateMaxClients(raw, sourceName, out int maxClients, out error)) return false;
+                state.MaxClients = maxClients;
+                return true;
+            }
+
+            if (!TryValidateAutoShutdown(raw, sourceName, out float seconds, out error)) return false;
+            state.AutoShutdownSeconds = seconds;
+            return true;
+        }
+
+        private static bool TryReadFlagValue(string[] args, int index, string flag, out string value, out string error)
+        {
+            value = string.Empty;
+            if (index + 1 >= args.Length)
+            {
+                error = $"Missing value after CLI flag '{flag}'.";
+                return false;
+            }
+
+            string candidate = args[index + 1];
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                error = $"Empty value supplied for CLI flag '{flag}'.";
+                return false;
+            }
+
+            value = candidate.Trim();
+            error = string.Empty;
+            return true;
         }
 
         private static bool TryReadEnvWithAlias(
@@ -147,15 +328,12 @@ namespace ScrappyGoblins.Online.MatchServer
                 return true;
             }
 
-            if (!string.IsNullOrEmpty(aliasName))
+            string alias = aliasName != null ? getEnv(aliasName) : null;
+            if (!string.IsNullOrWhiteSpace(alias))
             {
-                string alias = getEnv(aliasName);
-                if (!string.IsNullOrWhiteSpace(alias))
-                {
-                    value = alias;
-                    usedName = aliasName;
-                    return true;
-                }
+                value = alias;
+                usedName = aliasName;
+                return true;
             }
 
             value = string.Empty;
@@ -163,270 +341,10 @@ namespace ScrappyGoblins.Online.MatchServer
             return false;
         }
 
-        private static bool TryResolveCore(
-            string[] commandLineArgs,
-            Func<string, string> envGetter,
-            out DedicatedServerSettings settings,
-            out string failureReason)
+        private static string TickRateNotConfigurableError(string sourceName)
         {
-            settings = default;
-            failureReason = string.Empty;
-
-            string listen = DefaultListenIpv4;
-            ushort port = DefaultPort;
-            string protocol = DefaultProtocol;
-            int tickRate = DefaultTickRate;
-            int maxClients = DefaultMaxClients;
-            string healthFile = string.Empty;
-            float autoShutdownSeconds = 0f;
-            bool hasEnvOverride = false;
-            bool hasCliOverride = false;
-
-            Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
-            if (!TryApplyEnvironment(
-                    getEnv,
-                    ref listen,
-                    ref port,
-                    ref protocol,
-                    ref tickRate,
-                    ref maxClients,
-                    ref healthFile,
-                    ref autoShutdownSeconds,
-                    ref hasEnvOverride,
-                    out failureReason))
-            {
-                return false;
-            }
-
-            string[] args = commandLineArgs ?? Environment.GetCommandLineArgs();
-            if (!TryApplyCommandLine(
-                    args,
-                    ref listen,
-                    ref port,
-                    ref protocol,
-                    ref tickRate,
-                    ref maxClients,
-                    ref healthFile,
-                    ref autoShutdownSeconds,
-                    ref hasCliOverride,
-                    out failureReason))
-            {
-                return false;
-            }
-
-            string source = DetermineSourceLabel(hasEnvOverride, hasCliOverride);
-            settings = new DedicatedServerSettings(
-                listen,
-                port,
-                protocol,
-                tickRate,
-                maxClients,
-                healthFile,
-                autoShutdownSeconds,
-                source);
-            return true;
-        }
-
-        private static bool TryApplyEnvironment(
-            Func<string, string> getEnv,
-            ref string listen,
-            ref ushort port,
-            ref string protocol,
-            ref int tickRate,
-            ref int maxClients,
-            ref string healthFile,
-            ref float autoShutdownSeconds,
-            ref bool hasEnv,
-            out string error)
-        {
-            error = string.Empty;
-
-            if (TryReadEnvWithAlias(getEnv, "SG_SERVER_LISTEN", "SG_NET_LISTEN", out string rawListen, out string listenSource))
-            {
-                if (!TryValidateIpv4(rawListen, listenSource, out listen, out error)) return false;
-                hasEnv = true;
-            }
-
-            if (TryReadEnvWithAlias(getEnv, "SG_SERVER_PORT", "SG_NET_PORT", out string rawPort, out string portSource))
-            {
-                if (!TryValidatePort(rawPort, portSource, out port, out error)) return false;
-                hasEnv = true;
-            }
-
-            // No SG_NET_* alias for the protocol: NET-001 clients do not read one, so it would split client and server.
-            string rawProtocol = getEnv("SG_SERVER_PROTOCOL");
-            if (!string.IsNullOrWhiteSpace(rawProtocol))
-            {
-                if (!TryValidateProtocol(rawProtocol, "SG_SERVER_PROTOCOL", out protocol, out error)) return false;
-                hasEnv = true;
-            }
-
-            string rawTick = getEnv("SG_SERVER_TICK_RATE");
-            if (!string.IsNullOrWhiteSpace(rawTick))
-            {
-                if (!TryValidateTickRate(rawTick, "SG_SERVER_TICK_RATE", out tickRate, out error)) return false;
-                hasEnv = true;
-            }
-
-            string rawMaxClients = getEnv("SG_SERVER_MAX_CLIENTS");
-            if (!string.IsNullOrWhiteSpace(rawMaxClients))
-            {
-                if (!TryValidateMaxClients(rawMaxClients, "SG_SERVER_MAX_CLIENTS", out maxClients, out error)) return false;
-                hasEnv = true;
-            }
-
-            string rawHealthFile = getEnv("SG_SERVER_HEALTH_FILE");
-            if (!string.IsNullOrWhiteSpace(rawHealthFile))
-            {
-                healthFile = rawHealthFile.Trim();
-                hasEnv = true;
-            }
-
-            string rawShutdown = getEnv("SG_SERVER_AUTO_SHUTDOWN_SECONDS");
-            if (!string.IsNullOrWhiteSpace(rawShutdown))
-            {
-                if (!TryValidateAutoShutdown(rawShutdown, "SG_SERVER_AUTO_SHUTDOWN_SECONDS", out autoShutdownSeconds, out error))
-                {
-                    return false;
-                }
-                hasEnv = true;
-            }
-
-            return true;
-        }
-
-        private static bool TryApplyCommandLine(
-            string[] args,
-            ref string listen,
-            ref ushort port,
-            ref string protocol,
-            ref int tickRate,
-            ref int maxClients,
-            ref string healthFile,
-            ref float autoShutdownSeconds,
-            ref bool hasCli,
-            out string error)
-        {
-            error = string.Empty;
-            if (args == null) return true;
-
-            for (int i = 0; i < args.Length; i++)
-            {
-                string flag = args[i];
-                if (!IsRecognizedValueFlag(flag))
-                {
-                    continue;
-                }
-
-                if (!TryReadFlagValue(args, ref i, flag, out string value, out error))
-                {
-                    return false;
-                }
-
-                if (!TryApplySingleFlag(
-                        flag,
-                        value,
-                        ref listen,
-                        ref port,
-                        ref protocol,
-                        ref tickRate,
-                        ref maxClients,
-                        ref healthFile,
-                        ref autoShutdownSeconds,
-                        out error))
-                {
-                    return false;
-                }
-
-                hasCli = true;
-            }
-
-            return true;
-        }
-
-        private static bool IsRecognizedValueFlag(string flag)
-        {
-            return string.Equals(flag, "-listen", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-port", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-protocol", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-tickRate", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-maxClients", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-autoShutdownSeconds", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool TryApplySingleFlag(
-            string flag,
-            string value,
-            ref string listen,
-            ref ushort port,
-            ref string protocol,
-            ref int tickRate,
-            ref int maxClients,
-            ref string healthFile,
-            ref float autoShutdownSeconds,
-            out string error)
-        {
-            if (string.Equals(flag, "-listen", StringComparison.OrdinalIgnoreCase))
-            {
-                return TryValidateIpv4(value, "-listen", out listen, out error);
-            }
-
-            if (string.Equals(flag, "-port", StringComparison.OrdinalIgnoreCase))
-            {
-                return TryValidatePort(value, "-port", out port, out error);
-            }
-
-            if (string.Equals(flag, "-protocol", StringComparison.OrdinalIgnoreCase))
-            {
-                return TryValidateProtocol(value, "-protocol", out protocol, out error);
-            }
-
-            if (string.Equals(flag, "-tickRate", StringComparison.OrdinalIgnoreCase))
-            {
-                return TryValidateTickRate(value, "-tickRate", out tickRate, out error);
-            }
-
-            if (string.Equals(flag, "-maxClients", StringComparison.OrdinalIgnoreCase))
-            {
-                return TryValidateMaxClients(value, "-maxClients", out maxClients, out error);
-            }
-
-            if (string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase))
-            {
-                if (string.IsNullOrWhiteSpace(value) || value.StartsWith("-", StringComparison.Ordinal))
-                {
-                    error = $"Invalid -healthFile value '{value}' (expected a file path, not another flag).";
-                    return false;
-                }
-                healthFile = value.Trim();
-                error = string.Empty;
-                return true;
-            }
-
-            return TryValidateAutoShutdown(value, "-autoShutdownSeconds", out autoShutdownSeconds, out error);
-        }
-
-        private static bool TryReadFlagValue(string[] args, ref int index, string flag, out string value, out string error)
-        {
-            value = string.Empty;
-            if (index + 1 >= args.Length)
-            {
-                error = $"Missing value after CLI flag '{flag}'.";
-                return false;
-            }
-
-            string candidate = args[index + 1];
-            if (string.IsNullOrWhiteSpace(candidate))
-            {
-                error = $"Empty value supplied for CLI flag '{flag}'.";
-                return false;
-            }
-
-            index++;
-            value = candidate.Trim();
-            error = string.Empty;
-            return true;
+            return $"{sourceName} is not supported: the NGO tick rate is fixed at {MatchNetworkConfig.TickRate} Hz " +
+                "because clients with a different NetworkConfig are disconnected before connection approval.";
         }
 
         public static bool TryValidateIpv4(string raw, string sourceName, out string normalized, out string error)
@@ -474,22 +392,6 @@ namespace ScrappyGoblins.Online.MatchServer
 
             protocol = string.Empty;
             error = $"Invalid protocol version '{trimmed}' in {sourceName} (expected 1..64 characters).";
-            return false;
-        }
-
-        public static bool TryValidateTickRate(string raw, string sourceName, out int tickRate, out string error)
-        {
-            string trimmed = raw != null ? raw.Trim() : string.Empty;
-            if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out tickRate)
-                && tickRate >= MinTickRate
-                && tickRate <= MaxTickRate)
-            {
-                error = string.Empty;
-                return true;
-            }
-
-            tickRate = 0;
-            error = $"Invalid tick rate '{trimmed}' in {sourceName} (expected integer in {MinTickRate}..{MaxTickRate} Hz).";
             return false;
         }
 

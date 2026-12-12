@@ -20,8 +20,9 @@ if ([string]::IsNullOrWhiteSpace($UnityPath)) {
     if (Test-Path $preferred) {
         $UnityPath = $preferred
     } else {
+        # Sort by numeric patch (6000.3.30f1 > 6000.3.9f1), not by string.
         $found = Get-ChildItem "C:\Program Files\Unity\Hub\Editor\6000.3*\Editor\Unity.exe" -ErrorAction SilentlyContinue |
-            Sort-Object FullName -Descending |
+            Sort-Object { [int]($_.FullName -replace '^.*\\6000\.3\.(\d+)[^\\]*\\Editor\\Unity\.exe$', '$1') } -Descending |
             Select-Object -First 1
         if ($found) {
             $UnityPath = $found.FullName
@@ -34,9 +35,17 @@ if ([string]::IsNullOrWhiteSpace($UnityPath) -or -not (Test-Path $UnityPath)) {
     exit 1
 }
 
+$PinnedVersion = "6000.3.30f1"  # Repository baseline; keep in sync with ProjectSettings/ProjectVersion.txt on develop.
+if ($UnityPath -notmatch [regex]::Escape($PinnedVersion)) {
+    Write-Warning "[NET-002] Using '$UnityPath', not the pinned Unity $PinnedVersion. The build may rewrite ProjectVersion.txt and other ProjectSettings files; do not commit those changes."
+}
+
 if ([string]::IsNullOrWhiteSpace($OutputDir)) {
     $OutputDir = Join-Path $RepoRoot "builds\server\linux-x64"
 }
+
+# Resolve relative paths against the caller's directory so Unity (which runs from the project folder) and this script agree.
+$OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir)
 
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 $LogFile = Join-Path $OutputDir "unity-server-build.log"

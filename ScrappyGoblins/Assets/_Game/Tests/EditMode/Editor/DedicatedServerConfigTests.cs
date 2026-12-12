@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using ScrappyGoblins.Online.MatchServer;
+using ScrappyGoblins.Online.Networking;
 
 namespace ScrappyGoblins.Tests.EditMode
 {
@@ -61,7 +62,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             string[] args =
             {
-                "-listen", "127.0.0.1", "-port", "7800", "-protocol", "SG-TEST", "-tickRate", "60",
+                "-listen", "127.0.0.1", "-port", "7800", "-protocol", "SG-TEST",
                 "-maxClients", "8", "-healthFile", "/tmp/health.json", "-autoShutdownSeconds", "5.5"
             };
 
@@ -70,7 +71,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual("127.0.0.1", settings.ListenAddress);
             Assert.AreEqual(7800, settings.Port);
             Assert.AreEqual("SG-TEST", settings.ProtocolVersion);
-            Assert.AreEqual(60, settings.TickRate);
+            Assert.AreEqual(MatchNetworkConfig.TickRate, settings.TickRate);
             Assert.AreEqual(8, settings.MaxClients);
             Assert.AreEqual("/tmp/health.json", settings.HealthFilePath);
             Assert.AreEqual(5.5f, settings.AutoShutdownSeconds);
@@ -80,10 +81,26 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void TryResolve_CommandLineFlags_AreCaseInsensitive()
         {
-            DedicatedServerSettings settings = ResolveValid(new[] { "-PORT", "7801", "-TICKRATE", "20" }, Env());
+            DedicatedServerSettings settings = ResolveValid(new[] { "-PORT", "7801", "-MAXCLIENTS", "2" }, Env());
 
             Assert.AreEqual(7801, settings.Port);
-            Assert.AreEqual(20, settings.TickRate);
+            Assert.AreEqual(2, settings.MaxClients);
+        }
+
+        [TestCase("-tickRate", "60")]
+        [TestCase("-TICKRATE", "30")]
+        public void TryResolve_TickRateFlag_IsRejectedBecauseClientsMustMatch(string flag, string value)
+        {
+            string reason = ResolveInvalid(new[] { flag, value }, Env(), out _);
+
+            StringAssert.Contains("-tickRate is not supported", reason);
+            StringAssert.Contains("fixed at 30 Hz", reason);
+        }
+
+        [Test]
+        public void TryResolve_TickRateVariable_IsRejectedBecauseClientsMustMatch()
+        {
+            StringAssert.Contains("SG_SERVER_TICK_RATE is not supported", ResolveInvalid(NoArgs, Env(("SG_SERVER_TICK_RATE", "45")), out _));
         }
 
         [Test]
@@ -93,7 +110,6 @@ namespace ScrappyGoblins.Tests.EditMode
                 ("SG_SERVER_LISTEN", "127.0.0.1"),
                 ("SG_SERVER_PORT", "7802"),
                 ("SG_SERVER_PROTOCOL", "SG-ENV"),
-                ("SG_SERVER_TICK_RATE", "45"),
                 ("SG_SERVER_MAX_CLIENTS", "2"),
                 ("SG_SERVER_HEALTH_FILE", " /srv/health.json "),
                 ("SG_SERVER_AUTO_SHUTDOWN_SECONDS", "30"));
@@ -103,7 +119,6 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual("127.0.0.1", settings.ListenAddress);
             Assert.AreEqual(7802, settings.Port);
             Assert.AreEqual("SG-ENV", settings.ProtocolVersion);
-            Assert.AreEqual(45, settings.TickRate);
             Assert.AreEqual(2, settings.MaxClients);
             Assert.AreEqual("/srv/health.json", settings.HealthFilePath);
             Assert.AreEqual(30f, settings.AutoShutdownSeconds);
@@ -160,12 +175,12 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void TryResolve_CommandLine_TakesPrecedenceOverEnvironment()
         {
-            Func<string, string> env = Env(("SG_SERVER_PORT", "7807"), ("SG_SERVER_TICK_RATE", "15"));
+            Func<string, string> env = Env(("SG_SERVER_PORT", "7807"), ("SG_SERVER_MAX_CLIENTS", "3"));
 
             DedicatedServerSettings settings = ResolveValid(new[] { "-port", "7808" }, env);
 
             Assert.AreEqual(7808, settings.Port);
-            Assert.AreEqual(15, settings.TickRate);
+            Assert.AreEqual(3, settings.MaxClients);
             Assert.AreEqual("Environment+CommandLine", settings.ConfigSource);
         }
 
@@ -200,7 +215,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void TryResolve_InvalidConfig_PreservesEnvironmentHealthFile()
         {
-            Func<string, string> env = Env(("SG_SERVER_HEALTH_FILE", "/srv/env-health.json"), ("SG_SERVER_TICK_RATE", "500"));
+            Func<string, string> env = Env(("SG_SERVER_HEALTH_FILE", "/srv/env-health.json"), ("SG_SERVER_MAX_CLIENTS", "500"));
 
             ResolveInvalid(NoArgs, env, out DedicatedServerSettings settings);
 
@@ -230,12 +245,21 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void TryResolve_InvalidConfig_FallsBackToDefaultEndpoint()
+        public void TryResolve_InvalidConfig_ReportsEndpointResolvedBeforeTheError()
         {
-            ResolveInvalid(new[] { "-listen", "127.0.0.1", "-port", "99999" }, Env(), out DedicatedServerSettings settings);
+            ResolveInvalid(new[] { "-listen", "127.0.0.1", "-port", "7900", "-maxClients", "99" }, Env(), out DedicatedServerSettings settings);
 
+            Assert.AreEqual("127.0.0.1", settings.ListenAddress);
+            Assert.AreEqual(7900, settings.Port);
+        }
+
+        [Test]
+        public void TryResolve_InvalidValue_KeepsPreviousValidValueInsteadOfZero()
+        {
+            ResolveInvalid(new[] { "-port", "99999" }, Env(("SG_SERVER_PORT", "7901")), out DedicatedServerSettings settings);
+
+            Assert.AreEqual(7901, settings.Port);
             Assert.AreEqual(DedicatedServerConfig.DefaultListenIpv4, settings.ListenAddress);
-            Assert.AreEqual(DedicatedServerConfig.DefaultPort, settings.Port);
         }
 
         [Test]
@@ -286,16 +310,6 @@ namespace ScrappyGoblins.Tests.EditMode
         public bool TryValidatePort_EnforcesUdpRange(string raw)
         {
             return DedicatedServerConfig.TryValidatePort(raw, "test", out _, out _);
-        }
-
-        [TestCase("9", ExpectedResult = false)]
-        [TestCase("10", ExpectedResult = true)]
-        [TestCase("120", ExpectedResult = true)]
-        [TestCase("121", ExpectedResult = false)]
-        [TestCase("30.5", ExpectedResult = false)]
-        public bool TryValidateTickRate_EnforcesBounds(string raw)
-        {
-            return DedicatedServerConfig.TryValidateTickRate(raw, "test", out _, out _);
         }
 
         [TestCase("0", ExpectedResult = false)]

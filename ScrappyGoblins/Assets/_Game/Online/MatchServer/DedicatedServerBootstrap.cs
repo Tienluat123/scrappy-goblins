@@ -249,9 +249,11 @@ namespace ScrappyGoblins.Online.MatchServer
             }
 
             _networkManager.NetworkConfig.NetworkTransport = _transport;
-            _networkManager.NetworkConfig.EnableSceneManagement = false;
-            _networkManager.NetworkConfig.ConnectionApproval = true;
-            _networkManager.NetworkConfig.TickRate = (uint)_settings.TickRate;
+            if (!MatchNetworkConfig.ApplyMatchSettings(_networkManager.NetworkConfig))
+            {
+                error = $"Shared network prefab list missing (Resources/{MatchNetworkConfig.SettingsResourcePath}); clients would fail the NGO config check.";
+                return false;
+            }
             _networkManager.RunInBackground = true;
 
             _diagnostics.ConfigureProtocolVersion(_settings.ProtocolVersion);

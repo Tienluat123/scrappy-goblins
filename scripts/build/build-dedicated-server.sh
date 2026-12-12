@@ -50,7 +50,8 @@ if [[ -z "${UNITY_BIN}" ]]; then
   )
   shopt -u nullglob
   if [[ ${#candidates[@]} -gt 0 ]]; then
-    UNITY_BIN="${candidates[$((${#candidates[@]} - 1))]}"
+    # Pick the highest numeric patch (6000.3.30f1 > 6000.3.9f1), not the last string match.
+    UNITY_BIN="$(printf '%s\n' "${candidates[@]}" | sed -E 's|.*/6000\.3\.([0-9]+)[^/]*/.*|\1 &|' | sort -n -k1,1 | tail -n 1 | cut -d' ' -f2-)"
   fi
 fi
 
@@ -59,11 +60,18 @@ if [[ -z "${UNITY_BIN}" || ! -x "${UNITY_BIN}" ]]; then
   exit 1
 fi
 
+PINNED_VERSION="6000.3.30f1"  # Repository baseline; keep in sync with ProjectSettings/ProjectVersion.txt on develop.
+if [[ "${UNITY_BIN}" != *"${PINNED_VERSION}"* ]]; then
+  echo "[NET-002][WARN] Using '${UNITY_BIN}', not the pinned Unity ${PINNED_VERSION}. The build may rewrite ProjectVersion.txt and other ProjectSettings files; do not commit those changes." >&2
+fi
+
 if [[ -z "${OUTPUT_DIR}" ]]; then
   OUTPUT_DIR="${REPO_ROOT}/builds/server/linux-x64"
 fi
 
+# Resolve relative paths against the caller's directory so Unity (which runs from the project folder) and this script agree.
 mkdir -p "${OUTPUT_DIR}"
+OUTPUT_DIR="$(cd "${OUTPUT_DIR}" && pwd)"
 LOG_FILE="${OUTPUT_DIR}/unity-server-build.log"
 
 UNITY_ARGS=(

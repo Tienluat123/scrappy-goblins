@@ -1,8 +1,9 @@
 #if UNITY_EDITOR
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
+using UnityEditor.Build.Profile;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -10,22 +11,19 @@ namespace ScrappyGoblins.Online.MatchServer.Editor
 {
     /// <summary>
     /// Reproducible Editor & CLI build pipeline for the Linux x86_64 headless Dedicated Server (NET-002).
-    /// Reads the server scene list from Assets/_Game/Settings/BuildProfiles/Server_Linux.asset
-    /// so build automation stays synchronized with the committed Server_Linux Build Profile.
+    /// Builds directly from Assets/_Game/Settings/BuildProfiles/Server_Linux.asset so the committed Build Profile
+    /// (scene list, player settings overrides, server subtarget) is the single source of build settings.
     /// </summary>
     public static class DedicatedServerBuildRunner
     {
         public const string LogPrefix = "[NET-002][BUILD]";
         public const string ServerLinuxProfilePath = "Assets/_Game/Settings/BuildProfiles/Server_Linux.asset";
-        public const string FallbackServerScenePath = "Assets/_Game/Scenes/Arenas/Arena_Prototype.unity";
         public const string ExecutableFileName = "scrappy-goblins-server.x86_64";
 
         [MenuItem("Scrappy Goblins/Dedicated Server/Build Server_Linux (Linux x86_64 Headless)")]
         public static void BuildLinux64ServerFromMenu()
         {
-            string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-            string outputDir = Path.Combine(repoRoot, "builds", "server", "linux-x64");
-            BuildLinux64Server(outputDir, developmentBuild: false);
+            BuildLinux64Server(DefaultOutputDirectory(), developmentBuild: false);
         }
 
         public static void BuildFromCommandLine()
@@ -34,10 +32,7 @@ namespace ScrappyGoblins.Online.MatchServer.Editor
             {
                 string[] args = Environment.GetCommandLineArgs();
                 bool devBuild = HasFlag(args, "-developmentServerBuild");
-
-                string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
-                string defaultDir = Path.Combine(repoRoot, "builds", "server", "linux-x64");
-                string outputDir = ReadFlagValue(args, "-serverOutput") ?? defaultDir;
+                string outputDir = ReadFlagValue(args, "-serverOutput") ?? DefaultOutputDirectory();
 
                 bool ok = BuildLinux64Server(outputDir, devBuild);
                 if (Application.isBatchMode)
@@ -57,14 +52,12 @@ namespace ScrappyGoblins.Online.MatchServer.Editor
 
         public static bool BuildLinux64Server(string outputDirectory, bool developmentBuild)
         {
-            string[] scenes = ResolveServerScenes();
-            string fullOutputDir = Path.GetFullPath(outputDirectory);
-            Directory.CreateDirectory(fullOutputDir);
-
-            string executablePath = Path.Combine(fullOutputDir, ExecutableFileName);
-            Debug.Log(
-                $"{LogPrefix} Starting Server_Linux build: target={BuildTarget.StandaloneLinux64}, subtarget=Server, " +
-                $"development={developmentBuild}, scenes=[{string.Join(", ", scenes)}], output='{executablePath}'.");
+            var profile = AssetDatabase.LoadAssetAtPath<BuildProfile>(ServerLinuxProfilePath);
+            if (profile == null)
+            {
+                Debug.LogError($"{LogPrefix}[FATAL] Build Profile not found at '{ServerLinuxProfilePath}'.");
+                return false;
+            }
 
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone, BuildTarget.StandaloneLinux64))
             {
@@ -74,22 +67,27 @@ namespace ScrappyGoblins.Online.MatchServer.Editor
                 return false;
             }
 
+            string fullOutputDir = Path.GetFullPath(outputDirectory);
+            Directory.CreateDirectory(fullOutputDir);
+            string executablePath = Path.Combine(fullOutputDir, ExecutableFileName);
+
+            string[] scenes = profile.GetScenesForBuild().Where(s => s.enabled).Select(s => s.path).ToArray();
+            Debug.Log(
+                $"{LogPrefix} Starting Server_Linux build from profile '{ServerLinuxProfilePath}': " +
+                $"development={developmentBuild}, scenes=[{string.Join(", ", scenes)}], output='{executablePath}'.");
+
             BuildOptions options = BuildOptions.CompressWithLz4;
             if (developmentBuild)
             {
                 options |= BuildOptions.Development;
             }
 
-            var buildPlayerOptions = new BuildPlayerOptions
+            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerWithProfileOptions
             {
-                scenes = scenes,
+                buildProfile = profile,
                 locationPathName = executablePath,
-                target = BuildTarget.StandaloneLinux64,
-                subtarget = (int)StandaloneBuildSubtarget.Server,
                 options = options
-            };
-
-            BuildReport report = BuildPipeline.BuildPlayer(buildPlayerOptions);
+            });
             BuildSummary summary = report.summary;
 
             if (summary.result == BuildResult.Succeeded)
@@ -106,36 +104,10 @@ namespace ScrappyGoblins.Online.MatchServer.Editor
             return false;
         }
 
-        public static string[] ResolveServerScenes()
+        private static string DefaultOutputDirectory()
         {
-            var profileObj = AssetDatabase.LoadMainAssetAtPath(ServerLinuxProfilePath);
-            if (profileObj != null)
-            {
-                var so = new SerializedObject(profileObj);
-                var scenesProp = so.FindProperty("m_Scenes");
-                if (scenesProp != null && scenesProp.isArray)
-                {
-                    var enabledScenes = new List<string>();
-                    for (int i = 0; i < scenesProp.arraySize; i++)
-                    {
-                        var entry = scenesProp.GetArrayElementAtIndex(i);
-                        bool enabled = entry.FindPropertyRelative("m_enabled")?.boolValue ?? false;
-                        string path = entry.FindPropertyRelative("m_path")?.stringValue ?? string.Empty;
-                        if (enabled && !string.IsNullOrWhiteSpace(path))
-                        {
-                            enabledScenes.Add(path);
-                        }
-                    }
-
-                    if (enabledScenes.Count > 0)
-                    {
-                        return enabledScenes.ToArray();
-                    }
-                }
-            }
-
-            Debug.LogWarning($"{LogPrefix} Could not read enabled scenes from '{ServerLinuxProfilePath}'; falling back to '{FallbackServerScenePath}'.");
-            return new[] { FallbackServerScenePath };
+            string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            return Path.Combine(repoRoot, "builds", "server", "linux-x64");
         }
 
         private static bool HasFlag(string[] args, string flag)
