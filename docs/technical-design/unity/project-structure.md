@@ -39,13 +39,14 @@ Assets/
 │   ├── Shared/             Kiểu dữ liệu và interface dùng chung
 │   ├── Bootstrap/          Ghép và giải phóng implementation theo chế độ chạy
 │   ├── Core/
-│   │   ├── Match/
+│   │   ├── Match/          MatchSettings.cs
 │   │   ├── Turn/
 │   │   ├── Round/
 │   │   └── Common/
 │   ├── Gameplay/
-│   │   └── Characters/, Energy/, Combat/, Weapons/, Terrain/, Inventory/,
-│   │       Crafting/, Abilities/, Environment/, AI/
+│   │   ├── Characters/, Energy/, Weapons/   Cấu hình thuộc từng tính năng
+│   │   ├── Configuration/ PrototypePhysicsSettings.cs
+│   │   └── Combat/, Terrain/, Inventory/, Crafting/, Abilities/, Environment/, AI/
 │   ├── Online/
 │   │   └── Networking/, MatchServer/, Nakama/
 │   ├── Presentation/
@@ -77,6 +78,8 @@ Assets/
 ```
 
 Các dòng ghi dự kiến chưa tồn tại trong checkout. `Shared`, `Bootstrap` và 6 runtime `.asmdef` được tạo ở DEV-001 theo [thiết kế assembly](../architecture/module-dependencies.md#vị-trí-assembly-và-trạng-thái). `Items/Scrap/` chứa MAT-01; không tạo thêm một loại tiền Scrap.
+
+`Gameplay/Configuration/` chỉ gom profile vật lý dùng chung cho First Playable: điều khiển, ngắm/nạp, gió, đào và Fall Damage; không nhận quyền sở hữu state của các module đó. Cấu hình riêng của Match, Character, Energy, Weapon/Projectile nằm trong folder tính năng tương ứng. Asset đặt theo mẫu `Character_Bruiser`, `Weapon_Slingshot`, `Projectile_Slingshot`, `Match_FirstPlayable`; catalog Resources là `ScrappyGoblins/GameData_FirstPlayable`.
 
 ## Đặt code và tài nguyên ở đâu
 

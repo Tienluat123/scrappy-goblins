@@ -2,7 +2,7 @@ using System;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
-namespace ScrappyGoblins.Core.Configuration
+namespace ScrappyGoblins.Core.Match
 {
     [CreateAssetMenu(menuName = "Scrappy Goblins/Game Data/Match Settings")]
     public sealed class MatchSettings : ScriptableObject

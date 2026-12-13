@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f56cd9f15820480c858ed33fdcba507e, type: 3}
-  m_Name: ScrapBomb
-  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Configuration.WeaponSettings
-  _weaponId: "scrap-bomb"
+  m_Name: Weapon_Slingshot
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.WeaponSettings
+  _weaponId: "slingshot"
   _category: 0
-  _energyCost: 30
+  _energyCost: 15
   _projectilesPerShot: 1
-  _projectile: {fileID: 11400000, guid: a6b485acd7024e9b83868388bbc375e7, type: 2}
+  _projectile: {fileID: 11400000, guid: 9b11b65def034e68813358d168ff3aaf, type: 2}

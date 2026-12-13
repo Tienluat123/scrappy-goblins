@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using ScrappyGoblins.Bootstrap;
-using ScrappyGoblins.Gameplay.Configuration;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Shared;
 using UnityEditor;
 using UnityEngine;
@@ -64,11 +65,14 @@ namespace ScrappyGoblins.Tests.EditMode
                 serializedCatalog.FindProperty("_energy").objectReferenceValue = energy;
                 serializedCatalog.ApplyModifiedPropertiesWithoutUndo();
                 var before = catalog.CreateSnapshot(MatchFormat.OneVsOne);
+                double originalJumpCost = before.Energy.JumpCost.Value;
                 var serializedEnergy = new SerializedObject(energy);
-                serializedEnergy.FindProperty("_jumpCost").doubleValue = before.Energy.JumpCost.Value + 1;
+                serializedEnergy.FindProperty("_jumpCost").doubleValue = originalJumpCost + 1;
                 serializedEnergy.ApplyModifiedPropertiesWithoutUndo();
                 var after = catalog.CreateSnapshot(MatchFormat.OneVsOne);
-                Assert.AreEqual(before.Energy.JumpCost.Value + 1, after.Energy.JumpCost.Value);
+                Assert.AreEqual(originalJumpCost + 1, after.Energy.JumpCost.Value);
+                Assert.AreEqual(originalJumpCost, before.Energy.JumpCost.Value,
+                    "The existing snapshot must retain the original value after editing its source asset.");
                 Assert.Throws<NotSupportedException>(() => ((IList<WeaponDefinition>)before.Weapons).Clear());
                 Assert.AreEqual(2, before.Weapons.Count);
             }
@@ -140,12 +144,18 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             Vector2 gravity = Physics2D.gravity;
             float timestep = Time.fixedDeltaTime;
-            var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
+            var catalog = FirstPlayableConfig.LoadDefault();
+            var serializedCatalog = new SerializedObject(catalog);
+            var profile = new SerializedObject(serializedCatalog.FindProperty("_physics").objectReferenceValue);
+            Assert.IsNull(profile.FindProperty("_gravity"), "Gravity must have only its project source.");
+            Assert.IsNull(profile.FindProperty("_fixedTimestepSeconds"), "Timestep must have only its project source.");
+            var data = catalog.CreateSnapshot(MatchFormat.OneVsOne);
             Assert.AreEqual(gravity, Physics2D.gravity);
             Assert.AreEqual(timestep, Time.fixedDeltaTime);
             Assert.AreEqual(gravity.x, data.Physics.Gravity.X, 0.00001);
             Assert.AreEqual(gravity.y, data.Physics.Gravity.Y, 0.00001);
             Assert.AreEqual(timestep, data.Physics.FixedTimestepSeconds, 0.00001);
         }
+
     }
 }

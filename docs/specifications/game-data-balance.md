@@ -1,12 +1,12 @@
 # Dữ liệu và cân bằng game
 
-**DES-004**, bước 4.6, phiên bản `0.7.4`, cập nhật 12/12/2026
+**DES-004**, bước 4.6, phiên bản `0.7.5`, cập nhật 13/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/contracts/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](../asset-list/asset-list.md).
 
 DATA-001 lưu phần First Playable tại `Assets/_Game/Content/GameData/`: cấu hình trận, Energy, vật lý, 4 nhân vật và 2 vũ khí Basic cùng projectile. Các số Provisional vẫn là mốc thử; Ready Timeout 60 giây được lưu nhưng chưa bật. Không có cấu hình Light/Heavy, crafting, loot hoặc hiệu ứng kỹ năng trong tập này.
 
-Bootstrap tải `Resources/ScrappyGoblins/FirstPlayableGameData.asset` qua `FirstPlayableConfig.LoadDefault().CreateSnapshot(format)`. Gameplay, Online và Presentation nhận `FirstPlayableGameData` hoặc cổng `IGameDataProvider` thuộc Shared, không tham chiếu ngược Bootstrap. Snapshot chỉ đọc, tách khỏi asset và state Health/Energy của từng trận; chỉnh asset không sửa trực tiếp trận đang chạy. ID cấu hình dùng `bruiser`, `tinkerer`, `sneak`, `digger`, `slingshot`, `scrap-bomb`; đây là khóa dữ liệu, không thay ID module hoặc ID sản xuất asset.
+Bootstrap tải `Resources/ScrappyGoblins/GameData_FirstPlayable.asset` qua `FirstPlayableConfig.LoadDefault().CreateSnapshot(format)`. Gameplay, Online và Presentation nhận `FirstPlayableGameData` hoặc cổng `IGameDataProvider` thuộc Shared, không tham chiếu ngược Bootstrap. Snapshot chỉ đọc, tách khỏi asset và state Health/Energy của từng trận; chỉnh asset không sửa trực tiếp trận đang chạy. ID cấu hình dùng `bruiser`, `tinkerer`, `sneak`, `digger`, `slingshot`, `scrap-bomb`; đây là khóa dữ liệu, không thay ID module hoặc ID sản xuất asset.
 
 ## 4.6.1 Match Configuration
 
@@ -352,6 +352,8 @@ Hai Scrap Bomb có tổng Base Damage lý thuyết 60 nếu đều trúng, chưa
 | Projectile Cleanup | Zone dưới map xóa đạn không gây nổ; lifetime và giới hạn mô phỏng là dọn dự phòng theo 4.3.5 | Đã chốt vị trí dưới map; tọa độ/kích thước zone và biên mô phỏng do arena cấu hình khi prototype |
 
 TimeManager lưu Fixed Timestep dưới dạng tỉ lệ.
+
+Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Time.fixedDeltaTime`, không lưu thêm hai giá trị này trong `Physics_FirstPlayable.asset`. Asset chỉ giữ phần profile prototype còn lại, không tự áp dụng lại Project Settings.
 
 ### 4.6.9.2 Đạn, vùng nổ và lực
 

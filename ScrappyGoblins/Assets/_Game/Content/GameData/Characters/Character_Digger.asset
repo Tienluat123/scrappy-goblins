@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c13d3b04fb5d4821b3ea87053269d5b2, type: 3}
-  m_Name: Sneak
-  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Configuration.CharacterSettings
-  _characterId: "sneak"
-  _maxHealth: 90
-  _movementSpeed: 3.8
+  m_Name: Character_Digger
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Characters.CharacterSettings
+  _characterId: "digger"
+  _maxHealth: 110
+  _movementSpeed: 2.8
   _jumpImpulse: 6.5
-  _mass: 0.9
-  _activeAbilityId: "vanish"
-  _passiveAbilityId: "decoy"
+  _mass: 1.1
+  _activeAbilityId: "drill-rush"
+  _passiveAbilityId: "hidden-treasure"

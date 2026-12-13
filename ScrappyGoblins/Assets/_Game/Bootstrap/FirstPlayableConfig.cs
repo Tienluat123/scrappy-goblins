@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
-using ScrappyGoblins.Core.Configuration;
+using ScrappyGoblins.Core.Match;
+using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Configuration;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -10,10 +13,10 @@ namespace ScrappyGoblins.Bootstrap
     [CreateAssetMenu(menuName = "Scrappy Goblins/Game Data/First Playable Config")]
     public sealed class FirstPlayableConfig : ScriptableObject, IGameDataProvider
     {
-        public const string ResourcePath = "ScrappyGoblins/FirstPlayableGameData";
+        public const string ResourcePath = "ScrappyGoblins/GameData_FirstPlayable";
         [SerializeField] private MatchSettings _match;
         [SerializeField] private EnergySettings _energy;
-        [SerializeField] private Gameplay.Configuration.PhysicsSettings _physics;
+        [SerializeField] private PrototypePhysicsSettings _physics;
         [SerializeField] private CharacterSettings[] _characters;
         [SerializeField] private WeaponSettings[] _weapons;
 

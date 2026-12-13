@@ -2,7 +2,7 @@ using System;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
-namespace ScrappyGoblins.Gameplay.Configuration
+namespace ScrappyGoblins.Gameplay.Characters
 {
     [CreateAssetMenu(menuName = "Scrappy Goblins/Game Data/Character Settings")]
     public sealed class CharacterSettings : ScriptableObject

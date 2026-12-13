@@ -2,7 +2,7 @@ using System;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
-namespace ScrappyGoblins.Gameplay.Configuration
+namespace ScrappyGoblins.Gameplay.Weapons
 {
     [CreateAssetMenu(menuName = "Scrappy Goblins/Game Data/Weapon Settings")]
     public sealed class WeaponSettings : ScriptableObject

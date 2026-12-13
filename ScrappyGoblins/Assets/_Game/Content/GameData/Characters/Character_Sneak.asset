@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c13d3b04fb5d4821b3ea87053269d5b2, type: 3}
-  m_Name: Tinkerer
-  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Configuration.CharacterSettings
-  _characterId: "tinkerer"
-  _maxHealth: 100
-  _movementSpeed: 3
-  _jumpImpulse: 6
-  _mass: 1
-  _activeAbilityId: "scrap-turret"
-  _passiveAbilityId: "magnetic-collector"
+  m_Name: Character_Sneak
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Characters.CharacterSettings
+  _characterId: "sneak"
+  _maxHealth: 90
+  _movementSpeed: 3.8
+  _jumpImpulse: 6.5
+  _mass: 0.9
+  _activeAbilityId: "vanish"
+  _passiveAbilityId: "decoy"

@@ -1,7 +1,7 @@
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
-namespace ScrappyGoblins.Gameplay.Configuration
+namespace ScrappyGoblins.Gameplay.Energy
 {
     [CreateAssetMenu(menuName = "Scrappy Goblins/Game Data/Energy Settings")]
     public sealed class EnergySettings : ScriptableObject
