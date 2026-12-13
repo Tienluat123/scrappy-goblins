@@ -8,7 +8,7 @@ Schema logic đề xuất cho [Gameplay](gameplay-contracts.md), [Networking](ne
 
 State chỉ được module sở hữu sửa; Game State tổng hợp bản đọc bất biến. Online dùng Dedicated Server, offline dùng local simulation cùng luật. Các ID/model trao đổi, `AuthorityContext`, `OperationResult<T>` và `GameplayCommand` thuộc namespace `ScrappyGoblins.Shared`; chỉ kiểu nội bộ không đi qua ranh giới mới ở assembly tính năng. Shared không chứa NGO/Nakama/GameObject hoặc implementation. Cấu hình ở asset thuộc tính năng, không lưu Health/Energy/Inventory runtime trong asset dùng chung.
 
-DEV-001 triển khai tập con dùng cho First Playable trong `Assets/_Game/Shared`: kiểu cơ bản, state trận/nhân vật, command đã rõ payload, result và các cổng dùng chung. Collection của snapshot được sao chép và chỉ đọc. `EnergyAmount` tạm giữ `double` trong bộ nhớ để không mất phần lẻ; đây không phải wire encoding, fixed-point, quy tắc làm tròn hay cách tính phí movement cuối cùng. Dig targeting, full control assignment, schema kỹ năng/loot và encoding mạng vẫn theo task chức năng và các TBD bên dưới; chưa được tự chốt từ mã nền này.
+DEV-001 triển khai tập con dùng cho First Playable trong `Assets/_Game/Shared`: kiểu cơ bản, state trận/nhân vật, command đã rõ payload, result và các cổng dùng chung. Collection của snapshot được sao chép và chỉ đọc. `EnergyAmount` tạm giữ `double` trong bộ nhớ để không mất phần lẻ; đây không phải wire encoding, fixed-point, quy tắc làm tròn hay cách tính phí movement cuối cùng. Full control assignment, schema kỹ năng/loot và encoding mạng vẫn theo task chức năng và các TBD bên dưới; chưa được tự chốt từ mã nền này.
 
 ## Định danh, kiểu cơ bản và enums
 
@@ -710,7 +710,7 @@ ActionType type
 | StartChargeCommand | MOD-09 | ChargeId chargeId, WeaponId weaponId, float aimDegrees |
 | FireCommand | MOD-09 | ChargeId chargeId, WeaponId weaponId, float aimDegrees, float power01; góc/lực Client chỉ là ý định/preview, authority xác minh theo charge |
 | CancelChargeCommand | MOD-09 | ChargeId chargeId, lý do hủy TBD; chính sách hủy theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle) |
-| DigCommand | MOD-10 qua điều phối | Hướng/điểm đào và kiểu mục tiêu TBD |
+| DigCommand | MOD-10 qua điều phối | float aimDegrees so với hướng goblin đang quay mặt; authority tự lấy vị trí và hướng mặt, kiểm tra tầm góc ngắm. Client không gửi điểm đào hay hướng mặt |
 | CraftCommand | MOD-12 | RecipeId recipeId; không nhận giá do Client khai |
 | SelectWeaponCommand | MOD-09 | WeaponId weaponId; đối chiếu Inventory |
 | UseAbilityCommand | MOD-13 | AbilityId abilityId; mục tiêu/ngắm và tạo/thu deployment TBD theo kỹ năng |
@@ -779,8 +779,8 @@ Các kiểu dưới đây là **schema Draft**, chỉ dùng trong authority qua 
 | InventoryChange | OperationId, actorId, expectedRevision, (MaterialId, int delta)[] materialChanges và WeaponId thêm/bỏ; kiểm tra đủ và duy nhất tại commit |
 | ImpactRequest | OperationId, projectileId, mục tiêu, contact/position do physics authority xác nhận |
 | ImpactResult | OperationId và tiến độ các tác động đã áp dụng/còn chờ/lỗi; không chạy lại tác động đã xác nhận |
-| TerrainChange | OperationId, TerrainId, expectedRevision và vùng/thao tác tin cậy; payload TBD theo prototype |
-| TerrainChangeReceipt | TerrainId, Revision và Pending/Ready/Faulted; Ready phải khớp collider revision |
+| TerrainCarve | Vector2Data center, float radius tính bằng đơn vị thế giới; chỉ authority tạo cho thay đổi tin cậy |
+| TerrainProgress | TerrainId, RequiredRevision, ColliderRevision và Pending/Ready/Faulted; Ready phải khớp collider revision |
 | LootClaim | OperationId, actorId, lootId và nguồn Passive/Interact/CrateBreak/Elimination; bằng chứng kiểm tra từ authority |
 
 Dispatcher trả lỗi nghiệp vụ bằng CommandResult.Rejected nằm trong OperationResult.Success; không trả cùng lỗi thêm một nhánh Rejected bên ngoài. Faulted báo lỗi nội bộ. Các service tính năng có thể dùng OperationResult.Rejected trước commit; sau commit phải theo dõi lỗi tác động, không giả thành từ chối ban đầu.

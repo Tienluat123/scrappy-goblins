@@ -29,7 +29,6 @@ namespace ScrappyGoblins.Presentation.Input
         public event Action BackpackRequested;
         public event Action CraftingRequested;
         public event Action AbilityRequested;
-        public event Action<ActionType> ContractUnavailable;
 
         public void Bind(PresentationContext context, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, GameplayCameraRig camera)
@@ -43,7 +42,6 @@ namespace ScrappyGoblins.Presentation.Input
             _identity = identity;
             _camera = camera;
             Controller = new GameplayInputController(context, data, identity, playerId);
-            Controller.ContractUnavailable += ForwardUnavailable;
             // Clone Gameplay only: never disable or replace the EventSystem's UI action map.
             _actions = Instantiate(_actionsAsset);
             _map = _actions.FindActionMap("Gameplay", true);
@@ -155,7 +153,6 @@ namespace ScrappyGoblins.Presentation.Input
         private InputAction GetAction(string name) => _map.FindAction(name, true);
         private float Read(string name) => GetAction(name).ReadValue<float>();
         private bool Pressed(string name) => GetAction(name).WasPressedThisFrame();
-        private void ForwardUnavailable(ActionType action) => ContractUnavailable?.Invoke(action);
         private void Update() => ProcessFrame(Time.unscaledTimeAsDouble, Time.unscaledDeltaTime);
         private void OnApplicationFocus(bool focused) { _focused = focused; if (!focused) BlockNow(); }
         private void OnApplicationPause(bool paused) { if (paused) BlockNow(); }
@@ -167,7 +164,7 @@ namespace ScrappyGoblins.Presentation.Input
 
         public void Unbind()
         {
-            if (Controller != null) { Controller.ContractUnavailable -= ForwardUnavailable; Controller.Dispose(); }
+            if (Controller != null) Controller.Dispose();
             Controller = null;
             _map?.Disable();
             _map = null;

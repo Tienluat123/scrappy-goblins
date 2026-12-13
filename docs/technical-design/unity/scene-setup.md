@@ -85,7 +85,7 @@ KillBoundary_Bottom ở (0,-9,0), dùng layer Boundary và BoxCollider2D dạng 
 | --- | --- | --- |
 | Movement | TestPlayer, Ground, Wall, Platform, TestPickup cùng CollectTrigger, PlayerSpawn; TestPlayer rơi tự nhiên | Movement controller |
 | Combat | TestShooter với FirePoint, TestTarget, Ground, Wall và TestProjectile Dynamic rơi vào TestTarget | Bắn, sát thương và nổ |
-| Terrain | TestTerrain Static, TestPlayer Dynamic và TestProjectile | Texture mask, phá địa hình, đào và tái tạo collider |
+| Terrain | TestTerrain dựng mask từ `Content/Arenas/Sandbox/TerrainShape_Sandbox.png` (16 px/u, đáy và một cột bất hoại), collider theo chunk và hình hiển thị từ mask; `TerrainSandbox` trên `[TestObjects]`: chuột trái nổ theo bán kính Scrap Bomb, chuột phải hoặc F đào từ TestPlayer về phía con trỏ. TestPlayer Dynamic và TestProjectile | Trừ Energy khi đào qua dispatcher; projectile chưa tự nổ |
 | Network | Ground, bốn spawn point, GameObject trống NetworkManager và ServerBootstrap | NGO component, IP/port, kết nối Nakama và khởi chạy server |
 | UI | HUD gồm PlayerHealthPanel, RoundTimerPanel, WindIndicator, EnergyBar, PowerBar, ScrapCounter, WeaponSlots; thêm BackpackPanel, CraftingPanel và PausePanel | Đọc hoặc thay đổi gameplay state |
 

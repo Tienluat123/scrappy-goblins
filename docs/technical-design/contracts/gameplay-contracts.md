@@ -244,23 +244,24 @@ OperationResult<ImpactResult> ResolveContact(
 **Provider:** MOD-10 · **Consumers:** điều phối Dig, Combat và Resolution gọi.
 
 ```csharp
-OperationResult<TerrainChangeReceipt> Dig(
-    AuthorityContext authority,
-    DigCommand command);
+OperationResult<TerrainCarve> PlanDig(
+    Vector2Data origin,
+    float directionDegrees,
+    float range,
+    float radius);
 
-OperationResult<TerrainChangeReceipt> Destroy(
+OperationResult<TerrainProgress> Destroy(
     AuthorityContext authority,
-    TerrainChange change);
+    TerrainCarve carve);
 
-OperationResult<TerrainChangeReceipt> ReadProgress(
-    TerrainId terrainId,
-    Revision revision);
+TerrainProgress ReadProgress();
 ```
 
-- Kiểm tra mục tiêu/revision, sở hữu mask và dựng collider.
-- Phân biệt đang chờ, sẵn sàng và lỗi.
-- `TerrainChanged` báo thay đổi/revision, không tự chứng minh collider sẵn sàng.
-- Thời điểm phát event so với dựng collider cần chốt; Resolution đọc tiến độ riêng. Dig phối hợp phí và terrain nguyên vẹn; collider phải sẵn sàng đúng revision trước chuyển lượt.
+GP-003 triển khai `TerrainService` cho một terrain mỗi trận. `TerrainMask` nằm ở Shared để authority, bản sao Client và phần hiển thị cùng áp dụng một phép khoét: chỉ xóa ô Destructible có tâm nằm trong hình tròn, ô Indestructible giữ nguyên. Mỗi lần khoét xóa được ít nhất một ô tăng revision thêm 1; khoét vào vùng đã trống vẫn thành công ở revision hiện tại.
+
+`PlanDig` thuần kiểm tra: đoạn từ điểm đào tới tâm đào không được đi qua ô bất hoại và trong bán kính phải còn ô phá được, nếu không trả `InvalidTarget` để bên điều phối không trừ Energy. Bên điều phối Dig (Core dispatcher) cung cấp vị trí goblin và hướng thế giới tính từ hướng mặt cùng `aimDegrees`, kiểm tra Energy, rồi trừ phí và khoét trong cùng một operation.
+
+`TerrainColliderBuilder` dựng lại collider của các chunk bị ảnh hưởng ở FixedUpdate kế tiếp, chạy sau script khác nên kịp trước bước physics. Trước đó tiến độ là Pending; xong thì Ready với `ColliderRevision` bằng revision hiện tại; lỗi dựng chuyển Faulted. `TerrainChanged` phát khi commit, không chứng minh collider sẵn sàng; Resolution đọc `ReadProgress` trước khi chuyển lượt.
 
 #### IInventoryService
 

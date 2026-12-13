@@ -46,10 +46,6 @@ namespace ScrappyGoblins.Presentation.Input
         public bool HasCharge => _chargeId != null;
         public MatchReadModel View => _view;
         public event Action<CommandResult> ResultReceived;
-        public event Action<ActionType> ContractUnavailable;
-
-        /// <summary>GP-003 supplies its reviewed Dig payload; the controller allocates the envelope IDs.</summary>
-        public Func<string, ulong, uint, uint, float, GameplayCommand> DigCommandFactory { get; set; }
 
         public GameplayInputController(PresentationContext context, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId)
@@ -160,14 +156,7 @@ namespace ScrappyGoblins.Presentation.Input
 
         public void Dig()
         {
-            if (!CanAct) return;
-            if (DigCommandFactory == null) { ContractUnavailable?.Invoke(ActionType.Dig); return; }
-            uint request = _identity.NextRequestId();
-            GameplayCommand command = DigCommandFactory(_identity.MatchId, _identity.ActorId, _turnId, request, AimDegrees);
-            if (command == null || command.MatchId != _identity.MatchId || command.ActorId != _identity.ActorId
-                || command.TurnId != _turnId || command.RequestId != request || command.Type != ActionType.Dig)
-                throw new InvalidOperationException("Dig factory must preserve the allocated envelope.");
-            Send(command);
+            if (CanAct) Send(new DigCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), AimDegrees));
         }
 
         public void StartCharge()

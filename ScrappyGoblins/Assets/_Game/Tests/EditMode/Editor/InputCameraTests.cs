@@ -250,15 +250,15 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         }
 
         [Test]
-        public void UnreviewedDigPayloadIsAnExplicitIntegrationGapNotAnInventedCommand()
+        public void DigSendsTheCurrentAimRelativeToFacingAndNoPosition()
         {
             using (var c = Open())
             {
-                ActionType? unavailable = null;
-                c.ContractUnavailable += action => unavailable = action;
                 c.Dig();
-                Assert.AreEqual(ActionType.Dig, unavailable);
-                Assert.AreEqual(0, _ports.Commands.Count);
+                Assert.AreEqual(1, _ports.Commands.Count);
+                var dig = (DigCommand)_ports.Commands[0];
+                Assert.AreEqual(c.AimDegrees, dig.AimDegrees);
+                Assert.AreEqual(ActionType.Dig, dig.Type);
             }
         }
 
