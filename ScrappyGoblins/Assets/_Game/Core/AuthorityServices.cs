@@ -23,6 +23,7 @@ namespace ScrappyGoblins.Core
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
             Gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
+            if (gameplay.MatchId != matchId) throw new ArgumentException("Gameplay belongs to a different match.", nameof(gameplay));
             Match = match ?? throw new ArgumentNullException(nameof(match));
             Actions = actions ?? throw new ArgumentNullException(nameof(actions));
             State = state ?? throw new ArgumentNullException(nameof(state));

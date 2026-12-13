@@ -293,7 +293,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         [Test]
         public void DedicatedServerNeverCreatesTheClientPrefab()
         {
-            var authority = new AuthorityServices("match", new GameplayContext(_ports, _ports),
+            var authority = new AuthorityServices("match", new GameplayContext("match", _ports, _ports),
                 _ports, _ports, _ports, _ports);
             using (var composition = MatchComposition.CreateDedicatedServer(authority))
                 Assert.IsNull(ClientPresentationRoot.Install(composition, _data,

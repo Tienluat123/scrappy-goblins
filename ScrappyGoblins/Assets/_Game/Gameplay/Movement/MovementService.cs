@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Gameplay.Movement
+{
+    /// <summary>
+    /// MOD-06: owns move intent, jump and landing for each goblin (4.2.4). Paid control is charged per
+    /// simulation step through Energy; gravity, collisions and external velocity are never charged or cleared.
+    /// </summary>
+    public sealed class MovementService
+    {
+        /// <summary>N2: without a fresh MoveInput the server stops the intent after this long.</summary>
+        public const int InputLeaseMs = 250;
+        // A wall closer than this counts as blocking, so pressing into it costs nothing. Covers the
+        // resting gap Box2D keeps between touching shapes (about two default contact offsets).
+        private const float BlockSkin = 0.05f;
+        // Upward speed below which a pending jump is treated as finished (landed or hit a ceiling).
+        private const float JumpSettleSpeed = 0.01f;
+
+        private readonly GameplayContext _context;
+        private readonly CharacterService _characters;
+        private readonly EnergyService _energy;
+        private readonly PhysicsConfig _physics;
+        private readonly Dictionary<ulong, Actor> _actors = new Dictionary<ulong, Actor>();
+
+        public MovementService(GameplayContext context, CharacterService characters, EnergyService energy,
+            PhysicsConfig physics)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+            _energy = energy ?? throw new ArgumentNullException(nameof(energy));
+            _physics = physics ?? throw new ArgumentNullException(nameof(physics));
+        }
+
+        public void Register(ulong actorId, GoblinMotor motor, MovementConfig config)
+        {
+            if (motor == null) throw new ArgumentNullException(nameof(motor));
+            if (config == null) throw new ArgumentNullException(nameof(config));
+            if (_actors.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already moves.");
+            motor.Body.mass = config.Mass;
+            motor.Bind(this, actorId);
+            _actors.Add(actorId, new Actor(actorId, motor, config));
+        }
+
+        public MovementState Read(ulong actorId)
+        {
+            Actor actor = _actors[actorId];
+            Rigidbody2D body = actor.Motor.Body;
+            return new MovementState(actorId, ToData(body.position), ToData(body.linearVelocity), actor.Grounded);
+        }
+
+        /// <summary>Records the caller's latest move intent; charging happens per simulation step.</summary>
+        public OperationResult<uint> SetInput(AuthorityContext authority, MoveInput input)
+        {
+            ActionError? error = CheckCaller(authority, input.MatchId, input.ActorId, out Actor actor);
+            if (error.HasValue) return OperationResult<uint>.Rejected(error.Value);
+            CommandContext caller = authority.Caller.Value;
+
+            // An older control assignment never takes the goblin back (NET-004 also rejects it first).
+            if (caller.ControlRevision < actor.ControlRevision) return OperationResult<uint>.Rejected(ActionError.Unauthorized);
+            // Within one control assignment the (TurnId, sequence) watermark only moves forward, as in NET-004:
+            // a sample from an older turn or an older sequence of this turn never replaces newer intent.
+            bool sameStream = caller.ControlRevision == actor.ControlRevision && input.TurnId == actor.InputTurnId;
+            if (caller.ControlRevision == actor.ControlRevision && input.TurnId < actor.InputTurnId)
+                return OperationResult<uint>.Rejected(ActionError.StaleTurn);
+            if (sameStream && input.InputSequence <= actor.LastSequence)
+                return OperationResult<uint>.Rejected(ActionError.RequestConflict);
+
+            // Every check runs before any write, so a rejected sample neither stops movement nor moves the
+            // watermark. A stop on the current stream needs no permission; one that opens a new control
+            // assignment or turn must pass CheckMove like any other sample.
+            if (input.Axis != 0 && !_characters.IsAlive(input.ActorId))
+                return OperationResult<uint>.Rejected(ActionError.ActionNotAllowed);
+            if (input.Axis != 0 || !sameStream)
+            {
+                OperationResult<TurnState> allowed = _context.Authorization.CheckMove(caller, input);
+                if (!allowed.IsSuccess) return Fail<uint, TurnState>(allowed);
+            }
+
+            actor.ControlRevision = caller.ControlRevision;
+            actor.InputTurnId = input.TurnId;
+            actor.LastSequence = input.InputSequence;
+            actor.Axis = input.Axis;
+            if (input.Axis != 0)
+            {
+                actor.Caller = caller;
+                actor.Input = input;
+                actor.InputAtMs = _context.Clock.NowMs;
+            }
+            return OperationResult<uint>.Success(input.InputSequence);
+        }
+
+        /// <summary>Trusted stop (disconnect, lease, phase close). Keeps velocity, gravity and knockback.</summary>
+        public OperationResult<MovementState> StopInput(AuthorityContext authority, ulong actorId)
+        {
+            if (!_context.Owns(authority)) return OperationResult<MovementState>.Rejected(ActionError.Unauthorized);
+            if (!_actors.TryGetValue(actorId, out Actor actor))
+                return OperationResult<MovementState>.Rejected(ActionError.InvalidTarget);
+            actor.Axis = 0;
+            return OperationResult<MovementState>.Success(Read(actorId));
+        }
+
+        /// <summary>One jump from the ground; the impulse and its Energy cost are applied together or not at all.</summary>
+        public OperationResult<MovementState> Jump(AuthorityContext authority, JumpCommand command)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            ActionError? error = CheckCaller(authority, command.MatchId, command.ActorId, out Actor actor);
+            if (error.HasValue) return OperationResult<MovementState>.Rejected(error.Value);
+            if (!_characters.IsAlive(command.ActorId))
+                return OperationResult<MovementState>.Rejected(ActionError.ActionNotAllowed);
+            OperationResult<TurnState> allowed = _context.Authorization.Check(authority.Caller.Value, command);
+            if (!allowed.IsSuccess) return Fail<MovementState, TurnState>(allowed);
+            // A goblin wedged under a ceiling cannot rise, so that jump is invalid and costs nothing (4.2.6).
+            if (actor.JumpPending || !actor.Motor.ProbeGround(out _) || actor.Motor.IsBlocked(Vector2.up, BlockSkin, BlockSkin))
+                return OperationResult<MovementState>.Rejected(ActionError.ActionNotAllowed);
+            EnergyChange cost = EnergyChange.Spend(command.ActorId, _energy.Config.JumpCost);
+            error = _energy.Validate(cost);
+            if (error.HasValue) return OperationResult<MovementState>.Rejected(error.Value);
+
+            _energy.Commit(cost);
+            Rigidbody2D body = actor.Motor.Body;
+            // Velocity change is immediate so a second jump before the next step sees JumpPending.
+            body.linearVelocity += Vector2.up * (actor.Config.JumpImpulse / body.mass);
+            actor.JumpPending = true;
+            return OperationResult<MovementState>.Success(Read(command.ActorId));
+        }
+
+        /// <summary>One fixed step of one goblin; its changes are one committed operation.</summary>
+        internal void Step(GoblinMotor motor, float deltaSeconds)
+        {
+            if (!_actors.TryGetValue(motor.ActorId, out Actor actor) || actor.Motor != motor) return;
+            _context.Events.BeginOperation();
+            try
+            {
+                StepActor(actor, deltaSeconds);
+                _context.Events.Commit();
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
+        internal void EnterAbyss(GoblinMotor motor)
+        {
+            if (!_actors.TryGetValue(motor.ActorId, out Actor actor) || actor.Motor != motor) return;
+            _context.Events.BeginOperation();
+            try
+            {
+                _characters.TryEliminateInAbyss(actor.ActorId);
+                actor.Axis = 0;
+                actor.Motor.Body.simulated = false;
+                _context.Events.Commit();
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
+        private void StepActor(Actor actor, float dt)
+        {
+            Rigidbody2D body = actor.Motor.Body;
+            if (!body.simulated) return;
+
+            bool grounded = actor.Motor.ProbeGround(out Vector2 groundNormal);
+            Vector2 velocity = body.linearVelocity;
+            if (!grounded)
+            {
+                actor.Airborne = true;
+                actor.AirborneVelocity = velocity;
+            }
+            else if (actor.Airborne)
+            {
+                actor.Airborne = false;
+                ApplyLanding(actor, body, groundNormal, dt);
+            }
+            actor.Grounded = grounded;
+            if (actor.JumpPending && (!grounded || velocity.y <= JumpSettleSpeed)) actor.JumpPending = false;
+
+            float axis = PaidAxis(actor, dt);
+            ApplyControl(actor, body, axis, grounded, dt);
+        }
+
+        /// <summary>Fall Damage once per landing from the speed into the supporting surface (4.6.9.4).</summary>
+        private void ApplyLanding(Actor actor, Rigidbody2D body, Vector2 groundNormal, float dt)
+        {
+            if (!_characters.IsAlive(actor.ActorId)) return;
+            // The recorded velocity is from before the step that collided; add that step's gravity.
+            Vector2 impact = actor.AirborneVelocity + Physics2D.gravity * (body.gravityScale * dt);
+            int damage = FallDamage(-Vector2.Dot(impact, groundNormal), _physics);
+            if (damage <= 0) return;
+            _characters.CommitDamage(actor.ActorId, damage);
+            if (!_characters.IsAlive(actor.ActorId)) actor.Axis = 0;
+        }
+
+        internal static int FallDamage(float impactSpeed, PhysicsConfig physics)
+        {
+            double excess = Math.Max(0, (double)impactSpeed - physics.SafeLandingSpeed);
+            // Rounded first so float noise such as 10.0000004 does not ceil up to 11.
+            int damage = (int)Math.Ceiling(Math.Round(excess * physics.FallDamagePerSpeedUnit, 4));
+            return Math.Min(damage, physics.MaximumLandingDamage);
+        }
+
+        /// <summary>
+        /// Returns the axis this step may use after re-checking life, lease, turn permission, walls and Energy.
+        /// Lost permission, expired lease or an unpayable step ends the intent; a wall only skips the charge.
+        /// </summary>
+        private float PaidAxis(Actor actor, float dt)
+        {
+            if (actor.Axis == 0) return 0;
+            if (!_characters.IsAlive(actor.ActorId) || _context.Clock.NowMs - actor.InputAtMs > InputLeaseMs
+                || !_context.Authorization.CheckMove(actor.Caller, actor.Input).IsSuccess)
+            {
+                actor.Axis = 0;
+                return 0;
+            }
+
+            var direction = new Vector2(Math.Sign(actor.Axis), 0);
+            float reach = Math.Max(Math.Abs(actor.Axis) * actor.Config.Speed * dt, BlockSkin);
+            if (actor.Motor.IsBlocked(direction, reach, BlockSkin)) return 0;
+
+            // TBD in 4.2.5: a final step that cannot be paid in full stops the goblin and keeps the remainder.
+            var cost = EnergyChange.Spend(actor.ActorId,
+                new EnergyAmount(_energy.Config.MovementCostPerSecond.Value * dt));
+            if (_energy.Validate(cost).HasValue)
+            {
+                actor.Axis = 0;
+                return 0;
+            }
+            _energy.Commit(cost);
+            return actor.Axis;
+        }
+
+        /// <summary>
+        /// Moves only the controlled part of horizontal velocity, so knockback and other external velocity
+        /// survive. Ground control is immediate, air control is acceleration-limited (4.6.9.5), and release
+        /// decays the controlled part to zero over InputReleaseSeconds.
+        /// </summary>
+        private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, float dt)
+        {
+            MovementConfig config = actor.Config;
+            Vector2 velocity = body.linearVelocity;
+            float controlled = actor.ControlledVelocity;
+            // A wall or collision may have removed speed: the controlled part cannot exceed what remains.
+            controlled = controlled > 0 ? Math.Min(controlled, Math.Max(velocity.x, 0))
+                : Math.Max(controlled, Math.Min(velocity.x, 0));
+
+            float next;
+            if (axis == 0) next = Mathf.MoveTowards(controlled, 0, config.Speed / config.InputReleaseSeconds * dt);
+            else if (grounded) next = axis * config.Speed;
+            else next = Mathf.MoveTowards(controlled, axis * config.Speed, config.AirControlAcceleration * dt);
+
+            if (next != controlled) body.linearVelocity = new Vector2(velocity.x + next - controlled, velocity.y);
+            actor.ControlledVelocity = next;
+        }
+
+        private ActionError? CheckCaller(AuthorityContext authority, string matchId, ulong actorId, out Actor actor)
+        {
+            actor = null;
+            if (!_context.Owns(authority) || !authority.Caller.HasValue || matchId != _context.MatchId
+                || authority.Caller.Value.ActorId != actorId)
+                return ActionError.Unauthorized;
+            return _actors.TryGetValue(actorId, out actor) ? (ActionError?)null : ActionError.InvalidTarget;
+        }
+
+        private static OperationResult<T> Fail<T, TSource>(OperationResult<TSource> source)
+            => source.Status == OperationStatus.Rejected && source.Error.HasValue
+                ? OperationResult<T>.Rejected(source.Error.Value)
+                : OperationResult<T>.Faulted(source.Failure ?? new InternalFailure("authorization-uninitialized"));
+
+        private static Vector2Data ToData(Vector2 value) => new Vector2Data(value.x, value.y);
+
+        private sealed class Actor
+        {
+            public readonly ulong ActorId;
+            public readonly GoblinMotor Motor;
+            public readonly MovementConfig Config;
+            public float Axis;
+            public CommandContext Caller;
+            public MoveInput Input;
+            public long InputAtMs;
+            public ulong ControlRevision;
+            public uint InputTurnId;
+            public uint LastSequence;
+            public float ControlledVelocity;
+            public bool Grounded;
+            public bool Airborne;
+            public Vector2 AirborneVelocity;
+            public bool JumpPending;
+
+            public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)
+            { ActorId = actorId; Motor = motor; Config = config; }
+        }
+    }
+}
