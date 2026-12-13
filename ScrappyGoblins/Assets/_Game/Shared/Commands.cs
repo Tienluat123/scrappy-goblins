@@ -1,0 +1,148 @@
+using System;
+
+namespace ScrappyGoblins.Shared
+{
+    /// <summary>Created by a trusted gateway after admission; client IDs are not proof of ownership.</summary>
+    public readonly struct CommandContext
+    {
+        public string MatchId { get; }
+        public int PlayerId { get; }
+        public ulong ActorId { get; }
+        public ulong ControlRevision { get; }
+
+        public CommandContext(string matchId, int playerId, ulong actorId, ulong controlRevision)
+        {
+            MatchId = ContractGuard.Id(matchId, nameof(matchId));
+            PlayerId = playerId;
+            ActorId = actorId;
+            ControlRevision = controlRevision;
+        }
+    }
+
+    /// <summary>Base envelope. Features add typed payloads; no SDK or arbitrary object payload.</summary>
+    public abstract class GameplayCommand
+    {
+        public string MatchId { get; }
+        public ulong ActorId { get; }
+        public uint TurnId { get; }
+        public uint RequestId { get; }
+        public ActionType Type { get; }
+
+        protected GameplayCommand(string matchId, ulong actorId, uint turnId, uint requestId, ActionType type)
+        {
+            if (requestId == 0) throw new ArgumentOutOfRangeException(nameof(requestId));
+            MatchId = ContractGuard.Id(matchId, nameof(matchId));
+            ActorId = actorId;
+            TurnId = turnId;
+            RequestId = requestId;
+            Type = type;
+        }
+    }
+
+    public sealed class JumpCommand : GameplayCommand
+    {
+        public JumpCommand(string matchId, ulong actorId, uint turnId, uint requestId)
+            : base(matchId, actorId, turnId, requestId, ActionType.Jump) { }
+    }
+
+    public sealed class EndTurnCommand : GameplayCommand
+    {
+        public EndTurnCommand(string matchId, ulong actorId, uint turnId, uint requestId)
+            : base(matchId, actorId, turnId, requestId, ActionType.EndTurn) { }
+    }
+
+    public sealed class SelectWeaponCommand : GameplayCommand
+    {
+        public string WeaponId { get; }
+        public SelectWeaponCommand(string matchId, ulong actorId, uint turnId, uint requestId, string weaponId)
+            : base(matchId, actorId, turnId, requestId, ActionType.SelectWeapon)
+        {
+            WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
+        }
+    }
+
+    public sealed class StartChargeCommand : GameplayCommand
+    {
+        public string ChargeId { get; }
+        public string WeaponId { get; }
+        public float AimDegrees { get; }
+        public StartChargeCommand(string matchId, ulong actorId, uint turnId, uint requestId,
+            string chargeId, string weaponId, float aimDegrees)
+            : base(matchId, actorId, turnId, requestId, ActionType.StartCharge)
+        {
+            ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
+            WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
+            AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+        }
+    }
+
+    public sealed class FireCommand : GameplayCommand
+    {
+        public string ChargeId { get; }
+        public string WeaponId { get; }
+        public float AimDegrees { get; }
+        public float Power01 { get; }
+        public FireCommand(string matchId, ulong actorId, uint turnId, uint requestId,
+            string chargeId, string weaponId, float aimDegrees, float power01)
+            : base(matchId, actorId, turnId, requestId, ActionType.Fire)
+        {
+            ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
+            WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
+            AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            if (ContractGuard.Finite(power01, nameof(power01)) < 0 || power01 > 1)
+                throw new ArgumentOutOfRangeException(nameof(power01));
+            Power01 = power01;
+        }
+    }
+
+    public sealed class CancelChargeCommand : GameplayCommand
+    {
+        public string ChargeId { get; }
+        public CancelChargeCommand(string matchId, ulong actorId, uint turnId, uint requestId, string chargeId)
+            : base(matchId, actorId, turnId, requestId, ActionType.CancelCharge)
+        {
+            ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
+        }
+    }
+
+    // Dig targeting remains with the GP-003 prototype; do not finalize its TBD payload here.
+
+    public readonly struct MoveInput
+    {
+        public string MatchId { get; }
+        public ulong ActorId { get; }
+        public uint TurnId { get; }
+        public uint InputSequence { get; }
+        public float Axis { get; }
+        public MoveInput(string matchId, ulong actorId, uint turnId, uint inputSequence, float axis)
+        {
+            if (ContractGuard.Finite(axis, nameof(axis)) < -1 || axis > 1)
+                throw new ArgumentOutOfRangeException(nameof(axis));
+            MatchId = ContractGuard.Id(matchId, nameof(matchId));
+            ActorId = actorId;
+            TurnId = turnId;
+            InputSequence = inputSequence;
+            Axis = axis;
+        }
+    }
+
+    public readonly struct ChargeAimInput
+    {
+        public string MatchId { get; }
+        public ulong ActorId { get; }
+        public uint TurnId { get; }
+        public string ChargeId { get; }
+        public uint InputSequence { get; }
+        public float AimDegrees { get; }
+        public ChargeAimInput(string matchId, ulong actorId, uint turnId, string chargeId,
+            uint inputSequence, float aimDegrees)
+        {
+            MatchId = ContractGuard.Id(matchId, nameof(matchId));
+            ActorId = actorId;
+            TurnId = turnId;
+            ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
+            InputSequence = inputSequence;
+            AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+        }
+    }
+}

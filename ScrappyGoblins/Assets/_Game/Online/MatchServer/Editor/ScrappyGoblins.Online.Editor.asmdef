@@ -1,0 +1,12 @@
+{
+  "name": "ScrappyGoblins.Online.Editor",
+  "rootNamespace": "ScrappyGoblins.Online.MatchServer.Editor",
+  "references": [
+    "ScrappyGoblins.Online"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "autoReferenced": true
+}

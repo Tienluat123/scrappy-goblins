@@ -1,0 +1,16 @@
+{
+  "name": "ScrappyGoblins.Presentation",
+  "rootNamespace": "ScrappyGoblins.Presentation",
+  "references": [
+    "ScrappyGoblins.Shared"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -8,6 +8,8 @@ Schema logic đề xuất cho [Gameplay](gameplay-contracts.md), [Networking](ne
 
 State chỉ được module sở hữu sửa; Game State tổng hợp bản đọc bất biến. Online dùng Dedicated Server, offline dùng local simulation cùng luật. Các ID/model trao đổi, `AuthorityContext`, `OperationResult<T>` và `GameplayCommand` thuộc namespace `ScrappyGoblins.Shared`; chỉ kiểu nội bộ không đi qua ranh giới mới ở assembly tính năng. Shared không chứa NGO/Nakama/GameObject hoặc implementation. Cấu hình ở asset thuộc tính năng, không lưu Health/Energy/Inventory runtime trong asset dùng chung.
 
+DEV-001 triển khai tập con dùng cho First Playable trong `Assets/_Game/Shared`: kiểu cơ bản, state trận/nhân vật, command đã rõ payload, result và các cổng dùng chung. Collection của snapshot được sao chép và chỉ đọc. `EnergyAmount` tạm giữ `double` trong bộ nhớ để không mất phần lẻ; đây không phải wire encoding, fixed-point, quy tắc làm tròn hay cách tính phí movement cuối cùng. Dig targeting, full control assignment, schema kỹ năng/loot và encoding mạng vẫn theo task chức năng và các TBD bên dưới; chưa được tự chốt từ mã nền này.
+
 ## Định danh, kiểu cơ bản và enums
 
 UserId là tài khoản, PlayerId là người trong trận, EntityId là đối tượng runtime; CharacterId/WeaponId là khóa cấu hình. ID Client khai không chứng minh quyền điều khiển. Runtime ID dùng profile số Draft theo góp ý N1; wire format cuối cần review.
