@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Shared;
+
+namespace ScrappyGoblins.Gameplay.Characters
+{
+    /// <summary>Verified damage from Combat or the simulation; never built from a client payload.</summary>
+    public readonly struct DamageRequest
+    {
+        public ulong TargetId { get; }
+        public int Damage { get; }
+        public ulong? SourceActorId { get; }
+        public DamageRequest(ulong targetId, int damage, ulong? sourceActorId)
+        { TargetId = targetId; Damage = damage; SourceActorId = sourceActorId; }
+    }
+
+    /// <summary>MOD-05: owns Health and alive/eliminated status (4.2.3). No regen, no respawn.</summary>
+    public sealed class CharacterService
+    {
+        private readonly GameplayContext _context;
+        private readonly Dictionary<ulong, Entry> _actors = new Dictionary<ulong, Entry>();
+
+        public CharacterService(GameplayContext context)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+        }
+
+        /// <summary>A goblin starts at full Max Health; Initial Max Health is kept for scoring.</summary>
+        public void Register(ulong actorId, CharacterDefinition definition)
+        {
+            if (definition == null) throw new ArgumentNullException(nameof(definition));
+            if (_actors.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already has a character.");
+            _actors.Add(actorId, new Entry(definition));
+        }
+
+        public CharacterState Read(ulong actorId)
+        {
+            Entry entry = _actors[actorId];
+            return new CharacterState(actorId, entry.Definition.CharacterId, entry.Health,
+                entry.Definition.MaxHealth, entry.Definition.MaxHealth, entry.Status);
+        }
+
+        public bool IsAlive(ulong actorId)
+            => _actors.TryGetValue(actorId, out Entry entry) && entry.Status == CharacterStatus.Alive;
+
+        public OperationResult<CharacterState> ApplyDamage(AuthorityContext authority, DamageRequest damage)
+        {
+            if (!_context.Owns(authority)) return OperationResult<CharacterState>.Rejected(ActionError.Unauthorized);
+            if (damage.Damage <= 0) return OperationResult<CharacterState>.Rejected(ActionError.InvalidArgument);
+            if (!IsAlive(damage.TargetId)) return OperationResult<CharacterState>.Rejected(ActionError.InvalidTarget);
+            CommitDamage(damage.TargetId, damage.Damage);
+            return OperationResult<CharacterState>.Success(Read(damage.TargetId));
+        }
+
+        /// <summary>Applies damage to a living goblin, clamped to remaining Health; eliminates at 0.</summary>
+        internal void CommitDamage(ulong actorId, int damage)
+        {
+            Entry entry = _actors[actorId];
+            int previous = entry.Health;
+            int current = Math.Max(0, previous - damage);
+            entry.Health = current;
+            string matchId = _context.MatchId;
+            _context.Events.Record((id, revision) => new HealthChangedEvent(matchId, id, revision, actorId, previous, current));
+            if (current == 0) Eliminate(actorId, entry);
+        }
+
+        /// <summary>Falling into the abyss eliminates at once; Health drops to 0 so scoring sees no survivor.</summary>
+        internal bool TryEliminateInAbyss(ulong actorId)
+        {
+            if (!IsAlive(actorId)) return false;
+            CommitDamage(actorId, _actors[actorId].Health);
+            return true;
+        }
+
+        private void Eliminate(ulong actorId, Entry entry)
+        {
+            entry.Status = CharacterStatus.Eliminated;
+            string matchId = _context.MatchId;
+            _context.Events.Record((id, revision) => new PlayerEliminatedEvent(matchId, id, revision, actorId));
+        }
+
+        private sealed class Entry
+        {
+            public readonly CharacterDefinition Definition;
+            public int Health;
+            public CharacterStatus Status = CharacterStatus.Alive;
+            public Entry(CharacterDefinition definition) { Definition = definition; Health = definition.MaxHealth; }
+        }
+    }
+}

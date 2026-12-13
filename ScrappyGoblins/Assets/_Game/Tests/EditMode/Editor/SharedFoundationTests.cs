@@ -153,7 +153,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         private static AuthorityServices Authority(StubPorts ports)
-            => new AuthorityServices("match", new GameplayContext(ports, ports), ports, ports, ports, ports, ports);
+            => new AuthorityServices("match", new GameplayContext("match", ports, ports), ports, ports, ports, ports, ports);
 
         private sealed class StubPorts : IActionDispatcher, IActionAuthorization, IMatchService,
             IGameStateReader, IGameplayEventSource, ISimulationClock, IDisposable
