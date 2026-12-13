@@ -19,7 +19,7 @@ Ba nhóm tiến trình trong môi trường phát triển cục bộ chạy đ�
 | Tiến trình | Cổng mặc định | Trách nhiệm trong hệ thống |
 | --- | --- | --- |
 | Cụm Nakama + PostgreSQL (`BE-001`) | `TCP 7350` (HTTP/WS), `7349` (gRPC), `7351` (Console), `5432` (DB) | Xác thực tài khoản, profile, phòng chờ, tìm trận và lưu trữ lâu dài; không mô phỏng vật lý hay luật trận |
-| Unity Dedicated Match Server (`NET-002`) | `UDP 7777` (mặc định bind `0.0.0.0`) | Chạy headless (`IsServer=true, IsClient=false`), khóa nhịp mô phỏng (`vSyncCount = 0`, `targetFrameRate = 30`), kiểm tra `ConnectionApproval` (mã giao thức + giới hạn `maxClients`) và sau này điều phối `Core`/`Gameplay` |
+| Unity Dedicated Match Server (`NET-002`) | `UDP 7777` (mặc định bind `0.0.0.0`) | Chạy headless (`IsServer=true, IsClient=false`), khóa nhịp mô phỏng (`vSyncCount = 0`, `targetFrameRate = 30`), kiểm tra `ConnectionApproval` (mã giao thức, giới hạn `maxClients` và số ghế còn trống), cấp ghế cho Client (`NET-003`) và sau này điều phối `Core`/`Gameplay` |
 | Unity Game Client | Kết nối tới `TCP 7350` (Nakama) và `UDP 7777` (Match Server) | Đăng nhập/tìm trận qua Nakama, sau đó kết nối UDP vào Match Server để gửi yêu cầu hành động và hiển thị state đã xác nhận |
 
 Chính sách `insecureHttpOption = 0` trong `PlayerSettings` tiếp tục được giữ nguyên làm mặc định an toàn theo [cấu hình project](project-settings.md). Dedicated Server chạy độc lập ở tầng UDP `UnityTransport` nên không cần hạ mức bảo mật HTTP của Client.
@@ -39,6 +39,8 @@ Thứ tự ưu tiên cấu hình từ cao xuống thấp là: **Tham số dòng 
 | `-maxClients <n>` | `SG_SERVER_MAX_CLIENTS` | `4` | Số nguyên `1..16`, số kết nối Client tối đa trước khi từ chối với lý do `Server full` |
 | `-healthFile <path>` | `SG_SERVER_HEALTH_FILE` | *(trống)* | Đường dẫn file JSON ghi nguyên tử (`File.Replace` từ file `.tmp`) trạng thái `ready`, `stopped` hoặc `failed` |
 | `-autoShutdownSeconds <s>` | `SG_SERVER_AUTO_SHUTDOWN_SECONDS` | `0` | Số thực `0..86400`; `0` là chạy liên tục, `> 0` tự dừng sạch sau `s` giây để phục vụ smoke test tự động |
+| `-matchId <id>` | `SG_SERVER_MATCH_ID` | `local-match` | `1..128` ký tự thuộc `[A-Za-z0-9._:-]`, định danh trận mà server phục vụ (xem [Match Session](match-session.md#admission-và-ghế-trong-trận)) |
+| `-matchFormat <1v1\|2v2>` | `SG_SERVER_MATCH_FORMAT` | `2v2` | Thể thức trận, quyết định số ghế (`2` hoặc `4`). Client thứ `n+1` bị từ chối với lý do `Match full`; nếu `maxClients` nhỏ hơn số ghế, server ghi cảnh báo vì trận không thể đủ người |
 
 ## Hướng dẫn Build Dedicated Server
 
@@ -111,7 +113,7 @@ Sau khi gọi `NetworkManager.StartServer()`, `DedicatedServerBootstrap` thực 
 | Giai đoạn | Dấu hiệu log trên stdout / logFile | Mã thoát |
 | --- | --- | --- |
 | Bắt đầu khởi tạo | `[NET-002][INFO] Dedicated server bootstrap starting (unity=..., scene='Arena_Prototype', batchMode=True, headlessGraphics=True).` | — |
-| Sẵn sàng nhận kết nối | `[NET-002][READY] Dedicated server ready — endpoint=udp://0.0.0.0:7777 protocol='SG-NET-001' tickRate=30Hz maxClients=4 source=CommandLine.` | — |
+| Sẵn sàng nhận kết nối | `[NET-002][READY] Dedicated server ready — endpoint=udp://0.0.0.0:7777 protocol='SG-NET-001' tickRate=30Hz maxClients=4 matchId='local-match' format=TwoVsTwo source=CommandLine.` | — |
 | Dừng bình thường (`SIGINT`/`SIGTERM`/`docker stop`) | `[NET-002][INFO] Graceful shutdown initiated...` → `[NET-002][STOPPED] Dedicated server shut down cleanly (uptime=...).` | `0` |
 | Lỗi cấu hình hoặc kẹt cổng UDP | `[NET-002][FATAL] Configuration failure: ...` hoặc `[NET-002][FATAL] Transport failed to bind udp://...` (không phát `[READY]`) | `1` |
 

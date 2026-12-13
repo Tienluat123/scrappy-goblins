@@ -2,6 +2,7 @@ using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using ScrappyGoblins.Shared;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -20,6 +21,12 @@ namespace ScrappyGoblins.Online.Networking
         public const string LogPrefix = "[NET-003]";
         public const string EndpointConfigResourcePath = "DefaultNetworkEndpointConfig";
 
+        /// <summary>How long an online client waits for its seat after NGO reports the connection.</summary>
+        public const float AssignmentTimeoutSeconds = 5f;
+
+        /// <summary>Local sessions hold no network connection; their single human seat uses this ID.</summary>
+        public const ulong LocalConnectionId = 0;
+
         [Tooltip("Optional override; when empty, Resources/DefaultNetworkEndpointConfig is loaded.")]
         [SerializeField] private NetworkEndpointConfig _endpointConfig;
 
@@ -28,10 +35,23 @@ namespace ScrappyGoblins.Online.Networking
         private UnityTransport _transport;
         private NetworkDiagnosticsLogger _diagnostics;
         private bool _clientCallbacksBound;
+        private bool _assignmentHandlerRegistered;
+        private float _connectedAtRealtime = -1f;
+        private SessionAssignment _localAssignment;
+        private MatchAdmissionService _serverAdmission;
 
         public static MatchSessionManager Instance { get; private set; }
 
         public MatchSessionSnapshot Current => _stateMachine.Current;
+
+        /// <summary>
+        /// This process's seat: set before the session reaches Running for Offline Practice, Tutorial and
+        /// Online Client, and cleared when it stops or fails. Null for the Dedicated Server.
+        /// </summary>
+        public SessionAssignment LocalAssignment => _localAssignment;
+
+        /// <summary>The server's seat table while a Dedicated Server session is attached; null otherwise.</summary>
+        public MatchAdmissionService ServerAdmission => _serverAdmission;
 
         /// <summary>Raised on every lifecycle transition; UI and Scene Management subscribe instead of polling NGO.</summary>
         public event Action<MatchSessionSnapshot> SessionChanged
@@ -168,7 +188,23 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
+            // CustomMessagingManager exists only after StartClient; nothing is received before this frame ends.
+            RegisterAssignmentHandler();
             return true;
+        }
+
+        private void Update()
+        {
+            if (Current.Mode != MatchSessionMode.OnlineClient || Current.State != MatchSessionState.Starting
+                || _connectedAtRealtime < 0f)
+            {
+                return;
+            }
+
+            if (Time.realtimeSinceStartup - _connectedAtRealtime >= AssignmentTimeoutSeconds)
+            {
+                FailAndCleanUp($"Connected, but the server sent no seat assignment within {AssignmentTimeoutSeconds:0} s.");
+            }
         }
 
         /// <summary>
@@ -199,11 +235,12 @@ namespace ScrappyGoblins.Online.Networking
                 ShutDownClientTransport();
             }
 
+            _localAssignment = null;
             return _stateMachine.TryMarkStopped($"Stopped ({reason}).");
         }
 
         /// <summary>Called by DedicatedServerBootstrap once its readiness checks pass.</summary>
-        public void AttachDedicatedServer(string endpointDetail)
+        public void AttachDedicatedServer(string endpointDetail, MatchAdmissionService admission = null)
         {
             // The bootstrap owns this process's lifecycle; a stale local session must not hide the running server.
             if (Current.IsActive && Current.Mode != MatchSessionMode.DedicatedServer)
@@ -217,7 +254,9 @@ namespace ScrappyGoblins.Online.Networking
                 return;
             }
 
-            _stateMachine.TryMarkRunning($"Dedicated server listening on {endpointDetail}.");
+            _serverAdmission = admission;
+            string matchDetail = admission != null ? $" for match '{admission.MatchId}' ({admission.Format})" : string.Empty;
+            _stateMachine.TryMarkRunning($"Dedicated server listening on {endpointDetail}{matchDetail}.");
         }
 
         /// <summary>Called by DedicatedServerBootstrap after a clean shutdown.</summary>
@@ -230,6 +269,7 @@ namespace ScrappyGoblins.Online.Networking
 
             if (_stateMachine.TryBeginStop(reason))
             {
+                _serverAdmission = null;
                 _stateMachine.TryMarkStopped($"Dedicated server stopped ({reason}).");
             }
         }
@@ -248,7 +288,13 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            return _stateMachine.TryMarkRunning("Local authority; no Nakama login or NGO connection required.");
+            // One human seat in a local 1v1 roster; the opponent seat is filled by gameplay (AI), not by the session.
+            string prefix = mode == MatchSessionMode.Tutorial ? "tutorial-" : "offline-";
+            var roster = new MatchRoster(prefix + Guid.NewGuid().ToString("N"), MatchFormat.OneVsOne);
+            roster.TryAdmit(LocalConnectionId, out _localAssignment, out _);
+
+            return _stateMachine.TryMarkRunning(
+                $"Local authority; no Nakama login or NGO connection required. Seat: {_localAssignment}.");
         }
 
         private bool CanStartTransportSession(out string error)
@@ -343,10 +389,54 @@ namespace ScrappyGoblins.Online.Networking
             _clientCallbacksBound = false;
         }
 
+        /// <summary>Connected is not admitted: the session reaches Running only when the server's seat assignment arrives.</summary>
         private void HandleClientConnected(ulong clientId)
         {
             if (Current.Mode != MatchSessionMode.OnlineClient || clientId != _networkManager.LocalClientId) return;
-            _stateMachine.TryMarkRunning($"Connected as clientId={clientId}.");
+            if (_localAssignment == null)
+            {
+                _connectedAtRealtime = Time.realtimeSinceStartup;
+            }
+        }
+
+        private void RegisterAssignmentHandler()
+        {
+            if (_assignmentHandlerRegistered || _networkManager == null || _networkManager.CustomMessagingManager == null) return;
+            _networkManager.CustomMessagingManager.RegisterNamedMessageHandler(
+                SessionAssignmentCodec.MessageName, HandleAssignmentMessage);
+            _assignmentHandlerRegistered = true;
+        }
+
+        private void UnregisterAssignmentHandler()
+        {
+            if (!_assignmentHandlerRegistered) return;
+            if (_networkManager != null && _networkManager.CustomMessagingManager != null)
+            {
+                _networkManager.CustomMessagingManager.UnregisterNamedMessageHandler(SessionAssignmentCodec.MessageName);
+            }
+            _assignmentHandlerRegistered = false;
+        }
+
+        private void HandleAssignmentMessage(ulong senderClientId, FastBufferReader reader)
+        {
+            if (senderClientId != NetworkManager.ServerClientId || Current.Mode != MatchSessionMode.OnlineClient) return;
+
+            if (Current.State != MatchSessionState.Starting)
+            {
+                LogWarning("Ignored a second seat assignment; reassignment mid-session is not supported yet (NET-008).");
+                return;
+            }
+
+            reader.ReadValueSafe(out byte[] payload);
+            if (!SessionAssignmentCodec.TryDecode(payload, out SessionAssignment assignment, out string error))
+            {
+                FailAndCleanUp($"Invalid seat assignment from the server: {error}");
+                return;
+            }
+
+            _localAssignment = assignment;
+            _connectedAtRealtime = -1f;
+            _stateMachine.TryMarkRunning($"Admitted as clientId={_networkManager.LocalClientId}: {assignment}.");
         }
 
         private void HandleClientDisconnected(ulong clientId)
@@ -380,12 +470,15 @@ namespace ScrappyGoblins.Online.Networking
         private void FailAndCleanUp(string reason)
         {
             ShutDownClientTransport();
+            _localAssignment = null;
             _stateMachine.TryMarkFailed(reason);
         }
 
         private void ShutDownClientTransport()
         {
             UnbindClientCallbacks();
+            UnregisterAssignmentHandler();
+            _connectedAtRealtime = -1f;
 
             if (_networkManager != null && (_networkManager.IsListening || _networkManager.IsClient))
             {

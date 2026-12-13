@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using ScrappyGoblins.Online.MatchServer;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Tests.EditMode
 {
@@ -55,6 +56,41 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(string.Empty, settings.HealthFilePath);
             Assert.AreEqual(0f, settings.AutoShutdownSeconds);
             Assert.AreEqual("Defaults", settings.ConfigSource);
+            Assert.AreEqual(DedicatedServerConfig.DefaultMatchId, settings.MatchId);
+            Assert.AreEqual(MatchFormat.TwoVsTwo, settings.MatchFormat);
+        }
+
+        [Test]
+        public void TryResolve_MatchIdentity_CommandLineOverridesEnvironment()
+        {
+            Func<string, string> env = Env(("SG_SERVER_MATCH_ID", "env-match"), ("SG_SERVER_MATCH_FORMAT", "2v2"));
+
+            DedicatedServerSettings settings = ResolveValid(new[] { "-matchId", "cli:match-7", "-MATCHFORMAT", "1V1" }, env);
+
+            Assert.AreEqual("cli:match-7", settings.MatchId);
+            Assert.AreEqual(MatchFormat.OneVsOne, settings.MatchFormat);
+            Assert.AreEqual("Environment+CommandLine", settings.ConfigSource);
+        }
+
+        [Test]
+        public void TryResolve_MatchIdentityFromEnvironment_IsApplied()
+        {
+            DedicatedServerSettings settings = ResolveValid(NoArgs,
+                Env(("SG_SERVER_MATCH_ID", "alloc.42"), ("SG_SERVER_MATCH_FORMAT", "1v1")));
+
+            Assert.AreEqual("alloc.42", settings.MatchId);
+            Assert.AreEqual(MatchFormat.OneVsOne, settings.MatchFormat);
+        }
+
+        [TestCase("-matchFormat", "3v3", "match format")]
+        [TestCase("-matchFormat", "OneVsOne", "match format")]
+        [TestCase("-matchId", "has space", "match ID")]
+        [TestCase("-matchId", "bad/slash", "match ID")]
+        public void TryResolve_InvalidMatchIdentity_IsRejected(string flag, string value, string expected)
+        {
+            string reason = ResolveInvalid(new[] { flag, value }, Env(), out _);
+
+            StringAssert.Contains(expected, reason);
         }
 
         [Test]

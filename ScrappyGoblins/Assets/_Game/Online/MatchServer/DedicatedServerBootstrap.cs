@@ -25,12 +25,16 @@ namespace ScrappyGoblins.Online.MatchServer
         private UnityTransport _transport;
         private NetworkDiagnosticsLogger _diagnostics;
         private DedicatedServerSettings _settings;
+        private MatchAdmissionService _admission;
         private float _startedRealtime;
         private bool _isReady;
         private bool _hasShutDown;
 
         public bool IsReady => _isReady;
         public DedicatedServerSettings Settings => _settings;
+
+        /// <summary>Seat table for this match; NET-004 resolves command identity through it.</summary>
+        public MatchAdmissionService Admission => _admission;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootIfDedicatedServer()
@@ -117,12 +121,14 @@ namespace ScrappyGoblins.Online.MatchServer
             }
 
             _isReady = true;
-            MatchSessionManager.EnsureInstance().AttachDedicatedServer($"udp://{_settings.ListenAddress}:{_settings.Port}");
+            MatchSessionManager.EnsureInstance().AttachDedicatedServer(
+                $"udp://{_settings.ListenAddress}:{_settings.Port}", _admission);
             WriteHealthSnapshot("ready", "Server listening and readiness checks passed.");
             Debug.Log(
                 $"{LogPrefix}[READY] Dedicated server ready — endpoint=udp://{_settings.ListenAddress}:{_settings.Port} " +
                 $"protocol='{_settings.ProtocolVersion}' tickRate={_settings.TickRate}Hz " +
-                $"maxClients={_settings.MaxClients} source={_settings.ConfigSource}.");
+                $"maxClients={_settings.MaxClients} matchId='{_settings.MatchId}' format={_settings.MatchFormat} " +
+                $"source={_settings.ConfigSource}.");
         }
 
         private void Update()
@@ -178,6 +184,7 @@ namespace ScrappyGoblins.Online.MatchServer
                 _networkManager.Shutdown();
             }
 
+            _admission?.Unbind();
             _diagnostics?.UnbindCallbacks();
 
             float uptime = Mathf.Max(0f, Time.realtimeSinceStartup - _startedRealtime);
@@ -265,6 +272,14 @@ namespace ScrappyGoblins.Online.MatchServer
             _diagnostics.ConfigureProtocolVersion(_settings.ProtocolVersion);
             _diagnostics.BindCallbacks();
 
+            _admission = new MatchAdmissionService(new MatchRoster(_settings.MatchId, _settings.MatchFormat));
+            _admission.Bind(_networkManager);
+            if (_settings.MaxClients < _admission.SeatCount)
+            {
+                LogWarning($"maxClients={_settings.MaxClients} is below the {_settings.MatchFormat} roster size " +
+                    $"({_admission.SeatCount}); the match can never fill.");
+            }
+
             _networkManager.ConnectionApprovalCallback = HandleDedicatedServerApproval;
             return true;
         }
@@ -296,6 +311,16 @@ namespace ScrappyGoblins.Online.MatchServer
                 response.CreatePlayerObject = false;
                 response.Pending = false;
                 response.Reason = $"Server full (maxClients={_settings.MaxClients}).";
+                LogWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
+                return;
+            }
+
+            if (!_admission.HasOpenSeat)
+            {
+                response.Approved = false;
+                response.CreatePlayerObject = false;
+                response.Pending = false;
+                response.Reason = $"Match full ({_admission.AdmittedCount}/{_admission.SeatCount} seats for {_admission.Format}).";
                 LogWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
                 return;
             }
@@ -343,6 +368,7 @@ namespace ScrappyGoblins.Online.MatchServer
                 _networkManager.Shutdown();
             }
 
+            _admission?.Unbind();
             _diagnostics?.UnbindCallbacks();
             TerminateProcess(1);
         }
