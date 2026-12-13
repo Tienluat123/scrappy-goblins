@@ -1,6 +1,6 @@
 # Match Session (NET-003)
 
-Tài liệu mô tả `MatchSessionManager` tại `Assets/_Game/Online/Networking/`, điểm vào duy nhất để mở và đóng phiên chơi cho [NET-003](https://github.com/Tienluat123/scrappy-goblins/issues/28). Thiết kế bám theo [DES-002](https://github.com/Tienluat123/scrappy-goblins/issues/9): Offline Practice chạy cục bộ với local authority, không cần đăng nhập Nakama hay kết nối NGO; Online dùng Dedicated Server quyết định gameplay. `MatchSessionManager` không tự chuyển scene, phần đó thuộc Scene Management (`MOD-28`).
+Tài liệu mô tả `MatchSessionManager` tại `Assets/_Game/Online/Networking/`, điểm vào duy nhất để mở và đóng phiên chơi cho [NET-003](https://github.com/Tienluat123/scrappy-goblins/issues/82). Thiết kế bám theo [DES-002](https://github.com/Tienluat123/scrappy-goblins/issues/9): Offline Practice chạy cục bộ với local authority, không cần đăng nhập Nakama hay kết nối NGO; Online dùng Dedicated Server quyết định gameplay. `MatchSessionManager` không tự chuyển scene, phần đó thuộc Scene Management (`MOD-28`).
 
 Issue NET-003 ban đầu ghi Offline Practice chạy "trên loopback" (NGO host cục bộ). Bản cài đặt cố ý theo DES-002 thay vì cách đó: Offline Practice không mở transport NGO nên không phụ thuộc cổng UDP, firewall hay `NetworkManager`.
 
@@ -65,7 +65,7 @@ Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tr
 | Ghép `MatchComposition` khi phiên `Running`, bằng component trong `Bootstrap` lắng nghe `SessionChanged` | Chưa chốt giữa NET-003 và INT-001 ([thảo luận ở #91](https://github.com/Tienluat123/scrappy-goblins/pull/91#issuecomment-7667479489)) |
 | Credential admission do Nakama cấp | BE-003 (#43) |
 | Giữ ghế, AI takeover và reconnect | NET-008 (#41) |
-| Nút Offline Practice/Play Online trên Main Menu và chuyển scene | UI-002 (#37), Scene Management `MOD-28` |
-| Đồng bộ trạng thái trận | NET-004 (#29) |
-| Gửi command từ client lên server | NET-005 (#30) |
+| Nút Offline Practice/Play Online trên Main Menu và chuyển scene | UI-002 (#86), Scene Management `MOD-28` |
+| Đồng bộ trạng thái trận | NET-005 (#84) |
+| Gửi command từ client lên server | NET-004 (#83) |
 | Đăng nhập, lobby và cấp phát server qua Nakama | BE-002 (#42), BE-003 (#43) |

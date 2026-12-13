@@ -65,6 +65,19 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void TryDecode_CorruptStringLengthPrefix_IsRejected()
+        {
+            byte[] payload = SessionAssignmentCodec.Encode(Sample());
+            // Five continuation bytes make the 7-bit length prefix invalid, so BinaryReader throws FormatException.
+            for (int i = 1; i <= 5; i++) payload[i] = 0xFF;
+
+            Assert.IsFalse(SessionAssignmentCodec.TryDecode(payload, out SessionAssignment decoded, out string error));
+
+            Assert.IsNull(decoded);
+            StringAssert.Contains("Malformed", error);
+        }
+
+        [Test]
         public void TryDecode_InvalidTeam_IsRejected()
         {
             byte[] payload = SessionAssignmentCodec.Encode(Sample());

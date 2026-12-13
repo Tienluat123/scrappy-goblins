@@ -73,7 +73,8 @@ namespace ScrappyGoblins.Online.Networking
                     return true;
                 }
             }
-            catch (Exception ex) when (ex is EndOfStreamException || ex is ArgumentException || ex is IOException)
+            catch (Exception ex) when (ex is EndOfStreamException || ex is ArgumentException || ex is IOException
+                || ex is FormatException)
             {
                 error = $"Malformed session assignment payload: {ex.Message}";
                 return false;
