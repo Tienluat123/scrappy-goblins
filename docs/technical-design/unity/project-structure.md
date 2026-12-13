@@ -50,7 +50,7 @@ Assets/
 │   ├── Online/
 │   │   └── Networking/, MatchServer/, Nakama/
 │   ├── Presentation/
-│   │   └── UI/, Camera/, Animation/, Audio/, VFX/
+│   │   └── Input/, UI/, Camera/, Animation/, Audio/, VFX/
 │   ├── Content/
 │   │   ├── Characters/     Bruiser/, Tinkerer/, Sneak/, Shared/
 │   │   │                  Digger/ (dự kiến)

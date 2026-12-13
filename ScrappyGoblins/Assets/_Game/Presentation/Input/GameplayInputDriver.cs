@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Presentation.Camera;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace ScrappyGoblins.Presentation.Input
+{
+    [DisallowMultipleComponent, DefaultExecutionOrder(100)]
+    public sealed class GameplayInputDriver : MonoBehaviour
+    {
+        [SerializeField] private InputActionAsset _actionsAsset;
+        [Tooltip("Local input sensitivity, not weapon balance.")]
+        [SerializeField, Min(0)] private float _aimDegreesPerSecond = 90;
+        private InputActionAsset _actions;
+        private InputActionMap _map;
+        private PresentationContext _context;
+        private GameplayCameraRig _camera;
+        private ClientInputIdentity _identity;
+        private bool _uiBlocked;
+        private bool _focused = true;
+        private bool _waitingForNeutral = true;
+        private bool _wasBlocked = true;
+        private readonly List<Vector2> _resolvePoints = new List<Vector2>();
+        public GameplayInputController Controller { get; private set; }
+        public event Action PauseRequested;
+        public event Action BackpackRequested;
+        public event Action CraftingRequested;
+        public event Action AbilityRequested;
+        public event Action<ActionType> ContractUnavailable;
+
+        public void Bind(PresentationContext context, FirstPlayableGameData data,
+            ClientInputIdentity identity, int playerId, GameplayCameraRig camera)
+        {
+#if UNITY_SERVER
+            throw new InvalidOperationException("Dedicated Server does not read player input.");
+#else
+            if (_actionsAsset == null) throw new InvalidOperationException("GameInputActions asset is required.");
+            Unbind();
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _identity = identity;
+            _camera = camera;
+            Controller = new GameplayInputController(context, data, identity, playerId);
+            Controller.ContractUnavailable += ForwardUnavailable;
+            // Clone Gameplay only: never disable or replace the EventSystem's UI action map.
+            _actions = Instantiate(_actionsAsset);
+            _map = _actions.FindActionMap("Gameplay", true);
+            foreach (string name in new[] { "Move", "Jump", "Aim", "Fire", "Dig", "EndTurn", "Pause",
+                "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "PointerDelta" }) _map.FindAction(name, true);
+            _map.Enable();
+            _waitingForNeutral = _wasBlocked = true;
+            _focused = Application.isFocused;
+#endif
+        }
+
+        public void SetUiBlocked(bool value)
+        {
+            _uiBlocked = value;
+            if (value) BlockNow();
+        }
+
+        public void ProcessFrame(double nowSeconds, float deltaSeconds)
+        {
+            if (Controller == null || _map == null || !_map.enabled) return;
+            try
+            {
+                Controller.Refresh();
+                var system = EventSystem.current;
+                bool uiFocused = system != null && system.currentSelectedGameObject != null
+                    && system.currentSelectedGameObject.activeInHierarchy;
+                bool blocked = _uiBlocked || uiFocused || !_focused || !Controller.HasActionWindow;
+                if (blocked) BlockNow();
+                else
+                {
+                    if (_wasBlocked) _waitingForNeutral = true;
+                    if (_waitingForNeutral && IsNeutral()) _waitingForNeutral = false;
+                    Controller.SetBlocked(_waitingForNeutral);
+                }
+                _wasBlocked = blocked;
+                Controller.Tick(nowSeconds, Read("Move"), Read("Aim"), Mathf.Max(0, deltaSeconds), _aimDegreesPerSecond);
+                if (!blocked && !_waitingForNeutral)
+                {
+                    if (Pressed("Jump")) Controller.Jump();
+                    if (Pressed("Fire")) Controller.StartCharge();
+                    if (GetAction("Fire").WasReleasedThisFrame()) Controller.ReleaseFire();
+                    if (Pressed("Dig")) Controller.Dig();
+                    if (Pressed("EndTurn")) Controller.EndTurn();
+                    if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
+                    if (Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }
+                    if (Pressed("Ability")) AbilityRequested?.Invoke(); // Later feature; no ability payload invented.
+                }
+                if (Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
+                bool pointerOverUi = system != null && system.IsPointerOverGameObject();
+                if (_camera != null && !_uiBlocked && !uiFocused && _focused && !pointerOverUi)
+                {
+                    if (GetAction("CameraPan").IsPressed()) _camera.PanPixels(GetAction("PointerDelta").ReadValue<Vector2>());
+                    _camera.Zoom(Read("CameraZoom"));
+                }
+                UpdateCamera();
+            }
+            catch (OverflowException)
+            {
+                // No counter wraps/reuse. Network authority's input lease handles unavailable stop packets.
+                enabled = false;
+                Debug.LogError("[UI-001] Input identity exhausted; stop/recover the session instead of reusing IDs.", this);
+            }
+        }
+
+        private bool IsNeutral() => Mathf.Abs(Read("Move")) < 0.001f && Mathf.Abs(Read("Aim")) < 0.001f
+            && !GetAction("Jump").IsPressed() && !GetAction("Fire").IsPressed() && !GetAction("EndTurn").IsPressed()
+            && !GetAction("Dig").IsPressed() && !GetAction("Backpack").IsPressed() && !GetAction("Crafting").IsPressed();
+
+        private void BlockNow()
+        {
+            _waitingForNeutral = true;
+            Controller?.SetBlocked(true);
+        }
+
+        private void UpdateCamera()
+        {
+            if (_camera == null) return;
+            if (Controller.View == null || !Controller.View.IsReady || Controller.View.MatchId != _identity.MatchId)
+            {
+                _camera.SetResolvePositions(false, null);
+                return;
+            }
+            var read = _context.State.Read();
+            bool resolving = Controller.View?.Turn?.Phase == TurnPhase.Resolve;
+            _resolvePoints.Clear();
+            if (read.IsSuccess && read.Value != null && read.Value.Match.MatchId == _identity.MatchId)
+            {
+                var snapshot = read.Value;
+                foreach (var m in snapshot.Movement)
+                    if (m.ActorId == _identity.ActorId && IsVisible(m.ActorId))
+                        _camera.SetFollowPosition(new Vector2(m.Position.X, m.Position.Y));
+                if (resolving)
+                {
+                    foreach (var p in snapshot.Projectiles) _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
+                    if (_resolvePoints.Count == 0)
+                        foreach (var m in snapshot.Movement)
+                            if (IsVisible(m.ActorId)) _resolvePoints.Add(new Vector2(m.Position.X, m.Position.Y));
+                }
+            }
+            _camera.SetResolvePositions(resolving, _resolvePoints);
+        }
+
+        private bool IsVisible(ulong actorId)
+        {
+            foreach (var actor in Controller.View.VisibleCharacters) if (actor.ActorId == actorId) return true;
+            return false;
+        }
+
+        private InputAction GetAction(string name) => _map.FindAction(name, true);
+        private float Read(string name) => GetAction(name).ReadValue<float>();
+        private bool Pressed(string name) => GetAction(name).WasPressedThisFrame();
+        private void ForwardUnavailable(ActionType action) => ContractUnavailable?.Invoke(action);
+        private void Update() => ProcessFrame(Time.unscaledTimeAsDouble, Time.unscaledDeltaTime);
+        private void OnApplicationFocus(bool focused) { _focused = focused; if (!focused) BlockNow(); }
+        private void OnApplicationPause(bool paused) { if (paused) BlockNow(); }
+        private void OnDisable() { BlockNow(); _map?.Disable(); }
+        private void OnEnable()
+        {
+            if (_map != null) { _waitingForNeutral = _wasBlocked = true; _map.Enable(); }
+        }
+
+        public void Unbind()
+        {
+            if (Controller != null) { Controller.ContractUnavailable -= ForwardUnavailable; Controller.Dispose(); }
+            Controller = null;
+            _map?.Disable();
+            _map = null;
+            if (_actions != null)
+            {
+                if (Application.isPlaying) Destroy(_actions); else DestroyImmediate(_actions);
+            }
+            _actions = null;
+            _context = null;
+            _identity = null;
+        }
+        private void OnDestroy() => Unbind();
+    }
+}

@@ -2,7 +2,10 @@
   "name": "ScrappyGoblins.Presentation",
   "rootNamespace": "ScrappyGoblins.Presentation",
   "references": [
-    "ScrappyGoblins.Shared"
+    "ScrappyGoblins.Shared",
+    "Unity.InputSystem",
+    "Unity.Cinemachine",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

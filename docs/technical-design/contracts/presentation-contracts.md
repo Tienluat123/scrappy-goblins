@@ -1,6 +1,6 @@
 # Giao tiếp giữa Presentation và các hệ thống
 
-**DES-002**, bước 3.7, phiên bản `0.2.0`, trạng thái **Draft**, cập nhật 12/12/2026
+**DES-002**, bước 3.7, phiên bản `0.2.2`, trạng thái **Draft**, cập nhật 13/12/2026
 
 Luật phụ trách Presentation, phối hợp Khoa về gameplay và Khôi về online/backend tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9). Deadline giữ **12/12/2026**.
 
@@ -42,6 +42,10 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
 | Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
 
+UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, charge/fire, chọn vũ khí và EndTurn qua Shared. F gọi `DigCommandFactory` do phần tích hợp GP-003 cung cấp; khi chưa có payload đã review, báo `ContractUnavailable` và không gửi command giả. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
+
+`ClientInputIdentity` do session giữ theo match/actor, không tạo lại khi bật component hoặc mở UI. Khi nối lại phải giữ counter hoặc dùng baseline đã xác nhận; ControlRevision mới cần bind lại controller, không reset RequestId/InputSequence. UI không tạo CommandContext có quyền authority.
+
 ### Dừng di chuyển
 
 Thả phím gửi axis 0 với sequence mới. Khi mở modal, mất focus, đổi actor hoặc đóng pha điều khiển, kết thúc ý định đang giữ. Sau khi mở lại không tự tiếp tục input cũ.
@@ -59,6 +63,8 @@ Input canceled khác release. Hủy nạp khi mất focus, mở modal chặn đi
 ### Input của UI
 
 Map `UI` đã có Navigate, Submit, Cancel, Point, Click và các action khác. Modal, ô nhập và focus UI phải được ưu tiên trước gameplay.
+
+Driver chỉ bật bản clone của map Gameplay, không chiếm map UI của EventSystem. UI-002 gọi `ClientPresentationRoot.SetUiBlocked` khi mở/đóng modal và bỏ selection không còn dùng khi trả về game; input cũ phải được thả trước khi nhận lại. Kết quả offline có thể trả ngay trong Submit, nên controller đăng ký pending trước khi gửi.
 
 | Thao tác đang thuộc UI | Không được đồng thời kích hoạt |
 | --- | --- |
@@ -121,6 +127,15 @@ Input/UI tạo RequestId một lần cho một thao tác rời rạc, giữ ID v
 | Chưa rõ kết quả sau gửi | Giữ trạng thái chờ/đối chiếu theo 3.6, không tự hoàn tiền hoặc tạo request mới |
 
 Không khóa hành động của cả đội vì một panel đang pending. Ghép kết quả với match, actor đang theo dõi và RequestId; phản hồi cũ không kéo state lùi hoặc mở lại panel đã đóng.
+
+UI-001 gửi lại command chưa có kết quả bằng cùng RequestId và payload, dùng cache chống trùng của NET-004. Không tự đổi lỗi transport thành kết quả gameplay hoặc thêm event vào Shared; recovery không phụ thuộc `FaultReceived` riêng của NET-004.
+
+| Recovery trong UI-001 | Xử lý |
+| --- | --- |
+| Nhịp cục bộ tạm thời | Mỗi request chờ ít nhất 1 giây; toàn controller gửi lại tối đa một request mỗi 0,25 giây, không gửi bù dồn |
+| Điều kiện gửi lại | Chỉ trong ActTogether còn quyền điều khiển, kể cả khi UI bị chặn hoặc EndTurn đang chờ; dừng khi người chơi đã hoàn tất |
+| Retry trả NotSent | Giữ pending vì chưa biết kết quả lần gửi đầu |
+| Đổi TurnId | Xóa pending của lượt cũ, bỏ qua kết quả đến muộn; giữ bộ đếm request xuyên suốt match |
 
 ## PC-03: HUD
 
@@ -274,6 +289,10 @@ Luật phụ trách MOD-25. Camera nhận target/position được phép theo d�
 | Zoom | CameraZoom | Đổi mức zoom trong giới hạn |
 
 Camera không đổi vị trí goblin hoặc đồng bộ góc nhìn giữa người chơi. Focus impact/shake chỉ đưa vào khi được duyệt, chưa bổ sung hiệu ứng bắt buộc.
+
+UI-001 dùng `GameplayCameraRig` với Cinemachine, bounds do arena cung cấp, pan chuột giữa và zoom trong giới hạn local. Trong Resolve, framing dùng vị trí projectile được phép đọc, hoặc Movement của actor có trong VisibleCharacters. Snapshot client vẫn phải được MOD-19 lọc trước; camera không tự dò đối tượng ẩn. Chưa thêm shake hoặc focus impact.
+
+Sau khi session sẵn sàng, Bootstrap/INT-001 gọi `ClientPresentationRoot.Install` với composition, snapshot DATA-001, identity đã cấp, PlayerId, camera và bounds. Prefab là `Resources/ScrappyGoblins/UI_InputCameraClient`; DedicatedServer không tạo nó. Root chỉ sở hữu UI input/virtual camera; không mở transport, không sửa actor và không giải phóng composition mượn từ session. Khi tháo actor/session, NET-004 dừng ý định di chuyển; authority/MOD-09 xử lý charge còn chờ theo charge lifecycle, kể cả StartCharge chưa có kết quả. `Release()` tháo binding, dọn virtual camera và trả cấu hình camera; bên gọi xóa GameObject root khi không dùng nữa. CinemachineBrain thuộc camera của scene, được giữ để dùng lại.
 
 ## PC-11: Character Animation
 
