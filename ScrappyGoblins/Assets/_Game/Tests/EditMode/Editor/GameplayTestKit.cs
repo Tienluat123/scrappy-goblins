@@ -51,9 +51,13 @@ namespace ScrappyGoblins.Tests.EditMode
             public ActionError? Reject;
             /// <summary>When set, only this TurnId is allowed; any other is StaleTurn.</summary>
             public uint? CurrentTurn;
+            /// <summary>When set, every check faults with this failure, as a broken turn service would.</summary>
+            public InternalFailure Fault;
             public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Result(command.TurnId);
             public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Result(input.TurnId);
-            private OperationResult<TurnState> Result(uint turnId) => CurrentTurn.HasValue && turnId != CurrentTurn
+            private OperationResult<TurnState> Result(uint turnId) => Fault != null
+                ? OperationResult<TurnState>.Faulted(Fault)
+                : CurrentTurn.HasValue && turnId != CurrentTurn
                 ? OperationResult<TurnState>.Rejected(ActionError.StaleTurn)
                 : Reject.HasValue
                 ? OperationResult<TurnState>.Rejected(Reject.Value)

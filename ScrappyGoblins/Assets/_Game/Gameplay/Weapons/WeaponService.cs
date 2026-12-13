@@ -74,8 +74,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         public OperationResult<WeaponSelectionState> Select(AuthorityContext authority, SelectWeaponCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
-            ActionError? error = CheckActing(authority, command, out Actor actor);
-            if (error.HasValue) return OperationResult<WeaponSelectionState>.Rejected(error.Value);
+            OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
+            if (!acting.IsSuccess) return Fail<WeaponSelectionState>(acting);
             if (!actor.Owned.Contains(command.WeaponId))
                 return OperationResult<WeaponSelectionState>.Rejected(ActionError.ItemUnavailable);
             CancelCharging(actor);
@@ -90,8 +90,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         public OperationResult<ChargeState> StartCharge(AuthorityContext authority, StartChargeCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
-            ActionError? error = CheckActing(authority, command, out Actor actor);
-            if (error.HasValue) return OperationResult<ChargeState>.Rejected(error.Value);
+            OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
+            if (!acting.IsSuccess) return Fail<ChargeState>(acting);
             if (!actor.Owned.Contains(command.WeaponId)) return OperationResult<ChargeState>.Rejected(ActionError.ItemUnavailable);
             WeaponDefinition weapon = _weapons[command.WeaponId];
             if (command.WeaponId != actor.Selected || !Aim.InRange(command.AimDegrees, weapon.AimRangeDegrees))
@@ -101,13 +101,14 @@ namespace ScrappyGoblins.Gameplay.Weapons
             // A charge left over from an earlier turn can no longer fire (4.3.3 runs at that turn's deadline).
             if (actor.Charge?.Status == ChargeStatus.Charging && actor.Charge.TurnId == command.TurnId)
                 return OperationResult<ChargeState>.Rejected(ActionError.ActionNotAllowed);
-            error = _energy.Validate(EnergyChange.Spend(command.ActorId, weapon.EnergyCost));
+            ActionError? error = _energy.Validate(EnergyChange.Spend(command.ActorId, weapon.EnergyCost));
             if (error.HasValue) return OperationResult<ChargeState>.Rejected(error.Value);
 
             CancelCharging(actor);
             actor.UsedCharges.Add(command.ChargeId);
             actor.Aim = command.AimDegrees;
-            actor.Charge = new Charge(command.ChargeId, command.TurnId, command.WeaponId, _context.Clock.NowMs, command.AimDegrees);
+            actor.Charge = new Charge(command.ChargeId, command.TurnId, command.WeaponId, _context.Clock.NowMs, command.AimDegrees,
+                authority.Caller.Value.ControlRevision);
             return OperationResult<ChargeState>.Success(actor.Charge.State(command.ActorId));
         }
 
@@ -117,8 +118,12 @@ namespace ScrappyGoblins.Gameplay.Weapons
             ActionError? error = CheckCaller(authority, input.MatchId, input.ActorId, out Actor actor);
             if (error.HasValue) return OperationResult<ChargeState>.Rejected(error.Value);
             Charge charge = actor.Charge;
+            // An older control assignment never steers the goblin; a newer one did not start this charge.
+            if (charge != null && authority.Caller.Value.ControlRevision < charge.ControlRevision)
+                return OperationResult<ChargeState>.Rejected(ActionError.Unauthorized);
             if (charge == null || charge.ChargeId != input.ChargeId || charge.TurnId != input.TurnId
-                || charge.Status != ChargeStatus.Charging)
+                || charge.Status != ChargeStatus.Charging || charge.ControlRevision != authority.Caller.Value.ControlRevision
+                || !_characters.IsAlive(input.ActorId))
                 return OperationResult<ChargeState>.Rejected(ActionError.ActionNotAllowed);
             if (input.InputSequence <= charge.LastAimSequence) return OperationResult<ChargeState>.Rejected(ActionError.RequestConflict);
             if (!Aim.InRange(input.AimDegrees, _weapons[charge.WeaponId].AimRangeDegrees))
@@ -149,8 +154,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         public OperationResult<IReadOnlyList<ProjectileState>> Fire(AuthorityContext authority, FireCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
-            ActionError? error = CheckActing(authority, command, out Actor actor);
-            if (error.HasValue) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(error.Value);
+            OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
+            if (!acting.IsSuccess) return Fail<IReadOnlyList<ProjectileState>>(acting);
             Charge charge = actor.Charge;
             if (charge == null || charge.ChargeId != command.ChargeId || charge.WeaponId != command.WeaponId)
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.InvalidArgument);
@@ -215,16 +220,19 @@ namespace ScrappyGoblins.Gameplay.Weapons
         }
 
         /// <summary>Caller owns the goblin, which is alive and allowed to act in this turn.</summary>
-        private ActionError? CheckActing(AuthorityContext authority, GameplayCommand command, out Actor actor)
+        private OperationResult<TurnState> CheckActing(AuthorityContext authority, GameplayCommand command, out Actor actor)
         {
             ActionError? error = CheckCaller(authority, command.MatchId, command.ActorId, out actor);
-            if (error.HasValue) return error;
-            if (!_characters.IsAlive(command.ActorId)) return ActionError.ActionNotAllowed;
-            OperationResult<TurnState> allowed = _context.Authorization.Check(authority.Caller.Value, command);
-            if (allowed.IsSuccess) return null;
-            if (allowed.Status == OperationStatus.Rejected && allowed.Error.HasValue) return allowed.Error.Value;
-            throw new InvalidOperationException("Turn authorization did not return a result.");
+            if (error.HasValue) return OperationResult<TurnState>.Rejected(error.Value);
+            if (!_characters.IsAlive(command.ActorId)) return OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            return _context.Authorization.Check(authority.Caller.Value, command);
         }
+
+        /// <summary>A rejection keeps its error; a faulted or uninitialized authorization stays a fault.</summary>
+        private static OperationResult<T> Fail<T>(OperationResult<TurnState> source)
+            => source.Status == OperationStatus.Rejected && source.Error.HasValue
+                ? OperationResult<T>.Rejected(source.Error.Value)
+                : OperationResult<T>.Faulted(source.Failure ?? new InternalFailure("authorization-uninitialized"));
 
         private ActionError? CheckCaller(AuthorityContext authority, string matchId, ulong actorId, out Actor actor)
         {
@@ -259,12 +267,16 @@ namespace ScrappyGoblins.Gameplay.Weapons
             public readonly uint TurnId;
             public readonly string WeaponId;
             public readonly long StartedAtMs;
+            public readonly ulong ControlRevision;
             public float Aim;
             public uint LastAimSequence;
             public ChargeStatus Status = ChargeStatus.Charging;
 
-            public Charge(string chargeId, uint turnId, string weaponId, long startedAtMs, float aim)
-            { ChargeId = chargeId; TurnId = turnId; WeaponId = weaponId; StartedAtMs = startedAtMs; Aim = aim; }
+            public Charge(string chargeId, uint turnId, string weaponId, long startedAtMs, float aim, ulong controlRevision)
+            {
+                ChargeId = chargeId; TurnId = turnId; WeaponId = weaponId; StartedAtMs = startedAtMs; Aim = aim;
+                ControlRevision = controlRevision;
+            }
 
             public ChargeState State(ulong actorId)
                 => new ChargeState(ChargeId, actorId, TurnId, WeaponId, StartedAtMs, Aim, LastAimSequence, Status);

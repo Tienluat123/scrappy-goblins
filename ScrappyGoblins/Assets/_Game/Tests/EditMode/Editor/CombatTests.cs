@@ -170,6 +170,33 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void AimIsIgnoredFromAnotherControlAssignmentOrAnEliminatedGoblin()
+        {
+            string charge = StartCharge(Slingshot, 0);
+            Assert.AreEqual(ActionError.Unauthorized, _dispatcher.SubmitChargeAim(new CommandContext(MatchId, 1, Shooter, 0),
+                new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40)).Error, "an older control assignment");
+            Assert.AreEqual(ActionError.ActionNotAllowed, _dispatcher.SubmitChargeAim(new CommandContext(MatchId, 1, Shooter, 2),
+                new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40)).Error, "a newer assignment did not start this charge");
+
+            Assert.IsTrue(_characters.ApplyDamage(Trusted("eliminate"), new DamageRequest(Shooter, 100, Target)).IsSuccess);
+            _context.Events.Commit();
+            Assert.AreEqual(ActionError.ActionNotAllowed,
+                _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 2, 40)).Error);
+            Assert.AreEqual(0, _weapons.ReadCharge(Shooter).LatestAimDegrees);
+        }
+
+        [Test]
+        public void FaultedTurnAuthorizationIsReportedAsAFault()
+        {
+            _authorization.Fault = new InternalFailure("turn-fault");
+            OperationResult<CommandResult> result = _dispatcher.Dispatch(Caller,
+                new StartChargeCommand(MatchId, Shooter, 1, ++_request, "charge-faulted", Slingshot, 0));
+            Assert.AreEqual(OperationStatus.Faulted, result.Status);
+            Assert.AreEqual("turn-fault", result.Failure.Code);
+            Assert.IsNull(_weapons.ReadCharge(Shooter));
+        }
+
+        [Test]
         public void SelectingAWeaponCancelsTheChargeWithoutFiring()
         {
             string charge = StartCharge(Slingshot, 0);
