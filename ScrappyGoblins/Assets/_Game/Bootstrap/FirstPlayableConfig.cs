@@ -1,0 +1,63 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Core.Configuration;
+using ScrappyGoblins.Gameplay.Configuration;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Bootstrap
+{
+    [CreateAssetMenu(menuName = "Scrappy Goblins/Game Data/First Playable Config")]
+    public sealed class FirstPlayableConfig : ScriptableObject, IGameDataProvider
+    {
+        public const string ResourcePath = "ScrappyGoblins/FirstPlayableGameData";
+        [SerializeField] private MatchSettings _match;
+        [SerializeField] private EnergySettings _energy;
+        [SerializeField] private Gameplay.Configuration.PhysicsSettings _physics;
+        [SerializeField] private CharacterSettings[] _characters;
+        [SerializeField] private WeaponSettings[] _weapons;
+
+        public static FirstPlayableConfig LoadDefault()
+        {
+            var value = Resources.Load<FirstPlayableConfig>(ResourcePath);
+            if (value == null) throw new InvalidOperationException("Missing Resources/" + ResourcePath + ".asset.");
+            return value;
+        }
+
+        public FirstPlayableGameData CreateSnapshot(MatchFormat format)
+        {
+            if (_match == null || _energy == null || _physics == null)
+                throw new InvalidOperationException("Match, Energy and Physics references are required.");
+            if (_characters == null || _weapons == null)
+                throw new InvalidOperationException("Character and weapon catalogs are required.");
+            PhysicsConfig physics = _physics.CreateSnapshot();
+            var characters = new List<CharacterGameData>();
+            foreach (var character in _characters)
+            {
+                if (character == null) throw new InvalidOperationException("Missing character asset.");
+                characters.Add(character.CreateSnapshot(physics));
+            }
+            var weapons = new List<WeaponDefinition>();
+            var projectiles = new List<ProjectileDefinition>();
+            var sourceAssets = new Dictionary<string, ProjectileSettings>(StringComparer.Ordinal);
+            foreach (var weapon in _weapons)
+            {
+                if (weapon == null) throw new InvalidOperationException("Missing weapon asset.");
+                WeaponDefinition definition = weapon.CreateSnapshot(physics);
+                weapons.Add(definition);
+                if (sourceAssets.TryGetValue(definition.ProjectileDefinitionId, out var previous))
+                {
+                    if (previous != weapon.Projectile)
+                        throw new InvalidOperationException("Two projectile assets share ID " + definition.ProjectileDefinitionId);
+                }
+                else
+                {
+                    sourceAssets.Add(definition.ProjectileDefinitionId, weapon.Projectile);
+                    projectiles.Add(weapon.Projectile.CreateSnapshot());
+                }
+            }
+            return new FirstPlayableGameData(_match.CreateSnapshot(format), _energy.CreateSnapshot(),
+                physics, characters, weapons, projectiles);
+        }
+    }
+}

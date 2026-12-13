@@ -62,7 +62,8 @@ Assets/
 │   │   ├── UI/             Icons/, Fonts/, Textures/, Prefabs/
 │   │   ├── Audio/          Music/, SFX/
 │   │   ├── VFX/
-│   │   └── GameData/       Characters/, Weapons/, Recipes/, Match/, Events/
+│   │   └── GameData/       Characters/, Weapons/, Projectiles/, Energy/, Physics/,
+│   │                      Match/, Resources/, Recipes/, Events/
 │   ├── Scenes/
 │   │   └── Bootstrap/, Menus/, Arenas/, Sandbox/
 │   ├── Settings/

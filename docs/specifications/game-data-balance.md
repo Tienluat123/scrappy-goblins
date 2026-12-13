@@ -4,6 +4,10 @@
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/contracts/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](../asset-list/asset-list.md).
 
+DATA-001 lưu phần First Playable tại `Assets/_Game/Content/GameData/`: cấu hình trận, Energy, vật lý, 4 nhân vật và 2 vũ khí Basic cùng projectile. Các số Provisional vẫn là mốc thử; Ready Timeout 60 giây được lưu nhưng chưa bật. Không có cấu hình Light/Heavy, crafting, loot hoặc hiệu ứng kỹ năng trong tập này.
+
+Bootstrap tải `Resources/ScrappyGoblins/FirstPlayableGameData.asset` qua `FirstPlayableConfig.LoadDefault().CreateSnapshot(format)`. Gameplay, Online và Presentation nhận `FirstPlayableGameData` hoặc cổng `IGameDataProvider` thuộc Shared, không tham chiếu ngược Bootstrap. Snapshot chỉ đọc, tách khỏi asset và state Health/Energy của từng trận; chỉnh asset không sửa trực tiếp trận đang chạy. ID cấu hình dùng `bruiser`, `tinkerer`, `sneak`, `digger`, `slingshot`, `scrap-bomb`; đây là khóa dữ liệu, không thay ID module hoặc ID sản xuất asset.
+
 ## 4.6.1 Match Configuration
 
 | Thông số | Giá trị | Trạng thái |
