@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using ScrappyGoblins.Bootstrap;
+using ScrappyGoblins.Core;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Presentation;
+using ScrappyGoblins.Presentation.Camera;
+using ScrappyGoblins.Presentation.Input;
+using ScrappyGoblins.Shared;
+using Unity.Cinemachine;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace ScrappyGoblins.Tests.EditMode.UI001
+{
+    public sealed class InputCameraTests
+    {
+        private FirstPlayableGameData _data;
+        private Ports _ports;
+        private PresentationContext Context => new PresentationContext(_ports, _ports, _ports);
+        [SetUp] public void SetUp() { _data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.TwoVsTwo); _ports = new Ports(); }
+        private GameplayInputController Open(ClientInputIdentity identity = null, int playerId = 1)
+        {
+            var controller = new GameplayInputController(Context, _data, identity ?? new ClientInputIdentity("match", 7, 1), playerId);
+            controller.SetBlocked(false);
+            return controller;
+        }
+
+        [Test]
+        public void MovementAndJumpEmitIntentWithoutChangingHealthOrEnergy()
+        {
+            using (var c = Open())
+            {
+                c.Tick(0, 1, 0, 0.02f, 90);
+                c.Jump();
+                Assert.AreEqual(1, _ports.Moves.Count);
+                Assert.AreEqual(1, _ports.Moves[0].Axis);
+                Assert.IsInstanceOf<JumpCommand>(_ports.Commands[0]);
+                Assert.AreEqual(0, c.View.PermittedEnergy[0].CurrentEnergy.Value);
+                Assert.AreEqual(120, c.View.VisibleCharacters[0].CurrentHealth);
+            }
+        }
+
+        [Test]
+        public void UiBlockingStopsMovementAndCancelsChargeWithoutFiring()
+        {
+            using (var c = Open())
+            {
+                c.Tick(0, 1, 0, 0.02f, 90);
+                c.StartCharge();
+                c.SetBlocked(true);
+                c.ReleaseFire();
+                Assert.AreEqual(0, _ports.Moves[_ports.Moves.Count - 1].Axis);
+                Assert.AreEqual(1, _ports.Commands.FindAll(x => x is CancelChargeCommand).Count);
+                Assert.AreEqual(0, _ports.Commands.FindAll(x => x is FireCommand).Count);
+            }
+        }
+
+        [Test]
+        public void PhaseTransitionDoesNotSendCancelOrFireAtTheAuthorityDeadline()
+        {
+            using (var c = Open())
+            {
+                c.StartCharge();
+                _ports.Phase = TurnPhase.Resolve;
+                _ports.Notify();
+                c.ReleaseFire();
+                Assert.IsFalse(c.HasCharge);
+                Assert.AreEqual(1, _ports.Commands.Count);
+                Assert.IsInstanceOf<StartChargeCommand>(_ports.Commands[0]);
+            }
+        }
+
+        [Test]
+        public void ReleaseBeforeStartAcknowledgementUsesOneChargeAndOneFire()
+        {
+            _ports.Immediate = false;
+            using (var c = Open())
+            {
+                c.Tick(0, 0, 0, 0, 90);
+                c.StartCharge();
+                c.Tick(0.75, 0, 0, 0, 90);
+                c.ReleaseFire();
+                Assert.AreEqual(1, _ports.Commands.Count);
+                _ports.Reply(_ports.Commands[0]);
+                Assert.AreEqual(2, _ports.Commands.Count);
+                var start = (StartChargeCommand)_ports.Commands[0];
+                var fire = (FireCommand)_ports.Commands[1];
+                Assert.AreEqual(start.ChargeId, fire.ChargeId);
+                Assert.AreEqual(0.5f, fire.Power01, 0.001f);
+                Assert.AreNotEqual(start.RequestId, fire.RequestId);
+                c.ReleaseFire();
+                Assert.AreEqual(2, _ports.Commands.Count);
+            }
+        }
+
+        [Test]
+        public void UiCancellationWhileStartIsPendingWaitsForAcknowledgement()
+        {
+            _ports.Immediate = false;
+            using (var c = Open())
+            {
+                c.StartCharge();
+                c.SetBlocked(true);
+                _ports.Reply(_ports.Commands[0]);
+                Assert.AreEqual(2, _ports.Commands.Count);
+                Assert.IsInstanceOf<CancelChargeCommand>(_ports.Commands[1]);
+            }
+        }
+
+        [Test]
+        public void EndTurnAtZeroEnergyDoesNotCompleteTheTeammatesInput()
+        {
+            using (var first = Open())
+            using (var teammate = Open(new ClientInputIdentity("match", 8, 1), 2))
+            {
+                first.EndTurn();
+                Assert.IsFalse(first.CanAct);
+                Assert.IsTrue(teammate.CanAct);
+                Assert.AreEqual(0, first.View.PermittedEnergy[0].CurrentEnergy.Value);
+            }
+        }
+
+        [TestCase(false, false, TeamId.TeamA)]
+        [TestCase(true, true, TeamId.TeamA)]
+        [TestCase(true, false, TeamId.TeamB)]
+        public void UnreadyFinishedOrInactiveActorsCannotSendGameplay(bool ready, bool finished, TeamId active)
+        {
+            _ports.Ready = ready; _ports.Finished = finished; _ports.ActiveTeam = active;
+            using (var c = Open())
+            {
+                c.Jump(); c.EndTurn(); c.StartCharge(); c.Tick(1, 1, 1, 0.1f, 90);
+                Assert.AreEqual(0, _ports.Commands.Count);
+                Assert.AreEqual(0, _ports.Moves.Count);
+            }
+        }
+
+        [Test]
+        public void RequestIdentitySurvivesRebindAndNeverWraps()
+        {
+            var identity = new ClientInputIdentity("match", 7, 1, 10, 20);
+            using (var c = Open(identity)) c.Jump();
+            using (var c = Open(identity)) c.Jump();
+            Assert.AreEqual(11, _ports.Commands[0].RequestId);
+            Assert.AreEqual(12, _ports.Commands[1].RequestId);
+            var exhausted = new ClientInputIdentity("match", 7, 1, uint.MaxValue);
+            Assert.Throws<OverflowException>(() => exhausted.NextRequestId());
+            using (var c = Open(identity))
+            {
+                identity.UpdateControlRevision(2);
+                c.Jump();
+                Assert.AreEqual(2, _ports.Commands.Count);
+            }
+        }
+
+        [Test]
+        public void UnreviewedDigPayloadIsAnExplicitIntegrationGapNotAnInventedCommand()
+        {
+            using (var c = Open())
+            {
+                ActionType? unavailable = null;
+                c.ContractUnavailable += action => unavailable = action;
+                c.Dig();
+                Assert.AreEqual(ActionType.Dig, unavailable);
+                Assert.AreEqual(0, _ports.Commands.Count);
+            }
+        }
+
+        [Test]
+        public void CinemachineFollowPanZoomAndResolveStayInsideTheLocalViewBounds()
+        {
+            var cameraObject = new GameObject("OutputCamera", typeof(Camera));
+            var rigObject = new GameObject("Rig", typeof(GameplayCameraRig));
+            var camera = cameraObject.GetComponent<Camera>();
+            var rig = rigObject.GetComponent<GameplayCameraRig>();
+            try
+            {
+                camera.aspect = 1;
+                rig.Bind(camera, new Rect(-30, -20, 60, 40));
+                rig.SetFollowPosition(new Vector2(2, 3)); rig.UpdateFraming();
+                Assert.AreEqual(new Vector2(2, 3), rig.FocusPosition);
+                Assert.IsNotNull(camera.GetComponent<CinemachineBrain>());
+                rig.Zoom(100000); Assert.AreEqual(3, rig.VirtualCamera.Lens.OrthographicSize);
+                rig.PanPixels(new Vector2(100000, 100000));
+                Assert.That(rig.FocusPosition.x, Is.InRange(-27, 27));
+                rig.SetResolvePositions(true, new[] { new Vector2(-10, 0), new Vector2(10, 0) });
+                Assert.AreEqual(11, rig.VirtualCamera.Lens.OrthographicSize);
+                Assert.AreEqual(Vector2.zero, rig.FocusPosition);
+                rig.Release(); rig.Bind(camera, new Rect(-30, -20, 60, 40));
+                Assert.AreEqual(1, cameraObject.GetComponents<CinemachineBrain>().Length);
+            }
+            finally { Object.DestroyImmediate(rigObject); Object.DestroyImmediate(cameraObject); }
+        }
+
+        [Test]
+        public void DedicatedServerNeverCreatesTheClientPrefab()
+        {
+            var authority = new AuthorityServices("match", new GameplayContext(_ports, _ports),
+                _ports, _ports, _ports, _ports);
+            using (var composition = MatchComposition.CreateDedicatedServer(authority))
+                Assert.IsNull(ClientPresentationRoot.Install(composition, _data,
+                    new ClientInputIdentity("match", 7, 1), 1, null, new Rect(-20, -10, 40, 20)));
+        }
+
+        [Test]
+        public void ClientPrefabInstallsSharedPortsAndFollowsThePermittedReplicaPosition()
+        {
+            var cameraObject = new GameObject("ClientOutput", typeof(Camera));
+            ClientPresentationRoot root = null;
+            using (var composition = MatchComposition.CreateOnlineClient(_ports, _ports, _ports))
+            {
+                try
+                {
+                    cameraObject.GetComponent<Camera>().aspect = 1;
+                    root = ClientPresentationRoot.Install(composition, _data,
+                        new ClientInputIdentity("match", 7, 1), 1, cameraObject.GetComponent<Camera>(),
+                        new Rect(-30, -20, 60, 40));
+                    Assert.IsNotNull(root.Input.Controller);
+                    root.Input.ProcessFrame(0, 0.02f);
+                    root.CameraRig.UpdateFraming();
+                    Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition);
+                    Assert.Throws<InvalidOperationException>(() => ClientPresentationRoot.Install(composition, _data,
+                        new ClientInputIdentity("match", 7, 1), 1, cameraObject.GetComponent<Camera>(),
+                        new Rect(-30, -20, 60, 40)), "Only one gameplay reader may bind the local output.");
+                    root.Release();
+                    Object.DestroyImmediate(root.gameObject);
+                    root = ClientPresentationRoot.Install(composition, _data,
+                        new ClientInputIdentity("match", 7, 1), 1, cameraObject.GetComponent<Camera>(),
+                        new Rect(-30, -20, 60, 40));
+                    Assert.IsNotNull(root.Input.Controller);
+                }
+                finally
+                {
+                    if (root != null) Object.DestroyImmediate(root.gameObject);
+                    Object.DestroyImmediate(cameraObject);
+                }
+            }
+        }
+
+        private sealed class Ports : IActionRequestSender, IGameStateReader, IGameplayEventSource,
+            IActionDispatcher, IActionAuthorization, IMatchService, ISimulationClock
+        {
+            public readonly List<GameplayCommand> Commands = new List<GameplayCommand>();
+            public readonly List<MoveInput> Moves = new List<MoveInput>();
+            public bool Immediate = true;
+            public bool Ready = true;
+            public bool Finished;
+            public TeamId ActiveTeam = TeamId.TeamA;
+            public TurnPhase Phase = TurnPhase.ActTogether;
+            public long NowMs => 0;
+            public event Action<CommandResult> ResultReceived;
+            public event Action StateChanged;
+            public event Action<ConfirmedGameplayEvent> EventReceived { add { } remove { } }
+            public void Notify() => StateChanged?.Invoke();
+            public void Reply(GameplayCommand command) => ResultReceived?.Invoke(new CommandResult(command.MatchId,
+                command.ActorId, command.RequestId, ActionStatus.Accepted, null, 1));
+            public SubmissionReceipt Submit(GameplayCommand command)
+            {
+                Commands.Add(command); if (Immediate) Reply(command);
+                return new SubmissionReceipt(command.RequestId, SubmissionStatus.Queued);
+            }
+            public bool TrySubmitMoveInput(MoveInput input) { Moves.Add(input); return true; }
+            public bool TrySubmitChargeAim(ChargeAimInput input) => true;
+            public OperationResult<MatchReadModel> ReadHud()
+            {
+                var players = new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, TeamId.TeamA, 8) };
+                var chars = new[] { new CharacterState(7, FirstPlayableIds.Bruiser, 120, 120, 120, CharacterStatus.Alive),
+                    new CharacterState(8, FirstPlayableIds.Tinkerer, 100, 100, 100, CharacterStatus.Alive) };
+                var turn = new TurnState(1, 1, ActiveTeam, Phase, 1000, 1000,
+                    new[] { new ActorActionState(7, Finished ? ActorActionStatus.Finished : ActorActionStatus.Acting),
+                        new ActorActionState(8, ActorActionStatus.Acting) });
+                return OperationResult<MatchReadModel>.Success(new MatchReadModel(1, 1, Ready,
+                    new MatchState("match", GameMode.OfflinePractice, MatchFormat.TwoVsTwo, "arena", MatchStatus.Running),
+                    turn, players, chars, new[] { new EnergyState(7, new EnergyAmount(0), new EnergyAmount(100), 1) },
+                    null, new WeaponSelectionState(7, FirstPlayableIds.Slingshot, 0), null,
+                    new WindState(1, new Vector2Data(0, 0)), null, null));
+            }
+            public OperationResult<GameStateSnapshot> Read()
+            {
+                var v = ReadHud().Value;
+                return OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(v.Match, v.Turn, v.Players,
+                    v.VisibleCharacters, new[] { new MovementState(7, new Vector2Data(2, 3), new Vector2Data(0, 0), true) },
+                    v.PermittedEnergy, null, null, null, v.Wind, null, null));
+            }
+            public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
+                => OperationResult<CommandResult>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<uint> SubmitMoveInput(CommandContext caller, MoveInput input)
+                => OperationResult<uint>.Success(input.InputSequence);
+            public OperationResult<uint> SubmitChargeAim(CommandContext caller, ChargeAimInput input)
+                => OperationResult<uint>.Success(input.InputSequence);
+            public OperationResult<MovementState> StopMoveInput(AuthorityContext authority, ulong actorId)
+                => OperationResult<MovementState>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command)
+                => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input)
+                => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<MatchState> Start(AuthorityContext authority, MatchSetup setup)
+                => OperationResult<MatchState>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<MatchResult> Finish(AuthorityContext authority)
+                => OperationResult<MatchResult>.Rejected(ActionError.ActionNotAllowed);
+        }
+    }
+}

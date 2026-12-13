@@ -1,6 +1,6 @@
 # Quy tắc phụ thuộc giữa các module
 
-**DES-001**, bước 3.3, phiên bản `0.1.2`, trạng thái **Approved cho DES-001**. Luật phụ trách, Khoa và Khôi phối hợp review. Cập nhật ngày 11/12/2026 tại [task #8](https://github.com/Tienluat123/scrappy-goblins/issues/8)
+**DES-001**, bước 3.3, phiên bản `0.1.3`, trạng thái **Approved cho DES-001**. Luật phụ trách, Khoa và Khôi phối hợp review. Cập nhật ngày 13/12/2026 tại [task #8](https://github.com/Tienluat123/scrappy-goblins/issues/8)
 
 ## Phạm vi
 
@@ -71,7 +71,9 @@ Bootstrap gắn nguồn đọc phù hợp cho HUD, online đọc bản đã đ�
 
 DEV-001 tạo 6 runtime assembly tại `Assets/_Game/<Group>/ScrappyGoblins.<Group>.asmdef`. Shared chứa contract C# thuần, không tham chiếu Unity hoặc SDK. Online tham chiếu thêm NGO, Transport và Network Simulator đang dùng; các nhóm khác chỉ nhận package khi cần. Không giữ bản contract trùng ở `Core/Common/`
 
-`ScrappyGoblins.Tests.EditMode` chứa test mới và test mạng hiện có; runtime không tham chiếu test. `ScrappyGoblins.Online.Editor` tách build runner khỏi runtime Online. Cả hai chỉ biên dịch trong Editor; chưa cần assembly PlayMode
+`ScrappyGoblins.Tests.EditMode` chứa test mới và test mạng hiện có; runtime không tham chiếu test. `ScrappyGoblins.Online.Editor` tách build runner khỏi runtime Online. Cả hai chỉ biên dịch trong Editor. UI-001 bổ sung `ScrappyGoblins.Tests.PlayMode` cho Input System; assembly này chỉ có khi bật test, không thuộc bản phát hành thường
+
+Presentation tham chiếu thêm Input System, Cinemachine và UGUI cho UI-001; tham chiếu nội bộ vẫn chỉ tới Shared. `Bootstrap/ClientPresentationRoot` nối prefab input/camera sau khi có session, không tự tạo gameplay hoặc transport
 
 `Bootstrap/MatchComposition` ghép các implementation được cung cấp: offline dùng `LocalActionRequestSender` và authority cục bộ, server chỉ giữ authority, client dùng adapter và bản đọc đã lọc. `MatchCompositionHost` giữ và giải phóng composition theo vòng đời đối tượng. Session gọi phần ghép sau khi sẵn sàng; DEV-001 chưa gắn host vào scene hoặc thay `DedicatedServerBootstrap`/phần NET-003 đang review
 
