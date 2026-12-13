@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Online.MatchServer
 {
@@ -17,6 +18,8 @@ namespace ScrappyGoblins.Online.MatchServer
         public readonly string HealthFilePath;
         public readonly float AutoShutdownSeconds;
         public readonly string ConfigSource;
+        public readonly string MatchId;
+        public readonly MatchFormat MatchFormat;
 
         public DedicatedServerSettings(
             string listenAddress,
@@ -26,8 +29,12 @@ namespace ScrappyGoblins.Online.MatchServer
             int maxClients,
             string healthFilePath,
             float autoShutdownSeconds,
-            string configSource)
+            string configSource,
+            string matchId = DedicatedServerConfig.DefaultMatchId,
+            MatchFormat matchFormat = DedicatedServerConfig.DefaultMatchFormat)
         {
+            MatchId = matchId;
+            MatchFormat = matchFormat;
             ListenAddress = listenAddress;
             Port = port;
             ProtocolVersion = protocolVersion;
@@ -54,6 +61,8 @@ namespace ScrappyGoblins.Online.MatchServer
         public const int MinMaxClients = 1;
         public const int MaxAllowedClients = 16;
         public const float MaxAutoShutdownSeconds = 86400f;
+        public const string DefaultMatchId = "local-match";
+        public const MatchFormat DefaultMatchFormat = MatchFormat.TwoVsTwo;
 
         public const string InvalidConfigSource = "invalid-config";
 
@@ -109,7 +118,9 @@ namespace ScrappyGoblins.Online.MatchServer
                 state.MaxClients,
                 state.HealthFile,
                 ok ? state.AutoShutdownSeconds : 0f,
-                ok ? DetermineSourceLabel(state.HasEnv, state.HasCli) : InvalidConfigSource);
+                ok ? DetermineSourceLabel(state.HasEnv, state.HasCli) : InvalidConfigSource,
+                state.MatchId,
+                state.MatchFormat);
             return ok;
         }
 
@@ -121,6 +132,8 @@ namespace ScrappyGoblins.Online.MatchServer
             public int MaxClients;
             public string HealthFile;
             public float AutoShutdownSeconds;
+            public string MatchId;
+            public MatchFormat MatchFormat;
             public bool HasEnv;
             public bool HasCli;
 
@@ -130,7 +143,9 @@ namespace ScrappyGoblins.Online.MatchServer
                 Port = DefaultPort,
                 Protocol = DefaultProtocol,
                 MaxClients = DefaultMaxClients,
-                HealthFile = string.Empty
+                HealthFile = string.Empty,
+                MatchId = DefaultMatchId,
+                MatchFormat = DefaultMatchFormat
             };
         }
 
@@ -184,7 +199,9 @@ namespace ScrappyGoblins.Online.MatchServer
                 && TryApplyEnvValue(getEnv, "SG_SERVER_PORT", "SG_NET_PORT", "-port", ref state, out error)
                 && TryApplyEnvValue(getEnv, "SG_SERVER_PROTOCOL", null, "-protocol", ref state, out error)
                 && TryApplyEnvValue(getEnv, "SG_SERVER_MAX_CLIENTS", null, "-maxClients", ref state, out error)
-                && TryApplyEnvValue(getEnv, "SG_SERVER_AUTO_SHUTDOWN_SECONDS", null, "-autoShutdownSeconds", ref state, out error);
+                && TryApplyEnvValue(getEnv, "SG_SERVER_AUTO_SHUTDOWN_SECONDS", null, "-autoShutdownSeconds", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_ID", null, "-matchId", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_FORMAT", null, "-matchFormat", ref state, out error);
         }
 
         private static bool TryApplyEnvValue(
@@ -250,7 +267,9 @@ namespace ScrappyGoblins.Online.MatchServer
                 || string.Equals(flag, "-protocol", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(flag, "-maxClients", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-autoShutdownSeconds", StringComparison.OrdinalIgnoreCase);
+                || string.Equals(flag, "-autoShutdownSeconds", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-matchId", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-matchFormat", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -284,6 +303,20 @@ namespace ScrappyGoblins.Online.MatchServer
             {
                 if (!TryValidateMaxClients(raw, sourceName, out int maxClients, out error)) return false;
                 state.MaxClients = maxClients;
+                return true;
+            }
+
+            if (string.Equals(flag, "-matchId", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryValidateMatchId(raw, sourceName, out string matchId, out error)) return false;
+                state.MatchId = matchId;
+                return true;
+            }
+
+            if (string.Equals(flag, "-matchFormat", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryValidateMatchFormat(raw, sourceName, out MatchFormat format, out error)) return false;
+                state.MatchFormat = format;
                 return true;
             }
 
@@ -425,6 +458,44 @@ namespace ScrappyGoblins.Online.MatchServer
 
             seconds = 0f;
             error = $"Invalid auto-shutdown duration '{trimmed}' in {sourceName} (expected number in 0..{MaxAutoShutdownSeconds:0} seconds).";
+            return false;
+        }
+
+        public static bool TryValidateMatchId(string raw, string sourceName, out string matchId, out string error)
+        {
+            string trimmed = raw != null ? raw.Trim() : string.Empty;
+            if (MatchRoster.IsValidMatchId(trimmed))
+            {
+                matchId = trimmed;
+                error = string.Empty;
+                return true;
+            }
+
+            matchId = string.Empty;
+            error = $"Invalid match ID '{trimmed}' in {sourceName} (expected 1..{MatchRoster.MaxMatchIdLength} characters from [A-Za-z0-9._:-]).";
+            return false;
+        }
+
+        /// <summary>Accepts 1v1 or 2v2 (case-insensitive), matching the formats in the game rules.</summary>
+        public static bool TryValidateMatchFormat(string raw, string sourceName, out MatchFormat format, out string error)
+        {
+            string trimmed = raw != null ? raw.Trim() : string.Empty;
+            if (string.Equals(trimmed, "1v1", StringComparison.OrdinalIgnoreCase))
+            {
+                format = MatchFormat.OneVsOne;
+                error = string.Empty;
+                return true;
+            }
+
+            if (string.Equals(trimmed, "2v2", StringComparison.OrdinalIgnoreCase))
+            {
+                format = MatchFormat.TwoVsTwo;
+                error = string.Empty;
+                return true;
+            }
+
+            format = DefaultMatchFormat;
+            error = $"Invalid match format '{trimmed}' in {sourceName} (expected 1v1 or 2v2).";
             return false;
         }
 

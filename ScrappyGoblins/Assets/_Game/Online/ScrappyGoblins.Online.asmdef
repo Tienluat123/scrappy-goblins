@@ -4,6 +4,7 @@
   "references": [
     "ScrappyGoblins.Shared",
     "Unity.Netcode.Runtime",
+    "Unity.Collections",
     "Unity.Networking.Transport",
     "Unity.Multiplayer.Tools.NetworkSimulator.Runtime"
   ],
