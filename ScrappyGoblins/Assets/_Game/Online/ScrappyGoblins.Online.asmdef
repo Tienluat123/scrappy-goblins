@@ -1,0 +1,19 @@
+{
+  "name": "ScrappyGoblins.Online",
+  "rootNamespace": "ScrappyGoblins.Online",
+  "references": [
+    "ScrappyGoblins.Shared",
+    "Unity.Netcode.Runtime",
+    "Unity.Networking.Transport",
+    "Unity.Multiplayer.Tools.NetworkSimulator.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

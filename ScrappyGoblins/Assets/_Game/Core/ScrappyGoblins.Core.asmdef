@@ -1,0 +1,17 @@
+{
+  "name": "ScrappyGoblins.Core",
+  "rootNamespace": "ScrappyGoblins.Core",
+  "references": [
+    "ScrappyGoblins.Shared",
+    "ScrappyGoblins.Gameplay"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

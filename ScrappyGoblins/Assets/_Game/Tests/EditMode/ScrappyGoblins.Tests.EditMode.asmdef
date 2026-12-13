@@ -1,0 +1,26 @@
+{
+  "name": "ScrappyGoblins.Tests.EditMode",
+  "rootNamespace": "ScrappyGoblins.Tests.EditMode",
+  "references": [
+    "ScrappyGoblins.Shared",
+    "ScrappyGoblins.Gameplay",
+    "ScrappyGoblins.Core",
+    "ScrappyGoblins.Online",
+    "ScrappyGoblins.Presentation",
+    "ScrappyGoblins.Bootstrap",
+    "Unity.Netcode.Runtime",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ]
+}

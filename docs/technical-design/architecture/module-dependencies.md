@@ -69,9 +69,11 @@ Bootstrap gắn nguồn đọc phù hợp cho HUD, online đọc bản đã đ�
 
 ## Vị trí assembly và trạng thái
 
-Thiết kế dùng `Assets/_Game/<Group>/ScrappyGoblins.<Group>.asmdef` cho 6 nhóm. Checkout hiện chưa có `.asmdef` hoặc folder Shared/Bootstrap; đây vẫn là đường dẫn dự kiến, không phải assembly đã triển khai. Định nghĩa dùng chung ở `Core/Common/` sẽ chuyển đúng nơi cần, không giữ hai bản contract hoặc để Shared tham chiếu Core
+DEV-001 tạo 6 runtime assembly tại `Assets/_Game/<Group>/ScrappyGoblins.<Group>.asmdef`. Shared chứa contract C# thuần, không tham chiếu Unity hoặc SDK. Online tham chiếu thêm NGO, Transport và Network Simulator đang dùng; các nhóm khác chỉ nhận package khi cần. Không giữ bản contract trùng ở `Core/Common/`
 
-Khi bắt đầu automated tests mới tạo `ScrappyGoblins.Tests.EditMode` và `ScrappyGoblins.Tests.PlayMode`, test tham chiếu nhóm đang kiểm thử, runtime không tham chiếu test. Package ngoài chỉ được cấu hình ở nơi cần dùng, các reference tự động cũng phải được rà lại. Trong lúc chưa có `.asmdef` của các nhóm, EditMode test tạm đặt ở `Tests/EditMode/Editor/` (`Assembly-CSharp-Editor`), vì assembly test riêng không tham chiếu được `Assembly-CSharp`; test sẽ chuyển vào `ScrappyGoblins.Tests.EditMode` sau bước 3.8
+`ScrappyGoblins.Tests.EditMode` chứa test mới và test mạng hiện có; runtime không tham chiếu test. `ScrappyGoblins.Online.Editor` tách build runner khỏi runtime Online. Cả hai chỉ biên dịch trong Editor; chưa cần assembly PlayMode
+
+`Bootstrap/MatchComposition` ghép các implementation được cung cấp: offline dùng `LocalActionRequestSender` và authority cục bộ, server chỉ giữ authority, client dùng adapter và bản đọc đã lọc. `MatchCompositionHost` giữ và giải phóng composition theo vòng đời đối tượng. Session gọi phần ghép sau khi sẵn sàng; DEV-001 chưa gắn host vào scene hoặc thay `DedicatedServerBootstrap`/phần NET-003 đang review
 
 Reference package và khởi tạo Client/Server cần kiểm chứng khi tạo assembly/build; đồ thị tài liệu không thay cho compile/build.
 

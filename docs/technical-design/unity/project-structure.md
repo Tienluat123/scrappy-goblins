@@ -36,6 +36,8 @@ Unity Project nằm trong `ScrappyGoblins/`, dùng Editor **6000.3.30f1 LTS** v�
 ```text
 Assets/
 ├── _Game/
+│   ├── Shared/             Kiểu dữ liệu và interface dùng chung
+│   ├── Bootstrap/          Ghép và giải phóng implementation theo chế độ chạy
 │   ├── Core/
 │   │   ├── Match/
 │   │   ├── Turn/
@@ -73,12 +75,14 @@ Assets/
 └── DefaultNetworkPrefabs.asset
 ```
 
-Các dòng ghi dự kiến chưa tồn tại trong checkout. `Shared` và `Bootstrap` cũng chưa có folder/`.asmdef`, giữ theo [thiết kế assembly](../architecture/module-dependencies.md#vị-trí-assembly-và-trạng-thái). `Items/Scrap/` chứa MAT-01; không tạo thêm một loại tiền Scrap.
+Các dòng ghi dự kiến chưa tồn tại trong checkout. `Shared`, `Bootstrap` và 6 runtime `.asmdef` được tạo ở DEV-001 theo [thiết kế assembly](../architecture/module-dependencies.md#vị-trí-assembly-và-trạng-thái). `Items/Scrap/` chứa MAT-01; không tạo thêm một loại tiền Scrap.
 
 ## Đặt code và tài nguyên ở đâu
 
 | Khu vực | Nội dung | Phụ trách chính |
 | --- | --- | --- |
+| Shared | Kiểu dữ liệu, command, result và interface qua ranh giới module | Luật, Khoa và Khôi review |
+| Bootstrap | Ghép implementation online/offline, quản lý vòng đời composition | Luật |
 | Core | Điều phối match, turn, round và luồng trận | Khoa, Luật định nghĩa và review luật |
 | Gameplay | Nhân vật, combat, Energy, địa hình, inventory, crafting, ability và AI | Khoa |
 | Online | Adapter mạng, đồng bộ, khởi tạo match server và tích hợp Nakama client | Khôi |
