@@ -83,7 +83,7 @@ KillBoundary_Bottom ở (0,-9,0), dùng layer Boundary và BoxCollider2D dạng 
 
 | Sandbox | Nội dung hiện có | Phần chưa triển khai |
 | --- | --- | --- |
-| Movement | TestPlayer, Ground, Wall, Platform, TestPickup cùng CollectTrigger, PlayerSpawn; TestPlayer rơi tự nhiên | Movement controller |
+| Movement | TestPlayer có GoblinMotor, Ground, Wall, Platform, TestPickup cùng CollectTrigger, PlayerSpawn, AbyssZone; `[MovementSandbox]` ghép service GP-001 offline với input UI-001, lượt tạm mở/đóng bằng nút debug | Quyền theo lượt và đọc state thật của GP-004 |
 | Combat | TestShooter với FirePoint, TestTarget, Ground, Wall và TestProjectile Dynamic rơi vào TestTarget | Bắn, sát thương và nổ |
 | Terrain | TestTerrain Static, TestPlayer Dynamic và TestProjectile | Texture mask, phá địa hình, đào và tái tạo collider |
 | Network | Ground, bốn spawn point, GameObject trống NetworkManager và ServerBootstrap | NGO component, IP/port, kết nối Nakama và khởi chạy server |
