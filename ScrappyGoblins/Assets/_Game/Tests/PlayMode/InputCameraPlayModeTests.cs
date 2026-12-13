@@ -12,6 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace ScrappyGoblins.Tests.PlayMode.UI001
 {
+#if !UNITY_SERVER
     public sealed class InputCameraPlayModeTests : InputTestFixture
     {
         private GameObject _instance;
@@ -120,4 +121,5 @@ namespace ScrappyGoblins.Tests.PlayMode.UI001
                 new WindState(1, new Vector2Data(0, 0)), null, null));
         }
     }
+#endif
 }

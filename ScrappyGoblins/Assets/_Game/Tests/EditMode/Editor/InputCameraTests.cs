@@ -110,6 +110,101 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         }
 
         [Test]
+        public void UnansweredEndTurnRetriesTheSameRequestEvenWhileInputIsBlocked()
+        {
+            _ports.Immediate = false;
+            using (var c = Open())
+            {
+                c.EndTurn();
+                var original = _ports.Commands[0];
+                Assert.IsFalse(c.CanAct);
+                c.SetBlocked(true);
+                c.Tick(0.9, 0, 0, 0, 90);
+                Assert.AreEqual(1, _ports.Commands.Count);
+                _ports.NotSent = true;
+                c.Tick(1, 0, 0, 0, 90);
+                Assert.AreSame(original, _ports.Commands[1]);
+                _ports.NotSent = false;
+                _ports.Immediate = true;
+                c.Tick(2, 0, 0, 0, 90);
+                Assert.AreSame(original, _ports.Commands[2]);
+                c.SetBlocked(false);
+                Assert.IsFalse(c.CanAct, "The recovered Accepted result completes this player only.");
+                c.Tick(3, 0, 0, 0, 90);
+                Assert.AreEqual(3, _ports.Commands.Count);
+            }
+        }
+
+        [Test]
+        public void UnansweredChargeStartRetriesWithoutChangingTheChargeOrReleasedPower()
+        {
+            _ports.Immediate = false;
+            using (var c = Open())
+            {
+                c.StartCharge();
+                var start = (StartChargeCommand)_ports.Commands[0];
+                c.Tick(0.75, 0, 0, 0, 90);
+                c.ReleaseFire();
+                _ports.Immediate = true;
+                c.Tick(1, 0, 0, 0, 90);
+                Assert.AreEqual(3, _ports.Commands.Count);
+                Assert.AreSame(start, _ports.Commands[1]);
+                var fire = (FireCommand)_ports.Commands[2];
+                Assert.AreEqual(start.ChargeId, fire.ChargeId);
+                Assert.AreEqual(0.5f, fire.Power01, 0.001f);
+                Assert.AreEqual(start.RequestId + 1, fire.RequestId);
+                Assert.IsFalse(c.HasCharge);
+            }
+        }
+
+        [Test]
+        public void TurnChangeFreesPendingBudgetAndIgnoresOldEndTurnResults()
+        {
+            _ports.Immediate = false;
+            using (var c = Open())
+            {
+                for (int i = 0; i < 30; i++) c.Jump();
+                c.Jump();
+                Assert.AreEqual(30, _ports.Commands.Count);
+                c.EndTurn();
+                var oldEnd = _ports.Commands[30];
+                _ports.TurnId = 2;
+                _ports.Notify();
+                _ports.Reply(oldEnd);
+                Assert.IsTrue(c.CanAct);
+                c.Jump();
+                Assert.AreEqual(32, _ports.Commands.Count);
+                Assert.AreEqual(2, _ports.Commands[31].TurnId);
+                _ports.Immediate = true;
+                c.Tick(1, 0, 0, 0, 90);
+                Assert.AreSame(_ports.Commands[31], _ports.Commands[32], "Never replay retired-turn commands.");
+            }
+        }
+
+        [Test]
+        public void RecoveryIsRateLimitedAndStopsOutsideTheActionWindowOrAfterControlChanges()
+        {
+            _ports.Immediate = false;
+            var identity = new ClientInputIdentity("match", 7, 1);
+            using (var c = Open(identity))
+            {
+                c.Jump(); c.Jump();
+                c.Tick(1, 0, 0, 0, 90);
+                c.Tick(1.01, 0, 0, 0, 90);
+                Assert.AreEqual(3, _ports.Commands.Count);
+                c.Tick(1.25, 0, 0, 0, 90);
+                Assert.AreEqual(4, _ports.Commands.Count);
+                _ports.Phase = TurnPhase.Resolve; _ports.Notify();
+                c.Tick(3, 0, 0, 0, 90);
+                Assert.AreEqual(4, _ports.Commands.Count);
+                _ports.Phase = TurnPhase.ActTogether; _ports.Notify();
+                identity.UpdateControlRevision(2);
+                c.Tick(4, 0, 0, 0, 90);
+                Assert.AreEqual(4, _ports.Commands.Count);
+            }
+        }
+
+        [Test]
         public void EndTurnAtZeroEnergyDoesNotCompleteTheTeammatesInput()
         {
             using (var first = Open())
@@ -167,6 +262,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             }
         }
 
+#if !UNITY_SERVER
         [Test]
         public void CinemachineFollowPanZoomAndResolveStayInsideTheLocalViewBounds()
         {
@@ -192,6 +288,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             }
             finally { Object.DestroyImmediate(rigObject); Object.DestroyImmediate(cameraObject); }
         }
+#endif
 
         [Test]
         public void DedicatedServerNeverCreatesTheClientPrefab()
@@ -203,6 +300,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                     new ClientInputIdentity("match", 7, 1), 1, null, new Rect(-20, -10, 40, 20)));
         }
 
+#if !UNITY_SERVER
         [Test]
         public void ClientPrefabInstallsSharedPortsAndFollowsThePermittedReplicaPosition()
         {
@@ -237,6 +335,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 }
             }
         }
+#endif
 
         private sealed class Ports : IActionRequestSender, IGameStateReader, IGameplayEventSource,
             IActionDispatcher, IActionAuthorization, IMatchService, ISimulationClock
@@ -244,8 +343,10 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             public readonly List<GameplayCommand> Commands = new List<GameplayCommand>();
             public readonly List<MoveInput> Moves = new List<MoveInput>();
             public bool Immediate = true;
+            public bool NotSent;
             public bool Ready = true;
             public bool Finished;
+            public uint TurnId = 1;
             public TeamId ActiveTeam = TeamId.TeamA;
             public TurnPhase Phase = TurnPhase.ActTogether;
             public long NowMs => 0;
@@ -257,8 +358,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 command.ActorId, command.RequestId, ActionStatus.Accepted, null, 1));
             public SubmissionReceipt Submit(GameplayCommand command)
             {
-                Commands.Add(command); if (Immediate) Reply(command);
-                return new SubmissionReceipt(command.RequestId, SubmissionStatus.Queued);
+                Commands.Add(command); if (Immediate && !NotSent) Reply(command);
+                return new SubmissionReceipt(command.RequestId, NotSent ? SubmissionStatus.NotSent : SubmissionStatus.Queued);
             }
             public bool TrySubmitMoveInput(MoveInput input) { Moves.Add(input); return true; }
             public bool TrySubmitChargeAim(ChargeAimInput input) => true;
@@ -267,7 +368,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 var players = new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, TeamId.TeamA, 8) };
                 var chars = new[] { new CharacterState(7, FirstPlayableIds.Bruiser, 120, 120, 120, CharacterStatus.Alive),
                     new CharacterState(8, FirstPlayableIds.Tinkerer, 100, 100, 100, CharacterStatus.Alive) };
-                var turn = new TurnState(1, 1, ActiveTeam, Phase, 1000, 1000,
+                var turn = new TurnState(TurnId, 1, ActiveTeam, Phase, 1000, 1000,
                     new[] { new ActorActionState(7, Finished ? ActorActionStatus.Finished : ActorActionStatus.Acting),
                         new ActorActionState(8, ActorActionStatus.Acting) });
                 return OperationResult<MatchReadModel>.Success(new MatchReadModel(1, 1, Ready,

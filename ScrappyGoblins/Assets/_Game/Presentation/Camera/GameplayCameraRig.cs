@@ -27,6 +27,7 @@ namespace ScrappyGoblins.Presentation.Camera
         private Quaternion _originalRotation;
         private bool _resolving;
         private readonly List<Vector2> _resolvePoints = new List<Vector2>();
+        private float InitialSize => Mathf.Clamp(_initialSize, _minimumSize, _maximumSize);
         public CinemachineCamera VirtualCamera { get; private set; }
         public Vector2 FocusPosition => _focusObject != null ? (Vector2)_focusObject.transform.position : Vector2.zero;
 
@@ -61,7 +62,7 @@ namespace ScrappyGoblins.Presentation.Camera
             composer.Damping = new Vector3(0.2f, 0.2f, 0);
             _follow = bounds.center;
             _pan = Vector2.zero;
-            _manualSize = Mathf.Clamp(_initialSize, _minimumSize, _maximumSize);
+            _manualSize = InitialSize;
             UpdateFraming();
 #endif
         }

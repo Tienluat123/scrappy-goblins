@@ -10,8 +10,13 @@ namespace ScrappyGoblins.Presentation.Input
         private sealed class Pending
         {
             public GameplayCommand Command;
+            public double RetryAt;
         }
 
+        // Local recovery cadence, not gameplay timing. Reuse the immutable command and RequestId.
+        private const double RetryIntervalSeconds = 1;
+        private const double RetrySpacingSeconds = 0.25;
+        private double _nextRetryAt;
         private readonly PresentationContext _context;
         private readonly FirstPlayableGameData _data;
         private readonly ClientInputIdentity _identity;
@@ -105,6 +110,7 @@ namespace ScrappyGoblins.Presentation.Input
                 // A phase/turn update is not a user cancellation: authority may auto-fire at the deadline.
                 StopMovement();
                 ClearCharge();
+                _pending.Clear(); // Late results cannot affect this turn or consume its pending budget.
                 _turnId = _view.Turn.TurnId;
                 _hasTurn = true;
                 _completed = false;
@@ -132,6 +138,7 @@ namespace ScrappyGoblins.Presentation.Input
         {
             if (_disposed) return;
             _now = nowSeconds;
+            RetryPending(); // Also recover EndTurn and StartCharge while CanAct is locally blocked.
             if (!CanAct) { StopMovement(); return; }
             FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
             AimDegrees = Math.Clamp(AimDegrees + aimAxis * aimDegreesPerSecond * deltaSeconds, range.Min, range.Max);
@@ -217,12 +224,27 @@ namespace ScrappyGoblins.Presentation.Input
             bool terminal = command is FireCommand || command is CancelChargeCommand || command is EndTurnCommand;
             // Keep terminal slots available when ordinary actions are awaiting results.
             if (_pending.Count >= (terminal ? 32 : 30)) return false;
-            _pending.Add(command.RequestId, new Pending { Command = command });
+            _pending.Add(command.RequestId, new Pending { Command = command, RetryAt = _now + RetryIntervalSeconds });
             SubmissionReceipt receipt;
             try { receipt = _context.Actions.Submit(command); }
             catch { _pending.Remove(command.RequestId); throw; }
             if (receipt.Status == SubmissionStatus.NotSent) { _pending.Remove(command.RequestId); return false; }
-            return true; // Unknown remains pending, with the same identity; no automatic replay.
+            return true; // Unknown remains pending; recovery always reuses this identity and payload.
+        }
+
+        private void RetryPending()
+        {
+            if (_completed || !HasActionWindow || _now < _nextRetryAt) return;
+            Pending next = null;
+            foreach (var pending in _pending.Values)
+                if (pending.Command.TurnId == _turnId && pending.RetryAt <= _now
+                    && (next == null || pending.RetryAt < next.RetryAt)) next = pending;
+            if (next == null) return;
+            next.RetryAt = _now + RetryIntervalSeconds;
+            _nextRetryAt = _now + RetrySpacingSeconds;
+            // Submit can synchronously remove this entry or submit a terminal command. Do not enumerate here.
+            // NotSent on a retry does not prove the original request failed; retain it until result/turn change.
+            _context.Actions.Submit(next.Command);
         }
 
         private void OnResult(CommandResult result)
