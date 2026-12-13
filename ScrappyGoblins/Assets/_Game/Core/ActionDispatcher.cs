@@ -1,4 +1,5 @@
 using System;
+using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
@@ -10,8 +11,8 @@ namespace ScrappyGoblins.Core
     /// <summary>
     /// Routes admitted requests to their gameplay owner and commits each one as a single operation (D1):
     /// events are published under one revision only when the owner accepted the request.
-    /// Commands without an owner yet (EndTurn until GP-004), and Dig or weapons where the match has no such
-    /// owner, are rejected without changing state.
+    /// Commands whose owner the match does not have (Dig, weapons or EndTurn in a sandbox without them) are
+    /// rejected without changing state.
     /// </summary>
     public sealed class ActionDispatcher : IActionDispatcher
     {
@@ -19,14 +20,16 @@ namespace ScrappyGoblins.Core
         private readonly MovementService _movement;
         private readonly DigService _dig;
         private readonly WeaponService _weapons;
+        private readonly MatchService _match;
 
         public ActionDispatcher(GameplayContext gameplay, MovementService movement, DigService dig = null,
-            WeaponService weapons = null)
+            WeaponService weapons = null, MatchService match = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _dig = dig;
             _weapons = weapons;
+            _match = match;
         }
 
         public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
@@ -53,6 +56,8 @@ namespace ScrappyGoblins.Core
                         return Complete(command, _weapons.Fire(authority, fire));
                     case CancelChargeCommand cancel when _weapons != null:
                         return Complete(command, _weapons.CancelCharge(authority, cancel));
+                    case EndTurnCommand end when _match != null:
+                        return Complete(command, _match.EndTurn(authority, end));
                     default:
                         return Result(command, ActionError.ActionNotAllowed);
                 }

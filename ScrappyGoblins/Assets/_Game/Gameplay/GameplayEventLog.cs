@@ -27,7 +27,8 @@ namespace ScrappyGoblins.Gameplay
 
         internal string MatchId => _matchId;
 
-        internal void Record(Func<ulong, ulong, ConfirmedGameplayEvent> create)
+        /// <summary>Records an event of the open operation; authority owners (Gameplay services, Core turn/match) only.</summary>
+        public void Record(Func<ulong, ulong, ConfirmedGameplayEvent> create)
             => _pending.Add(create ?? throw new ArgumentNullException(nameof(create)));
 
         /// <summary>

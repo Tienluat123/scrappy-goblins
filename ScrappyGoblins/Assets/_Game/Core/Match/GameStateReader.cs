@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Shared;
+
+namespace ScrappyGoblins.Core.Match
+{
+    /// <summary>
+    /// MOD-04 for the local authority: copies of the owners' current state, never a second mutable source.
+    /// The HUD view is scoped to one viewer goblin (its own Energy, weapon and charge); online clients read
+    /// MOD-19's filtered replica instead.
+    /// </summary>
+    public sealed class GameStateReader : IGameStateReader
+    {
+        private readonly GameplayContext _gameplay;
+        private readonly MatchService _match;
+        private readonly CharacterService _characters;
+        private readonly EnergyService _energy;
+        private readonly MovementService _movement;
+        private readonly WeaponService _weapons;
+        private readonly ProjectileService _projectiles;
+        private readonly ulong _viewerActorId;
+
+        public GameStateReader(GameplayContext gameplay, MatchService match, CharacterService characters,
+            EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
+            ulong viewerActorId)
+        {
+            _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
+            _match = match ?? throw new ArgumentNullException(nameof(match));
+            _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+            _energy = energy ?? throw new ArgumentNullException(nameof(energy));
+            _movement = movement ?? throw new ArgumentNullException(nameof(movement));
+            _weapons = weapons ?? throw new ArgumentNullException(nameof(weapons));
+            _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
+            _viewerActorId = viewerActorId;
+        }
+
+        public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Success(
+            new GameStateSnapshot(_match.ReadMatch(), _match.Turn.Read(), _match.Players, ForEachActor(_characters.Read),
+                ForEachActor(_movement.Read), ForEachActor(_energy.Read), null, _projectiles.Read(), null,
+                _match.Wind, _match.Resolution, _match.Result));
+
+        public OperationResult<MatchReadModel> ReadHud()
+        {
+            bool viewer = false;
+            foreach (PlayerState player in _match.Players) viewer |= player.ActorId == _viewerActorId;
+            return OperationResult<MatchReadModel>.Success(new MatchReadModel(_gameplay.Events.Revision, 0,
+                _match.Status != MatchStatus.Waiting, _match.ReadMatch(), _match.Turn.Read(), _match.Players,
+                ForEachActor(_characters.Read), viewer ? new[] { _energy.Read(_viewerActorId) } : null, null,
+                viewer ? _weapons.ReadSelection(_viewerActorId) : (WeaponSelectionState?)null,
+                viewer ? _weapons.ReadCharge(_viewerActorId) : null, _match.Wind, _match.Resolution, _match.Result));
+        }
+
+        private List<T> ForEachActor<T>(Func<ulong, T> read)
+        {
+            var values = new List<T>(_match.Players.Count);
+            foreach (PlayerState player in _match.Players) values.Add(read(player.ActorId));
+            return values;
+        }
+    }
+}

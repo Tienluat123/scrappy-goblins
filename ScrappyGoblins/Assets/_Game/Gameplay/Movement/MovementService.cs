@@ -28,6 +28,8 @@ namespace ScrappyGoblins.Gameplay.Movement
         private const float BlockSkin = 0.05f;
         // Upward speed below which a pending jump is treated as finished (landed or hit a ceiling).
         private const float JumpSettleSpeed = 0.01f;
+        // Speed under which a goblin on the ground counts as at rest for Resolve (4.1.4).
+        private const float RestSpeed = 0.05f;
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
@@ -65,6 +67,22 @@ namespace ScrappyGoblins.Gameplay.Movement
         {
             state = _actors.ContainsKey(actorId) ? Read(actorId) : default;
             return _actors.ContainsKey(actorId);
+        }
+
+        /// <summary>
+        /// Resolve's movement check (4.1.4): every goblin still in the arena stands on the ground with no move
+        /// intent, no pending jump and no noticeable speed. Goblins taken out of the simulation (abyss) count as settled.
+        /// </summary>
+        public bool AreAllSettled()
+        {
+            foreach (Actor actor in _actors.Values)
+            {
+                Rigidbody2D body = actor.Motor.Body;
+                if (!body.simulated) continue;
+                if (!actor.Grounded || actor.JumpPending || actor.Axis != 0
+                    || body.linearVelocity.sqrMagnitude > RestSpeed * RestSpeed) return false;
+            }
+            return true;
         }
 
         /// <summary>Records the caller's latest move intent; charging happens per simulation step.</summary>
