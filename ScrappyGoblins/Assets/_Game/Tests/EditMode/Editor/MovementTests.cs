@@ -132,9 +132,58 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void OlderControlAssignmentCannotTakeInputBack()
+        {
+            var current = new CommandContext(MatchId, 1, Actor, 2);
+            Assert.That(_movement.SetInput(For(current), new MoveInput(MatchId, Actor, 1, 1, 1)).IsSuccess);
+
+            var stale = _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, 100, -1));
+
+            Assert.That(stale.Error, Is.EqualTo(ActionError.Unauthorized));
+        }
+
+        [Test]
+        public void NewTurnRestartsTheInputSequence()
+        {
+            _sequence = 50;
+            Move(1);
+            var nextTurn = _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 2, 1, 1));
+            Assert.That(nextTurn.IsSuccess);
+        }
+
+        [Test]
+        public void JumpUnderALowCeilingIsInvalidAndFree()
+        {
+            Block("Ceiling", new Vector2(0, 1.33f), new Vector2(4, 0.2f));
+            Settle();
+
+            Assert.That(Jump().Error, Is.EqualTo(ActionError.ActionNotAllowed));
+            Assert.That(EnergyLeft, Is.EqualTo(100));
+        }
+
+        [Test]
+        public void PushingAGoblinPinnedAgainstAWallCostsNothing()
+        {
+            var other = new GameObject("Other") { layer = LayerMask.NameToLayer("Player") };
+            _objects.Add(other);
+            other.transform.position = new Vector2(0.81f, 0.61f);
+            var body = other.AddComponent<Rigidbody2D>();
+            body.freezeRotation = true;
+            other.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+            Block("Wall", new Vector2(1.72f, 1.5f), new Vector2(1, 3));
+            Settle();
+            Move(1);
+
+            Run(25, refresh: 1);
+
+            Assert.That(EnergyLeft, Is.EqualTo(100).Within(1e-6));
+        }
+
+        [Test]
         public void ZeroEnergyStopsMovementWithoutGoingNegative()
         {
             _energy.Apply(Trusted(), EnergyChange.Spend(Actor, new EnergyAmount(99.95)));
+            _context.Events.Commit();
             Move(1);
 
             Run(10, refresh: 1);
@@ -228,8 +277,13 @@ namespace ScrappyGoblins.Tests.EditMode
         private OperationResult<uint> Move(float axis)
             => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, ++_sequence, axis));
 
+        /// <summary>Calls the owner directly, then commits like the dispatcher would.</summary>
         private OperationResult<MovementState> Jump()
-            => _movement.Jump(For(Caller), new JumpCommand(MatchId, Actor, 1, ++_sequence));
+        {
+            var result = _movement.Jump(For(Caller), new JumpCommand(MatchId, Actor, 1, ++_sequence));
+            _context.Events.Commit();
+            return result;
+        }
 
         /// <summary>Runs fixed steps; with refresh, re-sends the held axis each step like UI-001 does.</summary>
         private void Run(int steps, float? refresh = null)

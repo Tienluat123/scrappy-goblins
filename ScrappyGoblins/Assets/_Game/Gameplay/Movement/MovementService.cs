@@ -60,10 +60,14 @@ namespace ScrappyGoblins.Gameplay.Movement
             if (error.HasValue) return OperationResult<uint>.Rejected(error.Value);
             CommandContext caller = authority.Caller.Value;
 
-            // Sequence restarts only with a new control assignment (NET-003 ControlRevision).
-            if (caller.ControlRevision == actor.ControlRevision && input.InputSequence <= actor.LastSequence)
+            // An older control assignment never takes the goblin back (NET-004 also rejects it first).
+            if (caller.ControlRevision < actor.ControlRevision) return OperationResult<uint>.Rejected(ActionError.Unauthorized);
+            // Latest wins within one control assignment and turn; like NET-004, a new turn restarts the sequence.
+            if (caller.ControlRevision == actor.ControlRevision && input.TurnId == actor.InputTurnId
+                && input.InputSequence <= actor.LastSequence)
                 return OperationResult<uint>.Rejected(ActionError.RequestConflict);
             actor.ControlRevision = caller.ControlRevision;
+            actor.InputTurnId = input.TurnId;
             actor.LastSequence = input.InputSequence;
 
             actor.Axis = 0;
@@ -99,7 +103,8 @@ namespace ScrappyGoblins.Gameplay.Movement
                 return OperationResult<MovementState>.Rejected(ActionError.ActionNotAllowed);
             OperationResult<TurnState> allowed = _context.Authorization.Check(authority.Caller.Value, command);
             if (!allowed.IsSuccess) return Fail<MovementState, TurnState>(allowed);
-            if (actor.JumpPending || !actor.Motor.ProbeGround(out _))
+            // A goblin wedged under a ceiling cannot rise, so that jump is invalid and costs nothing (4.2.6).
+            if (actor.JumpPending || !actor.Motor.ProbeGround(out _) || actor.Motor.IsBlocked(Vector2.up, BlockSkin, BlockSkin))
                 return OperationResult<MovementState>.Rejected(ActionError.ActionNotAllowed);
             EnergyChange cost = EnergyChange.Spend(command.ActorId, _energy.Config.JumpCost);
             error = _energy.Validate(cost);
@@ -117,6 +122,7 @@ namespace ScrappyGoblins.Gameplay.Movement
         internal void Step(GoblinMotor motor, float deltaSeconds)
         {
             if (!_actors.TryGetValue(motor.ActorId, out Actor actor) || actor.Motor != motor) return;
+            _context.Events.BeginOperation();
             try
             {
                 StepActor(actor, deltaSeconds);
@@ -132,6 +138,7 @@ namespace ScrappyGoblins.Gameplay.Movement
         internal void EnterAbyss(GoblinMotor motor)
         {
             if (!_actors.TryGetValue(motor.ActorId, out Actor actor) || actor.Motor != motor) return;
+            _context.Events.BeginOperation();
             try
             {
                 _characters.TryEliminateInAbyss(actor.ActorId);
@@ -204,7 +211,7 @@ namespace ScrappyGoblins.Gameplay.Movement
                 return 0;
             }
 
-            float direction = Math.Sign(actor.Axis);
+            var direction = new Vector2(Math.Sign(actor.Axis), 0);
             float reach = Math.Max(Math.Abs(actor.Axis) * actor.Config.Speed * dt, BlockSkin);
             if (actor.Motor.IsBlocked(direction, reach, BlockSkin)) return 0;
 
@@ -269,6 +276,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             public MoveInput Input;
             public long InputAtMs;
             public ulong ControlRevision;
+            public uint InputTurnId;
             public uint LastSequence;
             public float ControlledVelocity;
             public bool Grounded;

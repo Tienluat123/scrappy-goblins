@@ -773,9 +773,9 @@ Các kiểu dưới đây là **schema Draft**, chỉ dùng trong authority qua 
 | OperationResult&lt;T&gt; | Success với T, Rejected với ActionError, hoặc Faulted với InternalFailure; các nhánh loại trừ nhau |
 | GameplayCommand | Metadata chung và một payload thuộc Command registry; không chứa quyền do Client tự khai |
 | AIIntent | Không hành động, một GameplayCommand hoặc một MoveInput; Host gắn control assignment và kiểm tra lại qua dispatcher |
-| DamageRequest | OperationId, EntityId targetId, int damage và nguồn đã xác minh; không nhận trực tiếp từ Client |
+| DamageRequest | EntityId targetId, int damage và nguồn đã xác minh; OperationId đi trong AuthorityContext; không nhận trực tiếp từ Client |
 | KnockbackRequest | OperationId, EntityId actorId, lực/hướng và đơn vị TBD; nguồn combat hoặc simulation đã xác minh |
-| EnergyChange | OperationId, EntityId actorId, EnergyAmount amount, Spend/Reset và TurnId khi cần; reset không lặp |
+| EnergyChange | EntityId actorId, EnergyAmount amount, Spend/Reset và TurnId khi cần; OperationId đi trong AuthorityContext; reset một lần theo TurnId, TurnId cũ hơn bị từ chối |
 | InventoryChange | OperationId, actorId, expectedRevision, (MaterialId, int delta)[] materialChanges và WeaponId thêm/bỏ; kiểm tra đủ và duy nhất tại commit |
 | ImpactRequest | OperationId, projectileId, mục tiêu, contact/position do physics authority xác nhận |
 | ImpactResult | OperationId và tiến độ các tác động đã áp dụng/còn chờ/lỗi; không chạy lại tác động đã xác nhận |

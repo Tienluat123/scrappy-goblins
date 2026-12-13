@@ -28,6 +28,7 @@ namespace ScrappyGoblins.Core
                 return Result(command, ActionError.Unauthorized);
 
             var authority = new AuthorityContext(caller.MatchId, $"{caller.ActorId}:{command.RequestId}", caller);
+            _gameplay.Events.BeginOperation();
             try
             {
                 switch (command)

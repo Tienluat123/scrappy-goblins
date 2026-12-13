@@ -20,7 +20,10 @@ namespace ScrappyGoblins.Gameplay.Energy
         public static EnergyChange Spend(ulong actorId, EnergyAmount amount)
             => new EnergyChange(actorId, EnergyChangeKind.Spend, amount, 0);
 
-        /// <summary>Refill to max once per TurnId (4.2.5); repeating the same TurnId changes nothing.</summary>
+        /// <summary>
+        /// Refill to max once per TurnId (4.2.5); repeating the same TurnId changes nothing and an older one is
+        /// rejected. The caller (GP-004) resets only goblins that are still alive.
+        /// </summary>
         public static EnergyChange Reset(ulong actorId, uint turnId)
             => new EnergyChange(actorId, EnergyChangeKind.Reset, default, turnId);
     }
@@ -68,6 +71,8 @@ namespace ScrappyGoblins.Gameplay.Energy
         internal ActionError? Validate(EnergyChange change)
         {
             if (!_actors.TryGetValue(change.ActorId, out Entry entry)) return ActionError.InvalidTarget;
+            // Exactly one refill per TurnId (4.2.5): an older TurnId never refills again.
+            if (change.Kind == EnergyChangeKind.Reset && change.TurnId < entry.LastResetTurnId) return ActionError.StaleTurn;
             if (change.Kind == EnergyChangeKind.Spend && change.Amount.Value > entry.Current + Tolerance)
                 return ActionError.InsufficientEnergy;
             return null;

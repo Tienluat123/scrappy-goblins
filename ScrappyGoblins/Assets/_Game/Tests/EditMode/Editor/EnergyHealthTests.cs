@@ -69,6 +69,66 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void OlderTurnIdNeverRefillsAgain()
+        {
+            var energy = new EnergyService(_context, Energy());
+            energy.Register(Actor);
+            energy.Apply(Trusted(), EnergyChange.Reset(Actor, 3));
+            energy.Apply(Trusted(), EnergyChange.Spend(Actor, new EnergyAmount(50)));
+
+            var result = energy.Apply(Trusted(), EnergyChange.Reset(Actor, 2));
+
+            Assert.That(result.Error, Is.EqualTo(ActionError.StaleTurn));
+            Assert.That(energy.Read(Actor).CurrentEnergy.Value, Is.EqualTo(50));
+            Assert.That(energy.Read(Actor).LastResetTurnId, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void CommitBySubscriberIsDeliveredAfterTheCurrentRevision()
+        {
+            var characters = new CharacterService(_context);
+            characters.Register(Actor, Character(100));
+            bool nested = false;
+            _context.Events.EventReceived += value =>
+            {
+                if (nested) return;
+                nested = true;
+                characters.ApplyDamage(Trusted(), new DamageRequest(Actor, 5, null));
+                Assert.That(_context.Events.Commit(), Is.EqualTo(2));
+            };
+            characters.ApplyDamage(Trusted(), new DamageRequest(Actor, 10, null));
+
+            Assert.That(_context.Events.Commit(), Is.EqualTo(1), "the caller gets its own revision");
+
+            Assert.That(_events.Events.Select(e => e.MatchRevision), Is.EqualTo(new ulong[] { 1, 2 }));
+            Assert.That(((HealthChangedEvent)_events.Events[1]).Current, Is.EqualTo(85));
+        }
+
+        [Test]
+        public void CommitWithoutEventSubscribersCompletes()
+        {
+            var context = new GameplayContext(MatchId, new Authorization(), new Clock());
+            var characters = new CharacterService(context);
+            characters.Register(Actor, Character(100));
+            characters.ApplyDamage(Trusted(), new DamageRequest(Actor, 10, null));
+
+            Assert.That(context.Events.Commit(), Is.EqualTo(1));
+            Assert.That(context.Events.Commit(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void OperationCannotStartOverUncommittedEvents()
+        {
+            var characters = new CharacterService(_context);
+            characters.Register(Actor, Character(100));
+            characters.ApplyDamage(Trusted(), new DamageRequest(Actor, 10, null));
+
+            Assert.Throws<System.InvalidOperationException>(() => _context.Events.BeginOperation());
+            _context.Events.Commit();
+            Assert.DoesNotThrow(() => _context.Events.BeginOperation());
+        }
+
+        [Test]
         public void ForeignMatchAuthorityIsRejected()
         {
             var energy = new EnergyService(_context, Energy());
