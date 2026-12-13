@@ -1,0 +1,387 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using ScrappyGoblins.Core;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
+
+namespace ScrappyGoblins.Tests.EditMode
+{
+    /// <summary>GP-002: charge and fire through the dispatcher, projectile flight and cleanup, damage and knockback (4.3).</summary>
+    public sealed class CombatTests
+    {
+        private const ulong Shooter = 1;
+        private const ulong Target = 2;
+        private const float Dt = 0.02f;
+        private static readonly CommandContext Caller = new CommandContext(MatchId, 1, Shooter, 1);
+        private static readonly Vector2 ShooterSpawn = new Vector2(-4, 0.61f);
+
+        private readonly List<GameObject> _objects = new List<GameObject>();
+        private readonly List<GoblinMotor> _goblins = new List<GoblinMotor>();
+        private SimulationMode2D _previousMode;
+        private Clock _clock;
+        private Authorization _authorization;
+        private GameplayContext _context;
+        private CharacterService _characters;
+        private EnergyService _energy;
+        private MovementService _movement;
+        private TerrainService _terrain;
+        private TerrainColliderBuilder _colliders;
+        private CombatService _combat;
+        private ProjectileService _projectiles;
+        private WeaponService _weapons;
+        private ActionDispatcher _dispatcher;
+        private EventRecorder _events;
+        private uint _request;
+        private int _charge;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _previousMode = Physics2D.simulationMode;
+            Physics2D.simulationMode = SimulationMode2D.Script;
+            _clock = new Clock();
+            _authorization = new Authorization();
+            _context = new GameplayContext(MatchId, _authorization, _clock);
+            _events = new EventRecorder(_context.Events);
+            _characters = new CharacterService(_context);
+            _energy = new EnergyService(_context, Energy());
+            _movement = new MovementService(_context, _characters, _energy, Physics());
+
+            // 16 × 4 u of dirt with its top at y = 0, and a thin bedrock pillar at x 4..4.25 up to y = 2.
+            const int width = 64, height = 24;
+            var cells = new TerrainCell[width * height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                cells[y * width + x] = x == 48 ? TerrainCell.Indestructible
+                    : y < 16 ? TerrainCell.Destructible : TerrainCell.Empty;
+            var mask = new TerrainMask(width, height, 0.25f, new Vector2Data(-8, -4), cells);
+            var ground = new GameObject("Terrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(ground);
+            ground.transform.position = new Vector3(-8, -4, 0);
+            _terrain = new TerrainService(_context, "terrain", mask);
+            _colliders = ground.AddComponent<TerrainColliderBuilder>();
+            _colliders.Bind(mask, _terrain.MarkCollidersBuilt, _terrain.MarkCollidersFaulted);
+
+            var prefab = new GameObject("ProjectilePrefab") { layer = LayerMask.NameToLayer("Projectile") };
+            _objects.Add(prefab);
+            prefab.AddComponent<Rigidbody2D>();
+            _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain);
+            _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
+                new Rect(-8, -6, 16, 12));
+            _weapons = new WeaponService(_context, _characters, _energy, _movement, _projectiles, Physics(),
+                new[] { SlingshotWeapon(), ScrapBombWeapon() }, new[] { SlingshotProjectile(), ScrapBombProjectile() });
+            _dispatcher = new ActionDispatcher(_context, _movement, null, _weapons);
+
+            Goblin(Shooter, ShooterSpawn, TeamId.TeamA);
+            _weapons.Register(Shooter, new[] { Slingshot, ScrapBomb });
+            Goblin(Target, new Vector2(6, 0.61f), TeamId.TeamB);
+            for (int i = 0; i < 10; i++) Step();
+            _clock.NowMs = 0; // charge timings below are measured from here
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (ProjectileBody body in Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None))
+                Object.DestroyImmediate(body.gameObject);
+            foreach (var value in _objects) if (value != null) Object.DestroyImmediate(value);
+            // NUnit reuses this instance for every test.
+            _objects.Clear();
+            _goblins.Clear();
+            _request = 0;
+            _charge = 0;
+            Physics2D.simulationMode = _previousMode;
+        }
+
+        [Test]
+        public void ReleasedChargeSpendsTheWeaponCostAndSpawnsOneProjectileOnce()
+        {
+            string charge = StartCharge(Slingshot, 30);
+            CommandResult fired = Fire(charge, Slingshot, 30);
+            CommandResult again = Fire(charge, Slingshot, 30);
+
+            Assert.AreEqual(ActionStatus.Accepted, fired.Status);
+            Assert.AreEqual(ActionError.RequestConflict, again.Error, "one charge fires at most once");
+            Assert.AreEqual(85, EnergyOf(Shooter), 1e-9, "Slingshot costs 15 Energy, once");
+            Assert.AreEqual(1, _projectiles.ActiveCount);
+            ProjectileSpawnedEvent spawned = _events.Events.OfType<ProjectileSpawnedEvent>().Single();
+            Assert.AreEqual(Shooter, spawned.SourceActorId);
+            Assert.AreEqual(fired.MatchRevision, spawned.MatchRevision, "Energy and spawn are one revision");
+            Assert.AreEqual(ChargeStatus.Fired, _weapons.ReadCharge(Shooter).Status);
+        }
+
+        [Test]
+        public void InvalidRequestsCostNothingAndSpawnNothing()
+        {
+            Assert.AreEqual(ActionError.InvalidArgument, Fire("never-started", Slingshot, 0).Error, "release without a charge");
+            Assert.AreEqual(ActionError.InvalidArgument, StartChargeResult(ScrapBomb, 0).Error, "not the selected weapon");
+            Assert.AreEqual(ActionError.InvalidArgument, StartChargeResult(Slingshot, 86).Error, "aim beyond +85°");
+            Assert.AreEqual(ActionError.ItemUnavailable, StartChargeResult("rusty-rocket", 0).Error, "not owned");
+
+            string charge = StartCharge(Slingshot, 0);
+            Assert.AreEqual(ActionError.InvalidArgument, Fire(charge, ScrapBomb, 0).Error, "weapon differs from the charge");
+            _authorization.Reject = ActionError.ActionNotAllowed;
+            Assert.AreEqual(ActionError.ActionNotAllowed, Fire(charge, Slingshot, 0).Error, "no longer allowed to act");
+            _authorization.Reject = null;
+
+            Spend(Shooter, 90);
+            Assert.AreEqual(ActionError.InsufficientEnergy, Fire(charge, Slingshot, 0).Error);
+            Assert.AreEqual(10, EnergyOf(Shooter), 1e-9);
+            Assert.AreEqual(0, _projectiles.ActiveCount);
+            Assert.IsEmpty(_events.Events.OfType<ProjectileSpawnedEvent>());
+        }
+
+        [Test]
+        public void PowerComesFromTheAuthorityClockNotTheClientPreview()
+        {
+            string charge = StartCharge(Slingshot, 0);
+            _clock.NowMs = 750; // halfway up the 1.5 s rise
+            Fire(charge, Slingshot, 0, clientPower: 1);
+            Assert.AreEqual(10, Speed(_projectiles.Read().Single()), 1e-3, "Slingshot speed 4..16 at 50% power");
+
+            charge = StartCharge(Slingshot, 0);
+            _clock.NowMs += 2250; // up 1.5 s, then halfway back down
+            Fire(charge, Slingshot, 0, clientPower: 0);
+            Assert.AreEqual(10, Speed(_projectiles.Read().Last()), 1e-3);
+        }
+
+        [Test]
+        public void AimSamplesMoveTheChargeAndTheReleaseAimIsUsed()
+        {
+            string charge = StartCharge(Slingshot, 0);
+            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40)).IsSuccess);
+            Assert.AreEqual(40, _weapons.ReadCharge(Shooter).LatestAimDegrees);
+            Assert.IsFalse(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 10)).IsSuccess,
+                "an older sequence never replaces newer aim");
+            Assert.IsFalse(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, "other", 2, 10)).IsSuccess);
+
+            Fire(charge, Slingshot, 60);
+            Vector2Data velocity = _projectiles.Read().Single().Velocity;
+            Assert.AreEqual(60, Mathf.Atan2(velocity.Y, velocity.X) * Mathf.Rad2Deg, 1e-3, "facing right, 60° up");
+        }
+
+        [Test]
+        public void SelectingAWeaponCancelsTheChargeWithoutFiring()
+        {
+            string charge = StartCharge(Slingshot, 0);
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, ScrapBomb)).Status);
+
+            Assert.AreEqual(ChargeStatus.Canceled, _weapons.ReadCharge(Shooter).Status);
+            Assert.AreEqual(ScrapBomb, _weapons.ReadSelection(Shooter).SelectedWeaponId);
+            Assert.AreEqual(ActionError.RequestConflict, Fire(charge, Slingshot, 0).Error);
+            Assert.AreEqual(ActionError.ItemUnavailable,
+                Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, "rusty-rocket")).Error);
+            Assert.AreEqual(100, EnergyOf(Shooter));
+        }
+
+        [Test]
+        public void DeadlineFiresAnActiveChargeOnceAndNeverAgainOnRelease()
+        {
+            string charge = StartCharge(Slingshot, 20);
+            _clock.NowMs = 1500;
+            var deadline = Trusted("deadline");
+
+            _context.Events.BeginOperation();
+            Assert.IsTrue(_weapons.FireAtDeadline(deadline, Shooter, 1).IsSuccess);
+            _context.Events.Commit();
+            Assert.AreEqual(16, Speed(_projectiles.Read().Single()), 1e-3, "full power after 1.5 s");
+            Assert.AreEqual(ActionError.RequestConflict, Fire(charge, Slingshot, 20).Error, "a late release does not fire again");
+            Assert.AreEqual(ActionError.ActionNotAllowed, _weapons.FireAtDeadline(deadline, Shooter, 1).Error);
+            Assert.AreEqual(85, EnergyOf(Shooter), 1e-9);
+
+            StartCharge(Slingshot, 0);
+            _weapons.CancelActiveCharge(Shooter);
+            Assert.AreEqual(ActionError.ActionNotAllowed, _weapons.FireAtDeadline(deadline, Shooter, 1).Error,
+                "an ended or cancelled charge is not auto-fired");
+        }
+
+        [Test]
+        public void SlingshotHitsOneGoblinDirectlyWithoutBlastOrDigging()
+        {
+            Place(Target, new Vector2(-2.7f, 0.61f));
+            Fire(StartCharge(Slingshot, 0), Slingshot, 0); // 0% power: 4 u/s
+
+            RunUntilLanded();
+            Assert.AreEqual(85, HealthOf(Target), "15 direct damage");
+            DamageAppliedEvent damage = _events.Events.OfType<DamageAppliedEvent>().Single();
+            Assert.AreEqual(Target, damage.TargetId);
+            Assert.AreEqual(Shooter, damage.SourceActorId);
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+            Assert.AreEqual(0, _terrain.Revision, "Slingshot does not dig");
+            Assert.AreEqual(100, HealthOf(Shooter));
+            Assert.That(Body(Target).linearVelocity.x, Is.GreaterThan(0), "pushed along the flight direction");
+        }
+
+        [Test]
+        public void ScrapBombAtTheShootersFeetDamagesTheShooterAndCarvesTerrain()
+        {
+            Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, ScrapBomb));
+            Fire(StartCharge(ScrapBomb, -85), ScrapBomb, -85);
+
+            RunUntilLanded();
+            Assert.AreEqual(70, EnergyOf(Shooter), 1e-9, "Scrap Bomb costs 30 Energy");
+            Assert.AreEqual(70, HealthOf(Shooter), "Self Damage at the centre of the blast is the full 30");
+            Assert.AreEqual(100, HealthOf(Target), "far outside the 1.5 u radius");
+            Assert.AreEqual(1, _events.Events.OfType<ProjectileExplodedEvent>().Count());
+            Assert.AreEqual(1, _terrain.Revision, "the blast carves 0.8 u of terrain");
+            Assert.That(Body(Shooter).linearVelocity.y, Is.GreaterThan(0), "pushed up, away from the blast below");
+        }
+
+        [Test]
+        public void ExplosionDamageFallsOffWithDistanceAndTerrainCoverBlocksIt()
+        {
+            // Right of the pillar (x 4..4.25), the target's capsule spans x 4.4..5.2.
+            Place(Target, new Vector2(4.8f, 0.61f));
+            Assert.AreEqual(0, Blast(new Vector2(3.8f, 0.6f)).TargetsDamaged, "the pillar shields the target");
+            Assert.AreEqual(100, HealthOf(Target));
+
+            // Same distance (0.6 u to the capsule) from the open side: 30 × (1 − 0.6 / 1.5) = 18.
+            Assert.AreEqual(1, Blast(new Vector2(5.8f, 0.6f)).TargetsDamaged);
+            Assert.AreEqual(82, HealthOf(Target));
+            Assert.AreEqual(15, CombatService.Damage(30, 0.5f, 1));
+            Assert.AreEqual(10, CombatService.Damage(30, 1 - 1 / 1.5f, 1), "rounded once, without float noise");
+            Assert.AreEqual(0, CombatService.Damage(30, 0, 1));
+        }
+
+        [Test]
+        public void CleanupZoneRemovesAProjectileWithoutAnyEffect()
+        {
+            var zone = new GameObject("Cleanup") { layer = LayerMask.NameToLayer("Boundary") };
+            _objects.Add(zone);
+            zone.transform.position = new Vector3(-2, 1.5f, 0);
+            zone.AddComponent<BoxCollider2D>().size = new Vector2(1, 3);
+            zone.GetComponent<BoxCollider2D>().isTrigger = true;
+            zone.AddComponent<ProjectileCleanupZone>();
+            Physics2D.SyncTransforms();
+            Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, ScrapBomb));
+            string charge = StartCharge(ScrapBomb, 0);
+            _clock.NowMs = 1500; // full power: 12 u/s straight into the zone
+            Fire(charge, ScrapBomb, 0);
+
+            RunUntilLanded();
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+            Assert.AreEqual(0, _terrain.Revision);
+            Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>());
+        }
+
+        [Test]
+        public void LeavingTheSimulationBoundsRemovesTheProjectileAndWindBendsItsFlight()
+        {
+            _projectiles.SetWind(new WindState(1, new Vector2Data(2, 0)));
+            string charge = StartCharge(Slingshot, 85);
+            _clock.NowMs = 1500;
+            Fire(charge, Slingshot, 85);
+            float launchX = _projectiles.Read().Single().Velocity.X;
+
+            for (int i = 0; i < 10; i++) Step();
+            Assert.AreEqual(launchX + 2 * 10 * Dt, _projectiles.Read().Single().Velocity.X, 1e-4, "2 u/s² of wind");
+
+            RunUntilLanded(); // 16 u/s almost straight up leaves the 6 u top of the area
+            Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>());
+            Assert.AreEqual(0, _terrain.Revision);
+        }
+
+        [Test]
+        public void GroundBrakesHorizontalKnockback()
+        {
+            _context.Events.BeginOperation();
+            Assert.IsTrue(_movement.ApplyKnockback(Trusted(), new KnockbackRequest(Target, new Vector2Data(4, 0))).IsSuccess);
+            _context.Events.Commit();
+            float start = Body(Target).position.x;
+            for (int i = 0; i < 30; i++) Step();
+
+            Assert.That(Mathf.Abs(Body(Target).linearVelocity.x), Is.LessThan(0.01f), "frictionless capsules still stop");
+            Assert.That(Body(Target).position.x - start, Is.InRange(0.1f, 0.5f));
+        }
+
+        private ImpactResult Blast(Vector2 center)
+        {
+            _context.Events.BeginOperation();
+            OperationResult<ImpactResult> result = _combat.ResolveImpact(Trusted("blast"), new ImpactRequest(Shooter,
+                ScrapBombProjectile(), new Vector2Data(center.x, center.y), new Vector2Data(0, -1), null));
+            _context.Events.Commit();
+            Assert.IsTrue(result.IsSuccess);
+            return result.Value;
+        }
+
+        private string StartCharge(string weaponId, float aim)
+        {
+            CommandResult result = StartChargeResult(weaponId, aim);
+            Assert.AreEqual(ActionStatus.Accepted, result.Status, result.Error?.ToString());
+            return $"charge-{_charge}";
+        }
+
+        private CommandResult StartChargeResult(string weaponId, float aim)
+            => Dispatch(new StartChargeCommand(MatchId, Shooter, 1, ++_request, $"charge-{++_charge}", weaponId, aim));
+
+        private CommandResult Fire(string charge, string weaponId, float aim, float clientPower = 0.5f)
+            => Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request, charge, weaponId, aim, clientPower));
+
+        private CommandResult Dispatch(GameplayCommand command) => _dispatcher.Dispatch(Caller, command).Value;
+
+        private void Spend(ulong actorId, double amount)
+        {
+            _context.Events.BeginOperation();
+            _energy.Apply(Trusted("spend"), EnergyChange.Spend(actorId, new EnergyAmount(amount)));
+            _context.Events.Commit();
+        }
+
+        private void RunUntilLanded()
+        {
+            for (int i = 0; i < 400 && _projectiles.ActiveCount > 0; i++) Step();
+            Assert.AreEqual(0, _projectiles.ActiveCount, "every projectile ends, so Resolve can finish");
+            Assert.IsEmpty(Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None).Where(x => x.ProjectileId != 0));
+        }
+
+        private void Step()
+        {
+            foreach (GoblinMotor goblin in _goblins) _movement.Step(goblin, Dt);
+            foreach (ProjectileBody body in Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None))
+                _projectiles.Step(body, Dt);
+            _colliders.Rebuild();
+            Physics2D.Simulate(Dt);
+            _clock.NowMs += (long)(Dt * 1000);
+        }
+
+        private void Place(ulong actorId, Vector2 position)
+        {
+            Rigidbody2D body = Body(actorId);
+            body.position = position;
+            body.linearVelocity = Vector2.zero;
+            body.transform.position = position;
+            Physics2D.SyncTransforms();
+        }
+
+        private Rigidbody2D Body(ulong actorId) => _goblins.Single(x => x.ActorId == actorId).GetComponent<Rigidbody2D>();
+        private double EnergyOf(ulong actorId) => _energy.Read(actorId).CurrentEnergy.Value;
+        private int HealthOf(ulong actorId) => _characters.Read(actorId).CurrentHealth;
+        private static float Speed(ProjectileState state) => new Vector2(state.Velocity.X, state.Velocity.Y).magnitude;
+
+        private void Goblin(ulong actorId, Vector2 position, TeamId team)
+        {
+            var root = new GameObject("Goblin " + actorId) { layer = LayerMask.NameToLayer("Player") };
+            _objects.Add(root);
+            root.transform.position = position;
+            var body = root.AddComponent<Rigidbody2D>();
+            body.freezeRotation = true;
+            var shape = new GameObject("Collider") { layer = root.layer };
+            shape.transform.SetParent(root.transform, false);
+            shape.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+            var motor = root.AddComponent<GoblinMotor>();
+            _characters.Register(actorId, Character(100));
+            _energy.Register(actorId);
+            _movement.Register(actorId, motor, GameplayTestKit.Movement());
+            _combat.Register(actorId, team);
+            _goblins.Add(motor);
+        }
+    }
+}

@@ -17,9 +17,10 @@ namespace ScrappyGoblins.Gameplay.Weapons
         [SerializeField, Min(0)] private float _damageRadius;
         [SerializeField, Min(0)] private float _terrainDestructionRadius;
         [SerializeField, Min(0)] private float _maxImpulse;
+        [SerializeField, Min(0.01f)] private float _collisionRadius = 0.1f;
 
         public ProjectileDefinition CreateSnapshot() => new ProjectileDefinition(_projectileDefinitionId,
             new FloatRange(_speedRange.x, _speedRange.y), _gravityScale, _affectedByWind, _lifetimeMs,
-            _damagePerHit, _damageApplication, _damageRadius, _terrainDestructionRadius, _maxImpulse);
+            _damagePerHit, _damageApplication, _damageRadius, _terrainDestructionRadius, _maxImpulse, _collisionRadius);
     }
 }

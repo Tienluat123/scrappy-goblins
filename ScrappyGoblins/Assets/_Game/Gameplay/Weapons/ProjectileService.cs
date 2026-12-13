@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Gameplay.Weapons
+{
+    /// <summary>
+    /// MOD-09 projectiles: owns every live projectile on the authority (4.3.5). Each fixed step moves it under
+    /// gravity and wind, sweeps a circle along the move and resolves the first solid contact exactly once, as
+    /// its own operation, through Combat. The cleanup zone, the simulation bounds and the lifetime remove a
+    /// projectile without any effect. Resolution waits until <see cref="ActiveCount"/> is 0.
+    /// </summary>
+    public sealed class ProjectileService
+    {
+        private const float MinimumMove = 1e-6f;
+
+        private readonly GameplayContext _context;
+        private readonly CombatService _combat;
+        private readonly PhysicsConfig _physics;
+        private readonly ProjectileBody _prefab;
+        private readonly Rect _bounds;
+        private readonly SortedDictionary<ulong, Projectile> _live = new SortedDictionary<ulong, Projectile>();
+        private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>();
+        private readonly List<Collider2D> _overlaps = new List<Collider2D>();
+        private readonly ContactFilter2D _contactFilter;
+        private readonly ContactFilter2D _goblinFilter;
+        private Vector2 _wind;
+        private ulong _lastProjectileId;
+
+        public int ActiveCount => _live.Count;
+
+        /// <param name="bounds">The arena's simulation area; leaving it is backup cleanup (4.3.5).</param>
+        public ProjectileService(GameplayContext context, CombatService combat, PhysicsConfig physics,
+            ProjectileBody prefab, Rect bounds)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            _physics = physics ?? throw new ArgumentNullException(nameof(physics));
+            _prefab = prefab != null ? prefab : throw new ArgumentNullException(nameof(prefab));
+            if (bounds.width <= 0 || bounds.height <= 0) throw new ArgumentOutOfRangeException(nameof(bounds));
+            _bounds = bounds;
+            int layer = LayerMask.NameToLayer("Projectile");
+            if (layer < 0) throw new InvalidOperationException("The Projectile layer is missing.");
+            // Same contacts as the layer matrix (Projectile–Projectile is off); triggers are filtered by component.
+            _contactFilter = new ContactFilter2D { useTriggers = true };
+            _contactFilter.SetLayerMask(Physics2D.GetLayerCollisionMask(layer));
+            _goblinFilter = new ContactFilter2D { useTriggers = false };
+            _goblinFilter.SetLayerMask(LayerMask.GetMask("Player"));
+        }
+
+        /// <summary>Set by the wind owner once per round (4.5.6); a projectile reads it on every step.</summary>
+        public void SetWind(WindState wind) => _wind = new Vector2(wind.Acceleration.X, wind.Acceleration.Y);
+
+        public IReadOnlyList<ProjectileState> Read()
+        {
+            var states = new List<ProjectileState>(_live.Count);
+            foreach (Projectile value in _live.Values) states.Add(value.State());
+            return states;
+        }
+
+        /// <summary>
+        /// Creates one projectile at the shooter's position and records ProjectileSpawned in the caller's
+        /// operation. It ignores the shooter until it has left the shooter's colliders once, so it can still
+        /// fall back on them (Self Damage).
+        /// </summary>
+        internal ProjectileState Spawn(ulong sourceActorId, string weaponId, ProjectileDefinition definition,
+            Vector2 position, Vector2 velocity)
+        {
+            ulong id = ++_lastProjectileId;
+            ProjectileBody body = UnityEngine.Object.Instantiate(_prefab, position, Quaternion.identity);
+            body.name = $"Projectile {id} ({weaponId})";
+            body.Bind(this, id);
+            var projectile = new Projectile(id, sourceActorId, weaponId, definition, body, position, velocity);
+            _live.Add(id, projectile);
+            string matchId = _context.MatchId;
+            var at = new Vector2Data(position.x, position.y);
+            _context.Events.Record((eventId, revision) =>
+                new ProjectileSpawnedEvent(matchId, eventId, revision, id, sourceActorId, at));
+            return projectile.State();
+        }
+
+        internal void Step(ProjectileBody body, float dt)
+        {
+            if (!_live.TryGetValue(body.ProjectileId, out Projectile projectile) || projectile.Body != body) return;
+            ProjectileDefinition definition = projectile.Definition;
+            Vector2 acceleration = new Vector2(_physics.Gravity.X, _physics.Gravity.Y) * definition.GravityScale;
+            if (definition.AffectedByWind) acceleration += _wind;
+            projectile.Velocity += acceleration * dt;
+            Vector2 move = projectile.Velocity * dt;
+            if (!projectile.ClearOfSource) projectile.ClearOfSource = !TouchesSource(projectile);
+
+            switch (Sweep(projectile, move, out RaycastHit2D contact, out GoblinMotor goblin))
+            {
+                case Contact.Impact:
+                    Impact(projectile, contact.centroid, goblin);
+                    return;
+                case Contact.Cleanup:
+                    Remove(projectile);
+                    return;
+            }
+
+            projectile.Position += move;
+            projectile.Age += dt;
+            if (!_bounds.Contains(projectile.Position) || projectile.Age * 1000 >= definition.LifetimeMs)
+            {
+                Remove(projectile);
+                return;
+            }
+            body.MoveTo(projectile.Position);
+        }
+
+        private Contact Sweep(Projectile projectile, Vector2 move, out RaycastHit2D contact, out GoblinMotor goblin)
+        {
+            contact = default;
+            goblin = null;
+            float distance = move.magnitude;
+            if (distance < MinimumMove) return Contact.None;
+            _hits.Clear();
+            Physics2D.CircleCast(projectile.Position, projectile.Definition.CollisionRadius, move / distance,
+                _contactFilter, _hits, distance);
+            _hits.Sort((a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit2D hit in _hits)
+            {
+                if (hit.collider.isTrigger)
+                {
+                    // Effect zones are passed through (projectile-interactions.md); only the cleanup zone acts.
+                    if (hit.collider.GetComponent<ProjectileCleanupZone>() != null) return Contact.Cleanup;
+                    continue;
+                }
+                GoblinMotor motor = hit.rigidbody != null ? hit.rigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor != null && motor.ActorId == projectile.SourceActorId && !projectile.ClearOfSource) continue;
+                contact = hit;
+                goblin = motor;
+                return Contact.Impact;
+            }
+            return Contact.None;
+        }
+
+        /// <summary>The single final effect of one projectile, committed as one operation (4.3.5).</summary>
+        private void Impact(Projectile projectile, Vector2 position, GoblinMotor goblin)
+        {
+            // Removed first: whatever happens below, this projectile never resolves a second time.
+            Remove(projectile);
+            ProjectileDefinition definition = projectile.Definition;
+            var at = new Vector2Data(position.x, position.y);
+            Vector2 flight = projectile.Velocity.normalized;
+            var authority = new AuthorityContext(_context.MatchId, $"impact:{projectile.Id}");
+            _context.Events.BeginOperation();
+            try
+            {
+                if (definition.DamageApplication == DamageApplication.Explosion)
+                {
+                    string matchId = _context.MatchId;
+                    ulong id = projectile.Id, source = projectile.SourceActorId;
+                    _context.Events.Record((eventId, revision) =>
+                        new ProjectileExplodedEvent(matchId, eventId, revision, id, source, at));
+                }
+                OperationResult<ImpactResult> result = _combat.ResolveImpact(authority, new ImpactRequest(
+                    projectile.SourceActorId, definition, at, new Vector2Data(flight.x, flight.y),
+                    goblin != null ? goblin.ActorId : (ulong?)null));
+                if (!result.IsSuccess)
+                    throw new InvalidOperationException($"Impact of projectile {projectile.Id} was not resolved: {result.Status}.");
+                _context.Events.Commit();
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
+        private bool TouchesSource(Projectile projectile)
+        {
+            _overlaps.Clear();
+            Physics2D.OverlapCircle(projectile.Position, projectile.Definition.CollisionRadius, _goblinFilter, _overlaps);
+            foreach (Collider2D collider in _overlaps)
+            {
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor != null && motor.ActorId == projectile.SourceActorId) return true;
+            }
+            return false;
+        }
+
+        private void Remove(Projectile projectile)
+        {
+            _live.Remove(projectile.Id);
+            projectile.Body.Despawn();
+        }
+
+        private enum Contact { None, Impact, Cleanup }
+
+        private sealed class Projectile
+        {
+            public readonly ulong Id;
+            public readonly ulong SourceActorId;
+            public readonly string WeaponId;
+            public readonly ProjectileDefinition Definition;
+            public readonly ProjectileBody Body;
+            public Vector2 Position;
+            public Vector2 Velocity;
+            public float Age;
+            public bool ClearOfSource;
+
+            public Projectile(ulong id, ulong sourceActorId, string weaponId, ProjectileDefinition definition,
+                ProjectileBody body, Vector2 position, Vector2 velocity)
+            {
+                Id = id;
+                SourceActorId = sourceActorId;
+                WeaponId = weaponId;
+                Definition = definition;
+                Body = body;
+                Position = position;
+                Velocity = velocity;
+            }
+
+            public ProjectileState State() => new ProjectileState(Id, SourceActorId, WeaponId,
+                Definition.ProjectileDefinitionId, new Vector2Data(Position.x, Position.y),
+                new Vector2Data(Velocity.x, Velocity.y), null);
+        }
+    }
+}
