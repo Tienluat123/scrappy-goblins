@@ -39,6 +39,8 @@ namespace ScrappyGoblins.Online.Networking
         private float _connectedAtRealtime = -1f;
         private SessionAssignment _localAssignment;
         private MatchAdmissionService _serverAdmission;
+        private ServerCommandRouter _serverCommands;
+        private NetworkActionRequestSender _onlineActions;
 
         public static MatchSessionManager Instance { get; private set; }
 
@@ -52,6 +54,18 @@ namespace ScrappyGoblins.Online.Networking
 
         /// <summary>The server's seat table while a Dedicated Server session is attached; null otherwise.</summary>
         public MatchAdmissionService ServerAdmission => _serverAdmission;
+
+        /// <summary>
+        /// Server command entry while a Dedicated Server session is attached; match composition attaches the
+        /// gameplay dispatcher to it (NET-004). Null otherwise.
+        /// </summary>
+        public ServerCommandRouter ServerCommands => _serverCommands;
+
+        /// <summary>
+        /// Sends the local seat's requests to the Dedicated Server; set when an Online Client session reaches
+        /// Running and disposed when it stops or fails. Offline sessions use the composition's local adapter instead.
+        /// </summary>
+        public NetworkActionRequestSender OnlineActions => _onlineActions;
 
         /// <summary>Raised on every lifecycle transition; UI and Scene Management subscribe instead of polling NGO.</summary>
         public event Action<MatchSessionSnapshot> SessionChanged
@@ -240,7 +254,8 @@ namespace ScrappyGoblins.Online.Networking
         }
 
         /// <summary>Called by DedicatedServerBootstrap once its readiness checks pass.</summary>
-        public void AttachDedicatedServer(string endpointDetail, MatchAdmissionService admission = null)
+        public void AttachDedicatedServer(string endpointDetail, MatchAdmissionService admission = null,
+            ServerCommandRouter commands = null)
         {
             // The bootstrap owns this process's lifecycle; a stale local session must not hide the running server.
             if (Current.IsActive && Current.Mode != MatchSessionMode.DedicatedServer)
@@ -255,6 +270,7 @@ namespace ScrappyGoblins.Online.Networking
             }
 
             _serverAdmission = admission;
+            _serverCommands = commands;
             string matchDetail = admission != null ? $" for match '{admission.MatchId}' ({admission.Format})" : string.Empty;
             _stateMachine.TryMarkRunning($"Dedicated server listening on {endpointDetail}{matchDetail}.");
         }
@@ -270,6 +286,7 @@ namespace ScrappyGoblins.Online.Networking
             if (_stateMachine.TryBeginStop(reason))
             {
                 _serverAdmission = null;
+                _serverCommands = null;
                 _stateMachine.TryMarkStopped($"Dedicated server stopped ({reason}).");
             }
         }
@@ -436,6 +453,7 @@ namespace ScrappyGoblins.Online.Networking
 
             _localAssignment = assignment;
             _connectedAtRealtime = -1f;
+            _onlineActions = new NetworkActionRequestSender(_networkManager, assignment);
             _stateMachine.TryMarkRunning($"Admitted as clientId={_networkManager.LocalClientId}: {assignment}.");
         }
 
@@ -479,6 +497,8 @@ namespace ScrappyGoblins.Online.Networking
             UnbindClientCallbacks();
             UnregisterAssignmentHandler();
             _connectedAtRealtime = -1f;
+            _onlineActions?.Dispose();
+            _onlineActions = null;
 
             if (_networkManager != null && (_networkManager.IsListening || _networkManager.IsClient))
             {

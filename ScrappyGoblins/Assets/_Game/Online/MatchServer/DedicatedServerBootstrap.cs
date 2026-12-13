@@ -26,6 +26,7 @@ namespace ScrappyGoblins.Online.MatchServer
         private NetworkDiagnosticsLogger _diagnostics;
         private DedicatedServerSettings _settings;
         private MatchAdmissionService _admission;
+        private ServerCommandRouter _commands;
         private float _startedRealtime;
         private bool _isReady;
         private bool _hasShutDown;
@@ -35,6 +36,9 @@ namespace ScrappyGoblins.Online.MatchServer
 
         /// <summary>Seat table for this match; NET-004 resolves command identity through it.</summary>
         public MatchAdmissionService Admission => _admission;
+
+        /// <summary>Command entry for this match (NET-004); match composition attaches the gameplay dispatcher to it.</summary>
+        public ServerCommandRouter Commands => _commands;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootIfDedicatedServer()
@@ -120,9 +124,12 @@ namespace ScrappyGoblins.Online.MatchServer
                 return;
             }
 
+            // CustomMessagingManager exists only after StartServer; this runs before the first network tick reads client messages.
+            _commands.Bind(_networkManager);
+
             _isReady = true;
             MatchSessionManager.EnsureInstance().AttachDedicatedServer(
-                $"udp://{_settings.ListenAddress}:{_settings.Port}", _admission);
+                $"udp://{_settings.ListenAddress}:{_settings.Port}", _admission, _commands);
             WriteHealthSnapshot("ready", "Server listening and readiness checks passed.");
             Debug.Log(
                 $"{LogPrefix}[READY] Dedicated server ready — endpoint=udp://{_settings.ListenAddress}:{_settings.Port} " +
@@ -184,6 +191,7 @@ namespace ScrappyGoblins.Online.MatchServer
                 _networkManager.Shutdown();
             }
 
+            _commands?.Unbind();
             _admission?.Unbind();
             _diagnostics?.UnbindCallbacks();
 
@@ -274,6 +282,7 @@ namespace ScrappyGoblins.Online.MatchServer
 
             _admission = new MatchAdmissionService(new MatchRoster(_settings.MatchId, _settings.MatchFormat));
             _admission.Bind(_networkManager);
+            _commands = new ServerCommandRouter(_admission);
             if (_settings.MaxClients < _admission.SeatCount)
             {
                 LogWarning($"maxClients={_settings.MaxClients} is below the {_settings.MatchFormat} roster size " +
@@ -368,6 +377,7 @@ namespace ScrappyGoblins.Online.MatchServer
                 _networkManager.Shutdown();
             }
 
+            _commands?.Unbind();
             _admission?.Unbind();
             _diagnostics?.UnbindCallbacks();
             TerminateProcess(1);
