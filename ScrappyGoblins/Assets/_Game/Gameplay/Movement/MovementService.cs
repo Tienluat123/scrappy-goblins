@@ -62,24 +62,35 @@ namespace ScrappyGoblins.Gameplay.Movement
 
             // An older control assignment never takes the goblin back (NET-004 also rejects it first).
             if (caller.ControlRevision < actor.ControlRevision) return OperationResult<uint>.Rejected(ActionError.Unauthorized);
-            // Latest wins within one control assignment and turn; like NET-004, a new turn restarts the sequence.
-            if (caller.ControlRevision == actor.ControlRevision && input.TurnId == actor.InputTurnId
-                && input.InputSequence <= actor.LastSequence)
+            // Within one control assignment the (TurnId, sequence) watermark only moves forward, as in NET-004:
+            // a sample from an older turn or an older sequence of this turn never replaces newer intent.
+            bool sameStream = caller.ControlRevision == actor.ControlRevision && input.TurnId == actor.InputTurnId;
+            if (caller.ControlRevision == actor.ControlRevision && input.TurnId < actor.InputTurnId)
+                return OperationResult<uint>.Rejected(ActionError.StaleTurn);
+            if (sameStream && input.InputSequence <= actor.LastSequence)
                 return OperationResult<uint>.Rejected(ActionError.RequestConflict);
+
+            // Every check runs before any write, so a rejected sample neither stops movement nor moves the
+            // watermark. A stop on the current stream needs no permission; one that opens a new control
+            // assignment or turn must pass CheckMove like any other sample.
+            if (input.Axis != 0 && !_characters.IsAlive(input.ActorId))
+                return OperationResult<uint>.Rejected(ActionError.ActionNotAllowed);
+            if (input.Axis != 0 || !sameStream)
+            {
+                OperationResult<TurnState> allowed = _context.Authorization.CheckMove(caller, input);
+                if (!allowed.IsSuccess) return Fail<uint, TurnState>(allowed);
+            }
+
             actor.ControlRevision = caller.ControlRevision;
             actor.InputTurnId = input.TurnId;
             actor.LastSequence = input.InputSequence;
-
-            actor.Axis = 0;
-            if (input.Axis == 0) return OperationResult<uint>.Success(input.InputSequence);
-            if (!_characters.IsAlive(input.ActorId)) return OperationResult<uint>.Rejected(ActionError.ActionNotAllowed);
-            OperationResult<TurnState> allowed = _context.Authorization.CheckMove(caller, input);
-            if (!allowed.IsSuccess) return Fail<uint, TurnState>(allowed);
-
             actor.Axis = input.Axis;
-            actor.Caller = caller;
-            actor.Input = input;
-            actor.InputAtMs = _context.Clock.NowMs;
+            if (input.Axis != 0)
+            {
+                actor.Caller = caller;
+                actor.Input = input;
+                actor.InputAtMs = _context.Clock.NowMs;
+            }
             return OperationResult<uint>.Success(input.InputSequence);
         }
 

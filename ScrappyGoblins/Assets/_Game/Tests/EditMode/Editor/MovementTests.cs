@@ -152,6 +152,36 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void OlderTurnSampleIsRejectedAndKeepsMovement()
+        {
+            Assert.That(Input(2, 10, 1).IsSuccess);
+
+            Assert.That(Input(1, 99, 0).Error, Is.EqualTo(ActionError.StaleTurn));
+            Assert.That(Input(1, 99, -1).Error, Is.EqualTo(ActionError.StaleTurn));
+            Run(10);
+
+            Assert.That(Body.linearVelocity.x, Is.GreaterThan(0), "the older stop did not end the newer move");
+            Assert.That(Input(2, 10, -1).Error, Is.EqualTo(ActionError.RequestConflict), "watermark stayed at turn 2");
+            Assert.That(Input(2, 11, 1).IsSuccess);
+        }
+
+        [Test]
+        public void RejectedSampleKeepsMovementAndWatermark()
+        {
+            _authorization.CurrentTurn = 1;
+            Assert.That(Input(1, 1, 1).IsSuccess);
+
+            Assert.That(Input(5, 2, 1).Error, Is.EqualTo(ActionError.StaleTurn));
+            Assert.That(Input(5, 3, 0).Error, Is.EqualTo(ActionError.StaleTurn), "an unverified future-turn stop is refused");
+            Run(10, refresh: null);
+
+            Assert.That(Body.linearVelocity.x, Is.GreaterThan(0), "rejected samples did not stop the goblin");
+            Assert.That(EnergyLeft, Is.LessThan(100));
+            Assert.That(Input(1, 4, 1).IsSuccess, "the real turn's stream is not poisoned");
+            Assert.That(Input(1, 5, 0).IsSuccess, "a stop on the current stream needs no permission");
+        }
+
+        [Test]
         public void JumpUnderALowCeilingIsInvalidAndFree()
         {
             Block("Ceiling", new Vector2(0, 1.33f), new Vector2(4, 0.2f));
@@ -276,6 +306,9 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private OperationResult<uint> Move(float axis)
             => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, ++_sequence, axis));
+
+        private OperationResult<uint> Input(uint turnId, uint sequence, float axis)
+            => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, turnId, sequence, axis));
 
         /// <summary>Calls the owner directly, then commits like the dispatcher would.</summary>
         private OperationResult<MovementState> Jump()

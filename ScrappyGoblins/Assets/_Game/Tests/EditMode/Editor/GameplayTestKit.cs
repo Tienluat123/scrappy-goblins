@@ -34,9 +34,13 @@ namespace ScrappyGoblins.Tests.EditMode
         public sealed class Authorization : IActionAuthorization
         {
             public ActionError? Reject;
-            public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Result();
-            public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Result();
-            private OperationResult<TurnState> Result() => Reject.HasValue
+            /// <summary>When set, only this TurnId is allowed; any other is StaleTurn.</summary>
+            public uint? CurrentTurn;
+            public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Result(command.TurnId);
+            public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Result(input.TurnId);
+            private OperationResult<TurnState> Result(uint turnId) => CurrentTurn.HasValue && turnId != CurrentTurn
+                ? OperationResult<TurnState>.Rejected(ActionError.StaleTurn)
+                : Reject.HasValue
                 ? OperationResult<TurnState>.Rejected(Reject.Value)
                 : OperationResult<TurnState>.Success(new TurnState(1, 1, TeamId.TeamA, TurnPhase.ActTogether,
                     50000, null, new ActorActionState[0]));
