@@ -6,6 +6,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
@@ -17,6 +18,11 @@ namespace ScrappyGoblins.Tests.EditMode
     {
         private const ulong Actor = 7;
         private const float Dt = 0.02f;
+        // SlopeTerrain: a 25° ramp rises from (2, 0) to a plateau at RampTop.
+        private const float RampDegrees = 25;
+        private static readonly Vector2 RampFoot = new Vector2(2, 0);
+        private static readonly Vector2 RampTop = RampFoot
+            + 6 * new Vector2(Mathf.Cos(RampDegrees * Mathf.Deg2Rad), Mathf.Sin(RampDegrees * Mathf.Deg2Rad));
         private static readonly CommandContext Caller = new CommandContext(MatchId, 1, Actor, 1);
 
         private readonly List<GameObject> _objects = new List<GameObject>();
@@ -301,6 +307,171 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.That(EnergyLeft, Is.EqualTo(92));
         }
 
+        [Test]
+        public void StandingOnASlopeDoesNotSlide()
+        {
+            SlopeTerrain();
+            float x = 4.5f;
+            Body.position = new Vector2(x, (x - RampFoot.x) * Mathf.Tan(RampDegrees * Mathf.Deg2Rad) + 0.7f);
+            Run(25);
+            Vector2 start = Body.position;
+
+            Run(100);
+
+            Assert.That(Vector2.Distance(Body.position, start), Is.LessThan(0.02f));
+            Assert.That(_movement.Read(Actor).IsGrounded);
+        }
+
+        [Test]
+        public void WalkingUpASlopeClimbsIt()
+        {
+            SlopeTerrain();
+            Move(1);
+
+            Run(75, refresh: 1);
+
+            Assert.That(Body.position.x, Is.GreaterThan(4.2f), "horizontal speed holds on the ramp");
+            Assert.That(Body.position.y, Is.GreaterThan(1.6f));
+            Assert.That(_movement.Read(Actor).IsGrounded);
+        }
+
+        [Test]
+        public void WalkingDownASlopeStaysOnItAndCanJump()
+        {
+            SlopeTerrain();
+            Body.position = new Vector2(9, RampTop.y + 0.61f);
+            Run(10);
+
+            for (int i = 0; i < 60; i++) // over the crest and down the ramp
+            {
+                Run(1, refresh: -1);
+                Assert.That(_movement.Read(Actor).IsGrounded, $"grounded at step {i}");
+            }
+            Assert.That(Body.position.x, Is.LessThan(6.5f));
+
+            float y = Body.position.y;
+            Assert.That(Jump().IsSuccess);
+            Run(5);
+            Assert.That(Body.position.y, Is.GreaterThan(y + 0.3f), "the jump is not held to the ground");
+        }
+
+        [Test]
+        public void WalkingOverCellTerrainStaysGroundedBothWays()
+        {
+            Vector2 origin = CellTerrain(CellStairs);
+            Body.position = origin + new Vector2(1, CellTop + 0.7f);
+            Run(20);
+            var lost = new List<string>();
+            void Walk(float axis, int steps)
+            {
+                for (int i = 0; i < steps; i++)
+                {
+                    Run(1, refresh: axis);
+                    MovementState state = _movement.Read(Actor);
+                    if (!state.IsGrounded)
+                        lost.Add($"axis {axis} step {i}: x={state.Position.X - origin.x:F3} y={state.Position.Y - origin.y:F3}");
+                }
+            }
+
+            Walk(1, 150); // flat across a chunk seam, over the crest at x=4 and down the 25° stairs
+            Assert.That(Body.position.x - origin.x, Is.GreaterThan(9), "walked down the stairs");
+            Walk(-1, 60); // back up
+            Assert.That(Body.position.y - origin.y, Is.GreaterThan(3), "climbed back up the stairs");
+
+            Assert.That(lost, Is.Empty, string.Join("\n", lost));
+            Assert.That(Jump().IsSuccess, "can jump while walking on the stairs");
+        }
+
+        [Test]
+        public void JumpWorksAnywhereOnCellStairs()
+        {
+            Vector2 origin = CellTerrain(CellStairs);
+            var failed = new List<string>();
+            uint turn = 1;
+            for (float x = 4; x < 11; x += 0.05f)
+            {
+                Body.position = origin + new Vector2(x, CellStairs(x) + 0.7f);
+                Body.linearVelocity = Vector2.zero;
+                Run(40);
+                _energy.Apply(Trusted(), EnergyChange.Reset(Actor, ++turn));
+                _context.Events.Commit();
+                bool ground = _motor.ProbeGround(0.1f, out Vector2 normal, out float gap);
+                bool ceiling = _motor.IsBlocked(Vector2.up, 0.05f, 0.05f);
+                if (!Jump().IsSuccess)
+                    failed.Add($"x={x:F2}: ground={ground} normal={normal} gap={gap:F3} ceiling={ceiling} grounded={_movement.Read(Actor).IsGrounded}");
+                Run(80);
+            }
+
+            Assert.That(failed, Is.Empty, string.Join("\n", failed));
+        }
+
+        [Test]
+        public void WedgedInANarrowDipCountsAsGroundAndCanJump()
+        {
+            // 60° walls: neither side is ground alone, but together they hold the goblin up.
+            Vector2 origin = CellTerrain(x => Mathf.Min(CellTop, 3 + Mathf.Abs(x - 5) * Mathf.Tan(60 * Mathf.Deg2Rad)));
+            Body.position = origin + new Vector2(5, CellTop + 0.7f);
+            Run(60);
+            Vector2 resting = Body.position;
+            Run(50);
+
+            Assert.That(Vector2.Distance(Body.position, resting), Is.LessThan(0.02f), "rests in the dip");
+            Assert.That(_movement.Read(Actor).IsGrounded);
+            Assert.That(Jump().IsSuccess);
+        }
+
+        [Test]
+        public void JumpWhileWalkingDownStairsReachesFullHeight()
+        {
+            Vector2 origin = CellTerrain(CellStairs);
+            uint turn = 1;
+            var low = new List<string>();
+            for (float x = 4.5f; x < 9; x += 0.37f)
+            {
+                Body.position = origin + new Vector2(x, CellStairs(x) + 0.7f);
+                Body.linearVelocity = Vector2.zero;
+                Run(30);
+                _energy.Apply(Trusted(), EnergyChange.Reset(Actor, ++turn));
+                _context.Events.Commit();
+                Run(10, refresh: 1);
+
+                float takeoff = Body.position.y, peak = takeoff;
+                Assert.That(Jump().IsSuccess);
+                for (int i = 0; i < 40; i++)
+                {
+                    Run(1, refresh: 1);
+                    peak = Mathf.Max(peak, Body.position.y);
+                }
+                // Flat ground: 6 m/s up under 9.81 m/s² rises about 1.83.
+                if (peak - takeoff < 1.7f) low.Add($"x={x:F2}: rose {peak - takeoff:F2}");
+            }
+
+            Assert.That(low, Is.Empty, string.Join("\n", low));
+        }
+
+        // Cell terrain: flat at CellTop, then 25° stairs down from x=4 to x=12 (relative to its origin).
+        private const float CellTop = 4;
+
+        private static float CellStairs(float x) => CellTop - Mathf.Clamp(x - 4, 0, 8) * Mathf.Tan(25 * Mathf.Deg2Rad);
+
+        /// <summary>Real terrain colliders: 1/16-unit cells traced into staircases, in 2-unit chunks with seams.</summary>
+        private Vector2 CellTerrain(System.Func<float, float> surface)
+        {
+            const float cell = 1f / 16;
+            const int width = 320, height = 128;
+            var origin = new Vector2(30, -2);
+            var cells = new TerrainCell[width * height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                cells[y * width + x] = (y + 0.5f) * cell < surface((x + 0.5f) * cell) ? TerrainCell.Destructible : TerrainCell.Empty;
+            var root = new GameObject("CellTerrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(root);
+            root.transform.position = origin;
+            root.AddComponent<TerrainColliderBuilder>()
+                .Bind(new TerrainMask(width, height, cell, new Vector2Data(origin.x, origin.y), cells), null, null);
+            return origin;
+        }
+
         private Rigidbody2D Body => _motor.Body;
         private double EnergyLeft => _energy.Read(Actor).CurrentEnergy.Value;
 
@@ -355,11 +526,19 @@ namespace ScrappyGoblins.Tests.EditMode
             return motor;
         }
 
-        private void Block(string name, Vector2 center, Vector2 size)
+        private void SlopeTerrain()
+        {
+            Vector2 along = (RampTop - RampFoot).normalized;
+            Vector2 down = new Vector2(along.y, -along.x) * 0.5f;
+            Block("Ramp", (RampFoot + RampTop) / 2 + down, new Vector2(Vector2.Distance(RampFoot, RampTop), 1), RampDegrees);
+            Block("Plateau", new Vector2(RampTop.x + 3, RampTop.y - 0.5f), new Vector2(6, 1));
+        }
+
+        private void Block(string name, Vector2 center, Vector2 size, float degrees = 0)
         {
             var value = new GameObject(name) { layer = LayerMask.NameToLayer("Terrain") };
             _objects.Add(value);
-            value.transform.position = center;
+            value.transform.SetPositionAndRotation(center, Quaternion.Euler(0, 0, degrees));
             value.AddComponent<BoxCollider2D>().size = size;
         }
     }
