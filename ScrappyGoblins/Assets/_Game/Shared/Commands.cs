@@ -105,7 +105,19 @@ namespace ScrappyGoblins.Shared
         }
     }
 
-    // Dig targeting remains with the GP-003 prototype; do not finalize its TBD payload here.
+    /// <summary>
+    /// Dig along <see cref="AimDegrees"/>, relative to the way the goblin faces (4.3.8, 4.6.9.5). The authority
+    /// supplies the goblin's position and facing and checks the aim range; the client sends neither.
+    /// </summary>
+    public sealed class DigCommand : GameplayCommand
+    {
+        public float AimDegrees { get; }
+        public DigCommand(string matchId, ulong actorId, uint turnId, uint requestId, float aimDegrees)
+            : base(matchId, actorId, turnId, requestId, ActionType.Dig)
+        {
+            AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+        }
+    }
 
     public readonly struct MoveInput
     {

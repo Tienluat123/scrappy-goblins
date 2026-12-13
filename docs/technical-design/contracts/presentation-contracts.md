@@ -42,7 +42,7 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
 | Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
 
-UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, charge/fire, chọn vũ khí và EndTurn qua Shared. F gọi `DigCommandFactory` do phần tích hợp GP-003 cung cấp; khi chưa có payload đã review, báo `ContractUnavailable` và không gửi command giả. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
+UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, charge/fire, chọn vũ khí và EndTurn qua Shared. F gửi `DigCommand` với góc ngắm hiện tại; vị trí và hướng mặt do authority quyết định. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
 
 `ClientInputIdentity` do session giữ theo match/actor, không tạo lại khi bật component hoặc mở UI. Khi nối lại phải giữ counter hoặc dùng baseline đã xác nhận; ControlRevision mới cần bind lại controller, không reset RequestId/InputSequence. UI không tạo CommandContext có quyền authority.
 

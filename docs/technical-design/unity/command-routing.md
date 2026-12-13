@@ -59,7 +59,6 @@ Trên Online Client, `MatchSessionManager.OnlineActions` có giá trị khi phi�
 
 | Nội dung | Hiện trạng | Task phụ trách |
 | --- | --- | --- |
-| `DigCommand` | Shared chưa có payload nên codec từ chối `ActionType.Dig` | GP-003 chốt payload, rồi thêm vào codec |
 | Giới hạn 32 request đang xử lý/actor | Dispatch chạy đồng bộ trên main thread nên chỉ chặn request trùng đang chạy | Xem lại nếu dispatcher chuyển sang bất đồng bộ |
 | Giới hạn tần suất input liên tục | Chưa áp dụng, contract còn TBD | NET-005 hoặc TEST-001 khi đo tải |
 | Cache sau reconnect | Khóa `(ActorId, RequestId)` giữ suốt trận; Client vào lại ghế phải tiếp tục `RequestId`, không bắt đầu lại từ 1 | NET-008 (#41) |

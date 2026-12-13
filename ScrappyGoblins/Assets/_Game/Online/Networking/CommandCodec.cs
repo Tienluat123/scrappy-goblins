@@ -101,6 +101,9 @@ namespace ScrappyGoblins.Online.Networking
                     case CancelChargeCommand cancel:
                         writer.Write(cancel.ChargeId);
                         break;
+                    case DigCommand dig:
+                        writer.Write(dig.AimDegrees);
+                        break;
                     default:
                         throw new NotSupportedException($"No wire layout for {command.GetType().Name}.");
                 }
@@ -156,8 +159,10 @@ namespace ScrappyGoblins.Online.Networking
                         case ActionType.CancelCharge:
                             command = new CancelChargeCommand(matchId, actorId, turnId, requestId, ReadClientId(reader));
                             break;
+                        case ActionType.Dig:
+                            command = new DigCommand(matchId, actorId, turnId, requestId, reader.ReadSingle());
+                            break;
                         default:
-                            // Dig has no Shared payload yet (GP-003); unknown values are rejected the same way.
                             error = $"Unsupported command type {type}.";
                             return false;
                     }

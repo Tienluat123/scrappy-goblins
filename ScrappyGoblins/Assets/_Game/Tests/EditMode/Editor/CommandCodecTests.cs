@@ -42,6 +42,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual("basic-cannon", fire.WeaponId);
             Assert.AreEqual(-12f, fire.AimDegrees);
             Assert.AreEqual(0.75f, fire.Power01);
+
+            Assert.AreEqual(-60f, ((DigCommand)RoundTrip(new DigCommand(Match, 3, 2, 17, -60f))).AimDegrees);
         }
 
         [Test]
@@ -98,15 +100,12 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void DigAndUnknownTypes_AreUnsupported()
+        public void UnknownTypes_AreUnsupported()
         {
-            byte[] dig = Encode(writer => WriteHeader(writer, ActionType.Dig, requestId: 5));
             byte[] unknown = Encode(writer => WriteHeader(writer, (ActionType)200, requestId: 6));
 
-            Assert.IsFalse(CommandCodec.TryDecodeCommand(dig, out _, out CommandHeader digHeader, out string digError));
-            Assert.IsFalse(CommandCodec.TryDecodeCommand(unknown, out _, out _, out string unknownError));
-            Assert.IsTrue(digHeader.CanReply);
-            StringAssert.Contains("Unsupported", digError);
+            Assert.IsFalse(CommandCodec.TryDecodeCommand(unknown, out _, out CommandHeader header, out string unknownError));
+            Assert.IsTrue(header.CanReply);
             StringAssert.Contains("Unsupported", unknownError);
         }
 

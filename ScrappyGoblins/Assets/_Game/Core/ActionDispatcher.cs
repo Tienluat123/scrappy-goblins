@@ -1,6 +1,7 @@
 using System;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Core
@@ -8,17 +9,20 @@ namespace ScrappyGoblins.Core
     /// <summary>
     /// Routes admitted requests to their gameplay owner and commits each one as a single operation (D1):
     /// events are published under one revision only when the owner accepted the request.
-    /// Commands without an owner yet (GP-002/GP-004) are rejected without changing state.
+    /// Commands without an owner yet (GP-002/GP-004), and Dig where the arena has no terrain, are rejected
+    /// without changing state.
     /// </summary>
     public sealed class ActionDispatcher : IActionDispatcher
     {
         private readonly GameplayContext _gameplay;
         private readonly MovementService _movement;
+        private readonly DigService _dig;
 
-        public ActionDispatcher(GameplayContext gameplay, MovementService movement)
+        public ActionDispatcher(GameplayContext gameplay, MovementService movement, DigService dig = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
+            _dig = dig;
         }
 
         public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
@@ -35,6 +39,8 @@ namespace ScrappyGoblins.Core
                 {
                     case JumpCommand jump:
                         return Complete(command, _movement.Jump(authority, jump));
+                    case DigCommand dig when _dig != null:
+                        return Complete(command, _dig.Dig(authority, dig));
                     default:
                         return Result(command, ActionError.ActionNotAllowed);
                 }

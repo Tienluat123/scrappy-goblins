@@ -50,7 +50,13 @@ namespace ScrappyGoblins.Gameplay.Movement
         {
             Actor actor = _actors[actorId];
             Rigidbody2D body = actor.Motor.Body;
-            return new MovementState(actorId, ToData(body.position), ToData(body.linearVelocity), actor.Grounded);
+            return new MovementState(actorId, ToData(body.position), ToData(body.linearVelocity), actor.Grounded, actor.Facing);
+        }
+
+        public bool TryRead(ulong actorId, out MovementState state)
+        {
+            state = _actors.ContainsKey(actorId) ? Read(actorId) : default;
+            return _actors.ContainsKey(actorId);
         }
 
         /// <summary>Records the caller's latest move intent; charging happens per simulation step.</summary>
@@ -87,6 +93,8 @@ namespace ScrappyGoblins.Gameplay.Movement
             actor.Axis = input.Axis;
             if (input.Axis != 0)
             {
+                // Turning is part of the accepted intent, even against a wall or without Energy to move.
+                actor.Facing = input.Axis < 0 ? Facing.Left : Facing.Right;
                 actor.Caller = caller;
                 actor.Input = input;
                 actor.InputAtMs = _context.Clock.NowMs;
@@ -294,6 +302,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             public bool Airborne;
             public Vector2 AirborneVelocity;
             public bool JumpPending;
+            public Facing Facing;
 
             public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)
             { ActorId = actorId; Motor = motor; Config = config; }
