@@ -135,7 +135,9 @@ profiles. See [Networking environment](docs/technical-design/unity/networking-en
 for the NGO/Unity Transport setup, configurable endpoints, `Sandbox_Network`
 diagnostics, Nakama boundary, and multi-client / 150 ms RTT simulation workflow,
 and [Dedicated Server setup](docs/technical-design/unity/dedicated-server-setup.md)
-for building and running the headless match server (`NET-002`).
+for building and running the headless match server (`NET-002`). See
+[Match session](docs/technical-design/unity/match-session.md) for the
+`MatchSessionManager` modes and lifecycle (`NET-003`).
 The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
 record the team's agreed behavior for future gameplay implementation.
 
