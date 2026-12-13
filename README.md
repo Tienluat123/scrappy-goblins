@@ -137,7 +137,9 @@ diagnostics, Nakama boundary, and multi-client / 150 ms RTT simulation workflow,
 and [Dedicated Server setup](docs/technical-design/unity/dedicated-server-setup.md)
 for building and running the headless match server (`NET-002`). See
 [Match session](docs/technical-design/unity/match-session.md) for the
-`MatchSessionManager` modes and lifecycle (`NET-003`).
+`MatchSessionManager` modes and lifecycle (`NET-003`), and
+[Command routing](docs/technical-design/unity/command-routing.md) for how player
+requests reach gameplay authority (`NET-004`).
 The [projectile interaction decisions](docs/game-design/projectile-interactions.md)
 record the team's agreed behavior for future gameplay implementation.
 

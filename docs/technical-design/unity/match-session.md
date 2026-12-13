@@ -54,7 +54,7 @@ Mỗi Dedicated Server phục vụ một trận, định danh bằng `-matchId`/
 
 Phía Client, phiên Online Client chỉ chuyển `Running` khi nhận được ghế hợp lệ; `MatchSessionManager.LocalAssignment` giữ ghế đó cho UI và Gameplay. Nếu NGO đã báo kết nối nhưng sau `AssignmentTimeoutSeconds` (5 giây) vẫn chưa có ghế, hoặc payload không giải mã được, phiên chuyển `Failed`. Offline Practice và Tutorial nhận một ghế người chơi (ghế 0) trong roster 1v1 cục bộ với match ID `offline-<guid>` hoặc `tutorial-<guid>`; ghế đối thủ do Gameplay/AI lấp, không qua session.
 
-Phía server, NET-004 lấy định danh command bằng `MatchAdmissionService.TryGetCommandContext(clientId)`, truy cập qua `MatchSessionManager.ServerAdmission` hoặc `DedicatedServerBootstrap.Admission`; không dùng `PlayerId` hay `ActorId` do Client gửi. Khi đủ ghế, `CreateSetup(config, arenaId, spawnPoints)` tạo `MatchSetup` cho Match System (`MOD-01`) với roster và spawn theo thứ tự ghế; vị trí spawn là dữ liệu scene nên bên gọi truyền vào.
+Phía server, NET-004 ([Command Routing](command-routing.md)) lấy định danh command bằng `MatchAdmissionService.TryGetCommandContext(clientId)`, truy cập qua `MatchSessionManager.ServerAdmission` hoặc `DedicatedServerBootstrap.Admission`; không dùng `PlayerId` hay `ActorId` do Client gửi. Khi đủ ghế, `CreateSetup(config, arenaId, spawnPoints)` tạo `MatchSetup` cho Match System (`MOD-01`) với roster và spawn theo thứ tự ghế; vị trí spawn là dữ liệu scene nên bên gọi truyền vào.
 
 Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tra credential, nên `UserId` trong roster để trống. Credential do Nakama cấp, `VerifyAdmission` và kênh bảo vệ credential theo [contract kết nối](../contracts/networking-backend-contracts.md#xác-minh-admission) thuộc BE-003. `ActorId` theo ghế là quy ước tạm cho tới khi INT-001 spawn goblin đúng định danh này. Khi một Client mất kết nối giữa trận, ghế được giải phóng ngay; giữ ghế, AI takeover và reconnect thuộc NET-008.
 
@@ -67,5 +67,4 @@ Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tr
 | Giữ ghế, AI takeover và reconnect | NET-008 (#41) |
 | Nút Offline Practice/Play Online trên Main Menu và chuyển scene | UI-002 (#86), Scene Management `MOD-28` |
 | Đồng bộ trạng thái trận | NET-005 (#84) |
-| Gửi command từ client lên server | NET-004 (#83) |
 | Đăng nhập, lobby và cấp phát server qua Nakama | BE-002 (#42), BE-003 (#43) |
