@@ -130,6 +130,23 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void MaskChangeSubscribersAlreadySeeTheNewRevision()
+        {
+            var terrain = new TerrainService(Context(), "terrain", Filled(4, 4));
+            ulong? seen = null;
+            terrain.Mask.Changed += _ =>
+            {
+                seen = terrain.Revision;
+                terrain.MarkCollidersBuilt(); // a builder that rebuilds synchronously
+            };
+
+            terrain.Destroy(Authority(), Circle(1, 1, 1));
+
+            Assert.AreEqual(1ul, seen);
+            Assert.AreEqual(TerrainProgressStatus.Ready, terrain.ReadProgress().Status);
+        }
+
+        [Test]
         public void DestroyFromAnotherMatchIsRejectedWithoutChange()
         {
             var terrain = new TerrainService(Context(), "terrain", Filled(3, 3));

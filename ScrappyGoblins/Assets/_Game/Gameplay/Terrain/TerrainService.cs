@@ -51,13 +51,14 @@ namespace ScrappyGoblins.Gameplay.Terrain
         public OperationResult<TerrainProgress> Destroy(AuthorityContext authority, TerrainCarve carve)
         {
             if (!_context.Owns(authority)) return OperationResult<TerrainProgress>.Rejected(ActionError.Unauthorized);
-            if (Mask.Carve(carve) > 0)
-            {
-                ulong revision = ++Revision;
-                string matchId = _context.MatchId, terrainId = TerrainId;
-                _context.Events.Record((id, matchRevision) =>
-                    new TerrainChangedEvent(matchId, id, matchRevision, terrainId, revision, carve));
-            }
+            if (Mask.CountRemovable(carve) == 0) return OperationResult<TerrainProgress>.Success(ReadProgress());
+            // The revision moves before Mask.Changed fires, so a subscriber that rebuilds synchronously and
+            // reports MarkCollidersBuilt records the new revision, not the one before this carve.
+            ulong revision = ++Revision;
+            Mask.Carve(carve);
+            string matchId = _context.MatchId, terrainId = TerrainId;
+            _context.Events.Record((id, matchRevision) =>
+                new TerrainChangedEvent(matchId, id, matchRevision, terrainId, revision, carve));
             return OperationResult<TerrainProgress>.Success(ReadProgress());
         }
 
