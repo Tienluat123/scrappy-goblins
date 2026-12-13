@@ -91,6 +91,13 @@ namespace ScrappyGoblins.Shared
         { ActorId = actorId; Previous = previous; Current = current; }
     }
 
+    public sealed class PlayerEliminatedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ActorId { get; }
+        public PlayerEliminatedEvent(string matchId, ulong eventId, ulong matchRevision, ulong actorId)
+            : base(matchId, eventId, matchRevision) { ActorId = actorId; }
+    }
+
     public sealed class DamageAppliedEvent : ConfirmedGameplayEvent
     {
         public ulong TargetId { get; }
