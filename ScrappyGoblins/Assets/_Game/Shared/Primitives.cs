@@ -17,6 +17,7 @@ namespace ScrappyGoblins.Shared
     public enum ResolutionStatus { Pending, Ready, Faulted, TimedOut }
     public enum TerrainProgressStatus { Pending, Ready, Faulted }
     public enum ChargeStatus { Charging, Fired, Canceled }
+    public enum Facing { Right, Left }
     public enum SubmissionStatus { Queued, NotSent, Unknown }
     public enum OperationStatus { Uninitialized, Success, Rejected, Faulted }
     public enum ActionError

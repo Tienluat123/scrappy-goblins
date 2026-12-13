@@ -381,7 +381,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             {
                 var v = ReadHud().Value;
                 return OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(v.Match, v.Turn, v.Players,
-                    v.VisibleCharacters, new[] { new MovementState(7, new Vector2Data(2, 3), new Vector2Data(0, 0), true) },
+                    v.VisibleCharacters, new[] { new MovementState(7, new Vector2Data(2, 3), new Vector2Data(0, 0), true, Facing.Right) },
                     v.PermittedEnergy, null, null, null, v.Wind, null, null));
             }
             public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)

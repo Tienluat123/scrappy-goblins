@@ -10,7 +10,7 @@ namespace ScrappyGoblins.Gameplay.Terrain
     /// </summary>
     public sealed class TerrainService
     {
-        private readonly string _matchId;
+        private readonly GameplayContext _context;
         private ulong? _colliderRevision;
         private bool _faulted;
 
@@ -20,9 +20,9 @@ namespace ScrappyGoblins.Gameplay.Terrain
         /// <summary>0 is the authored baseline; each carve that removed at least one cell adds one.</summary>
         public ulong Revision { get; private set; }
 
-        public TerrainService(string matchId, string terrainId, TerrainMask mask)
+        public TerrainService(GameplayContext context, string terrainId, TerrainMask mask)
         {
-            _matchId = string.IsNullOrWhiteSpace(matchId) ? throw new ArgumentException("Match ID is required.", nameof(matchId)) : matchId;
+            _context = context ?? throw new ArgumentNullException(nameof(context));
             TerrainId = string.IsNullOrWhiteSpace(terrainId) ? throw new ArgumentException("Terrain ID is required.", nameof(terrainId)) : terrainId;
             Mask = mask ?? throw new ArgumentNullException(nameof(mask));
         }
@@ -45,13 +45,19 @@ namespace ScrappyGoblins.Gameplay.Terrain
 
         /// <summary>
         /// Removes the destructible part of the circle (explosions, events). Removing nothing is a success at the
-        /// current revision: repeated blasts apply to what is left and never restore cells.
+        /// current revision: repeated blasts apply to what is left and never restore cells. Records
+        /// TerrainChanged in the caller's operation, which commits it.
         /// </summary>
         public OperationResult<TerrainProgress> Destroy(AuthorityContext authority, TerrainCarve carve)
         {
-            if (authority == null) throw new ArgumentNullException(nameof(authority));
-            if (authority.MatchId != _matchId) return OperationResult<TerrainProgress>.Rejected(ActionError.Unauthorized);
-            if (Mask.Carve(carve) > 0) Revision++;
+            if (!_context.Owns(authority)) return OperationResult<TerrainProgress>.Rejected(ActionError.Unauthorized);
+            if (Mask.Carve(carve) > 0)
+            {
+                ulong revision = ++Revision;
+                string matchId = _context.MatchId, terrainId = TerrainId;
+                _context.Events.Record((id, matchRevision) =>
+                    new TerrainChangedEvent(matchId, id, matchRevision, terrainId, revision, carve));
+            }
             return OperationResult<TerrainProgress>.Success(ReadProgress());
         }
 

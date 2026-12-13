@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -40,6 +41,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private static TerrainCarve Circle(float x, float y, float radius) => new TerrainCarve(new Vector2Data(x, y), radius);
         private static AuthorityContext Authority(string operation = "op") => new AuthorityContext(Match, operation);
+        private static GameplayContext Context() => new GameplayContext(Match, new GameplayTestKit.Authorization(), new GameplayTestKit.Clock());
 
         [Test]
         public void CarveRemovesOnlyDestructibleCellsInsideAndReportsTheChangedCells()
@@ -86,7 +88,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 new[] { O, O, O, O, O, O },
                 new[] { O, O, O, D, B, D },
                 new[] { D, D, D, D, B, D });
-            var terrain = new TerrainService(Match, "terrain", mask);
+            var terrain = new TerrainService(Context(), "terrain", mask);
 
             OperationResult<TerrainCarve> right = terrain.PlanDig(new Vector2Data(1.5f, 1.5f), 0, 2, 0.6f);
             Assert.IsTrue(right.IsSuccess);
@@ -106,7 +108,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void RevisionMovesOnlyWhenCellsAreRemovedAndProgressWaitsForColliders()
         {
-            var terrain = new TerrainService(Match, "terrain", Filled(4, 4));
+            var terrain = new TerrainService(Context(), "terrain", Filled(4, 4));
             Assert.AreEqual(TerrainProgressStatus.Pending, terrain.ReadProgress().Status, "no collider built yet");
             terrain.MarkCollidersBuilt();
             Assert.AreEqual(TerrainProgressStatus.Ready, terrain.ReadProgress().Status);
@@ -130,7 +132,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void DestroyFromAnotherMatchIsRejectedWithoutChange()
         {
-            var terrain = new TerrainService(Match, "terrain", Filled(3, 3));
+            var terrain = new TerrainService(Context(), "terrain", Filled(3, 3));
             OperationResult<TerrainProgress> result = terrain.Destroy(new AuthorityContext("other", "op"), Circle(1.5f, 1.5f, 1));
             Assert.AreEqual(ActionError.Unauthorized, result.Error);
             Assert.AreEqual(0, terrain.Revision);
@@ -173,7 +175,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _objects.Add(root);
             root.transform.position = new Vector3(-8, -4, 0);
             var builder = root.AddComponent<TerrainColliderBuilder>();
-            var terrain = new TerrainService(Match, "terrain", mask);
+            var terrain = new TerrainService(Context(), "terrain", mask);
             builder.Bind(mask, terrain.MarkCollidersBuilt, terrain.MarkCollidersFaulted);
             Assert.AreEqual(TerrainProgressStatus.Ready, terrain.ReadProgress().Status, "baseline built on bind");
             Assert.IsTrue(IsSolid(root, new Vector2(0, 0)));

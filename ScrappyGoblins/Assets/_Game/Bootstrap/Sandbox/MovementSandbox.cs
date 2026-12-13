@@ -37,7 +37,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         {
             FirstPlayableGameData data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             CharacterGameData character = data.GetCharacter(_characterId);
-            _turn = new SandboxTurn();
+            _turn = new SandboxTurn(MatchId, ActorId, PlayerId, "sandbox-movement");
             var gameplay = new GameplayContext(MatchId, _turn, _turn);
             var characters = new CharacterService(gameplay);
             var energy = new EnergyService(gameplay, data.Energy);
@@ -99,86 +99,6 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             if (GUILayout.Button(_turn.IsOpen ? "Close turn" : "Start next turn")) SetTurnOpen(!_turn.IsOpen);
             if (GUILayout.Button($"Drop from +{_dropHeight:0} u")) Drop();
             GUILayout.EndArea();
-        }
-
-        /// <summary>Stand-in for GP-004 turn authority and MOD-04 state reader; one team, one goblin.</summary>
-        private sealed class SandboxTurn : IActionAuthorization, IGameStateReader, IMatchService,
-            IGameplayEventSource, ISimulationClock
-        {
-            private GameplayEventLog _log;
-            private Action _stateChanged;
-            public CharacterService Characters { get; private set; }
-            public EnergyService Energy { get; private set; }
-            public MovementService Movement { get; private set; }
-            public uint TurnId { get; private set; }
-            public bool IsOpen { get; private set; }
-            public long NowMs => (long)(Time.timeAsDouble * 1000);
-
-            public event Action StateChanged { add => _stateChanged += value; remove => _stateChanged -= value; }
-            public event Action<ConfirmedGameplayEvent> EventReceived
-            {
-                add => _log.EventReceived += value;
-                remove => _log.EventReceived -= value;
-            }
-
-            public void Bind(GameplayEventLog log, CharacterService characters, EnergyService energy, MovementService movement)
-            {
-                _log = log;
-                _log.StateChanged += () => _stateChanged?.Invoke();
-                Characters = characters;
-                Energy = energy;
-                Movement = movement;
-            }
-
-            public void Open()
-            {
-                TurnId++;
-                IsOpen = true;
-                if (Characters.IsAlive(ActorId))
-                    Energy.Apply(new AuthorityContext(MatchId, $"turn-{TurnId}"), EnergyChange.Reset(ActorId, TurnId));
-                _log.Commit();
-                _stateChanged?.Invoke();
-            }
-
-            public void Close()
-            {
-                IsOpen = false;
-                Movement.StopInput(new AuthorityContext(MatchId, $"close-{TurnId}"), ActorId);
-                _stateChanged?.Invoke();
-            }
-
-            public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Allow(command.TurnId);
-            public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Allow(input.TurnId);
-
-            private OperationResult<TurnState> Allow(uint turnId)
-            {
-                if (turnId != TurnId) return OperationResult<TurnState>.Rejected(ActionError.StaleTurn);
-                return IsOpen ? OperationResult<TurnState>.Success(Turn())
-                    : OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
-            }
-
-            private TurnState Turn() => new TurnState(TurnId, 1, TeamId.TeamA,
-                IsOpen ? TurnPhase.ActTogether : TurnPhase.Resolve, 0, null,
-                new[] { new ActorActionState(ActorId, IsOpen ? ActorActionStatus.Acting : ActorActionStatus.Finished) });
-
-            private static MatchState Match()
-                => new MatchState(MatchId, GameMode.OfflinePractice, MatchFormat.OneVsOne, "sandbox-movement", MatchStatus.Running);
-
-            private static PlayerState[] Players() => new[] { new PlayerState(PlayerId, "sandbox", TeamId.TeamA, ActorId) };
-
-            public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Success(
-                new GameStateSnapshot(Match(), Turn(), Players(), new[] { Characters.Read(ActorId) },
-                    new[] { Movement.Read(ActorId) }, new[] { Energy.Read(ActorId) }, null, null, null, default, null, null));
-
-            public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Success(
-                new MatchReadModel(_log.Revision, 0, true, Match(), Turn(), Players(), new[] { Characters.Read(ActorId) },
-                    new[] { Energy.Read(ActorId) }, null, null, null, default, null, null));
-
-            public OperationResult<MatchState> Start(AuthorityContext authority, MatchSetup setup)
-                => OperationResult<MatchState>.Success(Match());
-
-            public OperationResult<MatchResult> Finish(AuthorityContext authority)
-                => OperationResult<MatchResult>.Rejected(ActionError.ActionNotAllowed);
         }
     }
 }

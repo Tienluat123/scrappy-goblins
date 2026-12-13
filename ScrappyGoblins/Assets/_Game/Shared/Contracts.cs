@@ -98,6 +98,21 @@ namespace ScrappyGoblins.Shared
             : base(matchId, eventId, matchRevision) { ActorId = actorId; }
     }
 
+    /// <summary>A carve that removed cells; replicas apply it on <see cref="TerrainRevision"/> − 1. Colliders may still be Pending.</summary>
+    public sealed class TerrainChangedEvent : ConfirmedGameplayEvent
+    {
+        public string TerrainId { get; }
+        public ulong TerrainRevision { get; }
+        public TerrainCarve Carve { get; }
+        public TerrainChangedEvent(string matchId, ulong eventId, ulong matchRevision, string terrainId,
+            ulong terrainRevision, TerrainCarve carve) : base(matchId, eventId, matchRevision)
+        {
+            TerrainId = ContractGuard.Id(terrainId, nameof(terrainId));
+            TerrainRevision = terrainRevision;
+            Carve = carve;
+        }
+    }
+
     public sealed class DamageAppliedEvent : ConfirmedGameplayEvent
     {
         public ulong TargetId { get; }

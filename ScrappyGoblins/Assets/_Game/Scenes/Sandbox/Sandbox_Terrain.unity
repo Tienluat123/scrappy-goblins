@@ -169,8 +169,15 @@ MonoBehaviour:
   _terrain: {fileID: 120121497}
   _colliders: {fileID: 120121498}
   _view: {fileID: 120121499}
-  _digger: {fileID: 1494550356}
+  _goblin: {fileID: 1494550359}
+  _characterId: digger
   _camera: {fileID: 1842316322}
+  _arenaBounds:
+    serializedVersion: 2
+    x: -16
+    y: -9
+    width: 32
+    height: 18
 --- !u!1 &58321700
 GameObject:
   m_ObjectHideFlags: 0
@@ -674,6 +681,7 @@ GameObject:
   - component: {fileID: 1494550356}
   - component: {fileID: 1494550357}
   - component: {fileID: 1494550358}
+  - component: {fileID: 1494550359}
   m_Layer: 8
   m_Name: TestPlayer
   m_TagString: Player
@@ -761,6 +769,18 @@ CapsuleCollider2D:
   m_Offset: {x: 0, y: 0}
   m_Size: {x: 0.8, y: 1.2}
   m_Direction: 0
+--- !u!114 &1494550359
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1494550355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 566404fd102350b0fb12c9b7a300fe29, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Movement.GoblinMotor
 --- !u!1 &1842316319
 GameObject:
   m_ObjectHideFlags: 0

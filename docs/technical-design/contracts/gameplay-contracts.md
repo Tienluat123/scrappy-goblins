@@ -259,7 +259,7 @@ TerrainProgress ReadProgress();
 
 GP-003 triển khai `TerrainService` cho một terrain mỗi trận. `TerrainMask` nằm ở Shared để authority, bản sao Client và phần hiển thị cùng áp dụng một phép khoét: chỉ xóa ô Destructible có tâm nằm trong hình tròn, ô Indestructible giữ nguyên. Mỗi lần khoét xóa được ít nhất một ô tăng revision thêm 1; khoét vào vùng đã trống vẫn thành công ở revision hiện tại.
 
-`PlanDig` thuần kiểm tra: đoạn từ điểm đào tới tâm đào không được đi qua ô bất hoại và trong bán kính phải còn ô phá được, nếu không trả `InvalidTarget` để bên điều phối không trừ Energy. Bên điều phối Dig (Core dispatcher) cung cấp vị trí goblin và hướng thế giới tính từ hướng mặt cùng `aimDegrees`, kiểm tra Energy, rồi trừ phí và khoét trong cùng một operation.
+`PlanDig` thuần kiểm tra: đoạn từ điểm đào tới tâm đào không được đi qua ô bất hoại và trong bán kính phải còn ô phá được, nếu không trả `InvalidTarget` để bên điều phối không trừ Energy. `DigService` (Gameplay, được `ActionDispatcher` gọi) điều phối Dig: kiểm tra goblin còn sống, quyền lượt, `aimDegrees` nằm trong tầm góc ngắm và đủ Energy, lấy vị trí và hướng mặt từ Movement, rồi trừ phí và khoét trong cùng một operation. Hướng mặt đổi theo `MoveInput` khác 0 được chấp nhận gần nhất, kể cả khi bị tường chặn; mặc định quay phải. Trận không có terrain thì Dig trả `ActionNotAllowed`.
 
 `TerrainColliderBuilder` dựng lại collider của các chunk bị ảnh hưởng ở FixedUpdate kế tiếp, chạy sau script khác nên kịp trước bước physics. Trước đó tiến độ là Pending; xong thì Ready với `ColliderRevision` bằng revision hiện tại; lỗi dựng chuyển Faulted. `TerrainChanged` phát khi commit, không chứng minh collider sẵn sàng; Resolution đọc `ReadProgress` trước khi chuyển lượt.
 

@@ -1,4 +1,10 @@
+using ScrappyGoblins.Core;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.Terrain;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -6,84 +12,110 @@ using UnityEngine;
 namespace ScrappyGoblins.Bootstrap.Sandbox
 {
     /// <summary>
-    /// Sandbox_Terrain only. Composes the real terrain owner, colliders and view. Left click blasts with the
-    /// Scrap Bomb's destruction radius; right click (or F) digs from the test goblin towards the pointer with
-    /// the configured dig range and radius. Dig Energy is charged once the dispatcher orchestrates Dig.
+    /// Sandbox_Terrain only. Composes the real terrain owner, colliders and view with the GP-001 services
+    /// offline behind UI-001 input: A/D move and turn, arrows aim, F digs through the dispatcher for Energy.
+    /// Left click stands in for an explosion (GP-002) with the Scrap Bomb's destruction radius.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TerrainSandbox : MonoBehaviour
     {
         private const string MatchId = "offline-sandbox-terrain";
+        private const ulong ActorId = 1;
+        private const int PlayerId = 1;
 
         [SerializeField] private TerrainAuthoring _terrain;
         [SerializeField] private TerrainColliderBuilder _colliders;
         [SerializeField] private TerrainView _view;
-        [SerializeField] private Transform _digger;
+        [SerializeField] private GoblinMotor _goblin;
+        [SerializeField] private string _characterId = FirstPlayableIds.Digger;
         [SerializeField] private Camera _camera;
+        [SerializeField] private Rect _arenaBounds = new Rect(-16, -9, 32, 18);
 
+        private SandboxTurn _turn;
+        private GameplayContext _gameplay;
+        private MatchComposition _composition;
+        private ClientPresentationRoot _client;
         private float _blastRadius;
-        private float _digRange;
-        private float _digRadius;
-        private uint _operations;
+        private uint _blasts;
         private string _last = "-";
 
-        public TerrainService Service { get; private set; }
-        public Transform Digger => _digger;
+        public TerrainService Terrain { get; private set; }
+        public GoblinMotor Goblin => _goblin;
+        public bool IsReady => Terrain != null;
+        public EnergyState ReadEnergy() => _turn.Energy.Read(ActorId);
+        public MovementState ReadMovement() => _turn.Movement.Read(ActorId);
 
         private void Start()
         {
             FirstPlayableGameData data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             WeaponDefinition bomb = data.GetWeapon(FirstPlayableIds.ScrapBomb);
             _blastRadius = data.GetProjectile(bomb.ProjectileDefinitionId).TerrainDestructionRadius;
-            _digRange = data.Physics.DigRange;
-            _digRadius = data.Physics.DigRadius;
+
+            _turn = new SandboxTurn(MatchId, ActorId, PlayerId, "sandbox-terrain");
+            _gameplay = new GameplayContext(MatchId, _turn, _turn);
+            var characters = new CharacterService(_gameplay);
+            var energy = new EnergyService(_gameplay, data.Energy);
+            var movement = new MovementService(_gameplay, characters, energy, data.Physics);
+            CharacterGameData character = data.GetCharacter(_characterId);
+            characters.Register(ActorId, character.Definition);
+            energy.Register(ActorId);
+            movement.Register(ActorId, _goblin, character.Movement);
 
             TerrainMask mask = _terrain.CreateMask();
-            Service = new TerrainService(MatchId, _terrain.TerrainId, mask);
-            _colliders.Bind(mask, Service.MarkCollidersBuilt, Service.MarkCollidersFaulted);
+            Terrain = new TerrainService(_gameplay, _terrain.TerrainId, mask);
+            _colliders.Bind(mask, Terrain.MarkCollidersBuilt, Terrain.MarkCollidersFaulted);
             _view.Bind(mask, _terrain.Shape);
+            var dig = new DigService(_gameplay, characters, energy, movement, Terrain, data.Physics);
+            _turn.Bind(_gameplay.Events, characters, energy, movement);
+
+            var authority = new AuthorityServices(MatchId, _gameplay, _turn,
+                new ActionDispatcher(_gameplay, movement, dig), _turn, _turn);
+            _composition = MatchComposition.CreateOffline(authority, new CommandContext(MatchId, PlayerId, ActorId, 1));
+            _composition.Presentation.Actions.ResultReceived += result => _last =
+                $"#{result.RequestId} {result.Status}{(result.Error.HasValue ? " " + result.Error : "")}";
+            _client = ClientPresentationRoot.Install(_composition, data, new ClientInputIdentity(MatchId, ActorId, 1),
+                PlayerId, _camera, _arenaBounds);
+            _turn.Open();
         }
 
+        /// <summary>Stand-in explosion, committed as its own operation like a projectile impact would be.</summary>
         public OperationResult<TerrainProgress> Blast(Vector2 point)
-            => Report("Blast", Service.Destroy(NextAuthority(), new TerrainCarve(new Vector2Data(point.x, point.y), _blastRadius)));
-
-        public OperationResult<TerrainProgress> Dig(Vector2 toward)
         {
-            Vector2 origin = _digger.position;
-            Vector2 direction = toward - origin;
-            OperationResult<TerrainCarve> plan = Service.PlanDig(new Vector2Data(origin.x, origin.y),
-                Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg, _digRange, _digRadius);
-            return Report("Dig", plan.IsSuccess
-                ? Service.Destroy(NextAuthority(), plan.Value)
-                : OperationResult<TerrainProgress>.Rejected(plan.Error.Value));
+            _gameplay.Events.BeginOperation();
+            OperationResult<TerrainProgress> result = Terrain.Destroy(new AuthorityContext(MatchId, $"blast:{++_blasts}"),
+                new TerrainCarve(new Vector2Data(point.x, point.y), _blastRadius));
+            _gameplay.Events.Commit();
+            _last = $"Blast -> terrain revision {result.Value.RequiredRevision}";
+            return result;
         }
 
-        private AuthorityContext NextAuthority() => new AuthorityContext(MatchId, $"sandbox:{++_operations}");
-
-        private OperationResult<TerrainProgress> Report(string action, OperationResult<TerrainProgress> result)
+        private void OnDestroy()
         {
-            _last = result.IsSuccess ? $"{action} -> revision {result.Value.RequiredRevision}" : $"{action} rejected: {result.Error}";
-            return result;
+            if (_client != null) Destroy(_client.gameObject);
+            _composition?.Dispose();
         }
 
         private void OnGUI()
         {
-            if (Service == null) return;
+            if (Terrain == null) return;
             Event current = Event.current;
-            bool dig = current.type == EventType.KeyDown && current.keyCode == KeyCode.F;
-            if (current.type == EventType.MouseDown || dig)
+            if (current.type == EventType.MouseDown && current.button == 0)
             {
                 Vector2 pointer = _camera.ScreenToWorldPoint(new Vector3(current.mousePosition.x,
                     Screen.height - current.mousePosition.y, -_camera.transform.position.z));
-                if (dig || current.button == 1) Dig(pointer);
-                else if (current.button == 0) Blast(pointer);
+                Blast(pointer);
                 current.Use();
             }
 
-            TerrainProgress progress = Service.ReadProgress();
-            GUI.Label(new Rect(10, 10, 600, 22), "Left click: blast   Right click / F: dig towards pointer");
-            GUI.Label(new Rect(10, 32, 600, 22), $"Revision {Service.Revision}  colliders {progress.ColliderRevision?.ToString() ?? "-"}  {progress.Status}");
-            GUI.Label(new Rect(10, 54, 600, 22), _last);
+            TerrainProgress progress = Terrain.ReadProgress();
+            MovementState motion = ReadMovement();
+            GUILayout.BeginArea(new Rect(10, 10, 360, 160), GUI.skin.box);
+            GUILayout.Label("A/D move, W jump, arrows aim, F dig; left click blasts");
+            GUILayout.Label($"Energy {ReadEnergy().CurrentEnergy.Value:0.0}  facing {motion.Facing}  aim {_client?.Input?.Controller?.AimDegrees ?? 0:0}°");
+            GUILayout.Label($"Terrain revision {Terrain.Revision}  colliders {progress.ColliderRevision?.ToString() ?? "-"}  {progress.Status}");
+            GUILayout.Label($"Last {_last}");
+            if (GUILayout.Button("Start next turn (refill Energy)")) { _turn.Close(); _turn.Open(); }
+            GUILayout.EndArea();
         }
     }
 }

@@ -380,9 +380,10 @@ EntityId actorId
 Vector2Data position
 Vector2Data velocity
 bool isGrounded
+Facing facing
 ```
 
-Hướng nhìn, dữ liệu nhận diện cú rơi/tiếp đất, lực và làm chậm: schema TBD. Passive physics không bị xóa khi StopInput hoặc đóng lượt.
+`facing` (Right/Left) theo `MoveInput` khác 0 được chấp nhận gần nhất; góc ngắm của Dig/Fire tính theo nó. Dữ liệu nhận diện cú rơi/tiếp đất, lực và làm chậm: schema TBD. Passive physics không bị xóa khi StopInput hoặc đóng lượt.
 
 ### EnergyState
 
@@ -804,7 +805,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage, Vector2Data impactPosition, EntityId? sourceActorId | Owner Health là MOD-05/13/15 theo loại mục tiêu; sourceActorId là goblin gây đòn (turret dùng chủ), null cho tác động không thuộc goblin |
 | ProjectileSpawned | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Sau thay đổi được xác nhận |
 | ProjectileExploded | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Chỉ khi nổ thật, một lần/projectile |
-| TerrainChanged | MOD-10 | TerrainId terrainId, Revision revision | Không chứng minh collider sẵn sàng |
+| TerrainChanged | MOD-10 | TerrainId terrainId, Revision terrainRevision, TerrainCarve carve | Chỉ phát khi có ô bị xóa; bản sao áp dụng carve trên revision liền trước. Không chứng minh collider sẵn sàng |
 | InventoryChanged | MOD-11 | EntityId actorId, Revision revision | State/delta theo revision |
 | WeaponCrafted | MOD-12 | EntityId actorId, WeaponId weaponId | Sau giao dịch nguyên vẹn |
 | AbilityUsed | MOD-13 | EntityId actorId, AbilityId abilityId | Sau các thay đổi liên quan hoàn tất |

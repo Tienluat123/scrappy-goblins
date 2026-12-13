@@ -54,8 +54,10 @@ namespace ScrappyGoblins.Shared
         public Vector2Data Position { get; }
         public Vector2Data Velocity { get; }
         public bool IsGrounded { get; }
-        public MovementState(ulong actorId, Vector2Data position, Vector2Data velocity, bool isGrounded)
-        { ActorId = actorId; Position = position; Velocity = velocity; IsGrounded = isGrounded; }
+        /// <summary>Set by the last move input; aim is relative to it (4.6.9.5).</summary>
+        public Facing Facing { get; }
+        public MovementState(ulong actorId, Vector2Data position, Vector2Data velocity, bool isGrounded, Facing facing)
+        { ActorId = actorId; Position = position; Velocity = velocity; IsGrounded = isGrounded; Facing = facing; }
     }
 
     public readonly struct EnergyState
