@@ -1,6 +1,6 @@
 # Dữ liệu dùng chung giữa các module
 
-**DES-002**, bước 3.4, phiên bản `0.2.0`, **Draft**, cập nhật 12/12/2026. Luật soạn, Khoa và Khôi review tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9).
+**DES-002**, bước 3.4, phiên bản `0.2.1`, **Draft**, cập nhật 13/12/2026. Luật soạn, Khoa và Khôi review tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9).
 
 ## Phạm vi và cách đọc
 
@@ -134,6 +134,8 @@ EnergyAmount movementCostPerSecond
 ```
 
 Chi phí craft, fire và ability đọc từ cấu hình tính năng, không chép thành hai nguồn giá. Đơn vị theo [EnergyAmount](#energyamount).
+
+Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond`, `JumpCost` và `DigCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire đọc giá từ từng `WeaponDefinition`, còn craft/ability nằm ngoài First Playable. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
 
 ### MaterialDefinition
 

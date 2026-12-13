@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b6ccd182eda449fac50148acb2b1d63, type: 3}
+  m_Name: GameData_FirstPlayable
+  m_EditorClassIdentifier: ScrappyGoblins.Bootstrap::ScrappyGoblins.Bootstrap.FirstPlayableConfig
+  _match: {fileID: 11400000, guid: 296baefc4dc3400790e37a543ba114e4, type: 2}
+  _energy: {fileID: 11400000, guid: f74a99c067e94acf863fd8fbd3960b68, type: 2}
+  _physics: {fileID: 11400000, guid: 9553dbe2bcc8429e8611751e7a42d0c3, type: 2}
+  _characters:
+  - {fileID: 11400000, guid: 368a85ae70f44fb899bacd17b3d12725, type: 2}
+  - {fileID: 11400000, guid: 492ed68cb7a14f0fb82e41bf1a462180, type: 2}
+  - {fileID: 11400000, guid: 9f673c3ac74841c49cbcefe6507c5b5d, type: 2}
+  - {fileID: 11400000, guid: 9b9f615d974843c9a3b08751db403768, type: 2}
+  _weapons:
+  - {fileID: 11400000, guid: 0e133132875f481fb6cb47549273a4f3, type: 2}
+  - {fileID: 11400000, guid: 5c3ec51b776b45a4b6cd2dca670afb19, type: 2}
