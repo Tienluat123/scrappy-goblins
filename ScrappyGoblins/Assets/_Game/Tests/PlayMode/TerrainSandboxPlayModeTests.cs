@@ -31,8 +31,6 @@ namespace ScrappyGoblins.Tests.PlayMode.GP003
             Assert.IsTrue(_sandbox.IsReady, "Sandbox composition failed to start.");
             Object.FindFirstObjectByType<GameplayInputDriver>().SendMessage("OnApplicationFocus", true);
             _goblin = _sandbox.Goblin.GetComponent<Rigidbody2D>();
-            // No input moves the goblin here, and the frictionless capsule would slide down slopes.
-            _goblin.constraints = RigidbodyConstraints2D.FreezePositionX | RigidbodyConstraints2D.FreezeRotation;
             yield return Fixed(90); // land on the terrain and settle
             Assert.That(_goblin.linearVelocity.magnitude, Is.LessThan(0.05f), "the goblin rests on the terrain colliders");
         }
