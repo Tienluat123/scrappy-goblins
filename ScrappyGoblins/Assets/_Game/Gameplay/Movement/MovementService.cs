@@ -17,7 +17,8 @@ namespace ScrappyGoblins.Gameplay.Movement
 
     /// <summary>
     /// MOD-06: owns move intent, jump and landing for each goblin (4.2.4). Paid control is charged per
-    /// simulation step through Energy; gravity, collisions and external velocity are never charged or cleared.
+    /// simulation step through Energy; gravity, collisions and external velocity are never charged or cleared,
+    /// except that standable ground stops a goblin from sliding on it.
     /// </summary>
     public sealed class MovementService
     {
@@ -26,10 +27,14 @@ namespace ScrappyGoblins.Gameplay.Movement
         // A wall closer than this counts as blocking, so pressing into it costs nothing. Covers the
         // resting gap Box2D keeps between touching shapes (about two default contact offsets).
         private const float BlockSkin = 0.05f;
-        // Upward speed below which a pending jump is treated as finished (landed or hit a ceiling).
+        // Upward speed below which leaving the ground is over (peak, ceiling or landing); also the smallest
+        // upward knockback that leaves it.
         private const float JumpSettleSpeed = 0.01f;
         // Speed under which a goblin on the ground counts as at rest for Resolve (4.1.4).
         private const float RestSpeed = 0.05f;
+        // How far below a goblin that stands on the ground still counts as ground, so walking over a crest or
+        // down a slope keeps it on the surface instead of running off into the air.
+        private const float GroundSnap = 0.1f;
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
@@ -71,7 +76,7 @@ namespace ScrappyGoblins.Gameplay.Movement
 
         /// <summary>
         /// Resolve's movement check (4.1.4): every goblin still in the arena stands on the ground with no move
-        /// intent, no pending jump and no noticeable speed. Goblins taken out of the simulation (abyss) count as settled.
+        /// intent, no jump/upward knockback in progress and no noticeable speed. Abyss removals count as settled.
         /// </summary>
         public bool AreAllSettled()
         {
@@ -79,7 +84,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             {
                 Rigidbody2D body = actor.Motor.Body;
                 if (!body.simulated) continue;
-                if (!actor.Grounded || actor.JumpPending || actor.Axis != 0
+                if (!actor.Grounded || actor.LeavingGround || actor.Axis != 0
                     || body.linearVelocity.sqrMagnitude > RestSpeed * RestSpeed) return false;
             }
             return true;
@@ -149,7 +154,8 @@ namespace ScrappyGoblins.Gameplay.Movement
             OperationResult<TurnState> allowed = _context.Authorization.Check(authority.Caller.Value, command);
             if (!allowed.IsSuccess) return Fail<MovementState, TurnState>(allowed);
             // A goblin wedged under a ceiling cannot rise, so that jump is invalid and costs nothing (4.2.6).
-            if (actor.JumpPending || !actor.Motor.ProbeGround(out _) || actor.Motor.IsBlocked(Vector2.up, BlockSkin, BlockSkin))
+            if (actor.LeavingGround || !actor.Motor.ProbeGround(actor.Grounded ? GroundSnap : 0, out _, out _)
+                || actor.Motor.IsBlocked(Vector2.up, BlockSkin, BlockSkin))
                 return OperationResult<MovementState>.Rejected(ActionError.ActionNotAllowed);
             EnergyChange cost = EnergyChange.Spend(command.ActorId, _energy.Config.JumpCost);
             error = _energy.Validate(cost);
@@ -157,9 +163,11 @@ namespace ScrappyGoblins.Gameplay.Movement
 
             _energy.Commit(cost);
             Rigidbody2D body = actor.Motor.Body;
-            // Velocity change is immediate so a second jump before the next step sees JumpPending.
-            body.linearVelocity += Vector2.up * (actor.Config.JumpImpulse / body.mass);
-            actor.JumpPending = true;
+            // On the ground the hold sets vertical speed (following a slope, closing a gap after a step), so the
+            // jump replaces it rather than adding to it: the same height on any ground. Velocity changes now so a
+            // second jump before the next step sees LeavingGround.
+            body.linearVelocity = new Vector2(body.linearVelocity.x, actor.Config.JumpImpulse / body.mass);
+            actor.LeavingGround = true;
             return OperationResult<MovementState>.Success(Read(command.ActorId));
         }
 
@@ -178,6 +186,8 @@ namespace ScrappyGoblins.Gameplay.Movement
                 Vector2 delta = new Vector2(effect.Impulse.X, effect.Impulse.Y) / body.mass;
                 body.linearVelocity += delta;
                 actor.KnockbackVelocity += delta.x;
+                // An upward push lifts the goblin off the ground instead of being held down like a bump.
+                if (delta.y > JumpSettleSpeed) actor.LeavingGround = true;
             }
             return OperationResult<MovementState>.Success(Read(effect.TargetId));
         }
@@ -222,8 +232,12 @@ namespace ScrappyGoblins.Gameplay.Movement
             Rigidbody2D body = actor.Motor.Body;
             if (!body.simulated) return;
 
-            bool grounded = actor.Motor.ProbeGround(out Vector2 groundNormal);
             Vector2 velocity = body.linearVelocity;
+            // A jump or an upward knockback leaves the ground; anything else that stood on it last step stays on
+            // it, even when bumps on cell edges and collider seams briefly push it up.
+            bool leaving = actor.LeavingGround;
+            bool grounded = actor.Motor.ProbeGround(actor.Grounded && !leaving ? GroundSnap : 0,
+                out Vector2 groundNormal, out float gap);
             if (!grounded)
             {
                 actor.Airborne = true;
@@ -235,10 +249,27 @@ namespace ScrappyGoblins.Gameplay.Movement
                 ApplyLanding(actor, body, groundNormal, dt);
             }
             actor.Grounded = grounded;
-            if (actor.JumpPending && (!grounded || velocity.y <= JumpSettleSpeed)) actor.JumpPending = false;
+            // Only stopping the rise ends it: contacts can lag a step behind the take-off, and a goblin that stood
+            // over a stair edge has none to lose.
+            if (actor.LeavingGround && velocity.y <= JumpSettleSpeed) actor.LeavingGround = false;
 
+            bool held = grounded && !leaving;
             float axis = PaidAxis(actor, dt);
-            ApplyControl(actor, body, axis, grounded, dt);
+            ApplyControl(actor, body, axis, grounded, held, dt);
+            if (held) HoldOnGround(body, groundNormal, gap, actor.ControlledVelocity + actor.KnockbackVelocity, dt);
+        }
+
+        /// <summary>
+        /// Keeps a goblin standing on ground there, as friction would (the colliders have none): only the given
+        /// horizontal speed moves it, along the surface; gravity's pull along a slope and any other sliding are
+        /// cancelled, and the gap left after a crest closes this step.
+        /// </summary>
+        private static void HoldOnGround(Rigidbody2D body, Vector2 normal, float gap, float speedX, float dt)
+        {
+            var along = new Vector2(speedX, -speedX * normal.x / normal.y);
+            Vector2 gravity = Physics2D.gravity * body.gravityScale;
+            Vector2 slide = gravity - Vector2.Dot(gravity, normal) * normal;
+            body.linearVelocity = along - slide * dt - normal * (gap * normal.y / dt);
         }
 
         /// <summary>Fall Damage once per landing from the speed into the supporting surface (4.6.9.4).</summary>
@@ -295,9 +326,9 @@ namespace ScrappyGoblins.Gameplay.Movement
         /// Moves only the controlled part of horizontal velocity, so knockback and other external velocity
         /// survive. Ground control is immediate, air control is acceleration-limited (4.6.9.5), and release
         /// decays the controlled part to zero over InputReleaseSeconds. Colliders have no friction, so the
-        /// horizontal knockback part is braked at the same rate once the goblin is on the ground and not rising.
+        /// horizontal knockback part is braked at the same rate while the ground holds the goblin.
         /// </summary>
-        private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, float dt)
+        private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, bool held, float dt)
         {
             MovementConfig config = actor.Config;
             float braking = config.Speed / config.InputReleaseSeconds * dt;
@@ -310,7 +341,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             if (axis == 0) next = Mathf.MoveTowards(controlled, 0, braking);
             else if (grounded) next = axis * config.Speed;
             else next = Mathf.MoveTowards(controlled, axis * config.Speed, config.AirControlAcceleration * dt);
-            float nextKnockback = grounded && velocity.y <= JumpSettleSpeed ? Mathf.MoveTowards(knockback, 0, braking) : knockback;
+            float nextKnockback = held ? Mathf.MoveTowards(knockback, 0, braking) : knockback;
 
             float change = next - controlled + nextKnockback - knockback;
             if (change != 0) body.linearVelocity = new Vector2(velocity.x + change, velocity.y);
@@ -354,7 +385,8 @@ namespace ScrappyGoblins.Gameplay.Movement
             public bool Grounded;
             public bool Airborne;
             public Vector2 AirborneVelocity;
-            public bool JumpPending;
+            /// <summary>Set by a jump or an upward knockback until the goblin stops rising (peak, ceiling or landing).</summary>
+            public bool LeavingGround;
             public Facing Facing;
 
             public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)

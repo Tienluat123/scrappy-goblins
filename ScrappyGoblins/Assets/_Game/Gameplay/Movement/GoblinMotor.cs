@@ -10,9 +10,8 @@ namespace ScrappyGoblins.Gameplay.Movement
     [RequireComponent(typeof(Rigidbody2D))]
     public sealed class GoblinMotor : MonoBehaviour
     {
-        // Ground: solid contact whose normal is within 45° of up (4.2.4); walls/ceilings never count.
-        private const float GroundMinNormalAngle = 45f;
-        private const float GroundMaxNormalAngle = 135f;
+        // Ground: support whose normal is within 45° of up (4.2.4); walls/ceilings never count.
+        private const float GroundMaxTilt = 45f;
         // A surface facing the move direction at least this steeply is a wall (or ceiling), not a slope.
         private const float WallMinNormal = 0.8f;
         private const int Capacity = 8;
@@ -37,21 +36,45 @@ namespace ScrappyGoblins.Gameplay.Movement
 
         internal void FallIntoAbyss() => _service?.EnterAbyss(this);
 
-        internal bool ProbeGround(out Vector2 normal)
+        /// <summary>
+        /// Finds standable ground: touching contacts, or else ground straight below within <paramref name="reach"/>.
+        /// Contacts on cell corners each lean a little, so the ground normal is their sum. Sides too steep to stand
+        /// on alone still count when together they hold the goblin up, as in a narrow dip.
+        /// <paramref name="gap"/> is how far below that ground is (0 when touching).
+        /// </summary>
+        internal bool ProbeGround(float reach, out Vector2 normal, out float gap)
         {
             ContactFilter2D filter = SolidFilter(gameObject.layer);
-            filter.SetNormalAngle(GroundMinNormalAngle, GroundMaxNormalAngle);
             int count = Body.GetContacts(filter, _contacts);
-            normal = Vector2.up;
-            float bestY = float.NegativeInfinity;
+            Vector2 ground = Vector2.zero, support = Vector2.zero;
             for (int i = 0; i < count; i++)
             {
-                if (_contacts[i].normal.y <= bestY) continue;
-                bestY = _contacts[i].normal.y;
-                normal = _contacts[i].normal;
+                Vector2 contact = _contacts[i].normal;
+                if (contact.y <= 0) continue; // walls and ceilings hold nothing up
+                support += contact;
+                if (IsGround(contact)) ground += contact;
             }
-            return count > 0;
+            gap = 0;
+            normal = (ground != Vector2.zero ? ground : support).normalized;
+            if (ground != Vector2.zero || (support != Vector2.zero && IsGround(normal))) return true;
+            normal = Vector2.up;
+            if (reach <= 0) return false;
+
+            count = Body.Cast(Vector2.down, filter, _hits, reach);
+            gap = float.PositiveInfinity;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit2D hit = _hits[i];
+                if (hit.distance >= gap || !IsGround(hit.normal)) continue;
+                gap = hit.distance;
+                normal = hit.normal;
+            }
+            if (!float.IsPositiveInfinity(gap)) return true;
+            gap = 0;
+            return false;
         }
+
+        private static bool IsGround(Vector2 normal) => normal.y >= Mathf.Cos(GroundMaxTilt * Mathf.Deg2Rad);
 
         /// <summary>
         /// True when a surface within <paramref name="skin"/> stops movement in <paramref name="direction"/>.

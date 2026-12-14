@@ -92,7 +92,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
             Vector2 move = projectile.Velocity * dt;
             if (!projectile.ClearOfSource) projectile.ClearOfSource = !TouchesSource(projectile);
 
-            switch (Sweep(projectile, move, out RaycastHit2D contact, out GoblinMotor goblin))
+            // Only contacts before the lifetime ends and before the bounds are left can resolve.
+            float reach = Math.Min(LifetimeLeft(projectile, dt), BoundsExit(projectile.Position, move));
+            switch (Sweep(projectile, move * reach, out RaycastHit2D contact, out GoblinMotor goblin))
             {
                 case Contact.Impact:
                     Impact(projectile, contact.centroid, goblin);
@@ -100,6 +102,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 case Contact.Cleanup:
                     Remove(projectile);
                     return;
+            }
+            if (reach < 1)
+            {
+                Remove(projectile);
+                return;
             }
 
             projectile.Position += move;
@@ -110,6 +117,21 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 return;
             }
             body.MoveTo(projectile.Position);
+        }
+
+        /// <summary>Fraction of this step's move made before the lifetime ends, from 0 to 1.</summary>
+        private static float LifetimeLeft(Projectile projectile, float dt)
+            => Mathf.Clamp01((projectile.Definition.LifetimeMs / 1000f - projectile.Age) / dt);
+
+        /// <summary>Fraction of <paramref name="move"/> made before leaving the simulation bounds, from 0 to 1.</summary>
+        private float BoundsExit(Vector2 from, Vector2 move)
+        {
+            float fraction = 1;
+            if (move.x > 0) fraction = Math.Min(fraction, (_bounds.xMax - from.x) / move.x);
+            else if (move.x < 0) fraction = Math.Min(fraction, (_bounds.xMin - from.x) / move.x);
+            if (move.y > 0) fraction = Math.Min(fraction, (_bounds.yMax - from.y) / move.y);
+            else if (move.y < 0) fraction = Math.Min(fraction, (_bounds.yMin - from.y) / move.y);
+            return Math.Max(fraction, 0);
         }
 
         private Contact Sweep(Projectile projectile, Vector2 move, out RaycastHit2D contact, out GoblinMotor goblin)
