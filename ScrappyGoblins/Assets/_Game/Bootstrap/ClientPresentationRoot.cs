@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.UI;
+using ScrappyGoblins.Presentation.VFX;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -22,6 +23,8 @@ namespace ScrappyGoblins.Bootstrap
         public GameplayInputDriver Input { get; private set; }
         public GameplayCameraRig CameraRig { get; private set; }
         public MatchHudView Hud { get; private set; }
+        public GameplayFeedbackView Feedback { get; private set; }
+        private GameplayFeedbackPresenter _feedback;
 
         public static ClientPresentationRoot Install(MatchComposition composition, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, Camera output, Rect arenaViewBounds)
@@ -62,6 +65,12 @@ namespace ScrappyGoblins.Bootstrap
                 root.Hud.OverviewRequested += root.CameraRig.ShowOverview;
                 root.Hud.FollowRequested += root.CameraRig.ResetFollow;
                 root.Input.PauseRequested += root.Hud.TogglePause;
+                var feedback = new GameObject("GameplayFeedback");
+                feedback.transform.SetParent(root.transform, false);
+                root.Feedback = feedback.AddComponent<GameplayFeedbackView>();
+                root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId, identity.ActorId);
+                root._feedback.CueRaised += root.PlayCue;
+                if (root.Hud.IsModal) root.SetUiBlocked(true); // A result already on screen keeps gameplay input off.
                 Installed?.Invoke(root);
                 return root;
             }
@@ -75,6 +84,11 @@ namespace ScrappyGoblins.Bootstrap
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
+        private void PlayCue(FeedbackCue cue)
+        {
+            if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
+            else Feedback?.Play(cue);
+        }
         private void ReturnToMenu() => ExitRequested?.Invoke();
         public void Release()
         {
@@ -82,6 +96,13 @@ namespace ScrappyGoblins.Bootstrap
             _releasing = true;
             try
             {
+                _feedback?.Dispose(); _feedback = null;
+                if (Feedback != null)
+                {
+                    Feedback.Clear();
+                    if (Application.isPlaying) Destroy(Feedback.gameObject); else DestroyImmediate(Feedback.gameObject);
+                    Feedback = null;
+                }
                 if (Hud != null)
                 {
                     if (Input != null) Input.PauseRequested -= Hud.TogglePause;

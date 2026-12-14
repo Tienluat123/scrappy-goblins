@@ -41,12 +41,22 @@ namespace ScrappyGoblins.Presentation.UI
         private string _weaponKey;
         private MatchHudPresenter _presenter;
         private float _nextRefresh;
+        private GameObject _resultPanel;
+        private Text _resultTitle;
+        private Text _resultDetail;
+        private Button _resultReturn;
+        private MatchResultSummary _shownResult;
+        private Text _banner;
+        private float _bannerShownAt = float.NegativeInfinity;
+        private const float BannerSeconds = 1.8f;
         public event Action<bool> ModalChanged;
         public event Action ExitRequested;
         public event Action<float> ZoomRequested;
         public event Action OverviewRequested;
         public event Action FollowRequested;
-        public bool IsModal => _pausePanel.activeSelf;
+        public bool IsModal => _pausePanel.activeSelf || _shownResult != null;
+        public MatchResultSummary ShownResult => _shownResult;
+        public string BannerText => _banner != null && _banner.gameObject.activeSelf ? _banner.text : null;
         public Button EndTurnButton => _endTurn;
 
         public void EnsureEventSystem()
@@ -112,6 +122,7 @@ namespace ScrappyGoblins.Presentation.UI
         public void Render()
         {
             var p = _presenter;
+            if (p?.Result != null) ShowResult(p.Result);
             if (p == null || !p.Ready) { ShowWaiting(); return; }
             var turn = p.View.Turn;
             _round.text = turn == null ? "PREPARING MATCH" : $"ROUND {turn.RoundNumber}   /   {turn.ActiveTeam}   /   {turn.Phase}";
@@ -172,7 +183,94 @@ namespace ScrappyGoblins.Presentation.UI
             _presenter?.EndTurn();
             EventSystem.current?.SetSelectedGameObject(null);
         }
-        public void TogglePause() => SetModal(!IsModal);
+        public void TogglePause() { if (_shownResult == null) SetModal(!IsModal); }
+
+        /// <summary>Turn-transition placeholder; suppressed once the official result is on screen.</summary>
+        public void ShowBanner(string text)
+        {
+            if (_shownResult != null || string.IsNullOrEmpty(text)) return;
+            if (_banner == null)
+            {
+                _banner = NewText("TurnBanner", transform, 34, FontStyle.Bold, TextAnchor.MiddleCenter);
+                var rect = _banner.rectTransform;
+                rect.anchorMin = new Vector2(0.2f, 0.72f); rect.anchorMax = new Vector2(0.8f, 0.8f);
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                _banner.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
+            }
+            _banner.text = text;
+            _banner.gameObject.SetActive(true);
+            _bannerShownAt = Time.unscaledTime;
+        }
+
+        private void ShowResult(MatchResultSummary result)
+        {
+            if (_shownResult != null) return; // Shown once; later refreshes never swap the outcome.
+            _shownResult = result;
+            if (_banner != null) _banner.gameObject.SetActive(false);
+            BuildResultPanel();
+            _resultTitle.text = result.Title;
+            _resultTitle.color = result.Kind switch
+            {
+                MatchResultKind.Victory => new Color(1f, 0.85f, 0.3f),
+                MatchResultKind.Defeat => new Color(0.9f, 0.4f, 0.35f),
+                MatchResultKind.TechnicalFailure => new Color(0.75f, 0.78f, 0.85f),
+                _ => Color.white
+            };
+            _resultDetail.text = result.Detail;
+            _pausePanel.SetActive(false);
+            _resultPanel.SetActive(true);
+            _presenter?.SetModal(true);
+            ModalChanged?.Invoke(true);
+            EventSystem.current?.SetSelectedGameObject(_resultReturn.gameObject);
+        }
+
+        private void BuildResultPanel()
+        {
+            if (_resultPanel != null) return;
+            _resultPanel = new GameObject("ResultOverlay", typeof(RectTransform), typeof(Image));
+            var rect = (RectTransform)_resultPanel.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
+            _resultPanel.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.08f, 0.82f);
+            _resultTitle = NewText("Title", rect, 72, FontStyle.Bold, TextAnchor.MiddleCenter);
+            Place(_resultTitle.rectTransform, 0.62f, 0.76f);
+            _resultDetail = NewText("Detail", rect, 26, FontStyle.Normal, TextAnchor.UpperCenter);
+            Place(_resultDetail.rectTransform, 0.36f, 0.6f);
+            var button = new GameObject("ReturnToMenu", typeof(RectTransform), typeof(Image), typeof(Button));
+            var buttonRect = (RectTransform)button.transform;
+            buttonRect.SetParent(rect, false);
+            buttonRect.anchorMin = buttonRect.anchorMax = new Vector2(0.5f, 0.26f);
+            buttonRect.sizeDelta = new Vector2(320, 64);
+            button.GetComponent<Image>().color = new Color(0.95f, 0.62f, 0.2f);
+            _resultReturn = button.GetComponent<Button>();
+            var label = NewText("Label", buttonRect, 26, FontStyle.Bold, TextAnchor.MiddleCenter);
+            label.color = new Color(0.1f, 0.08f, 0.05f);
+            label.text = "RETURN TO MENU";
+            label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
+            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+            _resultReturn.onClick.AddListener(() =>
+            {
+                _resultReturn.interactable = false; // One cleanup per click burst; the session owner navigates.
+                Leave();
+            });
+        }
+
+        private static void Place(RectTransform rect, float bottom, float top)
+        {
+            rect.anchorMin = new Vector2(0.15f, bottom); rect.anchorMax = new Vector2(0.85f, top);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
+        private Text NewText(string name, Transform parent, int size, FontStyle style, TextAnchor anchor)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var text = go.GetComponent<Text>();
+            text.font = _round.font; text.fontSize = size; text.fontStyle = style; text.alignment = anchor;
+            text.color = Color.white; text.raycastTarget = false;
+            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Overflow;
+            return text;
+        }
         private void Resume() => SetModal(false);
         private void Leave() => ExitRequested?.Invoke();
         private void ZoomIn() { if (!IsModal) ZoomRequested?.Invoke(1); }
@@ -189,6 +287,12 @@ namespace ScrappyGoblins.Presentation.UI
         }
         private void Update()
         {
+            if (_banner != null && _banner.gameObject.activeSelf)
+            {
+                float t = (Time.unscaledTime - _bannerShownAt) / BannerSeconds;
+                if (t >= 1f) _banner.gameObject.SetActive(false);
+                else { var c = _banner.color; c.a = t < 0.75f ? 1f : (1f - t) * 4f; _banner.color = c; }
+            }
             if (_presenter == null || Time.unscaledTime < _nextRefresh) return;
             _nextRefresh = Time.unscaledTime + 0.1f;
             _presenter.Refresh(); // The authority supplies remaining time; the UI never advances the turn.

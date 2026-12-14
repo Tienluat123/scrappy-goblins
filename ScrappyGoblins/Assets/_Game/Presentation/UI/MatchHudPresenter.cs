@@ -17,10 +17,13 @@ namespace ScrappyGoblins.Presentation.UI
         private ulong _revision;
         private bool _disposed;
         private bool _modal;
+        private TeamId? _ownTeam;
         public MatchReadModel View { get; private set; }
+        /// <summary>The official result, kept once published even if the baseline is lost during cleanup.</summary>
+        public MatchResultSummary Result { get; private set; }
         public string Feedback { get; private set; } = "";
         public bool Ready => View != null && View.IsReady;
-        public bool CanRequest => Ready && !_modal && _input.CanRequestAction
+        public bool CanRequest => Ready && Result == null && !_modal && _input.CanRequestAction
             && _input.View.MatchRevision >= _revision && _input.View.Turn?.TurnId == View.Turn?.TurnId;
         public double? Health { get; private set; }
         public double? MaxHealth { get; private set; }
@@ -41,6 +44,7 @@ namespace ScrappyGoblins.Presentation.UI
             _identity = identity ?? throw new ArgumentNullException(nameof(identity));
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _context.Events.StateChanged += Refresh;
+            _context.Events.EventReceived += OnEvent;
             _input.ResultReceived += OnResult;
             Refresh();
         }
@@ -50,6 +54,12 @@ namespace ScrappyGoblins.Presentation.UI
             if (_disposed) return;
             var read = _context.State.ReadHud();
             MatchReadModel next = read.IsSuccess ? read.Value : null;
+            if (next != null && next.MatchId == _identity.MatchId)
+            {
+                foreach (var player in next.Players)
+                    if (player.ActorId == _identity.ActorId) _ownTeam = player.TeamId;
+                if (next.Result != null) AcceptResult(next.Result);
+            }
             if (next == null || !next.IsReady || next.MatchId != _identity.MatchId)
             {
                 View = null;
@@ -88,6 +98,21 @@ namespace ScrappyGoblins.Presentation.UI
             Changed?.Invoke();
         }
 
+        private void OnEvent(ConfirmedGameplayEvent value)
+        {
+            if (_disposed || !(value is MatchEndedEvent ended) || ended.MatchId != _identity.MatchId) return;
+            AcceptResult(ended.Result);
+            Changed?.Invoke();
+        }
+
+        private void AcceptResult(MatchResult result)
+        {
+            // MatchEnded is published once; a later copy can neither replace nor clear the shown result.
+            if (Result != null || result == null || result.MatchId != _identity.MatchId) return;
+            Result = MatchResultSummary.From(result, _ownTeam);
+            Feedback = "";
+        }
+
         private void ClearProjection()
         {
             Health = MaxHealth = Energy = MaxEnergy = null;
@@ -105,7 +130,7 @@ namespace ScrappyGoblins.Presentation.UI
 
         private void OnResult(CommandResult result)
         {
-            if (_disposed || result.MatchId != _identity.MatchId || result.ActorId != _identity.ActorId) return;
+            if (_disposed || Result != null || result.MatchId != _identity.MatchId || result.ActorId != _identity.ActorId) return;
             Feedback = result.Status == ActionStatus.Accepted ? "Action accepted." : result.Error switch
             {
                 ActionError.InsufficientEnergy => "Not enough Energy.",
@@ -123,6 +148,7 @@ namespace ScrappyGoblins.Presentation.UI
             if (_disposed) return;
             _disposed = true;
             _context.Events.StateChanged -= Refresh;
+            _context.Events.EventReceived -= OnEvent;
             _input.ResultReceived -= OnResult;
             Changed = null;
         }

@@ -286,6 +286,8 @@ MOD-24 đọc MatchResult chính thức từ MOD-01 qua nguồn online hoặc of
 
 Animation không quyết định thắng thua. Client không tự gửi kết quả chính thức lên backend; việc lưu thuộc luồng server tin cậy ở 3.6.
 
+UI-003 (**First Playable**) hiển thị kết quả bằng overlay trong HUD của Arena thay vì chuyển scene Results. `MatchHudPresenter` nhận MatchResult từ read model hoặc `MatchEndedEvent`, giữ kết quả đầu tiên kể cả khi mất baseline và không cho kết quả sau thay thế. `MatchResultSummary` hiển thị Victory/Defeat theo đội của người xem, Draw không nêu đội thắng, còn TechnicalFailure hiện thông báo riêng và không có thắng/hòa. Khi có kết quả, HUD chặn thao tác gameplay; nút RETURN TO MENU đi qua `ClientPresentationRoot.ExitRequested` để ClientMenuFlow hoặc MatchSandbox dừng session rồi về MainMenu.
+
 ## PC-10: Camera
 
 Luật phụ trách MOD-25. Camera nhận target/position được phép theo dõi và giới hạn nhìn.
@@ -343,6 +345,8 @@ MOD-27 do nhóm phụ trách, Luật tích hợp. Nhận event đã xác nhận 
 Với Sneak đang Vanish, đội đối thủ chỉ nhận phản hồi trúng đòn đã được MOD-19 lọc theo Core Rules 4.5.4: hiện dấu ! tại điểm tác động công bố sau khi server xác nhận mất máu. Không hiện sprite, Hit animation, tên, Health hoặc số damage của Sneak. Dấu đứng yên, hết sau thời gian cấu hình và chống lặp theo event; không tự suy đoán trúng đòn từ Client.
 
 Cùng EventId không phát lại hiệu ứng. Mở HUD không phát lại vụ nổ đã hết. Hiệu ứng không tạo damage, loot hoặc thay đổi kết quả.
+
+UI-003 dùng `GameplayFeedbackPresenter` lọc theo MatchId và chống lặp theo EventId cho DamageApplied, ProjectileExploded và TurnStarted; sau MatchEnded không phát thêm. `GameplayFeedbackView` vẽ vòng nổ, vòng trúng và số damage placeholder; banner đổi lượt nằm trên HUD. `ClientPresentationRoot.Release()` hủy đăng ký và xóa mọi hiệu ứng còn sống nên quay lại menu không để lại hay nhân đôi phản hồi. Lọc phản hồi Sneak/Vanish vẫn thuộc MOD-19 khi có GP-008.
 
 First Playable có thể dùng placeholder. Predicted VFX và cách đối chiếu với xác nhận còn TBD; không mặc định phát lần nữa khi acknowledgement đến.
 
