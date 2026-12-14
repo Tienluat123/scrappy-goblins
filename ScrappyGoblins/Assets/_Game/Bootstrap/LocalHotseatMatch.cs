@@ -10,6 +10,7 @@ using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.Terrain;
 using ScrappyGoblins.Shared;
@@ -24,12 +25,15 @@ namespace ScrappyGoblins.Bootstrap
         public readonly TerrainColliderBuilder Colliders;
         public readonly TerrainView View;
         public readonly ProjectileBody Projectile;
+        /// <summary>Per-weapon projectile bodies; any definition without one uses <see cref="Projectile"/>.</summary>
+        public readonly IReadOnlyList<ProjectileBody> WeaponProjectiles;
         public readonly Rect Bounds;
 
         public LocalArenaParts(TerrainAuthoring terrain, TerrainColliderBuilder colliders, TerrainView view,
-            ProjectileBody projectile, Rect bounds)
+            ProjectileBody projectile, Rect bounds, IReadOnlyList<ProjectileBody> weaponProjectiles = null)
         {
             Terrain = terrain; Colliders = colliders; View = view; Projectile = projectile; Bounds = bounds;
+            WeaponProjectiles = weaponProjectiles ?? Array.Empty<ProjectileBody>();
         }
     }
 
@@ -91,7 +95,8 @@ namespace ScrappyGoblins.Bootstrap
             parts.Colliders.Bind(mask, terrain.MarkCollidersBuilt, terrain.MarkCollidersFaulted);
             parts.View.Bind(mask, parts.Terrain.Shape);
             var combat = new CombatService(Gameplay, Characters, movement, data.Physics, terrain);
-            Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds);
+            Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
+                parts.WeaponProjectiles);
             var weapons = new WeaponService(Gameplay, Characters, Energy, movement, Projectiles, data.Physics,
                 data.Weapons, data.Projectiles);
             var dig = new DigService(Gameplay, Characters, Energy, movement, terrain, data.Physics);
@@ -107,11 +112,13 @@ namespace ScrappyGoblins.Bootstrap
                 ulong actorId = seat.Player.ActorId;
                 Characters.Register(actorId, character.Definition);
                 Energy.Register(actorId);
-                movement.Register(actorId, seat.Goblin, character.Movement);
+                Vector3 at = seat.Goblin.transform.position;
+                // Each goblin starts facing the arena centre, so its first shot aims at the other side.
+                Facing facing = at.x > parts.Bounds.center.x ? Facing.Left : Facing.Right;
+                movement.Register(actorId, seat.Goblin, character.Movement, facing);
                 combat.Register(actorId, seat.Player.TeamId);
                 weapons.Register(actorId, basic);
                 roster.Add(seat.Player);
-                Vector3 at = seat.Goblin.transform.position;
                 spawns.Add(new SpawnAssignment(actorId, new Vector2Data(at.x, at.y)));
             }
 
@@ -178,6 +185,14 @@ namespace ScrappyGoblins.Bootstrap
             Controlled = match.ActiveSeat();
             Root = ClientPresentationRoot.Install(Controlled.Composition, match.Data, Controlled.Identity,
                 Controlled.Player.PlayerId, output, arenaViewBounds, sharedScreen: true);
+            var views = new List<GoblinView>();
+            foreach (LocalSeat seat in match.Seats)
+                if (seat.Goblin.TryGetComponent(out GoblinView view))
+                {
+                    view.Bind(seat.Player.ActorId);
+                    views.Add(view);
+                }
+            Root?.ShowGoblins(views);
             match.Gameplay.Events.EventReceived += OnEvent;
         }
 

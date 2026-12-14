@@ -551,6 +551,17 @@ namespace ScrappyGoblins.Tests.EditMode
             _movement.Step(_motor, Dt);
         }
 
+        [Test]
+        public void SpawnFacingHoldsUntilTheFirstMove()
+        {
+            var root = new GameObject("Spawned") { layer = LayerMask.NameToLayer("Player") };
+            _objects.Add(root);
+            root.AddComponent<Rigidbody2D>();
+            _movement.Register(77, root.AddComponent<GoblinMotor>(), GameplayTestKit.Movement(), Facing.Left);
+            Assert.AreEqual(Facing.Left, _movement.Read(77).Facing);
+            Assert.AreEqual(Facing.Right, _movement.Read(Actor).Facing, "the default spawn facing is Right");
+        }
+
         private GoblinMotor Goblin(Vector2 position)
         {
             var root = new GameObject("Goblin") { layer = LayerMask.NameToLayer("Player") };
