@@ -125,6 +125,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 || charge.Status != ChargeStatus.Charging || charge.ControlRevision != authority.Caller.Value.ControlRevision
                 || !_characters.IsAlive(input.ActorId))
                 return OperationResult<ChargeState>.Rejected(ActionError.ActionNotAllowed);
+            // Past the deadline a sample no longer steers the charge the deadline fires (4.3.3).
+            OperationResult<TurnState> allowed = _context.Authorization.CheckAim(authority.Caller.Value, input);
+            if (!allowed.IsSuccess) return Fail<ChargeState>(allowed);
             if (input.InputSequence <= charge.LastAimSequence) return OperationResult<ChargeState>.Rejected(ActionError.RequestConflict);
             if (!Aim.InRange(input.AimDegrees, _weapons[charge.WeaponId].AimRangeDegrees))
                 return OperationResult<ChargeState>.Rejected(ActionError.InvalidArgument);
@@ -137,8 +140,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
         public OperationResult<ChargeState> CancelCharge(AuthorityContext authority, CancelChargeCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
-            ActionError? error = CheckCaller(authority, command.MatchId, command.ActorId, out Actor actor);
-            if (error.HasValue) return OperationResult<ChargeState>.Rejected(error.Value);
+            // Only before the deadline: a cancel past it would drop the shot the deadline fires (4.3.3).
+            OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
+            if (!acting.IsSuccess) return Fail<ChargeState>(acting);
             Charge charge = actor.Charge;
             if (charge == null || charge.ChargeId != command.ChargeId) return OperationResult<ChargeState>.Rejected(ActionError.InvalidArgument);
             if (charge.TurnId != command.TurnId) return OperationResult<ChargeState>.Rejected(ActionError.StaleTurn);
@@ -164,22 +168,24 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.RequestConflict);
             if (!Aim.InRange(command.AimDegrees, _weapons[charge.WeaponId].AimRangeDegrees))
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.InvalidArgument);
-            return Shoot(command.ActorId, actor, charge, command.AimDegrees);
+            return Shoot(command.ActorId, actor, charge, command.AimDegrees, _context.Clock.NowMs);
         }
 
         /// <summary>
         /// Deadline auto-fire (4.3.3), trusted: GP-004 calls it at the deadline, by ascending PlayerId, before it
-        /// stops accepting actions. Fires the actor's charge of <paramref name="turnId"/> at its current power
-        /// and latest aim, with the same weapon, life and Energy checks as a release; otherwise fires nothing.
+        /// stops accepting actions. Fires the actor's charge of <paramref name="turnId"/> at its power at
+        /// <paramref name="deadlineMs"/>, even if the caller runs later, and its latest aim, with the same weapon,
+        /// life and Energy checks as a release; otherwise fires nothing.
         /// </summary>
-        public OperationResult<IReadOnlyList<ProjectileState>> FireAtDeadline(AuthorityContext authority, ulong actorId, uint turnId)
+        public OperationResult<IReadOnlyList<ProjectileState>> FireAtDeadline(AuthorityContext authority, ulong actorId,
+            uint turnId, long deadlineMs)
         {
             if (!_context.Owns(authority)) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.Unauthorized);
             if (!_actors.TryGetValue(actorId, out Actor actor)) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.InvalidTarget);
             Charge charge = actor.Charge;
             if (charge == null || charge.TurnId != turnId || charge.Status != ChargeStatus.Charging || !_characters.IsAlive(actorId))
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.ActionNotAllowed);
-            return Shoot(actorId, actor, charge, charge.Aim);
+            return Shoot(actorId, actor, charge, charge.Aim, deadlineMs);
         }
 
         /// <summary>Trusted cancel without firing: accepted EndTurn, phase close or a disconnect (4.3.1).</summary>
@@ -188,7 +194,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (_actors.TryGetValue(actorId, out Actor actor)) CancelCharging(actor);
         }
 
-        private OperationResult<IReadOnlyList<ProjectileState>> Shoot(ulong actorId, Actor actor, Charge charge, float aim)
+        private OperationResult<IReadOnlyList<ProjectileState>> Shoot(ulong actorId, Actor actor, Charge charge, float aim,
+            long releasedAtMs)
         {
             WeaponDefinition weapon = _weapons[charge.WeaponId];
             if (!actor.Owned.Contains(weapon.WeaponId) || !_movement.TryRead(actorId, out MovementState goblin))
@@ -198,7 +205,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (error.HasValue) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(error.Value);
 
             ProjectileDefinition projectile = _projectileDefinitions[weapon.ProjectileDefinitionId];
-            float power = _physics.ChargePower((_context.Clock.NowMs - charge.StartedAtMs) / 1000.0, weapon.ShotPowerRange);
+            float power = _physics.ChargePower((releasedAtMs - charge.StartedAtMs) / 1000.0, weapon.ShotPowerRange);
             float speed = projectile.Speed.Min + (projectile.Speed.Max - projectile.Speed.Min) * power;
             Vector2 velocity = Aim.Direction(Aim.WorldDegrees(aim, goblin.Facing)) * speed;
             var origin = new Vector2(goblin.Position.X, goblin.Position.Y);

@@ -28,6 +28,7 @@ namespace ScrappyGoblins.Shared
     {
         OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command);
         OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input);
+        OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input);
     }
 
     public interface IActionDispatcher
@@ -149,5 +150,65 @@ namespace ScrappyGoblins.Shared
             ImpactPosition = impactPosition;
             SourceActorId = sourceActorId;
         }
+    }
+
+    public sealed class MatchStartedEvent : ConfirmedGameplayEvent
+    {
+        public MatchStartedEvent(string matchId, ulong eventId, ulong matchRevision)
+            : base(matchId, eventId, matchRevision) { }
+    }
+
+    /// <summary>The official result, published once; a technical failure carries no winner or draw.</summary>
+    public sealed class MatchEndedEvent : ConfirmedGameplayEvent
+    {
+        public MatchResult Result { get; }
+        public MatchEndedEvent(string matchId, ulong eventId, ulong matchRevision, MatchResult result)
+            : base(matchId, eventId, matchRevision) { Result = result ?? throw new ArgumentNullException(nameof(result)); }
+    }
+
+    public sealed class TurnStartedEvent : ConfirmedGameplayEvent
+    {
+        public uint TurnId { get; }
+        public TeamId TeamId { get; }
+        public int RoundNumber { get; }
+        public TurnStartedEvent(string matchId, ulong eventId, ulong matchRevision, uint turnId, TeamId teamId,
+            int roundNumber) : base(matchId, eventId, matchRevision)
+        { TurnId = turnId; TeamId = teamId; RoundNumber = roundNumber; }
+    }
+
+    public sealed class TurnEndedEvent : ConfirmedGameplayEvent
+    {
+        public uint TurnId { get; }
+        public TeamId TeamId { get; }
+        public TurnEndedEvent(string matchId, ulong eventId, ulong matchRevision, uint turnId, TeamId teamId)
+            : base(matchId, eventId, matchRevision) { TurnId = turnId; TeamId = teamId; }
+    }
+
+    public sealed class PhaseChangedEvent : ConfirmedGameplayEvent
+    {
+        public uint TurnId { get; }
+        public TeamId TeamId { get; }
+        public TurnPhase PreviousPhase { get; }
+        public TurnPhase NewPhase { get; }
+        public PhaseChangedEvent(string matchId, ulong eventId, ulong matchRevision, uint turnId, TeamId teamId,
+            TurnPhase previousPhase, TurnPhase newPhase) : base(matchId, eventId, matchRevision)
+        { TurnId = turnId; TeamId = teamId; PreviousPhase = previousPhase; NewPhase = newPhase; }
+    }
+
+    /// <summary>One goblin stopped acting in this turn (EndTurn, 4.1.3) while its team keeps the turn.</summary>
+    public sealed class ActorActionChangedEvent : ConfirmedGameplayEvent
+    {
+        public uint TurnId { get; }
+        public ActorActionState State { get; }
+        public ActorActionChangedEvent(string matchId, ulong eventId, ulong matchRevision, uint turnId,
+            ActorActionState state) : base(matchId, eventId, matchRevision) { TurnId = turnId; State = state; }
+    }
+
+    /// <summary>Wind for the whole round (4.5.6), chosen once when the round starts.</summary>
+    public sealed class WindChangedEvent : ConfirmedGameplayEvent
+    {
+        public WindState Wind { get; }
+        public WindChangedEvent(string matchId, ulong eventId, ulong matchRevision, WindState wind)
+            : base(matchId, eventId, matchRevision) { Wind = wind; }
     }
 }

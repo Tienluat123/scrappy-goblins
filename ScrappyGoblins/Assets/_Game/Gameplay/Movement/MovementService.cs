@@ -30,6 +30,8 @@ namespace ScrappyGoblins.Gameplay.Movement
         // Upward speed below which leaving the ground is over (peak, ceiling or landing); also the smallest
         // upward knockback that leaves it.
         private const float JumpSettleSpeed = 0.01f;
+        // Speed under which a goblin on the ground counts as at rest for Resolve (4.1.4).
+        private const float RestSpeed = 0.05f;
         // How far below a goblin that stands on the ground still counts as ground, so walking over a crest or
         // down a slope keeps it on the surface instead of running off into the air.
         private const float GroundSnap = 0.1f;
@@ -70,6 +72,22 @@ namespace ScrappyGoblins.Gameplay.Movement
         {
             state = _actors.ContainsKey(actorId) ? Read(actorId) : default;
             return _actors.ContainsKey(actorId);
+        }
+
+        /// <summary>
+        /// Resolve's movement check (4.1.4): every goblin still in the arena stands on the ground with no move
+        /// intent, no jump/upward knockback in progress and no noticeable speed. Abyss removals count as settled.
+        /// </summary>
+        public bool AreAllSettled()
+        {
+            foreach (Actor actor in _actors.Values)
+            {
+                Rigidbody2D body = actor.Motor.Body;
+                if (!body.simulated) continue;
+                if (!actor.Grounded || actor.LeavingGround || actor.Axis != 0
+                    || body.linearVelocity.sqrMagnitude > RestSpeed * RestSpeed) return false;
+            }
+            return true;
         }
 
         /// <summary>Records the caller's latest move intent; charging happens per simulation step.</summary>
