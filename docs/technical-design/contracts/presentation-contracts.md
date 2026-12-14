@@ -1,6 +1,6 @@
 # Giao tiếp giữa Presentation và các hệ thống
 
-**DES-002**, bước 3.7, phiên bản `0.2.2`, trạng thái **Draft**, cập nhật 13/12/2026
+**DES-002**, bước 3.7, phiên bản `0.2.3`, trạng thái **Draft**, cập nhật 14/12/2026
 
 Luật phụ trách Presentation, phối hợp Khoa về gameplay và Khôi về online/backend tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9). Deadline giữ **12/12/2026**.
 
@@ -181,6 +181,14 @@ event Action<ConfirmedGameplayEvent> EventReceived;
 Destroy consumer, unload scene hoặc đổi match phải hủy subscription và bỏ callback hết vòng đời. Hủy chờ UI không chứng minh authority đã hủy hành động.
 
 Mở lại panel đọc state hiện tại, không chỉ phát lại event cũ. State có revision cũ không ghi đè mới; Accepted và cập nhật state có thể đến khác thứ tự.
+
+### HUD First Playable
+
+`MatchHudPresenter` đọc `ReadHud`, lọc đúng ActorId và bỏ revision cũ. Thiếu baseline thì hiện chưa sẵn sàng, không hiển thị máu/Energy bằng 0. Timer đọc thời gian còn lại từ authority; góc và thanh lực đọc preview của UI-001. Khi Inventory chưa triển khai, slot dùng danh sách Basic của DATA-001, còn authority kiểm tra quyền sở hữu khi nhận yêu cầu.
+
+`ClientPresentationRoot.Install` gắn prefab `UI_MatchHud` vào cùng vòng đời input/camera. Nút End Turn và chọn vũ khí dùng chung controller, identity và pending với bàn phím. Focus trên HUD chặn phím gameplay nhưng vẫn cho nút hợp lệ gửi yêu cầu; modal chặn cả hai. Pause không sửa `Time.timeScale`. Release bỏ subscription, dọn HUD và input; bên gọi vẫn sở hữu composition.
+
+Nếu scene chưa có EventSystem, HUD tạo một EventSystem với bản clone UI actions riêng và giải phóng khi đóng. Không dùng chung default actions tĩnh hoặc bật map Gameplay của EventSystem.
 
 ## PC-04: Inventory UI
 
@@ -376,7 +384,8 @@ Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo
 | MainMenu | Create/JoinLobby thành công | Lobby |
 | Lobby | Allocation đúng và admission thành công | Arena_Prototype |
 | MainMenu đang tìm trận | Allocation đúng và admission thành công | Arena_Prototype |
-| MainMenu offline (**route Provisional/TBD**) | Local simulation được khởi tạo; điểm vào chưa được duyệt | Arena_Prototype |
+| MainMenu direct connect (**First Playable**) | NET-003 xác nhận admission và cấp seat; load scene rồi chờ baseline | Arena_Prototype |
+| MainMenu offline (**First Playable**) | NET-003 cấp seat local; load scene rồi chờ local simulation/baseline | Arena_Prototype |
 | Arena_Prototype | MatchResult chính thức đã có | Results |
 | Results | Người chơi chọn quay lại, cleanup hoàn tất | MainMenu |
 | Lobby | LeaveLobby hoặc mất phòng được backend xác nhận | MainMenu |
@@ -384,6 +393,8 @@ Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo
 ### Load Arena và bật điều khiển
 
 Online bắt đầu load theo driver đã chọn sau allocation/admission. Load scene, baseline và collider readiness hoàn tất rồi mới ClientReady/cho điều khiển theo server. Không đợi ClientReady trước khi bắt đầu load vì sẽ tạo vòng chờ.
+
+Trong First Playable, `MainMenuEntry` nối view với `ClientMenuFlow`; flow gọi NET-003 và là một scene driver của Client, không tự quản lý NGO. Starting chỉ hiện đang kết nối; Running phải có seat mới yêu cầu load Arena. Cancel/lỗi kết nối trả menu về trạng thái dùng được. Nếu Arena chưa có composition, HUD chỉ hiện đang chờ; INT-001/NET-005 cung cấp port thật qua `ClientPresentationRoot.Install`, không tạo baseline giả. Hai scene load không chạy đồng thời; mất kết nối/hủy trong lúc load xếp MainMenu sau lượt load hiện tại.
 
 Khoa/Khôi/Luật cần chọn một driver cho mỗi lần chuyển, tránh NGO và local loader cùng load/unload Arena. Server chỉ có Arena trong Scene List nên không mặc định server load Login hoặc Results cho Client.
 
