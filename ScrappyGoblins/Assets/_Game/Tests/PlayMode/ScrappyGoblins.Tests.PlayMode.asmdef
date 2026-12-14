@@ -6,6 +6,7 @@
     "ScrappyGoblins.Presentation",
     "ScrappyGoblins.Bootstrap",
     "ScrappyGoblins.Gameplay",
+    "ScrappyGoblins.Online",
     "UnityEngine.TestRunner",
     "Unity.InputSystem",
     "Unity.InputSystem.TestFramework",

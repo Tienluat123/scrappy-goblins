@@ -1,6 +1,6 @@
 # Giao tiếp giữa Presentation và các hệ thống
 
-**DES-002**, bước 3.7, phiên bản `0.2.2`, trạng thái **Draft**, cập nhật 13/12/2026
+**DES-002**, bước 3.7, phiên bản `0.2.5`, trạng thái **Draft**, cập nhật 14/12/2026
 
 Luật phụ trách Presentation, phối hợp Khoa về gameplay và Khôi về online/backend tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9). Deadline giữ **12/12/2026**.
 
@@ -182,6 +182,14 @@ Destroy consumer, unload scene hoặc đổi match phải hủy subscription và
 
 Mở lại panel đọc state hiện tại, không chỉ phát lại event cũ. State có revision cũ không ghi đè mới; Accepted và cập nhật state có thể đến khác thứ tự.
 
+### HUD First Playable
+
+`MatchHudPresenter` đọc `ReadHud`, lọc đúng ActorId và bỏ revision cũ. Thiếu baseline thì hiện chưa sẵn sàng, không hiển thị máu/Energy bằng 0. Timer đọc thời gian còn lại từ authority; góc và thanh lực đọc preview của UI-001. Khi Inventory chưa triển khai, slot dùng danh sách Basic của DATA-001, còn authority kiểm tra quyền sở hữu khi nhận yêu cầu.
+
+`ClientPresentationRoot.Install` gắn prefab `UI_MatchHud` vào cùng vòng đời input/camera. Nút End Turn và chọn vũ khí dùng chung controller, identity và pending với bàn phím. Focus trên HUD chặn phím gameplay nhưng vẫn cho nút hợp lệ gửi yêu cầu; modal chặn cả hai. Pause không sửa `Time.timeScale`. Release bỏ subscription, dọn HUD và input; bên gọi vẫn sở hữu composition.
+
+Nếu scene chưa có EventSystem, HUD tạo một EventSystem với bản clone UI actions riêng và giải phóng khi đóng. Không dùng chung default actions tĩnh hoặc bật map Gameplay của EventSystem.
+
 ## PC-04: Inventory UI
 
 Luật triển khai trong MOD-24, đọc Inventory và WeaponSelectionState qua nguồn chỉ đọc.
@@ -285,12 +293,16 @@ Luật phụ trách MOD-25. Camera nhận target/position được phép theo d�
 | Thao tác | Đầu vào | Kết quả cục bộ |
 | --- | --- | --- |
 | Follow | Actor/vị trí mục tiêu | Camera theo mục tiêu |
-| Pan | CameraPan và PointerDelta | Dịch góc nhìn |
-| Zoom | CameraZoom | Đổi mức zoom trong giới hạn |
+| Pan | Chuột giữa hoặc Shift + kéo chuột trái | Giữ góc nhìn tự do tại vị trí đã kéo |
+| Zoom | Cuộn chuột hoặc nút −/+ | Đổi mức zoom trong giới hạn theo arena và tỷ lệ Game View |
+| Overview | V hoặc MAP | Xem toàn arena, giữ mức zoom Follow để quay lại |
+| Return to actor | R hoặc FOLLOW; chủ động di chuyển | Trở về theo nhân vật |
 
 Camera không đổi vị trí goblin hoặc đồng bộ góc nhìn giữa người chơi. Focus impact/shake chỉ đưa vào khi được duyệt, chưa bổ sung hiệu ứng bắt buộc.
 
-UI-001 dùng `GameplayCameraRig` với Cinemachine, bounds do arena cung cấp, pan chuột giữa và zoom trong giới hạn local. Trong Resolve, framing dùng vị trí projectile được phép đọc, hoặc Movement của actor có trong VisibleCharacters. Snapshot client vẫn phải được MOD-19 lọc trước; camera không tự dò đối tượng ẩn. Chưa thêm shake hoặc focus impact.
+`GameplayCameraRig` dùng Cinemachine và bounds của arena. Trong Act, camera chỉ tự theo đạn của actor đang điều khiển, không bị đạn đồng đội kéo đi. Trong Resolve, camera xem chung các đạn được phép đọc; khi không còn đạn thì dùng Movement của actor có trong VisibleCharacters. Auto framing chỉ zoom ra khi cần, không ép zoom gần hơn mức người chơi chọn. Giữ view cuối của đạn một nhịp ngắn rồi quay lại; pan/zoom hoặc FOLLOW có thể ghi đè. Chuyển zoom có làm mượt; hotseat Sandbox_Match giữ vị trí camera hiện tại và mức zoom khi đổi người điều khiển.
+
+Overview tính giới hạn zoom từ kích thước arena và tỷ lệ Game View để khung hẹp vẫn xem hết map. Nút camera không nhận selection của EventSystem nên không hủy nạp lực đang giữ; modal vẫn chặn điều khiển camera. Snapshot client phải được MOD-19 lọc trước; camera không tự dò đối tượng ẩn hoặc đổi state gameplay. Chưa thêm shake hoặc focus impact.
 
 Sau khi session sẵn sàng, Bootstrap/INT-001 gọi `ClientPresentationRoot.Install` với composition, snapshot DATA-001, identity đã cấp, PlayerId, camera và bounds. Prefab là `Resources/ScrappyGoblins/UI_InputCameraClient`; DedicatedServer không tạo nó. Root chỉ sở hữu UI input/virtual camera; không mở transport, không sửa actor và không giải phóng composition mượn từ session. Khi tháo actor/session, NET-004 dừng ý định di chuyển; authority/MOD-09 xử lý charge còn chờ theo charge lifecycle, kể cả StartCharge chưa có kết quả. `Release()` tháo binding, dọn virtual camera và trả cấu hình camera; bên gọi xóa GameObject root khi không dùng nữa. CinemachineBrain thuộc camera của scene, được giữ để dùng lại.
 
@@ -376,7 +388,8 @@ Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo
 | MainMenu | Create/JoinLobby thành công | Lobby |
 | Lobby | Allocation đúng và admission thành công | Arena_Prototype |
 | MainMenu đang tìm trận | Allocation đúng và admission thành công | Arena_Prototype |
-| MainMenu offline (**route Provisional/TBD**) | Local simulation được khởi tạo; điểm vào chưa được duyệt | Arena_Prototype |
+| MainMenu direct connect (**First Playable**) | NET-003 xác nhận admission và cấp seat; load scene rồi chờ baseline | Arena_Prototype |
+| MainMenu offline (**First Playable**) | NET-003 cấp seat local; load scene rồi chờ local simulation/baseline | Arena_Prototype |
 | Arena_Prototype | MatchResult chính thức đã có | Results |
 | Results | Người chơi chọn quay lại, cleanup hoàn tất | MainMenu |
 | Lobby | LeaveLobby hoặc mất phòng được backend xác nhận | MainMenu |
@@ -384,6 +397,10 @@ Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo
 ### Load Arena và bật điều khiển
 
 Online bắt đầu load theo driver đã chọn sau allocation/admission. Load scene, baseline và collider readiness hoàn tất rồi mới ClientReady/cho điều khiển theo server. Không đợi ClientReady trước khi bắt đầu load vì sẽ tạo vòng chờ.
+
+Trong First Playable, `MainMenuEntry` nối view với `ClientMenuFlow`; flow gọi NET-003 và là một scene driver của Client, không tự quản lý NGO. Starting chỉ hiện đang kết nối; Running phải có seat mới yêu cầu load Arena. Cancel/lỗi kết nối trả menu về trạng thái dùng được. Nếu Arena chưa có composition, HUD chỉ hiện đang chờ; INT-001/NET-005 cung cấp port thật qua `ClientPresentationRoot.Install`, không tạo baseline giả. Hai scene load không chạy đồng thời; mất kết nối/hủy trong lúc load xếp MainMenu sau lượt load hiện tại.
+
+Khi thay HUD chờ, flow tắt HUD cũ trước rồi bảo đảm HUD mới có EventSystem hoạt động. `ClientPresentationRoot.ExitRequested` báo yêu cầu về menu; ClientMenuFlow xử lý session trong Arena, MatchSandbox xử lý thoát sandbox. Root không tự tạo menu flow hoặc session. HUD xóa thông báo kết quả hành động khi đổi lượt hoặc mất baseline.
 
 Khoa/Khôi/Luật cần chọn một driver cho mỗi lần chuyển, tránh NGO và local loader cùng load/unload Arena. Server chỉ có Arena trong Scene List nên không mặc định server load Login hoặc Results cho Client.
 

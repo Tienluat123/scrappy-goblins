@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Input;
+using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -12,11 +13,15 @@ namespace ScrappyGoblins.Bootstrap
     public sealed class ClientPresentationRoot : MonoBehaviour
     {
         public const string ResourcePath = "ScrappyGoblins/UI_InputCameraClient";
+        public const string HudResourcePath = "ScrappyGoblins/UI_MatchHud";
+        public static event Action<ClientPresentationRoot> Installed;
+        public event Action ExitRequested;
         private static readonly Dictionary<int, ClientPresentationRoot> ActiveRoots = new Dictionary<int, ClientPresentationRoot>();
         private int _outputId;
         private bool _releasing;
         public GameplayInputDriver Input { get; private set; }
         public GameplayCameraRig CameraRig { get; private set; }
+        public MatchHudView Hud { get; private set; }
 
         public static ClientPresentationRoot Install(MatchComposition composition, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, Camera output, Rect arenaViewBounds)
@@ -45,6 +50,19 @@ namespace ScrappyGoblins.Bootstrap
                 if (root.CameraRig == null || root.Input == null) throw new InvalidOperationException("Client prefab ports are missing.");
                 root.CameraRig.Bind(output, arenaViewBounds);
                 root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig);
+                var hudPrefab = Resources.Load<GameObject>(HudResourcePath);
+                if (hudPrefab == null) throw new InvalidOperationException("Missing Resources/" + HudResourcePath + ".prefab.");
+                root.Hud = Instantiate(hudPrefab, root.transform).GetComponent<MatchHudView>();
+                if (root.Hud == null) throw new InvalidOperationException("HUD prefab has no MatchHudView.");
+                root.Hud.EnsureEventSystem();
+                root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller));
+                root.Hud.ModalChanged += root.SetUiBlocked;
+                root.Hud.ExitRequested += root.ReturnToMenu;
+                root.Hud.ZoomRequested += root.CameraRig.ZoomStep;
+                root.Hud.OverviewRequested += root.CameraRig.ShowOverview;
+                root.Hud.FollowRequested += root.CameraRig.ResetFollow;
+                root.Input.PauseRequested += root.Hud.TogglePause;
+                Installed?.Invoke(root);
                 return root;
             }
             catch
@@ -57,11 +75,30 @@ namespace ScrappyGoblins.Bootstrap
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
+        private void ReturnToMenu() => ExitRequested?.Invoke();
         public void Release()
         {
             if (_releasing) return;
             _releasing = true;
-            try { Input?.Unbind(); }
+            try
+            {
+                if (Hud != null)
+                {
+                    if (Input != null) Input.PauseRequested -= Hud.TogglePause;
+                    Hud.ModalChanged -= SetUiBlocked; Hud.ExitRequested -= ReturnToMenu;
+                    if (CameraRig != null)
+                    {
+                        Hud.ZoomRequested -= CameraRig.ZoomStep;
+                        Hud.OverviewRequested -= CameraRig.ShowOverview;
+                        Hud.FollowRequested -= CameraRig.ResetFollow;
+                    }
+                    Hud.Unbind(); Hud.gameObject.SetActive(false);
+                    if (Application.isPlaying) Destroy(Hud.gameObject); else DestroyImmediate(Hud.gameObject);
+                    Hud = null;
+                }
+                Input?.Unbind();
+                ExitRequested = null;
+            }
             finally
             {
                 CameraRig?.Release();

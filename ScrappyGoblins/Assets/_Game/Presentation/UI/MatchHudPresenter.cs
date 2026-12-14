@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using ScrappyGoblins.Presentation.Input;
+using ScrappyGoblins.Shared;
+
+namespace ScrappyGoblins.Presentation.UI
+{
+    /// <summary>Recipient-scoped HUD projection. No authority operations or duplicate mutable gameplay state.</summary>
+    public sealed class MatchHudPresenter : IDisposable
+    {
+        private readonly PresentationContext _context;
+        private readonly ClientInputIdentity _identity;
+        private readonly GameplayInputController _input;
+        private readonly FirstPlayableGameData _data;
+        private bool _hasRevision;
+        private ulong _revision;
+        private bool _disposed;
+        private bool _modal;
+        public MatchReadModel View { get; private set; }
+        public string Feedback { get; private set; } = "";
+        public bool Ready => View != null && View.IsReady;
+        public bool CanRequest => Ready && !_modal && _input.CanRequestAction
+            && _input.View.MatchRevision >= _revision && _input.View.Turn?.TurnId == View.Turn?.TurnId;
+        public double? Health { get; private set; }
+        public double? MaxHealth { get; private set; }
+        public double? Energy { get; private set; }
+        public double? MaxEnergy { get; private set; }
+        public string Players { get; private set; } = "";
+        public string SelectedWeapon => Ready ? View.OwnWeaponSelection?.SelectedWeaponId : null;
+        public float Aim => _input.AimDegrees;
+        public float Power => _input.HasCharge ? _input.PreviewPower01 : 0;
+        public IReadOnlyList<WeaponDefinition> Weapons { get; private set; } = Array.Empty<WeaponDefinition>();
+        public event Action Changed;
+
+        public MatchHudPresenter(PresentationContext context, FirstPlayableGameData data,
+            ClientInputIdentity identity, GameplayInputController input)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _data = data ?? throw new ArgumentNullException(nameof(data));
+            _identity = identity ?? throw new ArgumentNullException(nameof(identity));
+            _input = input ?? throw new ArgumentNullException(nameof(input));
+            _context.Events.StateChanged += Refresh;
+            _input.ResultReceived += OnResult;
+            Refresh();
+        }
+
+        public void Refresh()
+        {
+            if (_disposed) return;
+            var read = _context.State.ReadHud();
+            MatchReadModel next = read.IsSuccess ? read.Value : null;
+            if (next == null || !next.IsReady || next.MatchId != _identity.MatchId)
+            {
+                View = null;
+                Feedback = "";
+                ClearProjection();
+                Changed?.Invoke();
+                return;
+            }
+            if (_hasRevision && next.MatchRevision < _revision) return;
+            if (View?.Turn?.TurnId != next.Turn?.TurnId) Feedback = "";
+            _revision = next.MatchRevision; _hasRevision = true; View = next;
+            ClearProjection();
+            foreach (var character in next.VisibleCharacters)
+                if (character.ActorId == _identity.ActorId) { Health = character.CurrentHealth; MaxHealth = character.MaxHealth; }
+            foreach (var energy in next.PermittedEnergy)
+                if (energy.ActorId == _identity.ActorId) { Energy = energy.CurrentEnergy.Value; MaxEnergy = energy.MaxEnergy.Value; }
+            var rows = new List<string>();
+            foreach (var player in next.Players)
+            {
+                string status = "Waiting";
+                if (next.Turn != null)
+                    foreach (var action in next.Turn.ActorActions)
+                        if (action.ActorId == player.ActorId) status = action.Status.ToString();
+                rows.Add($"P{player.PlayerId}  ·  {player.TeamId}  ·  {status}");
+            }
+            Players = string.Join("\n", rows);
+            var available = new List<WeaponDefinition>();
+            foreach (var weapon in _data.Weapons)
+            {
+                bool owned = next.OwnInventory == null && weapon.Category == WeaponCategory.Basic;
+                if (next.OwnInventory != null && next.OwnInventory.ActorId == _identity.ActorId)
+                    foreach (var item in next.OwnInventory.Weapons) owned |= item.WeaponId == weapon.WeaponId;
+                if (owned) available.Add(weapon);
+            }
+            Weapons = available.AsReadOnly();
+            Changed?.Invoke();
+        }
+
+        private void ClearProjection()
+        {
+            Health = MaxHealth = Energy = MaxEnergy = null;
+            Players = ""; Weapons = Array.Empty<WeaponDefinition>();
+        }
+
+        public void SetModal(bool modal) { _modal = modal; Changed?.Invoke(); }
+        public void EndTurn() { if (CanRequest) { _input.EndTurnFromUi(); Changed?.Invoke(); } }
+        public void SelectWeapon(string weaponId)
+        {
+            if (!CanRequest) return;
+            foreach (var weapon in Weapons)
+                if (weapon.WeaponId == weaponId) { _input.SelectWeaponFromUi(weaponId); return; }
+        }
+
+        private void OnResult(CommandResult result)
+        {
+            if (_disposed || result.MatchId != _identity.MatchId || result.ActorId != _identity.ActorId) return;
+            Feedback = result.Status == ActionStatus.Accepted ? "Action accepted." : result.Error switch
+            {
+                ActionError.InsufficientEnergy => "Not enough Energy.",
+                ActionError.StaleTurn => "The turn has changed.",
+                ActionError.ActionNotAllowed => "You cannot act right now.",
+                ActionError.ItemUnavailable => "This weapon is unavailable.",
+                _ => "Action rejected: " + result.Error
+            };
+            Refresh();
+        }
+
+        public static string Amount(double? value) => value?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _context.Events.StateChanged -= Refresh;
+            _input.ResultReceived -= OnResult;
+            Changed = null;
+        }
+    }
+}

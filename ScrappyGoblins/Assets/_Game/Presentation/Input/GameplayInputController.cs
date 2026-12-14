@@ -80,7 +80,8 @@ namespace ScrappyGoblins.Presentation.Input
             }
         }
 
-        public bool CanAct => HasActionWindow && !_blocked && !_completed && !_endPending;
+        public bool CanRequestAction => HasActionWindow && !_completed && !_endPending;
+        public bool CanAct => CanRequestAction && !_blocked;
 
         public float PreviewPower01
         {
@@ -186,6 +187,17 @@ namespace ScrappyGoblins.Presentation.Input
         public void EndTurn()
         {
             if (!CanAct) return;
+            SubmitEndTurn();
+        }
+
+        /// <summary>A focused HUD button may submit; modal gating belongs to its presenter.</summary>
+        public void EndTurnFromUi()
+        {
+            if (CanRequestAction) SubmitEndTurn();
+        }
+
+        private void SubmitEndTurn()
+        {
             _endPending = true;
             if (!Send(new EndTurnCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId())))
                 _endPending = false;
@@ -194,6 +206,16 @@ namespace ScrappyGoblins.Presentation.Input
         public void SelectWeapon(string weaponId)
         {
             if (!CanAct) return;
+            SubmitWeapon(weaponId);
+        }
+
+        public void SelectWeaponFromUi(string weaponId)
+        {
+            if (CanRequestAction) SubmitWeapon(weaponId);
+        }
+
+        private void SubmitWeapon(string weaponId)
+        {
             _data.GetWeapon(weaponId); // Unknown IDs must not be emitted by local UI.
             Send(new SelectWeaponCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), weaponId));
         }

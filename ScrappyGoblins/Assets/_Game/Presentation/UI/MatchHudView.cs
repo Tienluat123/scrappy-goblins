@@ -1,0 +1,212 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.InputSystem;
+
+namespace ScrappyGoblins.Presentation.UI
+{
+    /// <summary>UGUI placeholder HUD; renders only the presenter's permitted read model.</summary>
+    public sealed class MatchHudView : MonoBehaviour
+    {
+        [SerializeField] private Text _round;
+        [SerializeField] private Text _timer;
+        [SerializeField] private Text _wind;
+        [SerializeField] private Text _health;
+        [SerializeField] private Text _energy;
+        [SerializeField] private Text _aim;
+        [SerializeField] private Text _players;
+        [SerializeField] private Text _feedback;
+        [SerializeField] private Slider _healthBar;
+        [SerializeField] private Slider _energyBar;
+        [SerializeField] private Slider _powerBar;
+        [SerializeField] private Button _endTurn;
+        [SerializeField] private Button _pause;
+        [SerializeField] private Button _resume;
+        [SerializeField] private Button _leave;
+        [SerializeField] private GameObject _pausePanel;
+        [SerializeField] private Transform _slots;
+        [SerializeField] private Button _slotTemplate;
+        [SerializeField] private InputActionAsset _uiActionsAsset;
+        [SerializeField] private Button _zoomIn;
+        [SerializeField] private Button _zoomOut;
+        [SerializeField] private Button _overview;
+        [SerializeField] private Button _follow;
+        private InputActionAsset _ownedUiActions;
+        private GameObject _ownedEventSystem;
+        private readonly List<InputActionReference> _ownedActionReferences = new List<InputActionReference>();
+        private readonly List<Button> _weaponButtons = new List<Button>();
+        private string _weaponKey;
+        private MatchHudPresenter _presenter;
+        private float _nextRefresh;
+        public event Action<bool> ModalChanged;
+        public event Action ExitRequested;
+        public event Action<float> ZoomRequested;
+        public event Action OverviewRequested;
+        public event Action FollowRequested;
+        public bool IsModal => _pausePanel.activeSelf;
+        public Button EndTurnButton => _endTurn;
+
+        public void EnsureEventSystem()
+        {
+            if (EventSystem.current != null || FindFirstObjectByType<EventSystem>() != null) return;
+            if (_uiActionsAsset == null) throw new InvalidOperationException("The HUD needs its UI action asset.");
+            // Configure while inactive: do not borrow the Input System's static default action instance.
+            var system = new GameObject("UI_EventSystem");
+            system.SetActive(false);
+            system.transform.SetParent(transform, false);
+            system.AddComponent<EventSystem>();
+            var module = system.AddComponent<InputSystemUIInputModule>();
+            _ownedEventSystem = system;
+            _ownedUiActions = Instantiate(_uiActionsAsset);
+            module.actionsAsset = _ownedUiActions;
+            module.point = UiAction("Point"); module.leftClick = UiAction("Click");
+            module.rightClick = UiAction("RightClick"); module.middleClick = UiAction("MiddleClick");
+            module.scrollWheel = UiAction("ScrollWheel"); module.move = UiAction("Navigate");
+            module.submit = UiAction("Submit"); module.cancel = UiAction("Cancel");
+            system.SetActive(true);
+        }
+
+        private InputActionReference UiAction(string name)
+        {
+            var reference = InputActionReference.Create(_ownedUiActions.FindAction("UI/" + name, true));
+            _ownedActionReferences.Add(reference); return reference;
+        }
+
+        private void Awake()
+        {
+            _endTurn.onClick.AddListener(EndTurn);
+            _pause.onClick.AddListener(TogglePause);
+            _resume.onClick.AddListener(Resume);
+            _leave.onClick.AddListener(Leave);
+            _zoomIn?.onClick.AddListener(ZoomIn);
+            _zoomOut?.onClick.AddListener(ZoomOut);
+            _overview?.onClick.AddListener(Overview);
+            _follow?.onClick.AddListener(Follow);
+            _slotTemplate.gameObject.SetActive(false);
+            _pausePanel.SetActive(false);
+            ShowWaiting();
+        }
+
+        public void Bind(MatchHudPresenter presenter)
+        {
+            Unbind();
+            _presenter = presenter ?? throw new ArgumentNullException(nameof(presenter));
+            _presenter.Changed += Render;
+            Render();
+        }
+
+        public void ShowWaiting()
+        {
+            _round.text = "WAITING FOR MATCH"; _timer.text = "—"; _wind.text = "WIND  —";
+            _health.text = "HEALTH  —"; _energy.text = "ENERGY  —"; _aim.text = "AIM  —";
+            _players.text = ""; _feedback.text = "Session accepted. Waiting for match state…";
+            _endTurn.interactable = false;
+            _healthBar.gameObject.SetActive(false); _energyBar.gameObject.SetActive(false);
+            _powerBar.gameObject.SetActive(false);
+            foreach (var button in _weaponButtons) button.gameObject.SetActive(false);
+        }
+
+        public void Render()
+        {
+            var p = _presenter;
+            if (p == null || !p.Ready) { ShowWaiting(); return; }
+            var turn = p.View.Turn;
+            _round.text = turn == null ? "PREPARING MATCH" : $"ROUND {turn.RoundNumber}   /   {turn.ActiveTeam}   /   {turn.Phase}";
+            _timer.text = turn == null ? "—" : Mathf.CeilToInt(turn.RemainingTimeMs / 1000f) + "s";
+            _wind.text = $"WIND  {p.View.Wind.Acceleration.X:+0.0;-0.0;0.0}";
+            _health.text = "HEALTH  " + MatchHudPresenter.Amount(p.Health) + " / " + MatchHudPresenter.Amount(p.MaxHealth);
+            _energy.text = "ENERGY  " + MatchHudPresenter.Amount(p.Energy) + " / " + MatchHudPresenter.Amount(p.MaxEnergy);
+            _aim.text = $"AIM  {p.Aim:0}°     POWER  {p.Power * 100:0}%";
+            SetBar(_healthBar, p.Health, p.MaxHealth);
+            SetBar(_energyBar, p.Energy, p.MaxEnergy);
+            _powerBar.gameObject.SetActive(true); _powerBar.value = p.Power;
+            _players.text = p.Players;
+            _feedback.text = p.Feedback;
+            _endTurn.interactable = p.CanRequest;
+            var ids = new List<string>();
+            foreach (var weapon in p.Weapons) ids.Add(weapon.WeaponId);
+            string key = string.Join("|", ids);
+            if (_weaponKey != key) RebuildSlots(ids, key);
+            for (int i = 0; i < _weaponButtons.Count; i++)
+            {
+                _weaponButtons[i].gameObject.SetActive(true);
+                _weaponButtons[i].interactable = p.CanRequest;
+                _weaponButtons[i].GetComponentInChildren<Text>().text =
+                    (ids[i] == p.SelectedWeapon ? "●  " : "") + ids[i].Replace('-', ' ');
+            }
+        }
+
+        private static void SetBar(Slider bar, double? value, double? maximum)
+        {
+            bar.gameObject.SetActive(value.HasValue && maximum.HasValue && maximum.Value > 0);
+            if (bar.gameObject.activeSelf) bar.value = (float)(value.Value / maximum.Value);
+        }
+
+        private void RebuildSlots(List<string> ids, string key)
+        {
+            foreach (var button in _weaponButtons)
+            {
+                button.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(button.gameObject); else DestroyImmediate(button.gameObject);
+            }
+            _weaponButtons.Clear(); _weaponKey = key;
+            foreach (string id in ids)
+            {
+                string weaponId = id;
+                var button = Instantiate(_slotTemplate, _slots);
+                button.gameObject.SetActive(true);
+                button.onClick.AddListener(() =>
+                {
+                    _presenter?.SelectWeapon(weaponId);
+                    EventSystem.current?.SetSelectedGameObject(null);
+                });
+                _weaponButtons.Add(button);
+            }
+        }
+
+        private void EndTurn()
+        {
+            _presenter?.EndTurn();
+            EventSystem.current?.SetSelectedGameObject(null);
+        }
+        public void TogglePause() => SetModal(!IsModal);
+        private void Resume() => SetModal(false);
+        private void Leave() => ExitRequested?.Invoke();
+        private void ZoomIn() { if (!IsModal) ZoomRequested?.Invoke(1); }
+        private void ZoomOut() { if (!IsModal) ZoomRequested?.Invoke(-1); }
+        private void Overview() { if (!IsModal) OverviewRequested?.Invoke(); }
+        private void Follow() { if (!IsModal) FollowRequested?.Invoke(); }
+        private void SetModal(bool modal)
+        {
+            _pausePanel.SetActive(modal);
+            _presenter?.SetModal(modal);
+            ModalChanged?.Invoke(modal);
+            EventSystem.current?.SetSelectedGameObject(modal ? _resume.gameObject : null);
+            Render();
+        }
+        private void Update()
+        {
+            if (_presenter == null || Time.unscaledTime < _nextRefresh) return;
+            _nextRefresh = Time.unscaledTime + 0.1f;
+            _presenter.Refresh(); // The authority supplies remaining time; the UI never advances the turn.
+        }
+
+        public void Unbind()
+        {
+            if (_presenter != null) { _presenter.Changed -= Render; _presenter.Dispose(); }
+            _presenter = null;
+        }
+        private void OnDestroy()
+        {
+            Unbind();
+            if (_ownedEventSystem != null) _ownedEventSystem.SetActive(false);
+            foreach (var reference in _ownedActionReferences) DestroyOwned(reference);
+            if (_ownedUiActions != null) { _ownedUiActions.Disable(); DestroyOwned(_ownedUiActions); }
+        }
+        private static void DestroyOwned(UnityEngine.Object value)
+        { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
+    }
+}

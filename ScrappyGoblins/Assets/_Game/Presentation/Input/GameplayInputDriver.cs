@@ -46,7 +46,7 @@ namespace ScrappyGoblins.Presentation.Input
             _actions = Instantiate(_actionsAsset);
             _map = _actions.FindActionMap("Gameplay", true);
             foreach (string name in new[] { "Move", "Jump", "Aim", "Fire", "Dig", "EndTurn", "Pause",
-                "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "PointerDelta" }) _map.FindAction(name, true);
+                "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview", "PointerDelta" }) _map.FindAction(name, true);
             _map.Enable();
             _waitingForNeutral = _wasBlocked = true;
             _focused = Application.isFocused;
@@ -91,10 +91,16 @@ namespace ScrappyGoblins.Presentation.Input
                 }
                 if (Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
                 bool pointerOverUi = system != null && system.IsPointerOverGameObject();
-                if (_camera != null && !_uiBlocked && !uiFocused && _focused && !pointerOverUi)
+                if (_camera != null && !_uiBlocked && !uiFocused && _focused)
                 {
-                    if (GetAction("CameraPan").IsPressed()) _camera.PanPixels(GetAction("PointerDelta").ReadValue<Vector2>());
-                    _camera.Zoom(Read("CameraZoom"));
+                    if (Controller.CanAct && Mathf.Abs(Read("Move")) > 0.001f) _camera.ResetFollow();
+                    if (Pressed("CameraReset")) _camera.ResetFollow();
+                    if (Pressed("CameraOverview")) _camera.ShowOverview();
+                    if (!pointerOverUi)
+                    {
+                        if (GetAction("CameraPan").IsPressed()) _camera.PanPixels(GetAction("PointerDelta").ReadValue<Vector2>());
+                        _camera.Zoom(Read("CameraZoom"));
+                    }
                 }
                 UpdateCamera();
             }
@@ -133,15 +139,17 @@ namespace ScrappyGoblins.Presentation.Input
                 foreach (var m in snapshot.Movement)
                     if (m.ActorId == _identity.ActorId && IsVisible(m.ActorId))
                         _camera.SetFollowPosition(new Vector2(m.Position.X, m.Position.Y));
-                if (resolving)
+                if (resolving || snapshot.Projectiles.Count > 0)
                 {
-                    foreach (var p in snapshot.Projectiles) _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
-                    if (_resolvePoints.Count == 0)
+                    foreach (var p in snapshot.Projectiles)
+                        if (resolving || p.SourceActorId == _identity.ActorId)
+                            _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
+                    if (resolving && _resolvePoints.Count == 0)
                         foreach (var m in snapshot.Movement)
                             if (IsVisible(m.ActorId)) _resolvePoints.Add(new Vector2(m.Position.X, m.Position.Y));
                 }
             }
-            _camera.SetResolvePositions(resolving, _resolvePoints);
+            _camera.SetResolvePositions(resolving || _resolvePoints.Count > 0, _resolvePoints);
         }
 
         private bool IsVisible(ulong actorId)

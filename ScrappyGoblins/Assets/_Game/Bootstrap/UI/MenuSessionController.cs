@@ -1,0 +1,144 @@
+using System;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using ScrappyGoblins.Online.Networking;
+
+namespace ScrappyGoblins.Bootstrap.UI
+{
+    /// <summary>A NET-003 port for menu orchestration; Presentation never receives networking types.</summary>
+    public interface IMenuSession
+    {
+        MatchSessionSnapshot Current { get; }
+        SessionAssignment Assignment { get; }
+        event Action<MatchSessionSnapshot> Changed;
+        bool StartOnline(string address, ushort port);
+        bool StartLocal();
+        bool Stop(string reason);
+    }
+
+    /// <summary>Registers before synchronous local admission; only admitted sessions may request the arena.</summary>
+    public sealed class MenuSessionController : IDisposable
+    {
+        public const string MenuScene = "MainMenu";
+        public const string ArenaScene = "Arena_Prototype";
+        private readonly IMenuSession _session;
+        private readonly Action<string> _navigate;
+        private bool _requested;
+        private bool _arenaRequested;
+        private bool _disposed;
+        private MatchSessionMode _requestedMode;
+        public string Message { get; private set; } = "Connect to a server or start a local practice session.";
+        public bool Busy { get; private set; }
+        public bool IsError { get; private set; }
+        public event Action Changed;
+
+        public MenuSessionController(IMenuSession session, Action<string> navigate)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _navigate = navigate ?? throw new ArgumentNullException(nameof(navigate));
+            _session.Changed += OnSession;
+            if (_session.Current.IsActive) Show("A session is already active. Cancel it to choose another.", true, false);
+        }
+
+        public void Connect(string address, string portText)
+        {
+            if (_disposed || Busy || _session.Current.IsActive) return;
+            address = address?.Trim();
+            if (string.IsNullOrEmpty(address) || address.Split('.').Length != 4
+                || !IPAddress.TryParse(address, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork
+                || !ushort.TryParse(portText?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out ushort port) || port == 0)
+            {
+                Show("Enter an IPv4 address and a port from 1 to 65535.", false, true);
+                return;
+            }
+            Begin(MatchSessionMode.OnlineClient, () => _session.StartOnline(address, port));
+        }
+
+        public void Practice()
+        {
+            if (_disposed || Busy || _session.Current.IsActive) return;
+            Begin(MatchSessionMode.OfflinePractice, _session.StartLocal);
+        }
+
+        private void Begin(MatchSessionMode mode, Func<bool> start)
+        {
+            _requested = true;
+            _requestedMode = mode;
+            _arenaRequested = false;
+            Show("Starting session…", true, false);
+            try
+            {
+                // Starting/Running/Failed may all be raised inside start().
+                if (!start() && _requested)
+                {
+                    _requested = false;
+                    Show("Unable to start. Check the endpoint or wait for the previous connection to stop, then retry.", false, true);
+                }
+            }
+            catch (Exception)
+            {
+                NavigationFailed("Unable to start this session. Please retry.");
+            }
+        }
+
+        public void Leave()
+        {
+            if (_disposed) return;
+            bool returnToMenu = _arenaRequested;
+            _requested = _arenaRequested = false;
+            _requestedMode = MatchSessionMode.None;
+            _session.Stop("return to menu");
+            Show("Session stopped. Choose how to play.", false, false);
+            if (returnToMenu) _navigate(MenuScene);
+        }
+
+        public void NavigationFailed(string message)
+        {
+            if (_disposed) return;
+            bool returnToMenu = _arenaRequested;
+            _requested = _arenaRequested = false;
+            _requestedMode = MatchSessionMode.None;
+            _session.Stop("scene navigation failed");
+            Show(message, false, true);
+            if (returnToMenu) _navigate(MenuScene);
+        }
+
+        private void OnSession(MatchSessionSnapshot snapshot)
+        {
+            if (_disposed || !_requested || (snapshot.Mode != _requestedMode && snapshot.State != MatchSessionState.Idle)) return;
+            if (snapshot.State == MatchSessionState.Starting)
+                Show("Connecting… waiting for the server to assign your seat.", true, false);
+            else if (snapshot.State == MatchSessionState.Running && !_arenaRequested)
+            {
+                if (_session.Assignment == null)
+                {
+                    NavigationFailed("The session has no assigned player. Please retry.");
+                    return;
+                }
+                _arenaRequested = true; // Set before callbacks: local start is synchronous.
+                Show("Session accepted. Loading arena…", true, false);
+                _navigate(ArenaScene);
+            }
+            else if (snapshot.State == MatchSessionState.Failed || snapshot.State == MatchSessionState.Idle)
+            {
+                bool returnToMenu = _arenaRequested;
+                _requested = _arenaRequested = false;
+                Show(snapshot.State == MatchSessionState.Failed ? snapshot.Detail : "Session stopped.", false,
+                    snapshot.State == MatchSessionState.Failed);
+                if (returnToMenu) _navigate(MenuScene);
+            }
+        }
+
+        private void Show(string message, bool busy, bool error)
+        { Message = message; Busy = busy; IsError = error; Changed?.Invoke(); }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _session.Changed -= OnSession;
+            Changed = null;
+        }
+    }
+}
