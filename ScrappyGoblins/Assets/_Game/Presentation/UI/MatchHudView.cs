@@ -41,12 +41,12 @@ namespace ScrappyGoblins.Presentation.UI
         private string _weaponKey;
         private MatchHudPresenter _presenter;
         private float _nextRefresh;
-        private GameObject _resultPanel;
-        private Text _resultTitle;
-        private Text _resultDetail;
-        private Button _resultReturn;
+        [SerializeField] private GameObject _resultPanel;
+        [SerializeField] private Text _resultTitle;
+        [SerializeField] private Text _resultDetail;
+        [SerializeField] private Button _resultReturn;
+        [SerializeField] private Text _banner;
         private MatchResultSummary _shownResult;
-        private Text _banner;
         private float _bannerShownAt = float.NegativeInfinity;
         private const float BannerSeconds = 1.8f;
         public event Action<bool> ModalChanged;
@@ -96,6 +96,9 @@ namespace ScrappyGoblins.Presentation.UI
             _overview?.onClick.AddListener(Overview);
             _follow?.onClick.AddListener(Follow);
             _slotTemplate.gameObject.SetActive(false);
+            _resultReturn.onClick.AddListener(ReturnFromResult);
+            _resultPanel.SetActive(false);
+            _banner.gameObject.SetActive(false);
             _pausePanel.SetActive(false);
             ShowWaiting();
         }
@@ -189,14 +192,6 @@ namespace ScrappyGoblins.Presentation.UI
         public void ShowBanner(string text)
         {
             if (_shownResult != null || string.IsNullOrEmpty(text)) return;
-            if (_banner == null)
-            {
-                _banner = NewText("TurnBanner", transform, 34, FontStyle.Bold, TextAnchor.MiddleCenter);
-                var rect = _banner.rectTransform;
-                rect.anchorMin = new Vector2(0.2f, 0.72f); rect.anchorMax = new Vector2(0.8f, 0.8f);
-                rect.offsetMin = rect.offsetMax = Vector2.zero;
-                _banner.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
-            }
             _banner.text = text;
             _banner.gameObject.SetActive(true);
             _bannerShownAt = Time.unscaledTime;
@@ -206,15 +201,14 @@ namespace ScrappyGoblins.Presentation.UI
         {
             if (_shownResult != null) return; // Shown once; later refreshes never swap the outcome.
             _shownResult = result;
-            if (_banner != null) _banner.gameObject.SetActive(false);
-            BuildResultPanel();
+            _banner.gameObject.SetActive(false);
             _resultTitle.text = result.Title;
             _resultTitle.color = result.Kind switch
             {
-                MatchResultKind.Victory => new Color(1f, 0.85f, 0.3f),
-                MatchResultKind.Defeat => new Color(0.9f, 0.4f, 0.35f),
-                MatchResultKind.TechnicalFailure => new Color(0.75f, 0.78f, 0.85f),
-                _ => Color.white
+                MatchResultKind.Victory => new Color(0.96f, 0.73f, 0.35f),
+                MatchResultKind.Defeat => new Color(0.9f, 0.45f, 0.4f),
+                MatchResultKind.TechnicalFailure => new Color(0.584f, 0.663f, 0.678f),
+                _ => new Color(0.91f, 0.937f, 0.906f)
             };
             _resultDetail.text = result.Detail;
             _pausePanel.SetActive(false);
@@ -224,52 +218,10 @@ namespace ScrappyGoblins.Presentation.UI
             EventSystem.current?.SetSelectedGameObject(_resultReturn.gameObject);
         }
 
-        private void BuildResultPanel()
+        private void ReturnFromResult()
         {
-            if (_resultPanel != null) return;
-            _resultPanel = new GameObject("ResultOverlay", typeof(RectTransform), typeof(Image));
-            var rect = (RectTransform)_resultPanel.transform;
-            rect.SetParent(transform, false);
-            rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero;
-            _resultPanel.GetComponent<Image>().color = new Color(0.04f, 0.05f, 0.08f, 0.82f);
-            _resultTitle = NewText("Title", rect, 72, FontStyle.Bold, TextAnchor.MiddleCenter);
-            Place(_resultTitle.rectTransform, 0.62f, 0.76f);
-            _resultDetail = NewText("Detail", rect, 26, FontStyle.Normal, TextAnchor.UpperCenter);
-            Place(_resultDetail.rectTransform, 0.36f, 0.6f);
-            var button = new GameObject("ReturnToMenu", typeof(RectTransform), typeof(Image), typeof(Button));
-            var buttonRect = (RectTransform)button.transform;
-            buttonRect.SetParent(rect, false);
-            buttonRect.anchorMin = buttonRect.anchorMax = new Vector2(0.5f, 0.26f);
-            buttonRect.sizeDelta = new Vector2(320, 64);
-            button.GetComponent<Image>().color = new Color(0.95f, 0.62f, 0.2f);
-            _resultReturn = button.GetComponent<Button>();
-            var label = NewText("Label", buttonRect, 26, FontStyle.Bold, TextAnchor.MiddleCenter);
-            label.color = new Color(0.1f, 0.08f, 0.05f);
-            label.text = "RETURN TO MENU";
-            label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-            _resultReturn.onClick.AddListener(() =>
-            {
-                _resultReturn.interactable = false; // One cleanup per click burst; the session owner navigates.
-                Leave();
-            });
-        }
-
-        private static void Place(RectTransform rect, float bottom, float top)
-        {
-            rect.anchorMin = new Vector2(0.15f, bottom); rect.anchorMax = new Vector2(0.85f, top);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-        }
-
-        private Text NewText(string name, Transform parent, int size, FontStyle style, TextAnchor anchor)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var text = go.GetComponent<Text>();
-            text.font = _round.font; text.fontSize = size; text.fontStyle = style; text.alignment = anchor;
-            text.color = Color.white; text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Overflow;
-            return text;
+            _resultReturn.interactable = false; // One cleanup per click burst; the session owner navigates.
+            Leave();
         }
         private void Resume() => SetModal(false);
         private void Leave() => ExitRequested?.Invoke();
