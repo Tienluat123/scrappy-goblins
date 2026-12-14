@@ -200,6 +200,9 @@ namespace ScrappyGoblins.Tests.EditMode
             _authorization.Fault = new InternalFailure("turn-fault");
             OperationResult<uint> aim = _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40));
             Assert.AreEqual((OperationStatus.Faulted, "turn-fault"), (aim.Status, aim.Failure.Code), "an aim sample keeps the fault too");
+            OperationResult<CommandResult> cancel = _dispatcher.Dispatch(Caller, new CancelChargeCommand(MatchId, Shooter, 1, ++_request, charge));
+            Assert.AreEqual((OperationStatus.Faulted, "turn-fault"), (cancel.Status, cancel.Failure.Code), "so does a cancel");
+            Assert.AreEqual(ChargeStatus.Charging, _weapons.ReadCharge(Shooter).Status);
         }
 
         [Test]

@@ -140,8 +140,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
         public OperationResult<ChargeState> CancelCharge(AuthorityContext authority, CancelChargeCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
-            ActionError? error = CheckCaller(authority, command.MatchId, command.ActorId, out Actor actor);
-            if (error.HasValue) return OperationResult<ChargeState>.Rejected(error.Value);
+            // Only before the deadline: a cancel past it would drop the shot the deadline fires (4.3.3).
+            OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
+            if (!acting.IsSuccess) return Fail<ChargeState>(acting);
             Charge charge = actor.Charge;
             if (charge == null || charge.ChargeId != command.ChargeId) return OperationResult<ChargeState>.Rejected(ActionError.InvalidArgument);
             if (charge.TurnId != command.TurnId) return OperationResult<ChargeState>.Rejected(ActionError.StaleTurn);

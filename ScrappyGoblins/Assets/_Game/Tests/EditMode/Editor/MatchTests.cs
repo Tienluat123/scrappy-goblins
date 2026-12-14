@@ -296,6 +296,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 "charge", Slingshot, 10, 1)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new EndTurnCommand(MatchId, actor, 1, ++_request)).Error,
                 "a late EndTurn cannot cancel the deadline shot");
+            Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new CancelChargeCommand(MatchId, actor, 1, ++_request, "charge")).Error,
+                "nor can a late cancel");
             Assert.AreEqual(ChargeStatus.Charging, _weapons.ReadCharge(actor).Status);
 
             _match.Tick();
@@ -303,6 +305,25 @@ namespace ScrappyGoblins.Tests.EditMode
             ChargeState fired = _weapons.ReadCharge(actor);
             Assert.AreEqual((ChargeStatus.Fired, 40f), (fired.Status, fired.LatestAimDegrees), "the aim received before the deadline");
             Assert.AreEqual(1, _projectiles.ActiveCount);
+            _match.Tick();
+            Assert.AreEqual(1, _events.Events.OfType<ProjectileSpawnedEvent>().Count(), "fired once");
+        }
+
+        [Test]
+        public void CancelChargeBeforeTheDeadlineCancelsWithoutFiring()
+        {
+            Build(MatchFormat.OneVsOne);
+            Start();
+            ulong actor = Team(_turn.ActiveTeam).Single();
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
+            _clock.NowMs = _turn.ActionDeadlineMs.Value - 1;
+
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(actor, new CancelChargeCommand(MatchId, actor, 1, ++_request, "charge")).Status);
+            _clock.NowMs += 1;
+            _match.Tick();
+
+            Assert.AreEqual(ChargeStatus.Canceled, _weapons.ReadCharge(actor).Status);
+            Assert.AreEqual(0, _projectiles.ActiveCount, "a cancelled charge is not auto-fired");
         }
 
         [Test]
