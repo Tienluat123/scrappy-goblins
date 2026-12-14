@@ -44,23 +44,18 @@ namespace ScrappyGoblins.Gameplay.Terrain
                 return allowed.Status == OperationStatus.Rejected && allowed.Error.HasValue
                     ? OperationResult<TerrainProgress>.Rejected(allowed.Error.Value)
                     : OperationResult<TerrainProgress>.Faulted(allowed.Failure ?? new InternalFailure("authorization-uninitialized"));
-            FloatRange aimRange = _physics.AimRangeDegrees;
-            if (command.AimDegrees < aimRange.Min || command.AimDegrees > aimRange.Max)
+            if (!Aim.InRange(command.AimDegrees, _physics.AimRangeDegrees))
                 return OperationResult<TerrainProgress>.Rejected(ActionError.InvalidArgument);
 
             EnergyChange cost = EnergyChange.Spend(command.ActorId, _energy.Config.DigCost);
             ActionError? error = _energy.Validate(cost);
             if (error.HasValue) return OperationResult<TerrainProgress>.Rejected(error.Value);
             OperationResult<TerrainCarve> plan = _terrain.PlanDig(goblin.Position,
-                WorldDegrees(command.AimDegrees, goblin.Facing), _physics.DigRange, _physics.DigRadius);
+                Aim.WorldDegrees(command.AimDegrees, goblin.Facing), _physics.DigRange, _physics.DigRadius);
             if (!plan.IsSuccess) return OperationResult<TerrainProgress>.Rejected(plan.Error.Value);
 
             _energy.Commit(cost);
             return _terrain.Destroy(authority, plan.Value);
         }
-
-        /// <summary>Aim is measured up from the horizontal the goblin faces; 0° world is +x, counter-clockwise.</summary>
-        internal static float WorldDegrees(float aimDegrees, Facing facing)
-            => facing == Facing.Left ? 180 - aimDegrees : aimDegrees;
     }
 }

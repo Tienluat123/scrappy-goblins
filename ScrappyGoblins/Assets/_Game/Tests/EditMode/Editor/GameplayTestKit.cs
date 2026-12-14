@@ -19,6 +19,21 @@ namespace ScrappyGoblins.Tests.EditMode
         public static CharacterDefinition Character(int maxHealth = 100)
             => new CharacterDefinition("tinkerer", maxHealth, "scrap-turret", "magnetic-collector");
 
+        public const string Slingshot = FirstPlayableIds.Slingshot;
+        public const string ScrapBomb = FirstPlayableIds.ScrapBomb;
+
+        public static ProjectileDefinition SlingshotProjectile() => new ProjectileDefinition("slingshot-projectile",
+            new FloatRange(4, 16), 1, true, 6000, 15, DamageApplication.Direct, 0, 0, 1, 0.1f);
+
+        public static ProjectileDefinition ScrapBombProjectile() => new ProjectileDefinition("scrap-bomb-projectile",
+            new FloatRange(3, 12), 1, true, 6000, 30, DamageApplication.Explosion, 1.5f, 0.8f, 4, 0.15f);
+
+        public static WeaponDefinition SlingshotWeapon() => new WeaponDefinition(Slingshot, "slingshot-projectile",
+            new EnergyAmount(15), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic);
+
+        public static WeaponDefinition ScrapBombWeapon() => new WeaponDefinition(ScrapBomb, "scrap-bomb-projectile",
+            new EnergyAmount(30), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic);
+
         public static MovementConfig Movement() => new MovementConfig(3, 6, 1, new Vector2Data(0.8f, 1.2f), 12, 0.15f);
 
         public static AuthorityContext Trusted(string operationId = "test-op") => new AuthorityContext(MatchId, operationId);
@@ -36,9 +51,13 @@ namespace ScrappyGoblins.Tests.EditMode
             public ActionError? Reject;
             /// <summary>When set, only this TurnId is allowed; any other is StaleTurn.</summary>
             public uint? CurrentTurn;
+            /// <summary>When set, every check faults with this failure, as a broken turn service would.</summary>
+            public InternalFailure Fault;
             public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Result(command.TurnId);
             public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Result(input.TurnId);
-            private OperationResult<TurnState> Result(uint turnId) => CurrentTurn.HasValue && turnId != CurrentTurn
+            private OperationResult<TurnState> Result(uint turnId) => Fault != null
+                ? OperationResult<TurnState>.Faulted(Fault)
+                : CurrentTurn.HasValue && turnId != CurrentTurn
                 ? OperationResult<TurnState>.Rejected(ActionError.StaleTurn)
                 : Reject.HasValue
                 ? OperationResult<TurnState>.Rejected(Reject.Value)
