@@ -9,7 +9,8 @@ namespace ScrappyGoblins.Online.Networking
     /// Authority-side state, motion, and terrain synchronization coordinator (NET-005 / MOD-19).
     /// Reads recipient-scoped state from <see cref="IStateSyncSource"/>, coalesces high-frequency
     /// movement <see cref="EnergyChangedEvent"/>s to reconcile D8 with GP-001's 50 Hz stepping,
-    /// flushes discrete gameplay events immediately, and serves chunked terrain baselines.
+    /// flushes discrete gameplay events once per commit on <see cref="IGameplayEventSource.StateChanged"/>,
+    /// and serves chunked terrain baselines.
     /// </summary>
     public sealed class ServerStateSync : IDisposable
     {
@@ -60,8 +61,9 @@ namespace ScrappyGoblins.Online.Networking
             if (_disposed) throw new ObjectDisposedException(nameof(ServerStateSync));
             var recipient = new Recipient(clientId, actorId, BaselineRequestBurst);
             _recipients[clientId] = recipient;
-            SendStateBaseline(recipient);
+            // Push terrain baselines before the state baseline so the client has masks ready on join.
             SendAllTerrainBaselines(clientId);
+            SendStateBaseline(recipient);
         }
 
         public void RemoveRecipient(ulong clientId)
@@ -74,26 +76,23 @@ namespace ScrappyGoblins.Online.Networking
             if (_disposed || request == null) return;
             if (!_recipients.TryGetValue(clientId, out Recipient recipient)) return;
             if (request.MatchId != _source.MatchId) return;
-            if (!recipient.TryTakeBaselineToken(_clockSeconds()))
+
+            double now = _clockSeconds();
+            if (!recipient.TryTakeBaselineToken(now))
             {
-                _onWarning?.Invoke($"Rate-limited baseline request from clientId={clientId} ({request.Kind}).");
+                recipient.QueueBaselineRequest(request);
+                _onWarning?.Invoke($"Deferred rate-limited baseline request from clientId={clientId} ({request.Kind}).");
                 return;
             }
 
-            if (request.Kind == BaselineRequestKind.FullState)
-            {
-                SendStateBaseline(recipient);
-                SendAllTerrainBaselines(clientId);
-            }
-            else if (request.Kind == BaselineRequestKind.Terrain)
-            {
-                SendTerrainBaseline(clientId, request.TerrainId);
-            }
+            ServeBaselineRequest(recipient, request.Kind, request.TerrainId);
         }
 
         public void Tick(double nowSeconds)
         {
             if (_disposed || _recipients.Count == 0) return;
+
+            DrainDeferredBaselines(nowSeconds);
 
             if (_immediateFlushRequested || (_pendingStateFlush && nowSeconds - _lastStateFlushAt >= _stateIntervalSeconds))
             {
@@ -118,37 +117,79 @@ namespace ScrappyGoblins.Online.Networking
         private void HandleEventReceived(ConfirmedGameplayEvent value)
         {
             if (_disposed || value == null || value.MatchId != _source.MatchId) return;
-
-            if (value is TerrainChangedEvent terrainEvent)
+            try
             {
-                var delta = new TerrainDeltaMessage(_source.MatchId, terrainEvent.TerrainId,
-                    terrainEvent.TerrainRevision > 0 ? terrainEvent.TerrainRevision - 1 : 0,
-                    terrainEvent.TerrainRevision, terrainEvent.Carve);
-                byte[] bytes = StateSyncCodec.EncodeTerrainDelta(delta);
+                if (value is TerrainChangedEvent terrainEvent)
+                {
+                    var delta = new TerrainDeltaMessage(_source.MatchId, terrainEvent.TerrainId,
+                        terrainEvent.TerrainRevision > 0 ? terrainEvent.TerrainRevision - 1 : 0,
+                        terrainEvent.TerrainRevision, terrainEvent.Carve);
+                    byte[] bytes = StateSyncCodec.EncodeTerrainDelta(delta);
+                    foreach (Recipient recipient in _recipients.Values)
+                    {
+                        _send(recipient.ClientId, StateSyncCodec.TerrainDeltaMessageName, bytes, StateSyncChannel.ReliableTerrain);
+                    }
+                }
+
                 foreach (Recipient recipient in _recipients.Values)
                 {
-                    _send(recipient.ClientId, StateSyncCodec.TerrainDeltaMessageName, bytes, StateSyncChannel.ReliableTerrain);
+                    if (value is EnergyChangedEvent energyEvent && energyEvent.ActorId != recipient.ActorId) continue;
+                    recipient.BufferEvent(value);
+                }
+
+                _pendingStateFlush = true;
+                if (!(value is EnergyChangedEvent))
+                {
+                    // State flush happens once per commit in HandleStateChanged, after all TerrainChanged deltas are sent.
+                    _immediateFlushRequested = true;
                 }
             }
-
-            foreach (Recipient recipient in _recipients.Values)
+            catch (Exception ex)
             {
-                if (value is EnergyChangedEvent energyEvent && energyEvent.ActorId != recipient.ActorId) continue;
-                recipient.BufferEvent(value);
-            }
-
-            _pendingStateFlush = true;
-            if (!(value is EnergyChangedEvent))
-            {
-                _immediateFlushRequested = true;
-                FlushStateDeltas(_clockSeconds());
+                _onWarning?.Invoke($"State sync error in EventReceived: {ex.GetType().Name}: {ex.Message}");
             }
         }
 
         private void HandleStateChanged()
         {
             if (_disposed) return;
-            _pendingStateFlush = true;
+            try
+            {
+                _pendingStateFlush = true;
+                if (_immediateFlushRequested)
+                {
+                    FlushStateDeltas(_clockSeconds());
+                }
+            }
+            catch (Exception ex)
+            {
+                _onWarning?.Invoke($"State sync error in StateChanged: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        private void DrainDeferredBaselines(double nowSeconds)
+        {
+            foreach (Recipient recipient in _recipients.Values)
+            {
+                if (!recipient.HasQueuedBaseline) continue;
+                while (recipient.TryDequeueBaseline(nowSeconds, out BaselineRequestKind kind, out string terrainId))
+                {
+                    ServeBaselineRequest(recipient, kind, terrainId);
+                }
+            }
+        }
+
+        private void ServeBaselineRequest(Recipient recipient, BaselineRequestKind kind, string terrainId)
+        {
+            if (kind == BaselineRequestKind.FullState)
+            {
+                SendAllTerrainBaselines(recipient.ClientId);
+                SendStateBaseline(recipient);
+            }
+            else if (kind == BaselineRequestKind.Terrain)
+            {
+                SendTerrainBaseline(recipient.ClientId, terrainId);
+            }
         }
 
         private void FlushStateDeltas(double nowSeconds)
@@ -176,7 +217,7 @@ namespace ScrappyGoblins.Online.Networking
                     hud.Turn,
                     hud.Players,
                     hud.VisibleCharacters,
-                    snapshot.Movement,
+                    FilterMovement(snapshot.Movement, hud.VisibleCharacters),
                     hud.PermittedEnergy,
                     hud.OwnInventory,
                     hud.OwnWeaponSelection,
@@ -201,11 +242,16 @@ namespace ScrappyGoblins.Online.Networking
             GameStateSnapshot snapshot = snapshotResult.Value;
             if (snapshot.Movement.Count == 0 && snapshot.Projectiles.Count == 0) return;
 
-            var message = new MotionSnapshotMessage(_source.MatchId, _source.MatchRevision, _source.ServerTick,
-                snapshot.Movement, snapshot.Projectiles);
-            byte[] payload = StateSyncCodec.EncodeMotionSnapshot(message);
             foreach (Recipient recipient in _recipients.Values)
             {
+                OperationResult<MatchReadModel> hudResult = _source.ReadHudFor(recipient.ActorId);
+                if (!hudResult.IsSuccess) continue;
+                List<MovementState> visibleMovement = FilterMovement(snapshot.Movement, hudResult.Value.VisibleCharacters);
+                if (visibleMovement.Count == 0 && snapshot.Projectiles.Count == 0) continue;
+
+                var message = new MotionSnapshotMessage(_source.MatchId, _source.MatchRevision, _source.ServerTick,
+                    visibleMovement, snapshot.Projectiles);
+                byte[] payload = StateSyncCodec.EncodeMotionSnapshot(message);
                 _send(recipient.ClientId, StateSyncCodec.MotionSnapshotMessageName, payload, StateSyncChannel.UnreliableMotion);
             }
         }
@@ -229,7 +275,7 @@ namespace ScrappyGoblins.Online.Networking
                 hud.Turn,
                 hud.Players,
                 hud.VisibleCharacters,
-                snapshot.Movement,
+                FilterMovement(snapshot.Movement, hud.VisibleCharacters),
                 hud.PermittedEnergy,
                 hud.OwnInventory,
                 hud.OwnWeaponSelection,
@@ -289,6 +335,27 @@ namespace ScrappyGoblins.Online.Networking
             }
         }
 
+        private static List<MovementState> FilterMovement(IReadOnlyList<MovementState> movement,
+            IReadOnlyList<CharacterState> visibleCharacters)
+        {
+            var filtered = new List<MovementState>(movement?.Count ?? 0);
+            if (movement == null || visibleCharacters == null || visibleCharacters.Count == 0) return filtered;
+
+            for (int i = 0; i < movement.Count; i++)
+            {
+                ulong actorId = movement[i].ActorId;
+                for (int j = 0; j < visibleCharacters.Count; j++)
+                {
+                    if (visibleCharacters[j].ActorId == actorId)
+                    {
+                        filtered.Add(movement[i]);
+                        break;
+                    }
+                }
+            }
+            return filtered;
+        }
+
         private static Func<double> StopwatchSeconds()
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
@@ -299,11 +366,15 @@ namespace ScrappyGoblins.Online.Networking
         {
             private readonly List<ConfirmedGameplayEvent> _events = new List<ConfirmedGameplayEvent>();
             private readonly Dictionary<ulong, int> _coalescedEnergyIndex = new Dictionary<ulong, int>();
+            private readonly Queue<string> _queuedTerrains = new Queue<string>();
+            private readonly HashSet<string> _queuedTerrainSet = new HashSet<string>(StringComparer.Ordinal);
+            private bool _queuedFullBaseline;
             private double _tokens;
             private double _lastRefill = double.NaN;
 
             public ulong ClientId { get; }
             public ulong ActorId { get; }
+            public bool HasQueuedBaseline => _queuedFullBaseline || _queuedTerrains.Count > 0;
 
             public Recipient(ulong clientId, ulong actorId, int burst)
             {
@@ -345,6 +416,40 @@ namespace ScrappyGoblins.Online.Networking
             {
                 _events.Clear();
                 _coalescedEnergyIndex.Clear();
+            }
+
+            public void QueueBaselineRequest(BaselineRequestMessage request)
+            {
+                if (request.Kind == BaselineRequestKind.FullState)
+                {
+                    _queuedFullBaseline = true;
+                    _queuedTerrains.Clear();
+                    _queuedTerrainSet.Clear();
+                }
+                else if (request.Kind == BaselineRequestKind.Terrain && !_queuedFullBaseline
+                    && !string.IsNullOrWhiteSpace(request.TerrainId) && _queuedTerrainSet.Add(request.TerrainId))
+                {
+                    _queuedTerrains.Enqueue(request.TerrainId);
+                }
+            }
+
+            public bool TryDequeueBaseline(double now, out BaselineRequestKind kind, out string terrainId)
+            {
+                kind = default;
+                terrainId = string.Empty;
+                if (!HasQueuedBaseline || !TryTakeBaselineToken(now)) return false;
+
+                if (_queuedFullBaseline)
+                {
+                    _queuedFullBaseline = false;
+                    kind = BaselineRequestKind.FullState;
+                    return true;
+                }
+
+                terrainId = _queuedTerrains.Dequeue();
+                _queuedTerrainSet.Remove(terrainId);
+                kind = BaselineRequestKind.Terrain;
+                return true;
             }
 
             public bool TryTakeBaselineToken(double now)

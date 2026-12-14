@@ -193,6 +193,7 @@ namespace ScrappyGoblins.Online.Networking
             IReadOnlyList<ProjectileState> projectiles, IReadOnlyList<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result)
         {
+            bool acceptMotion = !HasBaseline || serverTick >= _lastMotionTick;
             MatchRevision = matchRevision;
             if (serverTick > LastServerTick) LastServerTick = serverTick;
             if (serverTick > _lastMotionTick) _lastMotionTick = serverTick;
@@ -202,7 +203,7 @@ namespace ScrappyGoblins.Online.Networking
             _turn = turn;
             _players = players ?? Array.Empty<PlayerState>();
             _characters = visibleCharacters ?? Array.Empty<CharacterState>();
-            _movement = movement ?? Array.Empty<MovementState>();
+            if (acceptMotion) _movement = movement ?? Array.Empty<MovementState>();
             _energy = permittedEnergy ?? Array.Empty<EnergyState>();
             _ownInventory = ownInventory;
             _ownWeaponSelection = ownWeaponSelection;
@@ -212,14 +213,14 @@ namespace ScrappyGoblins.Online.Networking
             _resolution = resolution;
             if (_result == null && result != null) _result = result;
 
-            ReconcileProjectiles(projectiles);
+            ReconcileProjectiles(projectiles, acceptMotion);
             for (int i = 0; i < _terrainStates.Count; i++)
             {
                 Terrain.EnsureTerrainExpected(_terrainStates[i].TerrainId, _terrainStates[i].Revision);
             }
         }
 
-        private void ReconcileProjectiles(IReadOnlyList<ProjectileState> incoming)
+        private void ReconcileProjectiles(IReadOnlyList<ProjectileState> incoming, bool acceptMotion)
         {
             var nextIds = new HashSet<ulong>();
             if (incoming != null)
@@ -229,7 +230,7 @@ namespace ScrappyGoblins.Online.Networking
                     ProjectileState p = incoming[i];
                     nextIds.Add(p.ProjectileId);
                     bool isNew = !_projectiles.ContainsKey(p.ProjectileId);
-                    _projectiles[p.ProjectileId] = p;
+                    if (isNew || acceptMotion) _projectiles[p.ProjectileId] = p;
                     if (isNew) ProjectileAdded?.Invoke(p);
                 }
             }

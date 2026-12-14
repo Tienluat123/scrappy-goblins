@@ -42,6 +42,79 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void JoinPushesTerrainOnceWithoutDuplicateBaselineRequest()
+        {
+            var source = new FakeSyncSource(MatchId);
+            var cells = Enumerable.Repeat(TerrainCell.Destructible, 16 * 8).ToArray();
+            source.SetTerrain("main", new TerrainMask(16, 8, 0.25f, new Vector2Data(0, 0), cells), 0);
+
+            var client = new ClientStateReplica(MatchId, 10);
+            int terrainBaselineChunks = 0;
+            int baselineRequests = 0;
+            client.BaselineRequested += _ => baselineRequests++;
+
+            using (var server = new ServerStateSync(source, (_, name, bytes, __) =>
+            {
+                if (name == StateSyncCodec.TerrainBaselineMessageName) terrainBaselineChunks++;
+                Deliver(client, name, bytes);
+            }, () => 0))
+            {
+                server.AddRecipient(1, 10);
+
+                Assert.AreEqual(1, terrainBaselineChunks);
+                Assert.AreEqual(0, baselineRequests);
+                Assert.IsTrue(client.IsReady);
+                Assert.AreEqual(TerrainSyncStatus.Synced, client.Terrain.GetStatus("main"));
+            }
+        }
+
+        [Test]
+        public void ExplosionAndTerrainCarveInOneCommit_SendsTerrainDeltaFirst_NoBaselineRequest_StaysReady()
+        {
+            var source = new FakeSyncSource(MatchId);
+            var cells = Enumerable.Repeat(TerrainCell.Destructible, 40 * 10).ToArray();
+            var serverMask = new TerrainMask(40, 10, 0.25f, new Vector2Data(0, 0), cells);
+            source.SetTerrain("main", serverMask, 0);
+
+            var client = new ClientStateReplica(MatchId, 10);
+            var sentMessages = new List<string>();
+            int baselineRequests = 0;
+            client.BaselineRequested += req =>
+            {
+                baselineRequests++;
+                DeliverBaselineRequest(null, req);
+            };
+
+            using (var server = new ServerStateSync(source, (_, name, bytes, __) =>
+            {
+                sentMessages.Add(name);
+                Deliver(client, name, bytes);
+            }, () => 0))
+            {
+                server.AddRecipient(1, 10);
+                sentMessages.Clear();
+
+                // Real GameplayEventLog.Commit order for Scrap Bomb impact:
+                // Terrain is already carved to revision 1, ProjectileExploded is emitted before TerrainChanged,
+                // then StateChanged fires once after all events of the commit.
+                var carve = new TerrainCarve(new Vector2Data(2f, 1.5f), 0.6f);
+                serverMask.Carve(carve);
+                source.TerrainRevisions["main"] = 1;
+                source.CommitEvents(2,
+                    new ProjectileExplodedEvent(MatchId, 10, 2, 77, 10, new Vector2Data(2f, 1.5f)),
+                    new TerrainChangedEvent(MatchId, 11, 2, "main", 1, carve));
+
+                Assert.AreEqual(new[] { StateSyncCodec.TerrainDeltaMessageName, StateSyncCodec.StateDeltaMessageName }, sentMessages);
+                Assert.AreEqual(0, baselineRequests, "Sequential carve after explosion must not trigger terrain resync.");
+                Assert.IsTrue(client.IsReady);
+                Assert.AreEqual(TerrainSyncStatus.Synced, client.Terrain.GetStatus("main"));
+                CollectionAssert.AreEqual(serverMask.CopyCells(), client.Terrain.TryGetMask("main", out var m) ? m.CopyCells() : null);
+            }
+
+            void DeliverBaselineRequest(object _, BaselineRequestMessage __) { }
+        }
+
+        [Test]
         public void RecipientFiltering_HidesOtherPlayersPrivateEnergyWeaponChargeAndEnergyEvents()
         {
             var source = new FakeSyncSource(MatchId);
@@ -69,6 +142,36 @@ namespace ScrappyGoblins.Tests.EditMode
 
                 Assert.IsTrue(eventsA.OfType<EnergyChangedEvent>().Any(e => e.ActorId == 10));
                 Assert.IsEmpty(eventsB.OfType<EnergyChangedEvent>());
+            }
+        }
+
+        [Test]
+        public void RecipientFiltering_HidesInvisibleActorMovementInBaselineDeltaAndMotion()
+        {
+            var source = new FakeSyncSource(MatchId);
+            // Hide actor 10 (e.g. Vanish) from client B (actor 20).
+            source.HiddenFromActor[20] = 10;
+
+            var clientA = new ClientStateReplica(MatchId, 10);
+            var clientB = new ClientStateReplica(MatchId, 20);
+
+            double now = 0;
+            using (var server = new ServerStateSync(source, RouteTo(clientA, clientB), () => now))
+            {
+                server.AddRecipient(1, 10);
+                server.AddRecipient(2, 20);
+
+                Assert.AreEqual(2, clientA.Read().Value.Movement.Count);
+                Assert.AreEqual(new[] { 20ul }, clientB.Read().Value.Movement.Select(m => m.ActorId).ToArray());
+
+                source.Movements[0] = new MovementState(10, new Vector2Data(9, 1), new Vector2Data(1, 0), true, Facing.Right);
+                now += 0.1;
+                server.Tick(now);
+
+                Assert.AreEqual(new[] { 20ul }, clientB.Read().Value.Movement.Select(m => m.ActorId).ToArray());
+
+                source.EmitEvent(new TurnStartedEvent(MatchId, 5, 2, 2, TeamId.TeamB, 1));
+                Assert.AreEqual(new[] { 20ul }, clientB.Read().Value.Movement.Select(m => m.ActorId).ToArray());
             }
         }
 
@@ -106,7 +209,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(99.5, coalesced.Current.Value, 1e-9);
                 Assert.AreEqual(6ul, coalesced.MatchRevision);
 
-                // Discrete event flushes immediately without waiting for Tick.
+                // Discrete event flushes immediately on commit without waiting for Tick.
                 source.EmitEvent(new TurnStartedEvent(MatchId, 99, 7, 2, TeamId.TeamB, 1));
                 Assert.AreEqual(2, stateMessages);
                 Assert.IsTrue(received.OfType<TurnStartedEvent>().Any(e => e.TurnId == 2));
@@ -161,6 +264,43 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void LateStateDelta_DoesNotOverwriteNewerMotionSnapshot()
+        {
+            var source = new FakeSyncSource(MatchId);
+            var client = new ClientStateReplica(MatchId, 10);
+
+            using (var server = new ServerStateSync(source, WireTo(client), () => 0))
+            {
+                server.AddRecipient(1, 10);
+
+                // Newer unreliable motion snapshot arrives at tick 20.
+                client.ApplyMotionSnapshot(new MotionSnapshotMessage(MatchId, 1, 20,
+                    new[]
+                    {
+                        new MovementState(10, new Vector2Data(7.5f, 1), new Vector2Data(2, 0), true, Facing.Right),
+                        new MovementState(20, new Vector2Data(2, 0), new Vector2Data(0, 0), true, Facing.Left)
+                    },
+                    Array.Empty<ProjectileState>()));
+                Assert.AreEqual(7.5f, client.Read().Value.Movement.First(m => m.ActorId == 10).Position.X, 1e-5f);
+
+                // Late reliable StateDelta from older tick 15 arrives after a resend.
+                var lateDelta = new StateDeltaMessage(MatchId, 2, 15, true, source.Match, source.Turn, source.Players,
+                    source.Characters,
+                    new[]
+                    {
+                        new MovementState(10, new Vector2Data(-2f, 0), new Vector2Data(0, 0), true, Facing.Right),
+                        new MovementState(20, new Vector2Data(2, 0), new Vector2Data(0, 0), true, Facing.Left)
+                    },
+                    new[] { source.Energies[0] }, null, null, null,
+                    Array.Empty<ProjectileState>(), Array.Empty<TerrainState>(), source.Wind, null, null,
+                    Array.Empty<ConfirmedGameplayEvent>());
+                client.ApplyDelta(lateDelta);
+
+                Assert.AreEqual(7.5f, client.Read().Value.Movement.First(m => m.ActorId == 10).Position.X, 1e-5f);
+            }
+        }
+
+        [Test]
         public void MatchResultAndMatchEndedEventAreNotDuplicated()
         {
             var source = new FakeSyncSource(MatchId);
@@ -194,7 +334,6 @@ namespace ScrappyGoblins.Tests.EditMode
         public void TerrainGapIsDetected_BufferedDeltasReplayedAfterChunkedBaseline_AndChecksumMismatchRetries()
         {
             var source = new FakeSyncSource(MatchId);
-            // Make a terrain large enough to span multiple chunks when packed, or test multi-chunk directly.
             var cells = new TerrainCell[40 * 10];
             for (int i = 0; i < cells.Length; i++) cells[i] = i < 40 ? TerrainCell.Indestructible : TerrainCell.Destructible;
             var serverMask = new TerrainMask(40, 10, 0.25f, new Vector2Data(0, 0), cells);
@@ -216,7 +355,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.IsTrue(client.Terrain.TryGetMask("main", out TerrainMask clientMask));
                 Assert.AreEqual(TerrainSyncStatus.Synced, client.Terrain.GetStatus("main"));
 
-                // Carve 1 is dropped on the wire; carve 2 arrives -> gap detected!
+                // Carve 1 is dropped; carve 2 arrives -> gap detected!
                 dropDeltas = true;
                 var carve1 = new TerrainCarve(new Vector2Data(2f, 1.5f), 0.6f);
                 serverMask.Carve(carve1);
@@ -229,7 +368,6 @@ namespace ScrappyGoblins.Tests.EditMode
                 source.TerrainRevisions["main"] = 2;
                 source.EmitEvent(new TerrainChangedEvent(MatchId, 21, 3, "main", 2, carve2));
 
-                // Client detected gap (expected BaseRevision 0, got 1), entered Resyncing, and requested Terrain baseline.
                 Assert.AreEqual(TerrainSyncStatus.Resyncing, client.Terrain.GetStatus("main"));
                 Assert.IsFalse(client.IsReady, "HUD/gameplay readiness pauses while terrain is resyncing.");
                 Assert.IsTrue(requests.Any(r => r.Kind == BaselineRequestKind.Terrain && r.TerrainId == "main"));
@@ -240,7 +378,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 source.TerrainRevisions["main"] = 3;
                 source.EmitEvent(new TerrainChangedEvent(MatchId, 22, 4, "main", 3, carve3));
 
-                // Now deliver a corrupted chunk first -> client rejects checksum and stays Resyncing.
+                // Corrupted chunk first -> client rejects checksum and stays Resyncing.
                 byte[] packed = TerrainBaseline.PackCells(serverMask.CopyCells());
                 uint goodChecksum = TerrainBaseline.ComputeChecksum(40, 10, serverMask.CopyCells());
                 client.Terrain.ApplyBaselineChunk(new TerrainBaselineChunkMessage(MatchId, "main", 3, 40, 10, 0.25f,
@@ -256,7 +394,6 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.IsTrue(client.Terrain.TryGetMask("main", out TerrainMask syncedMask));
                 CollectionAssert.AreEqual(serverMask.CopyCells(), syncedMask.CopyCells());
 
-                // Collider progress starts Pending until local builder marks it built.
                 Assert.AreEqual(TerrainProgressStatus.Pending, client.Terrain.ReadProgress("main").Status);
                 client.Terrain.MarkCollidersBuilt("main", 3);
                 Assert.AreEqual(TerrainProgressStatus.Ready, client.Terrain.ReadProgress("main").Status);
@@ -264,7 +401,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void BaselineRequestsAreRateLimitedOnServer()
+        public void RateLimitedBaselineRequests_AreDeferredAndServedOnLaterTick()
         {
             var source = new FakeSyncSource(MatchId);
             int baselinesSent = 0;
@@ -280,12 +417,31 @@ namespace ScrappyGoblins.Tests.EditMode
                 var req = new BaselineRequestMessage(MatchId, BaselineRequestKind.FullState, string.Empty, 0);
                 for (int i = 0; i < 6; i++) server.HandleBaselineRequest(1, req);
 
-                // Initial add + burst of 3 = 4 total; remaining 3 are rate-limited.
+                // Initial add + burst of 3 = 4 total; excess requests are deferred rather than lost.
                 Assert.AreEqual(4, baselinesSent);
 
-                now += 1.5;
-                server.HandleBaselineRequest(1, req);
-                Assert.AreEqual(5, baselinesSent);
+                now += 1.1;
+                server.Tick(now);
+                Assert.AreEqual(5, baselinesSent, "Deferred baseline request is served once token refills.");
+            }
+        }
+
+        [Test]
+        public void SyncExceptionInSendCallback_DoesNotEscapeCommit()
+        {
+            var source = new FakeSyncSource(MatchId);
+            var warnings = new List<string>();
+            bool shouldThrow = false;
+            using (var server = new ServerStateSync(source, (_, __, ___, ____) =>
+            {
+                if (shouldThrow) throw new InvalidOperationException("simulated transport failure");
+            }, () => 0, warnings.Add))
+            {
+                server.AddRecipient(1, 10);
+                shouldThrow = true;
+
+                Assert.DoesNotThrow(() => source.EmitEvent(new TurnStartedEvent(MatchId, 5, 2, 2, TeamId.TeamB, 1)));
+                Assert.IsNotEmpty(warnings);
             }
         }
 
@@ -335,6 +491,7 @@ namespace ScrappyGoblins.Tests.EditMode
             private readonly FakeEventSource _events = new FakeEventSource();
             private readonly Dictionary<string, TerrainMask> _terrains = new Dictionary<string, TerrainMask>();
             public readonly Dictionary<string, ulong> TerrainRevisions = new Dictionary<string, ulong>();
+            public readonly Dictionary<ulong, ulong> HiddenFromActor = new Dictionary<ulong, ulong>();
             public readonly List<PlayerState> Players = new List<PlayerState>();
             public readonly List<CharacterState> Characters = new List<CharacterState>();
             public readonly List<MovementState> Movements = new List<MovementState>();
@@ -384,13 +541,17 @@ namespace ScrappyGoblins.Tests.EditMode
                 }
                 _events.RaiseEvent(new EnergyChangedEvent(MatchId, revision * 10 + actorId, revision,
                     actorId, new EnergyAmount(prev), new EnergyAmount(curr)));
+                _events.RaiseStateChanged();
             }
 
-            public void EmitEvent(ConfirmedGameplayEvent e)
+            public void EmitEvent(ConfirmedGameplayEvent e) => CommitEvents(e.MatchRevision, e);
+
+            public void CommitEvents(ulong revision, params ConfirmedGameplayEvent[] events)
             {
-                MatchRevision = e.MatchRevision;
+                MatchRevision = revision;
                 ServerTick++;
-                _events.RaiseEvent(e);
+                for (int i = 0; i < events.Length; i++) _events.RaiseEvent(events[i]);
+                _events.RaiseStateChanged();
             }
 
             public OperationResult<GameStateSnapshot> ReadSnapshot()
@@ -402,10 +563,12 @@ namespace ScrappyGoblins.Tests.EditMode
 
             public OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId)
             {
+                HiddenFromActor.TryGetValue(viewerActorId, out ulong hiddenActor);
+                var visibleChars = Characters.Where(c => c.ActorId != hiddenActor).ToList();
                 var energy = Energies.Where(e => e.ActorId == viewerActorId).ToList();
                 var selection = new WeaponSelectionState(viewerActorId, viewerActorId == 10 ? "slingshot" : "scrap-bomb", 0);
                 return OperationResult<MatchReadModel>.Success(new MatchReadModel(
-                    MatchRevision, ServerTick, true, Match, Turn, Players, Characters, energy, null, selection,
+                    MatchRevision, ServerTick, true, Match, Turn, Players, visibleChars, energy, null, selection,
                     null, Wind, null, Result));
             }
 

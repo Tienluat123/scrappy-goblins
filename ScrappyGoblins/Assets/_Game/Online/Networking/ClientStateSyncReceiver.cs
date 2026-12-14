@@ -129,7 +129,11 @@ namespace ScrappyGoblins.Online.Networking
         {
             payload = null;
             if (_disposed || senderClientId != NetworkManager.ServerClientId) return false;
-            if (reader.Length > maxBytes + sizeof(int)) return false;
+            if (reader.Length > maxBytes + sizeof(int))
+            {
+                Debug.LogWarning($"{LogPrefix}[WARN] Dropped oversized server message ({reader.Length} bytes > limit {maxBytes}).");
+                return false;
+            }
             try
             {
                 reader.ReadValueSafe(out payload);

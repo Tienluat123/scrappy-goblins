@@ -1,30 +1,32 @@
-# Gameplay & Terrain Synchronization (NET-005)
+# Đồng bộ Gameplay và Terrain (NET-005)
 
 **Issue:** [#84](https://github.com/Tienluat123/scrappy-goblins/issues/84) · **Assembly:** `ScrappyGoblins.Online` (`Assets/_Game/Online/Networking/`)
 
-## Overview
+## Tổng quan
 
-NET-005 synchronizes authoritative match, turn/round/phase, character, energy, weapon selection/charge, projectile, wind, match result, and destructible terrain state from the Dedicated Server to admitted clients without running gameplay rules on clients.
+NET-005 đồng bộ state trận đấu, lượt/round/phase, nhân vật, Energy, vũ khí/charge, đạn, gió, kết quả trận và địa hình phá hủy từ Dedicated Server xuống các Client đã admission mà không chạy lại luật gameplay ở Client.
 
-## Named Messages (`StateSyncCodec`)
+## Các message (`StateSyncCodec`)
 
-| Message | Direction | Delivery | Purpose |
+| Message | Chiều | Delivery | Mục đích |
 | --- | --- | --- | --- |
-| `SG.StateBaseline` | S → C | `ReliableFragmentedSequenced` | Full recipient-scoped baseline on admission or `FullState` resync |
-| `SG.StateDelta` | S → C | `ReliableFragmentedSequenced` | Recipient-scoped state update + committed `ConfirmedGameplayEvent` batch |
-| `SG.MotionSnapshot` | S → C | `Unreliable` | 20 Hz movement and live projectile position/velocity samples |
-| `SG.TerrainDelta` | S → C | `ReliableFragmentedSequenced` | Authoritative `TerrainCarve` with `BaseRevision` → `TerrainRevision` |
-| `SG.TerrainBaseline` | S → C | `ReliableFragmentedSequenced` | Chunked 2-bit-packed `TerrainMask` baseline with FNV-1a checksum |
-| `SG.BaselineRequest` | C → S | `ReliableSequenced` | Client resync request (`FullState` or `Terrain`), rate-limited on server |
+| `SG.StateBaseline` | S → C | `ReliableFragmentedSequenced` | Baseline đầy đủ theo quyền xem khi vào trận hoặc resync `FullState` |
+| `SG.StateDelta` | S → C | `ReliableFragmentedSequenced` | Cập nhật state theo quyền xem kèm danh sách `ConfirmedGameplayEvent` đã commit |
+| `SG.MotionSnapshot` | S → C | `Unreliable` | Mẫu vị trí/vận tốc nhân vật và đạn đang bay ở 20 Hz (lọc theo visibility) |
+| `SG.TerrainDelta` | S → C | `ReliableFragmentedSequenced` | Phép khoét `TerrainCarve` xác thực theo `BaseRevision` → `TerrainRevision` |
+| `SG.TerrainBaseline` | S → C | `ReliableFragmentedSequenced` | Baseline `TerrainMask` nén 2-bit/ô chia chunk kèm checksum FNV-1a |
+| `SG.BaselineRequest` | C → S | `ReliableSequenced` | Client yêu cầu resync (`FullState` hoặc `Terrain`), giới hạn tốc độ ở server |
 
-## Key Behaviors
+## Hành vi chính
 
-- **Recipient scoping (MOD-19):** `ServerStateSync` reads `IStateSyncSource.ReadHudFor(actorId)` per admitted recipient and filters `EnergyChangedEvent` so clients never receive another player's private Energy, weapon selection, or charge state.
-- **D8 reconciliation:** Consecutive `EnergyChangedEvent`s for the same actor within a flush window coalesce into a single event (`earliest.Previous` → `latest.Current` at `latest.MatchRevision`) flushed at `DefaultStateSyncHz` (20 Hz). Discrete events (`TurnStarted`, `DamageApplied`, `ProjectileSpawned`, `ProjectileExploded`, `TerrainChanged`, `MatchEnded`, etc.) flush immediately.
-- **No duplicate projectiles or match results:** `ClientStateReplica` reconciles live projectiles by `ProjectileId` and ignores stale `MatchRevision` / `ServerTick` packets. `ApplyMotionSnapshot` only updates already-live projectiles and never resurrects removed ones. `ConfirmedGameplayEvent`s are deduplicated by `EventId`, and `MatchEndedEvent` is suppressed after `Result` is set.
-- **Terrain gap detection & resync:** `ClientTerrainReplica` applies sequential carves (`BaseRevision == Revision && TerrainRevision == Revision + 1`). Any gap transitions to `TerrainSyncStatus.Resyncing`, buffers newer deltas, pauses `ClientStateReplica.IsReady`, and requests a `Terrain` baseline. Chunked baselines are verified with FNV-1a before replacing the mask and replaying buffered deltas; local collider readiness (`Pending`/`Ready`/`Faulted`) is tracked separately from mask revision.
+- **Lọc theo người nhận (MOD-19):** `ServerStateSync` đọc `IStateSyncSource.ReadHudFor(actorId)` cho từng Client và lọc `EnergyChangedEvent` lẫn `MovementState` (theo `VisibleCharacters`), không để lộ Energy, vũ khí, charge hoặc vị trí/chuyển động của goblin đang ẩn (Vanish).
+- **Dung hòa D8 và bước đi 50 Hz:** `EnergyChangedEvent` liên tiếp của cùng actor trong một cửa sổ gửi được gộp thành một event (`earliest.Previous` → `latest.Current` ở `latest.MatchRevision`) và gửi theo `DefaultStateSyncHz` (20 Hz). Các event rời rạc (`TurnStarted`, `DamageApplied`, `ProjectileSpawned`, `ProjectileExploded`, `TerrainChanged`, `MatchEnded`, v.v.) được flush một lần mỗi commit tại `HandleStateChanged`, sau khi mọi `SG.TerrainDelta` trong commit đã gửi đi.
+- **Thứ tự tick và không trùng lặp:** `ClientStateReplica` chỉ nhận `MovementState` và cập nhật chuyển động đạn từ baseline/delta khi `serverTick >= _lastMotionTick` để delta đến trễ không ghi đè `SG.MotionSnapshot` mới hơn. Đạn được đối chiếu theo `ProjectileId` và không bị hồi sinh bởi motion snapshot trễ; `ConfirmedGameplayEvent` chống trùng theo `EventId` và `MatchEndedEvent` không phát lại sau khi đã có `Result`.
+- **Phát hiện hụt revision terrain và resync:** `ServerStateSync` đẩy `SG.TerrainBaseline` trước `SG.StateBaseline` khi Client vào trận để tránh gửi trùng. `ClientTerrainReplica` áp dụng tuần tự các delta (`BaseRevision == Revision && TerrainRevision == Revision + 1`); khi hụt revision sẽ chuyển sang `TerrainSyncStatus.Resyncing`, giữ bộ đệm delta mới hơn, tạm tắt `ClientStateReplica.IsReady` và gửi `SG.BaselineRequest` (server xếp hàng trả lời nếu vượt rate limit thay vì bỏ rơi). Baseline chia chunk được kiểm tra FNV-1a trước khi thay mask và chạy lại delta đã đệm; tiến độ collider (`Pending`/`Ready`/`Faulted`) theo dõi riêng với revision của mask.
+- **Cô lập lỗi sync:** Ngoại lệ trong `HandleEventReceived` / `HandleStateChanged` được bắt và log cảnh báo tại `ServerStateSync`, không làm gián đoạn commit của authority.
 
-## Integration Hooks
+## Điểm nối tích hợp
 
-- **Dedicated Server:** `DedicatedServerBootstrap.StateSync` (`ServerStateSyncRouter`, also exposed as `MatchSessionManager.ServerStateSync`) ticks in `FixedUpdate()` and binds/unbinds with the NGO server. Match composition attaches an `IStateSyncSource` via `AttachSource(source)`.
-- **Online Client:** `MatchSessionManager.OnlineState` (`ClientStateReplica`) and `OnlineStateReceiver` (`ClientStateSyncReceiver`) are created when the seat assignment arrives and disposed on session stop/failure, providing `IGameStateReader` and `IGameplayEventSource` to `MatchComposition.CreateOnlineClient(...)`.
+- **Dedicated Server:** `DedicatedServerBootstrap.StateSync` (`ServerStateSyncRouter`, đồng thời trỏ qua `MatchSessionManager.ServerStateSync`) gọi `Tick` trong `FixedUpdate()` và tự bind/unbind cùng NGO server.
+- **Online Client:** `MatchSessionManager.OnlineState` (`ClientStateReplica`) và `OnlineStateReceiver` (`ClientStateSyncReceiver`) được khởi tạo khi nhận seat assignment và hủy khi dừng/lỗi phiên.
+- **Tích hợp tiếp theo (INT-001, [#88](https://github.com/Tienluat123/scrappy-goblins/issues/88)):** Triển khai `IStateSyncSource` phía authority, gọi `AttachSource(...)` trên `ServerStateSyncRouter`, và truyền `MatchSessionManager.OnlineState` vào `MatchComposition.CreateOnlineClient(...)`.

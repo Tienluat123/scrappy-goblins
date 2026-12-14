@@ -85,15 +85,24 @@ namespace ScrappyGoblins.Online.Networking
         {
             if (string.IsNullOrWhiteSpace(terrainId)) return;
             Entry entry = GetOrCreate(terrainId);
-            if (entry.Status == TerrainSyncStatus.WaitingForBaseline && !entry.BaselineRequestedForCurrentState)
-            {
-                RequestBaseline(entry);
-            }
-            else if (entry.Status == TerrainSyncStatus.Synced && requiredRevision > entry.Revision)
+            // During WaitingForBaseline the server is already pushing the initial baseline; do not request a duplicate.
+            if (entry.Status == TerrainSyncStatus.Synced && requiredRevision > entry.Revision)
             {
                 entry.Status = TerrainSyncStatus.Resyncing;
                 entry.BaselineRequestedForCurrentState = false;
                 RequestBaseline(entry);
+            }
+        }
+
+        public void RetryPendingBaselines()
+        {
+            foreach (Entry entry in _entries.Values)
+            {
+                if (entry.Status == TerrainSyncStatus.Resyncing)
+                {
+                    entry.BaselineRequestedForCurrentState = false;
+                    RequestBaseline(entry);
+                }
             }
         }
 
