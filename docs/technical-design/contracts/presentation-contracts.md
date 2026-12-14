@@ -281,12 +281,12 @@ MOD-24 đọc MatchResult chính thức từ MOD-01 qua nguồn online hoặc of
 | Tình huống | UI xử lý |
 | --- | --- |
 | Nhận MatchEnded | Đọc kết quả chính thức |
-| MatchResult đã có | Hiển thị kết quả, đề nghị chuyển Results qua MOD-28 |
+| MatchResult đã có | Hiển thị kết quả; First Playable dùng overlay trong Arena, bản sau chuyển Results qua MOD-28 |
 | Chưa có kết quả | Hiển thị chờ/lỗi, không đoán đội thắng |
 
 Animation không quyết định thắng thua. Client không tự gửi kết quả chính thức lên backend; việc lưu thuộc luồng server tin cậy ở 3.6.
 
-UI-003 (**First Playable**) hiển thị kết quả bằng overlay trong HUD của Arena thay vì chuyển scene Results. `MatchHudPresenter` nhận MatchResult từ read model hoặc `MatchEndedEvent`, giữ kết quả đầu tiên kể cả khi mất baseline và không cho kết quả sau thay thế. `MatchResultSummary` hiển thị Victory/Defeat theo đội của người xem, Draw không nêu đội thắng, còn TechnicalFailure hiện thông báo riêng và không có thắng/hòa. Khi có kết quả, HUD chặn thao tác gameplay; nút RETURN TO MENU đi qua `ClientPresentationRoot.ExitRequested` để ClientMenuFlow hoặc MatchSandbox dừng session rồi về MainMenu.
+UI-003 (**First Playable**) hiển thị kết quả bằng overlay trong HUD của Arena thay vì chuyển scene Results. `MatchHudPresenter` nhận MatchResult từ read model hoặc `MatchEndedEvent`, giữ kết quả đầu tiên kể cả khi mất baseline và không cho kết quả sau thay thế. `MatchResultSummary` hiển thị Victory/Defeat theo đội của người xem, lấy từ Participants của chính MatchResult chứ không dựa vào read model đã lưu, Draw không nêu đội thắng, còn TechnicalFailure hiện thông báo riêng và không có thắng/hòa. Khi có kết quả, HUD chặn thao tác gameplay; nút RETURN TO MENU đi qua `ClientPresentationRoot.ExitRequested` để ClientMenuFlow hoặc MatchSandbox dừng session rồi về MainMenu.
 
 ## PC-10: Camera
 
@@ -395,6 +395,7 @@ Result phân biệt hoàn tất, lỗi và hủy chờ. Hủy chờ không bảo
 | MainMenu direct connect (**First Playable**) | NET-003 xác nhận admission và cấp seat; load scene rồi chờ baseline | Arena_Prototype |
 | MainMenu offline (**First Playable**) | NET-003 cấp seat local; load scene rồi chờ local simulation/baseline | Arena_Prototype |
 | Arena_Prototype | MatchResult chính thức đã có | Results |
+| Arena_Prototype (**First Playable**) | Người chơi chọn RETURN TO MENU trên overlay kết quả, cleanup hoàn tất | MainMenu |
 | Results | Người chơi chọn quay lại, cleanup hoàn tất | MainMenu |
 | Lobby | LeaveLobby hoặc mất phòng được backend xác nhận | MainMenu |
 

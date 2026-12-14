@@ -17,7 +17,6 @@ namespace ScrappyGoblins.Presentation.UI
         private ulong _revision;
         private bool _disposed;
         private bool _modal;
-        private TeamId? _ownTeam;
         public MatchReadModel View { get; private set; }
         /// <summary>The official result, kept once published even if the baseline is lost during cleanup.</summary>
         public MatchResultSummary Result { get; private set; }
@@ -56,8 +55,6 @@ namespace ScrappyGoblins.Presentation.UI
             MatchReadModel next = read.IsSuccess ? read.Value : null;
             if (next != null && next.MatchId == _identity.MatchId)
             {
-                foreach (var player in next.Players)
-                    if (player.ActorId == _identity.ActorId) _ownTeam = player.TeamId;
                 if (next.Result != null) AcceptResult(next.Result);
             }
             if (next == null || !next.IsReady || next.MatchId != _identity.MatchId)
@@ -109,7 +106,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             // MatchEnded is published once; a later copy can neither replace nor clear the shown result.
             if (Result != null || result == null || result.MatchId != _identity.MatchId) return;
-            Result = MatchResultSummary.From(result, _ownTeam);
+            Result = MatchResultSummary.From(result, _identity.ActorId);
             Feedback = "";
         }
 

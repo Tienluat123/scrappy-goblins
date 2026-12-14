@@ -221,7 +221,8 @@ namespace ScrappyGoblins.Presentation.UI
         private void ReturnFromResult()
         {
             _resultReturn.interactable = false; // One cleanup per click burst; the session owner navigates.
-            Leave();
+            try { Leave(); }
+            catch { _resultReturn.interactable = true; throw; } // Never strand the player behind the result.
         }
         private void Resume() => SetModal(false);
         private void Leave() => ExitRequested?.Invoke();

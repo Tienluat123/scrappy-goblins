@@ -17,9 +17,9 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
         public void ScoredResultIsShownFromTheViewersTeam()
         {
             var win = Ports.Winner(TeamId.TeamA);
-            Assert.AreEqual(MatchResultKind.Victory, MatchResultSummary.From(win, TeamId.TeamA).Kind);
-            Assert.AreEqual(MatchResultKind.Defeat, MatchResultSummary.From(win, TeamId.TeamB).Kind);
-            var neutral = MatchResultSummary.From(win, null);
+            Assert.AreEqual(MatchResultKind.Victory, MatchResultSummary.From(win, 7).Kind);
+            Assert.AreEqual(MatchResultKind.Defeat, MatchResultSummary.From(win, 9).Kind);
+            var neutral = MatchResultSummary.From(win, 99);
             Assert.AreEqual(MatchResultKind.TeamWon, neutral.Kind); StringAssert.Contains("TEAM A", neutral.Title);
         }
 
@@ -27,10 +27,10 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
         public void DrawNamesNoWinnerForEitherTeam()
         {
             var draw = new MatchResult("match", MatchOutcome.Draw, null, MatchTerminationReason.FinalHealthScore,
-                Array.Empty<PlayerState>(), new[] { new TeamHealthScore(TeamId.TeamA, 40, 200), new TeamHealthScore(TeamId.TeamB, 40, 200) });
-            foreach (TeamId? team in new TeamId?[] { TeamId.TeamA, TeamId.TeamB, null })
+                Ports.Roster(), new[] { new TeamHealthScore(TeamId.TeamA, 40, 200), new TeamHealthScore(TeamId.TeamB, 40, 200) });
+            foreach (ulong viewer in new ulong[] { 7, 9, 99 })
             {
-                var summary = MatchResultSummary.From(draw, team);
+                var summary = MatchResultSummary.From(draw, viewer);
                 Assert.AreEqual(MatchResultKind.Draw, summary.Kind); Assert.AreEqual("DRAW", summary.Title);
             }
         }
@@ -38,7 +38,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
         [Test]
         public void TechnicalFailureIsSeparateFromAScoredResult()
         {
-            var summary = MatchResultSummary.From(Ports.Failure(), TeamId.TeamA);
+            var summary = MatchResultSummary.From(Ports.Failure(), 7);
             Assert.AreEqual(MatchResultKind.TechnicalFailure, summary.Kind);
             StringAssert.DoesNotContain("WIN", summary.Title); StringAssert.DoesNotContain("DRAW", summary.Title);
             StringAssert.Contains("No winner", summary.Detail);
@@ -73,6 +73,18 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
                 Assert.IsNull(hud.Result);
                 ports.Raise(new MatchEndedEvent("match", 2, 2, Ports.Failure()));
                 Assert.AreEqual(MatchResultKind.TechnicalFailure, hud.Result.Kind);
+            }
+        }
+
+        [Test]
+        public void ViewerTeamComesFromTheResultWithoutABaseline()
+        {
+            var ports = new Ports { ReadFails = true };
+            using (var input = Input(ports))
+            using (var hud = new MatchHudPresenter(Context(ports), Data(), new ClientInputIdentity("match", 7, 1), input))
+            {
+                ports.Raise(new MatchEndedEvent("match", 1, 1, Ports.Winner(TeamId.TeamA)));
+                Assert.AreEqual(MatchResultKind.Victory, hud.Result.Kind, "A late joiner still sees its own outcome.");
             }
         }
 
@@ -157,9 +169,11 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
         public void Raise(ConfirmedGameplayEvent value) => EventReceived?.Invoke(value);
 
         public static MatchResult Winner(TeamId team, string matchId = "match") => new MatchResult(matchId,
-            MatchOutcome.Winner, team, MatchTerminationReason.TeamEliminated, Array.Empty<PlayerState>(),
+            MatchOutcome.Winner, team, MatchTerminationReason.TeamEliminated, Roster(),
             new[] { new TeamHealthScore(TeamId.TeamA, team == TeamId.TeamA ? 90 : 0, 210),
                 new TeamHealthScore(TeamId.TeamB, team == TeamId.TeamB ? 90 : 0, 210) });
+        public static PlayerState[] Roster() => new[] { new PlayerState(1, null, TeamId.TeamA, 7),
+            new PlayerState(2, null, TeamId.TeamA, 8), new PlayerState(3, null, TeamId.TeamB, 9), new PlayerState(4, null, TeamId.TeamB, 10) };
         public static MatchResult Failure() => new MatchResult("match", null, null,
             MatchTerminationReason.TechnicalFailure, Array.Empty<PlayerState>(), Array.Empty<TeamHealthScore>());
 
@@ -172,7 +186,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
         public bool TrySubmitMoveInput(MoveInput input) => true;
         public bool TrySubmitChargeAim(ChargeAimInput input) => true;
         public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Rejected(ActionError.ActionNotAllowed);
-        public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Success(new MatchReadModel(Revision, 0, Ready,
+        public bool ReadFails;
+        public OperationResult<MatchReadModel> ReadHud() => ReadFails ? OperationResult<MatchReadModel>.Rejected(ActionError.ActionNotAllowed) : OperationResult<MatchReadModel>.Success(new MatchReadModel(Revision, 0, Ready,
             new MatchState("match", GameMode.OfflinePractice, MatchFormat.TwoVsTwo, "arena", Result == null ? MatchStatus.Running : MatchStatus.Finished),
             new TurnState(1, 1, TeamId.TeamA, TurnPhase.ActTogether, 24000, 50000,
                 new[] { new ActorActionState(7, ActorActionStatus.Acting), new ActorActionState(8, ActorActionStatus.Acting) }),

@@ -59,7 +59,7 @@ namespace ScrappyGoblins.Presentation.VFX
         private string TurnText(TurnStartedEvent turn)
         {
             TeamId? own = OwnTeam();
-            string team = own == turn.TeamId ? "YOUR TEAM'S TURN" : UI.MatchResultSummary.TeamName(turn.TeamId) + " TURN";
+            string team = own == turn.TeamId ? "YOUR TEAM'S TURN" : TeamLabel.Name(turn.TeamId) + " TURN";
             return $"ROUND {turn.RoundNumber}  ·  {team}";
         }
 
@@ -67,9 +67,7 @@ namespace ScrappyGoblins.Presentation.VFX
         {
             var read = _context.State.ReadHud();
             if (!read.IsSuccess || read.Value == null || read.Value.MatchId != _matchId) return null;
-            foreach (var player in read.Value.Players)
-                if (player.ActorId == _viewerActorId) return player.TeamId;
-            return null;
+            return TeamLabel.Of(read.Value.Players, _viewerActorId);
         }
 
         public void Dispose()
