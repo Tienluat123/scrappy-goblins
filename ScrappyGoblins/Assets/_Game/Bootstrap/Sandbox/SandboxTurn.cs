@@ -88,7 +88,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             if (Weapons != null)
             {
                 _log.BeginOperation();
-                if (Weapons.FireAtDeadline(new AuthorityContext(_matchId, $"deadline-{TurnId}"), _actorId, TurnId).IsSuccess)
+                if (Weapons.FireAtDeadline(new AuthorityContext(_matchId, $"deadline-{TurnId}"), _actorId, TurnId, NowMs).IsSuccess)
                     _log.Commit();
                 else _log.Discard();
                 Weapons.CancelActiveCharge(_actorId);
@@ -100,6 +100,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
 
         public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Allow(command.TurnId);
         public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Allow(input.TurnId);
+        public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input) => Allow(input.TurnId);
 
         private OperationResult<TurnState> Allow(uint turnId)
         {

@@ -194,6 +194,12 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(OperationStatus.Faulted, result.Status);
             Assert.AreEqual("turn-fault", result.Failure.Code);
             Assert.IsNull(_weapons.ReadCharge(Shooter));
+
+            _authorization.Fault = null;
+            string charge = StartCharge(Slingshot, 0);
+            _authorization.Fault = new InternalFailure("turn-fault");
+            OperationResult<uint> aim = _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40));
+            Assert.AreEqual((OperationStatus.Faulted, "turn-fault"), (aim.Status, aim.Failure.Code), "an aim sample keeps the fault too");
         }
 
         [Test]
@@ -218,16 +224,16 @@ namespace ScrappyGoblins.Tests.EditMode
             var deadline = Trusted("deadline");
 
             _context.Events.BeginOperation();
-            Assert.IsTrue(_weapons.FireAtDeadline(deadline, Shooter, 1).IsSuccess);
+            Assert.IsTrue(_weapons.FireAtDeadline(deadline, Shooter, 1, _clock.NowMs).IsSuccess);
             _context.Events.Commit();
             Assert.AreEqual(16, Speed(_projectiles.Read().Single()), 1e-3, "full power after 1.5 s");
             Assert.AreEqual(ActionError.RequestConflict, Fire(charge, Slingshot, 20).Error, "a late release does not fire again");
-            Assert.AreEqual(ActionError.ActionNotAllowed, _weapons.FireAtDeadline(deadline, Shooter, 1).Error);
+            Assert.AreEqual(ActionError.ActionNotAllowed, _weapons.FireAtDeadline(deadline, Shooter, 1, _clock.NowMs).Error);
             Assert.AreEqual(85, EnergyOf(Shooter), 1e-9);
 
             StartCharge(Slingshot, 0);
             _weapons.CancelActiveCharge(Shooter);
-            Assert.AreEqual(ActionError.ActionNotAllowed, _weapons.FireAtDeadline(deadline, Shooter, 1).Error,
+            Assert.AreEqual(ActionError.ActionNotAllowed, _weapons.FireAtDeadline(deadline, Shooter, 1, _clock.NowMs).Error,
                 "an ended or cancelled charge is not auto-fired");
         }
 

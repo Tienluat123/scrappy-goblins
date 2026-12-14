@@ -275,6 +275,54 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void ActionsAtTheDeadlineAreRejectedBeforeTickClosesAct()
+        {
+            Build(MatchFormat.OneVsOne);
+            Start();
+            ulong actor = Team(_turn.ActiveTeam).Single();
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
+            _clock.NowMs = _turn.ActionDeadlineMs.Value - 1;
+            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 1, 40)).IsSuccess,
+                "the last millisecond still counts");
+
+            _clock.NowMs += 1;
+            Assert.AreEqual(TurnPhase.ActTogether, _turn.Phase, "no Tick has run yet");
+            Assert.AreEqual(ActionError.ActionNotAllowed,
+                _dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 2, 10)).Error);
+            Assert.AreEqual(ActionError.ActionNotAllowed,
+                _dispatcher.SubmitMoveInput(Caller(actor), new MoveInput(MatchId, actor, 1, 1, 1)).Error);
+            Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new JumpCommand(MatchId, actor, 1, ++_request)).Error);
+            Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new FireCommand(MatchId, actor, 1, ++_request,
+                "charge", Slingshot, 10, 1)).Error);
+            Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new EndTurnCommand(MatchId, actor, 1, ++_request)).Error,
+                "a late EndTurn cannot cancel the deadline shot");
+            Assert.AreEqual(ChargeStatus.Charging, _weapons.ReadCharge(actor).Status);
+
+            _match.Tick();
+
+            ChargeState fired = _weapons.ReadCharge(actor);
+            Assert.AreEqual((ChargeStatus.Fired, 40f), (fired.Status, fired.LatestAimDegrees), "the aim received before the deadline");
+            Assert.AreEqual(1, _projectiles.ActiveCount);
+        }
+
+        [Test]
+        public void ALateTickFiresWithThePowerAtTheDeadline()
+        {
+            Build(MatchFormat.OneVsOne);
+            Start();
+            ulong actor = Team(_turn.ActiveTeam).Single();
+            long deadline = _turn.ActionDeadlineMs.Value;
+            _clock.NowMs = deadline - 1500;
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
+
+            _clock.NowMs = deadline + 750; // power has fallen to half by now
+            _match.Tick();
+
+            ProjectileState shot = _projectiles.Read().Single();
+            Assert.AreEqual(16, new Vector2(shot.Velocity.X, shot.Velocity.Y).magnitude, 1e-3, "full power at the deadline");
+        }
+
+        [Test]
         public void EndTurnCancelsTheChargeWithoutFiring()
         {
             Build(MatchFormat.OneVsOne);

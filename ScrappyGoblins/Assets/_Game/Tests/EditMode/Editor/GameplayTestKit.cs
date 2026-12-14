@@ -55,6 +55,7 @@ namespace ScrappyGoblins.Tests.EditMode
             public InternalFailure Fault;
             public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Result(command.TurnId);
             public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Result(input.TurnId);
+            public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input) => Result(input.TurnId);
             private OperationResult<TurnState> Result(uint turnId) => Fault != null
                 ? OperationResult<TurnState>.Faulted(Fault)
                 : CurrentTurn.HasValue && turnId != CurrentTurn

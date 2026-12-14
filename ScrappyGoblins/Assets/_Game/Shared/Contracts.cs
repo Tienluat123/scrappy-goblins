@@ -28,6 +28,7 @@ namespace ScrappyGoblins.Shared
     {
         OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command);
         OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input);
+        OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input);
     }
 
     public interface IActionDispatcher

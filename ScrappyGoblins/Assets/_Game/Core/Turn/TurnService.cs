@@ -44,6 +44,9 @@ namespace ScrappyGoblins.Core.Turn
         public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input)
             => Allow(caller, input.MatchId, input.ActorId, input.TurnId);
 
+        public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input)
+            => Allow(caller, input.MatchId, input.ActorId, input.TurnId);
+
         /// <summary>Null before the match starts.</summary>
         public TurnState Read()
         {
@@ -117,6 +120,8 @@ namespace ScrappyGoblins.Core.Turn
             if (Phase != TurnPhase.ActTogether || player.TeamId != ActiveTeam
                 || !_status.TryGetValue(actorId, out ActorActionStatus status) || status != ActorActionStatus.Acting)
                 return OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            // The deadline holds on its own clock, not when the next Tick closes Act (4.3.3).
+            if (_clock.NowMs >= ActionDeadlineMs) return OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
             return OperationResult<TurnState>.Success(Read());
         }
     }

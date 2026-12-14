@@ -396,6 +396,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input)
                 => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input)
+                => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<MatchState> Start(AuthorityContext authority, MatchSetup setup)
                 => OperationResult<MatchState>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<MatchResult> Finish(AuthorityContext authority)

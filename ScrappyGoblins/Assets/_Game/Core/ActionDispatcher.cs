@@ -86,7 +86,8 @@ namespace ScrappyGoblins.Core
             if (caller.MatchId != _gameplay.MatchId) return OperationResult<uint>.Rejected(ActionError.Unauthorized);
             var authority = new AuthorityContext(caller.MatchId, $"aim:{caller.ActorId}:{input.InputSequence}", caller);
             OperationResult<ChargeState> outcome = _weapons.UpdateChargeAim(authority, input);
-            return outcome.IsSuccess ? OperationResult<uint>.Success(input.InputSequence)
+            if (outcome.IsSuccess) return OperationResult<uint>.Success(input.InputSequence);
+            return outcome.Status == OperationStatus.Faulted ? OperationResult<uint>.Faulted(outcome.Failure)
                 : OperationResult<uint>.Rejected(outcome.Error ?? ActionError.ActionNotAllowed);
         }
 

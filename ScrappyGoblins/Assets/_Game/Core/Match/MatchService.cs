@@ -243,7 +243,7 @@ namespace ScrappyGoblins.Core.Match
                 var authority = new AuthorityContext(_gameplay.MatchId, $"deadline-{_turn.TurnId}");
                 foreach (ulong actorId in _turn.ActiveActors)
                     if (_turn.StatusOf(actorId) == ActorActionStatus.Acting)
-                        _weapons.FireAtDeadline(authority, actorId, _turn.TurnId);
+                        _weapons.FireAtDeadline(authority, actorId, _turn.TurnId, _turn.ActionDeadlineMs.Value);
             }
             foreach (ulong actorId in _turn.ActiveActors)
             {
