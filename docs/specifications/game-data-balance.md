@@ -1,6 +1,6 @@
 # Dữ liệu và cân bằng game
 
-**DES-004**, bước 4.6, phiên bản `0.7.5`, cập nhật 13/12/2026
+**DES-004**, bước 4.6, phiên bản `0.8.0`, cập nhật 14/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/contracts/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](../asset-list/asset-list.md).
 
@@ -541,3 +541,26 @@ Thời hạn tường/turret/mìn/keo: `expiresAfterTurnId = createdTurnId + dur
 Với gravity và Mass hiện tại, độ cao nhảy lý tưởng từ nền bằng xấp xỉ Bruiser 1,27 u; Tinkerer 1,83 u; Sneak 2,66 u; Digger 1,78 u. Đây là khác biệt Provisional theo vai trò, cần playtest; không suy ra từ animation.
 
 Các số balance trong bảng dùng dấu phẩy thập phân để đọc tiếng Việt. Khi nhập cấu hình phải dùng cú pháp số của công cụ tương ứng, không chép chuỗi có dấu phẩy thành giá trị máy đọc.
+
+## 4.6.12 Economy Data
+
+Số liệu dưới đây là **Provisional**, chỉnh sau playtest. Luật nhận và dùng Coins theo [4.7 Tiến trình ngoài trận](core-gameplay-rules.md#47-tiến-trình-ngoài-trận).
+
+| Thông số | Giá trị | Ghi chú |
+| --- | --- | --- |
+| Starting Coins | 300 | Đủ mua một tướng ngay khi demo |
+| Win Reward | 100 | Mỗi người trong đội thắng |
+| Draw Reward | 60 | Mỗi người |
+| Loss Reward | 40 | Mỗi người trong đội thua |
+| Technical Failure / Abandon | 0 | Không thưởng |
+| Default Heroes | `tinkerer`, `bruiser` | Sở hữu sẵn |
+
+| Món | Loại | Giá (Coins) |
+| --- | --- | --- |
+| `sneak` | Tướng | 300 |
+| `digger` | Tướng | 300 |
+| 3 skin | Cosmetic | 150 mỗi món |
+| 3 mũ | Cosmetic | 100 mỗi món |
+| 3 bia mộ | Cosmetic | 50 mỗi món |
+
+Starting Coins mua ngay được một tướng. Tướng thứ hai cần thêm 300 Coins, tức 3 trận thắng hoặc 8 trận thua. Toàn bộ shop (2 tướng, 9 cosmetic) giá 1.500 Coins; trừ 300 ban đầu thì cần khoảng 12 trận thắng.

@@ -1,6 +1,6 @@
 # Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1–4.5, phiên bản `0.6.4`, cập nhật 12/12/2026
+**DES-003**, bước 4.1–4.5 và 4.7, phiên bản `0.7.0`, cập nhật 14/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](game-data-balance.md); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/contracts/interface-contracts.md).
 
@@ -544,3 +544,21 @@ Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc 
 Kỹ năng/sự kiện không khởi động mới sau khi trận kết thúc. Xử lý tác động và kết quả theo 4.1; terrain persistence theo 4.3.7.
 
 Boss, ụ súng, tường chắn hoặc vùng hiệu ứng còn tồn tại không bắt buộc phải chết/hết hạn mới chuyển lượt. Boss/turret không bắt đầu đòn mới trong Resolve. Đạn, fuse, vụ nổ và chuỗi tác động đã khởi phát trong Act vẫn xử lý xong; tự nổ đã đến hạn khi đóng Act được đưa vào Resolve đúng một lần. Giữ nguyên deadline Resolve ở 4.1, không đặt lại vì đòn mới; quá hạn xử lý như lỗi kỹ thuật. Chuyển lượt sau đó mới mở lại lịch tấn công, không dồn các phát đã bị tạm ngừng.
+
+## 4.7 Tiến trình ngoài trận
+
+Tiến trình ngoài trận gồm Coins, tướng đã sở hữu và cosmetic. Nó không đổi luật trong trận: tướng mua được có cùng chỉ số và kỹ năng như ở 4.5, cosmetic chỉ đổi hình. Số liệu theo [Economy Data](game-data-balance.md#4612-economy-data). Mục này đánh số 4.7 vì 4.6 là bộ dữ liệu DES-004.
+
+### 4.7.1 Coins
+
+Người chơi nhận Coins một lần khi trận kết thúc với kết quả thắng, thua hoặc hòa. Trận kết thúc vì lỗi kỹ thuật, trận bị hủy hoặc bỏ giữa chừng không cho Coins. Offline Practice và Tutorial cũng cho Coins; ví Coins lưu trên máy qua Save/Load và đồng bộ lên Nakama khi chơi online. Coins không bao giờ âm và không quy đổi thành vật phẩm trong trận.
+
+### 4.7.2 Tướng
+
+Mọi tài khoản mới sở hữu sẵn Tinkerer và Bruiser. Sneak và Digger mở khóa bằng Coins trong shop; đã mua thì sở hữu vĩnh viễn. Khi chọn tướng, tướng chưa sở hữu hiện ở trạng thái khóa kèm giá và không chọn được. AI dùng được cả bốn tướng, không cần mua.
+
+Ở bản prototype, Dedicated Server tin lựa chọn tướng mà Client gửi lên. Kiểm tra quyền sở hữu tại server thuộc admission có credential (BE-003).
+
+### 4.7.3 Cosmetic
+
+Shop bán skin, mũ và bia mộ. Mỗi người trang bị tối đa một món mỗi loại; món đang trang bị hiện trong trận cho mọi người chơi. Mua một món đã sở hữu bị từ chối và không trừ Coins.
