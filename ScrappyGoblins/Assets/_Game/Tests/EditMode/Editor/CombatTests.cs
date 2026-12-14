@@ -317,6 +317,31 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(0, _terrain.Revision);
         }
 
+        // 10 u/s with no gravity: the 0.15 u bomb touches a wall whose face is 1.3 u ahead after 1.15 u, that is
+        // 115 ms into its flight, in the step that starts at 100 ms.
+        [TestCase(105, false, TestName = "AContactAfterTheLifetimeEndsHasNoEffect")]
+        [TestCase(120, true, TestName = "AContactBeforeTheLifetimeEndsResolves")]
+        public void LifetimeCutsOffContactsWithinTheLastStep(int lifetimeMs, bool resolves)
+        {
+            Wall(new Vector2(-0.6f, 3));
+            Launch(new Vector2(-2, 3), lifetimeMs);
+
+            RunUntilLanded();
+            AssertImpact(resolves);
+        }
+
+        // The bomb's step from x 7.95 crosses the bounds edge at x 8 before touching a wall face at 8.25.
+        [TestCase(8.35f, false, TestName = "AContactAfterLeavingTheBoundsHasNoEffect")]
+        [TestCase(7.9f, true, TestName = "AContactBeforeLeavingTheBoundsResolves")]
+        public void BoundsCutOffContactsWithinTheLastStep(float wallX, bool resolves)
+        {
+            Wall(new Vector2(wallX, 3));
+            Launch(new Vector2(6.95f, 3), 6000);
+
+            RunUntilLanded();
+            AssertImpact(resolves);
+        }
+
         [Test]
         public void GroundBrakesHorizontalKnockback()
         {
@@ -328,6 +353,31 @@ namespace ScrappyGoblins.Tests.EditMode
 
             Assert.That(Mathf.Abs(Body(Target).linearVelocity.x), Is.LessThan(0.01f), "frictionless capsules still stop");
             Assert.That(Body(Target).position.x - start, Is.InRange(0.1f, 0.5f));
+        }
+
+        private void Wall(Vector2 center)
+        {
+            var wall = new GameObject("Wall") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(wall);
+            wall.transform.position = center;
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 1);
+            Physics2D.SyncTransforms();
+        }
+
+        /// <summary>A Scrap Bomb flying right at 10 u/s, without gravity or wind.</summary>
+        private void Launch(Vector2 position, int lifetimeMs)
+        {
+            var definition = new ProjectileDefinition("test-bomb", new FloatRange(10, 10), 0, false, lifetimeMs, 30,
+                DamageApplication.Explosion, 1.5f, 0.8f, 4, 0.15f);
+            _context.Events.BeginOperation();
+            _projectiles.Spawn(Shooter, ScrapBomb, definition, position, new Vector2(10, 0));
+            _context.Events.Commit();
+        }
+
+        private void AssertImpact(bool resolves)
+        {
+            Assert.AreEqual(resolves ? 1 : 0, _events.Events.OfType<ProjectileExplodedEvent>().Count());
+            Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>(), "nothing is in the blast radius");
         }
 
         private ImpactResult Blast(Vector2 center)
