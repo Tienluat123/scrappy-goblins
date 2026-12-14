@@ -87,11 +87,7 @@ namespace ScrappyGoblins.Presentation.Input
             get
             {
                 if (!HasCharge) return 0;
-                double up = _data.Physics.ChargeUpSeconds, down = _data.Physics.ChargeDownSeconds;
-                double t = Math.Max(0, _now - _chargeStarted) % (up + down);
-                double amount = t <= up ? t / up : 1 - (t - up) / down;
-                FloatRange range = Weapon()?.ShotPowerRange ?? _data.Physics.ShotPowerRange;
-                return range.Min + (range.Max - range.Min) * (float)amount;
+                return _data.Physics.ChargePower(_now - _chargeStarted, Weapon()?.ShotPowerRange ?? _data.Physics.ShotPowerRange);
             }
         }
 

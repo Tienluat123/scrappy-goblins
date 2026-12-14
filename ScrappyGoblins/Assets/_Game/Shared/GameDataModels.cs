@@ -107,9 +107,11 @@ namespace ScrappyGoblins.Shared
         public float DamageRadius { get; }
         public float TerrainDestructionRadius { get; }
         public float MaxImpulse { get; }
+        /// <summary>Radius of the swept circle the authority casts for contacts; not a damage radius.</summary>
+        public float CollisionRadius { get; }
         public ProjectileDefinition(string projectileDefinitionId, FloatRange speed, float gravityScale,
             bool affectedByWind, int lifetimeMs, int damagePerHit, DamageApplication damageApplication,
-            float damageRadius, float terrainDestructionRadius, float maxImpulse)
+            float damageRadius, float terrainDestructionRadius, float maxImpulse, float collisionRadius)
         {
             ProjectileDefinitionId = ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId));
             DataGuard.NonNegative(speed.Min, nameof(speed));
@@ -128,6 +130,7 @@ namespace ScrappyGoblins.Shared
                 throw new ArgumentOutOfRangeException(nameof(damageRadius), "Explosion requires a positive falloff radius.");
             TerrainDestructionRadius = DataGuard.NonNegative(terrainDestructionRadius, nameof(terrainDestructionRadius));
             MaxImpulse = DataGuard.NonNegative(maxImpulse, nameof(maxImpulse));
+            CollisionRadius = DataGuard.Positive(collisionRadius, nameof(collisionRadius));
         }
     }
 
@@ -205,6 +208,19 @@ namespace ScrappyGoblins.Shared
             FallDamagePerSpeedUnit = DataGuard.NonNegative(fallDamagePerSpeedUnit, nameof(fallDamagePerSpeedUnit));
             if (maximumLandingDamage <= 0) throw new ArgumentOutOfRangeException(nameof(maximumLandingDamage));
             MaximumLandingDamage = maximumLandingDamage;
+        }
+
+        /// <summary>
+        /// Shot power after holding a charge this long (4.3.1, 4.6.9.1): rises over ChargeUpSeconds, falls over
+        /// ChargeDownSeconds and repeats, mapped into <paramref name="range"/>. The authority uses its own clock;
+        /// clients use the same curve only for the preview bar.
+        /// </summary>
+        public float ChargePower(double elapsedSeconds, FloatRange range)
+        {
+            double up = ChargeUpSeconds, down = ChargeDownSeconds;
+            double t = Math.Max(0, elapsedSeconds) % (up + down);
+            double amount = t <= up ? t / up : 1 - (t - up) / down;
+            return range.Min + (range.Max - range.Min) * (float)amount;
         }
     }
 

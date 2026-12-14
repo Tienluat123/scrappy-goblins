@@ -7,6 +7,14 @@ using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Movement
 {
+    /// <summary>Verified push from Combat (4.3.6); never built from a client payload. Costs no Energy.</summary>
+    public readonly struct KnockbackRequest
+    {
+        public ulong TargetId { get; }
+        public Vector2Data Impulse { get; }
+        public KnockbackRequest(ulong targetId, Vector2Data impulse) { TargetId = targetId; Impulse = impulse; }
+    }
+
     /// <summary>
     /// MOD-06: owns move intent, jump and landing for each goblin (4.2.4). Paid control is charged per
     /// simulation step through Energy; gravity, collisions and external velocity are never charged or cleared,
@@ -144,6 +152,25 @@ namespace ScrappyGoblins.Gameplay.Movement
             return OperationResult<MovementState>.Success(Read(command.ActorId));
         }
 
+        /// <summary>
+        /// Adds an impulse to the goblin's velocity, also outside its turn and after elimination (4.3.6). Recorded
+        /// in the caller's operation; a later landing applies Fall Damage as usual.
+        /// </summary>
+        public OperationResult<MovementState> ApplyKnockback(AuthorityContext authority, KnockbackRequest effect)
+        {
+            if (!_context.Owns(authority)) return OperationResult<MovementState>.Rejected(ActionError.Unauthorized);
+            if (!_actors.TryGetValue(effect.TargetId, out Actor actor))
+                return OperationResult<MovementState>.Rejected(ActionError.InvalidTarget);
+            Rigidbody2D body = actor.Motor.Body;
+            if (body.simulated)
+            {
+                Vector2 delta = new Vector2(effect.Impulse.X, effect.Impulse.Y) / body.mass;
+                body.linearVelocity += delta;
+                actor.KnockbackVelocity += delta.x;
+            }
+            return OperationResult<MovementState>.Success(Read(effect.TargetId));
+        }
+
         /// <summary>One fixed step of one goblin; its changes are one committed operation.</summary>
         internal void Step(GoblinMotor motor, float deltaSeconds)
         {
@@ -274,25 +301,32 @@ namespace ScrappyGoblins.Gameplay.Movement
         /// <summary>
         /// Moves only the controlled part of horizontal velocity, so knockback and other external velocity
         /// survive. Ground control is immediate, air control is acceleration-limited (4.6.9.5), and release
-        /// decays the controlled part to zero over InputReleaseSeconds.
+        /// decays the controlled part to zero over InputReleaseSeconds. Colliders have no friction, so the
+        /// horizontal knockback part is braked at the same rate once the goblin is on the ground and not rising.
         /// </summary>
         private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, float dt)
         {
             MovementConfig config = actor.Config;
+            float braking = config.Speed / config.InputReleaseSeconds * dt;
             Vector2 velocity = body.linearVelocity;
-            float controlled = actor.ControlledVelocity;
-            // A wall or collision may have removed speed: the controlled part cannot exceed what remains.
-            controlled = controlled > 0 ? Math.Min(controlled, Math.Max(velocity.x, 0))
-                : Math.Max(controlled, Math.Min(velocity.x, 0));
+            // A wall or collision may have removed speed: each tracked part cannot exceed what remains.
+            float controlled = Within(actor.ControlledVelocity, velocity.x);
+            float knockback = Within(actor.KnockbackVelocity, velocity.x - controlled);
 
             float next;
-            if (axis == 0) next = Mathf.MoveTowards(controlled, 0, config.Speed / config.InputReleaseSeconds * dt);
+            if (axis == 0) next = Mathf.MoveTowards(controlled, 0, braking);
             else if (grounded) next = axis * config.Speed;
             else next = Mathf.MoveTowards(controlled, axis * config.Speed, config.AirControlAcceleration * dt);
+            float nextKnockback = grounded && velocity.y <= JumpSettleSpeed ? Mathf.MoveTowards(knockback, 0, braking) : knockback;
 
-            if (next != controlled) body.linearVelocity = new Vector2(velocity.x + next - controlled, velocity.y);
+            float change = next - controlled + nextKnockback - knockback;
+            if (change != 0) body.linearVelocity = new Vector2(velocity.x + change, velocity.y);
             actor.ControlledVelocity = next;
+            actor.KnockbackVelocity = nextKnockback;
         }
+
+        private static float Within(float part, float available)
+            => part > 0 ? Math.Min(part, Math.Max(available, 0)) : Math.Max(part, Math.Min(available, 0));
 
         private ActionError? CheckCaller(AuthorityContext authority, string matchId, ulong actorId, out Actor actor)
         {
@@ -323,6 +357,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             public uint InputTurnId;
             public uint LastSequence;
             public float ControlledVelocity;
+            public float KnockbackVelocity;
             public bool Grounded;
             public bool Airborne;
             public Vector2 AirborneVelocity;

@@ -136,7 +136,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.Throws<ArgumentOutOfRangeException>(() => new MovementConfig(1, 1, 0,
                 new Vector2Data(1, 1), 1, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ProjectileDefinition("invalid-bomb",
-                new FloatRange(1, 2), 1, true, 1000, 1, DamageApplication.Explosion, 0, 1, 1));
+                new FloatRange(1, 2), 1, true, 1000, 1, DamageApplication.Explosion, 0, 1, 1, 0.1f));
         }
 
         [Test]

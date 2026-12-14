@@ -22,3 +22,4 @@ MonoBehaviour:
   _damageRadius: 0
   _terrainDestructionRadius: 0
   _maxImpulse: 1
+  _collisionRadius: 0.1

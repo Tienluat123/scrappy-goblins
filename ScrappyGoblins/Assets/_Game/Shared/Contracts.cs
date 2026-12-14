@@ -113,6 +113,27 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    public sealed class ProjectileSpawnedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ProjectileId { get; }
+        public ulong SourceActorId { get; }
+        public Vector2Data Position { get; }
+        public ProjectileSpawnedEvent(string matchId, ulong eventId, ulong matchRevision, ulong projectileId,
+            ulong sourceActorId, Vector2Data position) : base(matchId, eventId, matchRevision)
+        { ProjectileId = projectileId; SourceActorId = sourceActorId; Position = position; }
+    }
+
+    /// <summary>A real explosion, once per projectile; cleanup without an explosion raises nothing.</summary>
+    public sealed class ProjectileExplodedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ProjectileId { get; }
+        public ulong SourceActorId { get; }
+        public Vector2Data Position { get; }
+        public ProjectileExplodedEvent(string matchId, ulong eventId, ulong matchRevision, ulong projectileId,
+            ulong sourceActorId, Vector2Data position) : base(matchId, eventId, matchRevision)
+        { ProjectileId = projectileId; SourceActorId = sourceActorId; Position = position; }
+    }
+
     public sealed class DamageAppliedEvent : ConfirmedGameplayEvent
     {
         public ulong TargetId { get; }

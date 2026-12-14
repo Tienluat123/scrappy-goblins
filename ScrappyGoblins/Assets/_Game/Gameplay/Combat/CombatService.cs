@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Gameplay.Combat
+{
+    /// <summary>A contact the authority verified (Projectile, later Ability/Environment); never from a client payload.</summary>
+    public readonly struct ImpactRequest
+    {
+        public ulong SourceActorId { get; }
+        public ProjectileDefinition Projectile { get; }
+        /// <summary>Contact point for a direct hit; centre of the explosion otherwise.</summary>
+        public Vector2Data Position { get; }
+        /// <summary>Last flight direction; pushes a target that sits exactly on the explosion centre (4.6.9.3).</summary>
+        public Vector2Data Direction { get; }
+        /// <summary>The goblin the projectile touched, if any.</summary>
+        public ulong? DirectTargetId { get; }
+        public ImpactRequest(ulong sourceActorId, ProjectileDefinition projectile, Vector2Data position,
+            Vector2Data direction, ulong? directTargetId)
+        {
+            SourceActorId = sourceActorId;
+            Projectile = projectile ?? throw new ArgumentNullException(nameof(projectile));
+            Position = position;
+            Direction = direction;
+            DirectTargetId = directTargetId;
+        }
+    }
+
+    public readonly struct ImpactResult
+    {
+        public int TargetsDamaged { get; }
+        public ImpactResult(int targetsDamaged) { TargetsDamaged = targetsDamaged; }
+    }
+
+    /// <summary>
+    /// MOD-08: turns a verified impact into damage, knockback and terrain destruction (4.3.6–4.3.7). Every target
+    /// and its cover are worked out before anything changes, then Character applies Health, Movement the push
+    /// and Terrain the carve, all in the caller's operation. Self Damage and Friendly Fire are always on.
+    /// </summary>
+    public sealed class CombatService
+    {
+        // A cover hit this close to the target's own surface is the ground it stands on, not cover between.
+        private const float CoverSkin = 0.05f;
+        private const float MinimumDirection = 1e-4f;
+
+        private readonly GameplayContext _context;
+        private readonly CharacterService _characters;
+        private readonly MovementService _movement;
+        private readonly TerrainService _terrain;
+        private readonly PhysicsConfig _physics;
+        private readonly Dictionary<ulong, TeamId> _teams = new Dictionary<ulong, TeamId>();
+        private readonly List<Collider2D> _overlaps = new List<Collider2D>();
+        private readonly List<RaycastHit2D> _cover = new List<RaycastHit2D>();
+        private readonly ContactFilter2D _goblinFilter;
+        private readonly ContactFilter2D _coverFilter;
+
+        public CombatService(GameplayContext context, CharacterService characters, MovementService movement,
+            PhysicsConfig physics, TerrainService terrain = null)
+        {
+            _context = context ?? throw new ArgumentNullException(nameof(context));
+            _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+            _movement = movement ?? throw new ArgumentNullException(nameof(movement));
+            _physics = physics ?? throw new ArgumentNullException(nameof(physics));
+            _terrain = terrain;
+            _goblinFilter = Filter("Player");
+            // Terrain is the only cover in the First Playable; Shield Wall joins it with GP-008.
+            _coverFilter = Filter("Terrain");
+        }
+
+        /// <summary>The goblin's team decides Friendly Fire; an actor without a team only takes Self Damage.</summary>
+        public void Register(ulong actorId, TeamId team)
+        {
+            if (_teams.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already has a team.");
+            _teams.Add(actorId, team);
+        }
+
+        public OperationResult<ImpactResult> ResolveImpact(AuthorityContext authority, ImpactRequest impact)
+        {
+            if (!_context.Owns(authority)) return OperationResult<ImpactResult>.Rejected(ActionError.Unauthorized);
+            ProjectileDefinition projectile = impact.Projectile;
+            var center = new Vector2(impact.Position.X, impact.Position.Y);
+            var flight = new Vector2(impact.Direction.X, impact.Direction.Y);
+
+            List<Hit> hits = projectile.DamageApplication == DamageApplication.Explosion
+                ? ExplosionHits(impact.SourceActorId, projectile, center, flight)
+                : DirectHits(impact, projectile, center, flight);
+
+            int damaged = 0;
+            foreach (Hit hit in hits)
+            {
+                if (hit.Damage <= 0 || !_characters.IsAlive(hit.ActorId)) continue;
+                int before = _characters.Read(hit.ActorId).CurrentHealth;
+                _characters.CommitDamage(hit.ActorId, hit.Damage);
+                int applied = before - _characters.Read(hit.ActorId).CurrentHealth;
+                damaged++;
+                RecordDamage(hit.ActorId, applied, hit.Point, impact.SourceActorId);
+            }
+            foreach (Hit hit in hits)
+                if (hit.Impulse != Vector2.zero)
+                    _movement.ApplyKnockback(authority, new KnockbackRequest(hit.ActorId, Data(hit.Impulse)));
+            // Cover was decided above, before the blast removes any of it (4.3.6).
+            if (_terrain != null && projectile.TerrainDestructionRadius > 0)
+                _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius));
+            return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
+        }
+
+        /// <summary>A projectile without an explosion damages only the goblin it touched; nothing else.</summary>
+        private List<Hit> DirectHits(ImpactRequest impact, ProjectileDefinition projectile, Vector2 point, Vector2 flight)
+        {
+            var hits = new List<Hit>();
+            if (projectile.DamageApplication != DamageApplication.Direct || !impact.DirectTargetId.HasValue) return hits;
+            ulong target = impact.DirectTargetId.Value;
+            if (!_characters.IsAlive(target) || !_movement.TryRead(target, out _)) return hits;
+            int damage = Damage(projectile.DamagePerHit, 1, Multiplier(impact.SourceActorId, target));
+            hits.Add(new Hit(target, damage, point, Normalized(flight) * projectile.MaxImpulse));
+            return hits;
+        }
+
+        /// <summary>
+        /// Every living goblin with a collider inside the damage radius, measured to its nearest collider point
+        /// (4.3.6). Terrain between the centre and that point shields it from both damage and push.
+        /// </summary>
+        private List<Hit> ExplosionHits(ulong source, ProjectileDefinition projectile, Vector2 center, Vector2 flight)
+        {
+            float radius = projectile.DamageRadius;
+            var nearest = new SortedDictionary<ulong, (float Distance, Vector2 Point, Vector2 Body)>();
+            _overlaps.Clear();
+            Physics2D.OverlapCircle(center, radius, _goblinFilter, _overlaps);
+            foreach (Collider2D collider in _overlaps)
+            {
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor == null || !_characters.IsAlive(motor.ActorId) || !_movement.TryRead(motor.ActorId, out _)) continue;
+                Vector2 point = collider.ClosestPoint(center);
+                float distance = Vector2.Distance(center, point);
+                if (nearest.TryGetValue(motor.ActorId, out var known) && known.Distance <= distance) continue;
+                nearest[motor.ActorId] = (distance, point, motor.Body.position);
+            }
+
+            var hits = new List<Hit>();
+            foreach (var pair in nearest)
+            {
+                (float distance, Vector2 point, Vector2 body) = pair.Value;
+                float falloff = Math.Max(0, 1 - distance / radius);
+                if (falloff <= 0 || Covered(center, point)) continue;
+                int damage = Damage(projectile.DamagePerHit, falloff, Multiplier(source, pair.Key));
+                // Provisional (4.6.9.2): pushed away from the centre towards the goblin's body.
+                Vector2 away = body - center;
+                Vector2 direction = away.sqrMagnitude > MinimumDirection * MinimumDirection ? away.normalized : Normalized(flight);
+                hits.Add(new Hit(pair.Key, damage, point, direction * (projectile.MaxImpulse * falloff)));
+            }
+            return hits;
+        }
+
+        private bool Covered(Vector2 center, Vector2 point)
+        {
+            float length = Vector2.Distance(center, point);
+            if (length <= CoverSkin) return false;
+            _cover.Clear();
+            Physics2D.Linecast(center, point, _coverFilter, _cover);
+            foreach (RaycastHit2D hit in _cover)
+                if (hit.distance < length - CoverSkin) return true;
+            return false;
+        }
+
+        private float Multiplier(ulong source, ulong target)
+        {
+            if (source == target) return _physics.SelfDamageMultiplier;
+            return _teams.TryGetValue(source, out TeamId a) && _teams.TryGetValue(target, out TeamId b)
+                && a != TeamId.None && a == b ? _physics.FriendlyFireMultiplier : 1;
+        }
+
+        /// <summary>ceil(Dmax × falloff × modifiers), rounded once per impact (4.6.9.3).</summary>
+        internal static int Damage(int maximum, float falloff, float multiplier)
+            // Rounded first so float noise such as 15.0000004 does not ceil up to 16.
+            => (int)Math.Ceiling(Math.Round((double)maximum * falloff * multiplier, 4));
+
+        private void RecordDamage(ulong target, int applied, Vector2 point, ulong source)
+        {
+            string matchId = _context.MatchId;
+            Vector2Data position = Data(point);
+            _context.Events.Record((id, revision) =>
+                new DamageAppliedEvent(matchId, id, revision, target, applied, position, source));
+        }
+
+        private static Vector2 Normalized(Vector2 value) => value.sqrMagnitude > 0 ? value.normalized : Vector2.zero;
+
+        private static Vector2Data Data(Vector2 value) => new Vector2Data(value.x, value.y);
+
+        private static ContactFilter2D Filter(string layer)
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(LayerMask.GetMask(layer));
+            return filter;
+        }
+
+        private readonly struct Hit
+        {
+            public readonly ulong ActorId;
+            public readonly int Damage;
+            public readonly Vector2 Point;
+            public readonly Vector2 Impulse;
+            public Hit(ulong actorId, int damage, Vector2 point, Vector2 impulse)
+            { ActorId = actorId; Damage = damage; Point = point; Impulse = impulse; }
+        }
+    }
+}

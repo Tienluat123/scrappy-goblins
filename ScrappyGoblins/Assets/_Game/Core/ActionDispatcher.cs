@@ -2,6 +2,7 @@ using System;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Core
@@ -9,20 +10,23 @@ namespace ScrappyGoblins.Core
     /// <summary>
     /// Routes admitted requests to their gameplay owner and commits each one as a single operation (D1):
     /// events are published under one revision only when the owner accepted the request.
-    /// Commands without an owner yet (GP-002/GP-004), and Dig where the arena has no terrain, are rejected
-    /// without changing state.
+    /// Commands without an owner yet (EndTurn until GP-004), and Dig or weapons where the match has no such
+    /// owner, are rejected without changing state.
     /// </summary>
     public sealed class ActionDispatcher : IActionDispatcher
     {
         private readonly GameplayContext _gameplay;
         private readonly MovementService _movement;
         private readonly DigService _dig;
+        private readonly WeaponService _weapons;
 
-        public ActionDispatcher(GameplayContext gameplay, MovementService movement, DigService dig = null)
+        public ActionDispatcher(GameplayContext gameplay, MovementService movement, DigService dig = null,
+            WeaponService weapons = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _dig = dig;
+            _weapons = weapons;
         }
 
         public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
@@ -41,6 +45,14 @@ namespace ScrappyGoblins.Core
                         return Complete(command, _movement.Jump(authority, jump));
                     case DigCommand dig when _dig != null:
                         return Complete(command, _dig.Dig(authority, dig));
+                    case SelectWeaponCommand select when _weapons != null:
+                        return Complete(command, _weapons.Select(authority, select));
+                    case StartChargeCommand start when _weapons != null:
+                        return Complete(command, _weapons.StartCharge(authority, start));
+                    case FireCommand fire when _weapons != null:
+                        return Complete(command, _weapons.Fire(authority, fire));
+                    case CancelChargeCommand cancel when _weapons != null:
+                        return Complete(command, _weapons.CancelCharge(authority, cancel));
                     default:
                         return Result(command, ActionError.ActionNotAllowed);
                 }
@@ -62,9 +74,16 @@ namespace ScrappyGoblins.Core
         public OperationResult<MovementState> StopMoveInput(AuthorityContext authority, ulong actorId)
             => _movement.StopInput(authority, actorId);
 
-        // GP-002 owns charging; until then aim updates have no receiver.
+        /// <summary>Aim samples change only the active charge; they publish nothing, so no operation is opened.</summary>
         public OperationResult<uint> SubmitChargeAim(CommandContext caller, ChargeAimInput input)
-            => OperationResult<uint>.Rejected(ActionError.ActionNotAllowed);
+        {
+            if (_weapons == null) return OperationResult<uint>.Rejected(ActionError.ActionNotAllowed);
+            if (caller.MatchId != _gameplay.MatchId) return OperationResult<uint>.Rejected(ActionError.Unauthorized);
+            var authority = new AuthorityContext(caller.MatchId, $"aim:{caller.ActorId}:{input.InputSequence}", caller);
+            OperationResult<ChargeState> outcome = _weapons.UpdateChargeAim(authority, input);
+            return outcome.IsSuccess ? OperationResult<uint>.Success(input.InputSequence)
+                : OperationResult<uint>.Rejected(outcome.Error ?? ActionError.ActionNotAllowed);
+        }
 
         private OperationResult<CommandResult> Complete<T>(GameplayCommand command, OperationResult<T> outcome)
         {
