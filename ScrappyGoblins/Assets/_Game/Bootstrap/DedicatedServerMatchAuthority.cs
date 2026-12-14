@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using ScrappyGoblins.Core;
+using ScrappyGoblins.Core.Match;
+using ScrappyGoblins.Core.Turn;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Bootstrap
+{
+    /// <summary>
+    /// Composes the authoritative Core and Gameplay services for one Dedicated Server match (#95),
+    /// exposing <see cref="AuthorityServices"/> for <see cref="MatchComposition.CreateDedicatedServer"/>
+    /// and <see cref="AuthorityStateSyncSource"/> for NET-005 state synchronization.
+    /// </summary>
+    public sealed class DedicatedServerMatchAuthority : IDisposable
+    {
+        private readonly MatchSetup _setup;
+        private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
+        private bool _disposed;
+
+        public AuthorityServices Authority { get; }
+        public AuthorityStateSyncSource SyncSource { get; }
+        public MatchService Match { get; }
+        public TerrainService Terrain { get; }
+        public ActionDispatcher Dispatcher { get; }
+
+        public DedicatedServerMatchAuthority(
+            MatchSetup setup,
+            FirstPlayableGameData data,
+            TerrainMask terrainMask,
+            string terrainId,
+            Func<PlayerState, Vector2Data, GoblinMotor> spawnGoblin,
+            ProjectileBody projectilePrefab,
+            Rect arenaBounds,
+            ISimulationClock clock,
+            TerrainColliderBuilder colliders = null,
+            string defaultCharacterId = FirstPlayableIds.Tinkerer,
+            System.Random random = null)
+        {
+            _setup = setup ?? throw new ArgumentNullException(nameof(setup));
+            if (data == null) throw new ArgumentNullException(nameof(data));
+            if (spawnGoblin == null) throw new ArgumentNullException(nameof(spawnGoblin));
+            if (projectilePrefab == null) throw new ArgumentNullException(nameof(projectilePrefab));
+            if (clock == null) throw new ArgumentNullException(nameof(clock));
+
+            var turn = new TurnService(setup.MatchId, clock);
+            var gameplay = new GameplayContext(setup.MatchId, turn, clock);
+            var characters = new CharacterService(gameplay);
+            var energy = new EnergyService(gameplay, data.Energy);
+            var movement = new MovementService(gameplay, characters, energy, data.Physics);
+
+            Terrain = terrainMask != null ? new TerrainService(gameplay, terrainId, terrainMask) : null;
+            if (Terrain != null && colliders != null)
+            {
+                colliders.Bind(terrainMask, Terrain.MarkCollidersBuilt, Terrain.MarkCollidersFaulted);
+            }
+
+            var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain);
+            var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds);
+            var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, data.Physics,
+                data.Weapons, data.Projectiles);
+            var dig = Terrain != null
+                ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
+                : null;
+
+            var basicWeapons = new List<string>();
+            foreach (WeaponDefinition weapon in data.Weapons)
+            {
+                if (weapon.Category == WeaponCategory.Basic) basicWeapons.Add(weapon.WeaponId);
+            }
+
+            CharacterGameData character = data.GetCharacter(defaultCharacterId);
+            foreach (PlayerState player in setup.Roster)
+            {
+                Vector2Data spawnPos = FindSpawnPosition(setup.SpawnAssignments, player.ActorId);
+                GoblinMotor motor = spawnGoblin(player, spawnPos);
+                if (motor == null) throw new InvalidOperationException($"Failed to spawn goblin for actorId={player.ActorId}.");
+                _spawnedGoblins.Add(motor.gameObject);
+
+                characters.Register(player.ActorId, character.Definition);
+                energy.Register(player.ActorId);
+                movement.Register(player.ActorId, motor, character.Movement);
+                combat.Register(player.ActorId, player.TeamId);
+                weapons.Register(player.ActorId, basicWeapons);
+            }
+
+            Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
+                projectiles, Terrain, data.Physics, random ?? new System.Random());
+            Dispatcher = new ActionDispatcher(gameplay, movement, dig, weapons, Match);
+
+            ulong viewerActorId = setup.Roster.Count > 0 ? setup.Roster[0].ActorId : 0;
+            var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles, viewerActorId);
+            Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
+            SyncSource = new AuthorityStateSyncSource(gameplay, Match, characters, energy, movement, weapons, projectiles, Terrain);
+        }
+
+        public OperationResult<MatchState> Start()
+            => Match.Start(new AuthorityContext(_setup.MatchId, "server-match-start"), _setup);
+
+        public void Step()
+        {
+            if (_disposed) return;
+            Match.Tick();
+            SyncSource.AdvanceTick();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            for (int i = 0; i < _spawnedGoblins.Count; i++)
+            {
+                GameObject go = _spawnedGoblins[i];
+                if (go == null) continue;
+                if (Application.isPlaying) UnityEngine.Object.Destroy(go);
+                else UnityEngine.Object.DestroyImmediate(go);
+            }
+            _spawnedGoblins.Clear();
+            Authority.Dispose();
+        }
+
+        private static Vector2Data FindSpawnPosition(IReadOnlyList<SpawnAssignment> assignments, ulong actorId)
+        {
+            if (assignments != null)
+            {
+                for (int i = 0; i < assignments.Count; i++)
+                {
+                    if (assignments[i].ActorId == actorId) return assignments[i].Position;
+                }
+            }
+            return default;
+        }
+    }
+}
