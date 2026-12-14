@@ -137,6 +137,7 @@ namespace ScrappyGoblins.Presentation.UI
                 ActionError.StaleTurn => "The turn has changed.",
                 ActionError.ActionNotAllowed => "You cannot act right now.",
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
+                ActionError.InvalidTarget => "Nothing there to act on. Aim at the ground to dig.",
                 _ => "Action rejected: " + result.Error
             };
             Refresh();

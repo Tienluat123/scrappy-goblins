@@ -173,6 +173,19 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual(2, installer.Match.Seats.Count, "Offline Practice is a 1v1 on one screen.");
             StringAssert.StartsWith("ROUND 1", root.Hud.BannerText, "Round 1's banner survives installing before Match.Start.");
 
+            // Dig reaches the arena's DigService through the seat's own sender; aiming into the ground spends Energy.
+            for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate(); // Let the spawned goblins land.
+            LocalSeat digger = installer.Client.Controlled;
+            double energy = installer.Match.Energy.Read(digger.Player.ActorId).CurrentEnergy.Value;
+            digger.Composition.Presentation.Actions.Submit(new DigCommand(installer.Match.MatchId, digger.Player.ActorId,
+                installer.Match.ReadTurn().TurnId, digger.Identity.NextRequestId(), -85f));
+            Assert.Less(installer.Match.Energy.Read(digger.Player.ActorId).CurrentEnergy.Value, energy,
+                "Digging into the arena terrain is accepted and paid for.");
+            root.Hud.TogglePause();
+            root.Input.ProcessFrame(Time.unscaledTimeAsDouble, 0.02f);
+            Assert.IsFalse(root.Input.Controller.CanAct, "The open match menu blocks gameplay input in the arena.");
+            root.Hud.TogglePause();
+
             uint turn = installer.Match.ReadTurn().TurnId;
             ulong actor = installer.Client.Controlled.Player.ActorId;
             root.Hud.EndTurnButton.onClick.Invoke();
