@@ -1,0 +1,163 @@
+using System;
+using NUnit.Framework;
+using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Shared;
+
+namespace ScrappyGoblins.Tests.EditMode
+{
+    /// <summary>EditMode coverage for NET-005 state, motion, terrain, and event wire serialization.</summary>
+    public class StateSyncCodecTests
+    {
+        private const string Match = "match-net005";
+
+        [Test]
+        public void StateBaseline_RoundTripsAllFields()
+        {
+            var baseline = SampleBaseline();
+            byte[] encoded = StateSyncCodec.EncodeStateBaseline(baseline);
+
+            Assert.IsTrue(StateSyncCodec.TryDecodeStateBaseline(encoded, out StateBaselineMessage decoded, out string error), error);
+            Assert.AreEqual(baseline.MatchId, decoded.MatchId);
+            Assert.AreEqual(baseline.MatchRevision, decoded.MatchRevision);
+            Assert.AreEqual(baseline.ServerTick, decoded.ServerTick);
+            Assert.AreEqual(baseline.IsReady, decoded.IsReady);
+            Assert.AreEqual(baseline.Match.ArenaId, decoded.Match.ArenaId);
+            Assert.AreEqual(baseline.Turn.TurnId, decoded.Turn.TurnId);
+            Assert.AreEqual(baseline.Turn.RoundNumber, decoded.Turn.RoundNumber);
+            Assert.AreEqual(1, decoded.Players.Count);
+            Assert.AreEqual(1, decoded.VisibleCharacters.Count);
+            Assert.AreEqual(1, decoded.Movement.Count);
+            Assert.AreEqual(Facing.Left, decoded.Movement[0].Facing);
+            Assert.AreEqual(1, decoded.PermittedEnergy.Count);
+            Assert.AreEqual(87.5, decoded.PermittedEnergy[0].CurrentEnergy.Value, 1e-9);
+            Assert.AreEqual("scrap-bomb", decoded.OwnWeaponSelection.Value.SelectedWeaponId);
+            Assert.AreEqual("chg-1", decoded.OwnCharge.ChargeId);
+            Assert.AreEqual(1, decoded.Projectiles.Count);
+            Assert.AreEqual(1, decoded.Terrain.Count);
+            Assert.AreEqual(-2.5f, decoded.Wind.Acceleration.X, 1e-5f);
+            Assert.AreEqual(ResolutionStatus.Pending, decoded.Resolution.Status);
+            Assert.AreEqual(MatchOutcome.Winner, decoded.Result.Outcome);
+            Assert.AreEqual(TeamId.TeamA, decoded.Result.WinnerTeamId);
+        }
+
+        [Test]
+        public void StateDelta_RoundTripsAllFourteenEventTypes()
+        {
+            var baseMsg = SampleBaseline();
+            var events = new ConfirmedGameplayEvent[]
+            {
+                new HealthChangedEvent(Match, 1, 2, 10, 100, 80),
+                new EnergyChangedEvent(Match, 2, 2, 10, new EnergyAmount(100), new EnergyAmount(85.25)),
+                new PlayerEliminatedEvent(Match, 3, 2, 11),
+                new TerrainChangedEvent(Match, 4, 2, "main", 3, new TerrainCarve(new Vector2Data(1.5f, -2f), 0.8f)),
+                new ProjectileSpawnedEvent(Match, 5, 2, 77, 10, new Vector2Data(0, 1)),
+                new ProjectileExplodedEvent(Match, 6, 2, 77, 10, new Vector2Data(4, -1)),
+                new DamageAppliedEvent(Match, 7, 2, 11, 20, new Vector2Data(4, -1), 10),
+                new MatchStartedEvent(Match, 8, 2),
+                new MatchEndedEvent(Match, 9, 2, baseMsg.Result),
+                new TurnStartedEvent(Match, 10, 2, 4, TeamId.TeamB, 2),
+                new TurnEndedEvent(Match, 11, 2, 4, TeamId.TeamB),
+                new PhaseChangedEvent(Match, 12, 2, 4, TeamId.TeamB, TurnPhase.ActTogether, TurnPhase.Resolve),
+                new ActorActionChangedEvent(Match, 13, 2, 4, new ActorActionState(10, ActorActionStatus.Finished)),
+                new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0)))
+            };
+
+            var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
+                baseMsg.Match, baseMsg.Turn, baseMsg.Players, baseMsg.VisibleCharacters, baseMsg.Movement,
+                baseMsg.PermittedEnergy, baseMsg.OwnInventory, baseMsg.OwnWeaponSelection, baseMsg.OwnCharge,
+                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events);
+
+            byte[] encoded = StateSyncCodec.EncodeStateDelta(delta);
+            Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encoded, out StateDeltaMessage decoded, out string error), error);
+            Assert.AreEqual(events.Length, decoded.Events.Count);
+            for (int i = 0; i < events.Length; i++)
+            {
+                Assert.AreEqual(events[i].GetType(), decoded.Events[i].GetType());
+                Assert.AreEqual(events[i].EventId, decoded.Events[i].EventId);
+                Assert.AreEqual(events[i].MatchRevision, decoded.Events[i].MatchRevision);
+            }
+            Assert.AreEqual(85.25, ((EnergyChangedEvent)decoded.Events[1]).Current.Value, 1e-9);
+            Assert.AreEqual(0.8f, ((TerrainChangedEvent)decoded.Events[3]).Carve.Radius, 1e-5f);
+        }
+
+        [Test]
+        public void MotionSnapshot_TerrainDelta_BaselineRequest_AndChunk_RoundTrip()
+        {
+            var motion = new MotionSnapshotMessage(Match, 9, 120,
+                new[] { new MovementState(10, new Vector2Data(3, 4), new Vector2Data(1, -2), false, Facing.Right) },
+                new[] { new ProjectileState(5, 10, "slingshot", "slingshot-proj", new Vector2Data(6, 7), new Vector2Data(8, 9), 2) });
+            Assert.IsTrue(StateSyncCodec.TryDecodeMotionSnapshot(StateSyncCodec.EncodeMotionSnapshot(motion), out var dMotion, out string mErr), mErr);
+            Assert.AreEqual(120ul, dMotion.ServerTick);
+            Assert.AreEqual(5ul, dMotion.Projectiles[0].ProjectileId);
+
+            var tDelta = new TerrainDeltaMessage(Match, "main", 4, 5, new TerrainCarve(new Vector2Data(2, -1), 1.5f));
+            Assert.IsTrue(StateSyncCodec.TryDecodeTerrainDelta(StateSyncCodec.EncodeTerrainDelta(tDelta), out var dDelta, out string tdErr), tdErr);
+            Assert.AreEqual(4ul, dDelta.BaseRevision);
+            Assert.AreEqual(5ul, dDelta.TerrainRevision);
+
+            var req = new BaselineRequestMessage(Match, BaselineRequestKind.Terrain, "main", 3);
+            Assert.IsTrue(StateSyncCodec.TryDecodeBaselineRequest(StateSyncCodec.EncodeBaselineRequest(req), out var dReq, out string rErr), rErr);
+            Assert.AreEqual(BaselineRequestKind.Terrain, dReq.Kind);
+            Assert.AreEqual("main", dReq.TerrainId);
+            Assert.AreEqual(3ul, dReq.LastKnownRevision);
+
+            var cells = new[]
+            {
+                TerrainCell.Empty, TerrainCell.Destructible, TerrainCell.Indestructible, TerrainCell.Destructible,
+                TerrainCell.Indestructible, TerrainCell.Empty, TerrainCell.Destructible
+            };
+            byte[] packed = TerrainBaseline.PackCells(cells);
+            TerrainCell[] unpacked = TerrainBaseline.UnpackCells(packed, cells.Length);
+            CollectionAssert.AreEqual(cells, unpacked);
+
+            uint checksum = TerrainBaseline.ComputeChecksum(7, 1, cells);
+            var chunk = new TerrainBaselineChunkMessage(Match, "main", 5, 7, 1, 0.25f, new Vector2Data(-2, -1), checksum, 0, 1, packed);
+            Assert.IsTrue(StateSyncCodec.TryDecodeTerrainBaselineChunk(StateSyncCodec.EncodeTerrainBaselineChunk(chunk), out var dChunk, out string cErr), cErr);
+            Assert.AreEqual(checksum, dChunk.Checksum);
+            CollectionAssert.AreEqual(packed, dChunk.PackedSlice);
+        }
+
+        [Test]
+        public void MalformedTruncatedOrOversizedPayloadsAreRejected()
+        {
+            Assert.IsFalse(StateSyncCodec.TryDecodeStateBaseline(null, out _, out _));
+            Assert.IsFalse(StateSyncCodec.TryDecodeStateBaseline(Array.Empty<byte>(), out _, out _));
+
+            byte[] valid = StateSyncCodec.EncodeMotionSnapshot(new MotionSnapshotMessage(Match, 1, 1, null, null));
+            valid[0] = 99; // wrong wire version
+            Assert.IsFalse(StateSyncCodec.TryDecodeMotionSnapshot(valid, out _, out _));
+
+            byte[] truncated = StateSyncCodec.EncodeTerrainDelta(new TerrainDeltaMessage(Match, "main", 0, 1, new TerrainCarve(new Vector2Data(0, 0), 1f)));
+            Array.Resize(ref truncated, truncated.Length - 3);
+            Assert.IsFalse(StateSyncCodec.TryDecodeTerrainDelta(truncated, out _, out _));
+
+            byte[] oversized = new byte[StateSyncCodec.MaxBaselineRequestBytes + 1];
+            oversized[0] = StateSyncCodec.WireVersion;
+            Assert.IsFalse(StateSyncCodec.TryDecodeBaselineRequest(oversized, out _, out _));
+        }
+
+        private static StateBaselineMessage SampleBaseline()
+        {
+            var players = new[] { new PlayerState(1, "u1", TeamId.TeamA, 10) };
+            var match = new MatchState(Match, GameMode.Online, MatchFormat.OneVsOne, "sandbox", MatchStatus.Running);
+            var turn = new TurnState(3, 2, TeamId.TeamA, TurnPhase.ActTogether, 12000, 50000,
+                new[] { new ActorActionState(10, ActorActionStatus.Acting) });
+            var chars = new[] { new CharacterState(10, "tinkerer", 90, 100, 100, CharacterStatus.Alive) };
+            var moves = new[] { new MovementState(10, new Vector2Data(1, 2), new Vector2Data(0, 0), true, Facing.Left) };
+            var energy = new[] { new EnergyState(10, new EnergyAmount(87.5), new EnergyAmount(100), 3) };
+            var inv = new InventoryState(10, 4, new[] { new MaterialStack("scrap", 5) }, new[] { new WeaponState("scrap-bomb") });
+            var sel = new WeaponSelectionState(10, "scrap-bomb", 15f);
+            var chg = new ChargeState("chg-1", 10, 3, "scrap-bomb", 1000, 15f, 2, ChargeStatus.Charging);
+            var proj = new[] { new ProjectileState(77, 10, "scrap-bomb", "scrap-bomb-proj", new Vector2Data(1, 2), new Vector2Data(3, 4), 3) };
+            var terr = new[] { new TerrainState("main", 5) };
+            var wind = new WindState(2, new Vector2Data(-2.5f, 0));
+            var res = new ResolutionState(3, new[] { 77ul }, Array.Empty<string>(), false,
+                new[] { new TerrainProgress("main", 5, 4, TerrainProgressStatus.Pending) }, 60000, ResolutionStatus.Pending);
+            var result = new MatchResult(Match, MatchOutcome.Winner, TeamId.TeamA, MatchTerminationReason.TeamEliminated,
+                players, new[] { new TeamHealthScore(TeamId.TeamA, 90, 100) });
+
+            return new StateBaselineMessage(Match, 12, 44, true, match, turn, players, chars, moves, energy,
+                inv, sel, chg, proj, terr, wind, res, result);
+        }
+    }
+}
