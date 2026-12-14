@@ -52,7 +52,7 @@ Mỗi Dedicated Server phục vụ một trận, định danh bằng `-matchId`/
 
 1v1 dùng hai ghế đầu, 2v2 dùng cả bốn. Mỗi lần một ghế được cấp, `ControlRevision` của ghế đó tăng thêm 1: khi người chơi ở ghế 2 mất kết nối và một kết nối khác vào lại ghế này, ghế mới có revision `2`, nên command còn mang `CommandContext` revision `1` có thể bị NET-004 từ chối.
 
-Phía Client, phiên Online Client chỉ chuyển `Running` khi nhận được ghế hợp lệ; `MatchSessionManager.LocalAssignment` giữ ghế đó cho UI và Gameplay. Nếu NGO đã báo kết nối nhưng sau `AssignmentTimeoutSeconds` (5 giây) vẫn chưa có ghế, hoặc payload không giải mã được, phiên chuyển `Failed`. Offline Practice và Tutorial nhận một ghế người chơi (ghế 0) trong roster 1v1 cục bộ với match ID `offline-<guid>` hoặc `tutorial-<guid>`; ghế đối thủ do Gameplay/AI lấp, không qua session.
+Phía Client, phiên Online Client chỉ chuyển `Running` khi nhận được ghế hợp lệ; `MatchSessionManager.LocalAssignment` giữ ghế đó cho UI và Gameplay. Nếu NGO đã báo kết nối nhưng sau `AssignmentTimeoutSeconds` (5 giây) vẫn chưa có ghế, hoặc payload không giải mã được, phiên chuyển `Failed`. Offline Practice và Tutorial nhận một ghế người chơi (ghế 0) trong roster 1v1 cục bộ với match ID `offline-<guid>` hoặc `tutorial-<guid>`; ghế đối thủ do Gameplay/AI lấp, không qua session. Trong First Playable, `OfflineArenaInstaller` trong Arena_Prototype lấp các ghế còn lại bằng người chơi chung màn hình (hot-seat): đến lượt đội nào thì bàn phím điều khiển goblin đội đó, cho tới khi có AI (MOD-16).
 
 Phía server, NET-004 ([Command Routing](command-routing.md)) lấy định danh command bằng `MatchAdmissionService.TryGetCommandContext(clientId)`, truy cập qua `MatchSessionManager.ServerAdmission` hoặc `DedicatedServerBootstrap.Admission`; không dùng `PlayerId` hay `ActorId` do Client gửi. Khi đủ ghế, `CreateSetup(config, arenaId, spawnPoints)` tạo `MatchSetup` cho Match System (`MOD-01`) với roster và spawn theo thứ tự ghế; vị trí spawn là dữ liệu scene nên bên gọi truyền vào.
 
@@ -62,7 +62,7 @@ Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tr
 
 | Nội dung | Task phụ trách |
 | --- | --- |
-| Ghép `MatchComposition` khi phiên `Running`, bằng component trong `Bootstrap` lắng nghe `SessionChanged` | Chưa chốt giữa NET-003 và INT-001 ([thảo luận ở #91](https://github.com/Tienluat123/scrappy-goblins/pull/91#issuecomment-7667479489)) |
+| Ghép `MatchComposition` cho Dedicated Server và Online Client khi phiên `Running`; Offline Practice và Tutorial đã có `OfflineArenaInstaller` | NET, theo [#95](https://github.com/Tienluat123/scrappy-goblins/issues/95) |
 | Credential admission do Nakama cấp | BE-003 (#43) |
 | Giữ ghế, AI takeover và reconnect | NET-008 (#41) |
 | Nút Offline Practice/Play Online trên Main Menu và chuyển scene | UI-002 (#86), Scene Management `MOD-28` |

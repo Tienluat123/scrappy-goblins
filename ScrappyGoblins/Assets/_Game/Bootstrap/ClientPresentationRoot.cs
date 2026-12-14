@@ -19,6 +19,8 @@ namespace ScrappyGoblins.Bootstrap
         public event Action ExitRequested;
         private static readonly Dictionary<int, ClientPresentationRoot> ActiveRoots = new Dictionary<int, ClientPresentationRoot>();
         private int _outputId;
+        private string _matchId;
+        private bool _sharedScreen;
         private bool _releasing;
         public GameplayInputDriver Input { get; private set; }
         public GameplayCameraRig CameraRig { get; private set; }
@@ -27,7 +29,7 @@ namespace ScrappyGoblins.Bootstrap
         private GameplayFeedbackPresenter _feedback;
 
         public static ClientPresentationRoot Install(MatchComposition composition, FirstPlayableGameData data,
-            ClientInputIdentity identity, int playerId, Camera output, Rect arenaViewBounds)
+            ClientInputIdentity identity, int playerId, Camera output, Rect arenaViewBounds, bool sharedScreen = false)
         {
             if (composition == null) throw new ArgumentNullException(nameof(composition));
             if (composition.Role == MatchExecutionRole.DedicatedServer) return null;
@@ -47,6 +49,8 @@ namespace ScrappyGoblins.Bootstrap
             {
                 if (root == null) throw new InvalidOperationException("Client prefab has no presentation root.");
                 root._outputId = outputId;
+                root._matchId = identity.MatchId;
+                root._sharedScreen = sharedScreen;
                 ActiveRoots[outputId] = root;
                 root.CameraRig = instance.GetComponent<GameplayCameraRig>();
                 root.Input = instance.GetComponent<GameplayInputDriver>();
@@ -58,7 +62,7 @@ namespace ScrappyGoblins.Bootstrap
                 root.Hud = Instantiate(hudPrefab, root.transform).GetComponent<MatchHudView>();
                 if (root.Hud == null) throw new InvalidOperationException("HUD prefab has no MatchHudView.");
                 root.Hud.EnsureEventSystem();
-                root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller));
+                root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller, sharedScreen));
                 root.Hud.ModalChanged += root.SetUiBlocked;
                 root.Hud.ExitRequested += root.ReturnToMenu;
                 root.Hud.ZoomRequested += root.CameraRig.ZoomStep;
@@ -68,7 +72,8 @@ namespace ScrappyGoblins.Bootstrap
                 var feedback = new GameObject("GameplayFeedback");
                 feedback.transform.SetParent(root.transform, false);
                 root.Feedback = feedback.AddComponent<GameplayFeedbackView>();
-                root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId, identity.ActorId);
+                root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
+                    sharedScreen ? 0 : identity.ActorId); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
                 if (root.Hud.IsModal) root.SetUiBlocked(true); // A result already on screen keeps gameplay input off.
                 Installed?.Invoke(root);
@@ -81,6 +86,22 @@ namespace ScrappyGoblins.Bootstrap
                 throw;
             }
 #endif
+        }
+
+        /// <summary>
+        /// Hot-seat handover: rebinds input and HUD to another seat of the same match while the camera, HUD view,
+        /// result overlay, banner and feedback keep running, so nothing raised at the turn change is lost.
+        /// </summary>
+        public void SwitchSeat(MatchComposition composition, FirstPlayableGameData data, ClientInputIdentity identity, int playerId)
+        {
+            if (composition?.Presentation == null) throw new ArgumentException("Client presentation ports are required.", nameof(composition));
+            if (Input == null || Hud == null || _releasing) throw new InvalidOperationException("The root is not installed.");
+            if (identity.MatchId != _matchId) throw new ArgumentException("A seat switch stays inside the installed match.", nameof(identity));
+            Input.PauseRequested -= Hud.TogglePause;
+            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig);
+            Input.PauseRequested += Hud.TogglePause;
+            Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
+            if (Hud.IsModal) SetUiBlocked(true);
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
