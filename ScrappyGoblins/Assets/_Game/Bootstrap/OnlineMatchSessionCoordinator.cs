@@ -15,6 +15,7 @@ namespace ScrappyGoblins.Bootstrap
         IActionRequestSender OnlineActions { get; }
         ClientStateReplica OnlineState { get; }
         event Action<MatchSessionSnapshot> SessionChanged;
+        void FailSession(string reason);
     }
 
     public sealed class MatchSessionManagerAdapter : IOnlineMatchSession
@@ -37,6 +38,14 @@ namespace ScrappyGoblins.Bootstrap
             add => _manager.SessionChanged += value;
             remove => _manager.SessionChanged -= value;
         }
+
+        public void FailSession(string reason)
+        {
+            if (_manager.Current.Mode == MatchSessionMode.DedicatedServer)
+            {
+                _manager.FailDedicatedServer(reason);
+            }
+        }
     }
 
     /// <summary>
@@ -57,6 +66,7 @@ namespace ScrappyGoblins.Bootstrap
         private MatchAdmissionService _boundAdmission;
         private DedicatedServerMatchAuthority _serverAuthority;
         private MatchComposition _composition;
+        private bool _startFailed;
         private bool _disposed;
 
         public MatchComposition CurrentComposition => _composition;
@@ -90,7 +100,7 @@ namespace ScrappyGoblins.Bootstrap
         public void Tick()
         {
             if (_disposed) return;
-            if (_composition == null && _boundAdmission != null) TryStartDedicatedServerMatch();
+            if (!_startFailed && _composition == null && _boundAdmission != null) TryStartDedicatedServerMatch();
             _serverAuthority?.Step();
         }
 
@@ -147,26 +157,37 @@ namespace ScrappyGoblins.Bootstrap
 
         private void TryStartDedicatedServerMatch()
         {
-            if (_composition != null || _boundAdmission == null || _boundAdmission.HasOpenSeat) return;
+            if (_startFailed || _composition != null || _boundAdmission == null || _boundAdmission.HasOpenSeat) return;
 
-            MatchConfig config = _resolveMatchConfig(_boundAdmission.Format);
-            MatchSetup setup = _boundAdmission.CreateSetup(config, _arenaId, _spawnPoints);
-            DedicatedServerMatchAuthority authority = _createServerAuthority(setup)
-                ?? throw new InvalidOperationException("Server authority factory returned null.");
-
-            OperationResult<MatchState> started = authority.Start();
-            if (!started.IsSuccess)
+            DedicatedServerMatchAuthority authority = null;
+            try
             {
-                authority.Dispose();
-                throw new InvalidOperationException($"Dedicated server match failed to start: {started.Error}");
+                MatchConfig config = _resolveMatchConfig(_boundAdmission.Format);
+                MatchSetup setup = _boundAdmission.CreateSetup(config, _arenaId, _spawnPoints);
+                authority = _createServerAuthority(setup)
+                    ?? throw new InvalidOperationException("Server authority factory returned null.");
+
+                OperationResult<MatchState> started = authority.Start();
+                if (!started.IsSuccess)
+                {
+                    throw new InvalidOperationException($"Dedicated server match failed to start: {started.Error}");
+                }
+
+                var composition = MatchComposition.CreateDedicatedServer(authority.Authority);
+                _serverAuthority = authority;
+                InstallComposition(composition);
+
+                _session.ServerCommands?.AttachDispatcher(authority.Authority.Actions);
+                _session.ServerStateSync?.AttachSource(authority.SyncSource);
             }
-
-            var composition = MatchComposition.CreateDedicatedServer(authority.Authority);
-            _serverAuthority = authority;
-            InstallComposition(composition);
-
-            _session.ServerCommands?.AttachDispatcher(authority.Authority.Actions);
-            _session.ServerStateSync?.AttachSource(authority.SyncSource);
+            catch (Exception ex)
+            {
+                _startFailed = true;
+                authority?.Dispose();
+                UnbindAdmission();
+                UnityEngine.Debug.LogError($"[INT-001] Dedicated server match failed to start: {ex}");
+                _session.FailSession($"Dedicated server match failed to start: {ex.Message}");
+            }
         }
 
         private void OnOnlineClientRunning()
@@ -189,6 +210,7 @@ namespace ScrappyGoblins.Bootstrap
 
         private void ReleaseComposition()
         {
+            _startFailed = false;
             UnbindAdmission();
 
             if (_serverAuthority != null)

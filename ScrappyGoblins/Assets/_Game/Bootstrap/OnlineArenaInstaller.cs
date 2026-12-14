@@ -34,7 +34,7 @@ namespace ScrappyGoblins.Bootstrap
         private OnlineMatchSessionCoordinator _coordinator;
         private ClientPresentationRoot _clientRoot;
         private ClientTerrainReplica _boundTerrainReplica;
-        private ulong _boundTerrainRevision;
+        private TerrainMask _boundTerrainMask;
 
         public long NowMs => (long)(Time.timeAsDouble * 1000);
         public OnlineMatchSessionCoordinator Coordinator => _coordinator;
@@ -121,8 +121,9 @@ namespace ScrappyGoblins.Bootstrap
             BindClientTerrain(replica.Terrain);
             if (_camera != null)
             {
+                FirstPlayableGameData clientData = FirstPlayableConfig.LoadDefault().CreateSnapshot(assignment.Format);
                 var identity = new ClientInputIdentity(assignment.MatchId, assignment.ActorId, assignment.ControlRevision);
-                _clientRoot = ClientPresentationRoot.Install(composition, _data, identity, assignment.PlayerId, _camera, _arenaBounds);
+                _clientRoot = ClientPresentationRoot.Install(composition, clientData, identity, assignment.PlayerId, _camera, _arenaBounds);
             }
         }
 
@@ -146,7 +147,8 @@ namespace ScrappyGoblins.Bootstrap
         private void HandleClientTerrainBaseline(string terrainId, TerrainMask mask, ulong revision)
         {
             if (_terrain != null && terrainId != _terrain.TerrainId) return;
-            _boundTerrainRevision = revision;
+            if (_boundTerrainMask == mask) return;
+            _boundTerrainMask = mask;
             if (_view != null && _terrain != null && _terrain.Shape != null)
             {
                 _view.Bind(mask, _terrain.Shape);
@@ -155,13 +157,14 @@ namespace ScrappyGoblins.Bootstrap
             {
                 _colliders.Bind(
                     mask,
-                    () => _boundTerrainReplica?.MarkCollidersBuilt(terrainId, _boundTerrainRevision),
+                    () => _boundTerrainReplica?.MarkCollidersBuilt(terrainId),
                     () => _boundTerrainReplica?.MarkCollidersFaulted(terrainId));
             }
         }
 
         private void ReleaseClientPresentation()
         {
+            _boundTerrainMask = null;
             if (_boundTerrainReplica != null)
             {
                 _boundTerrainReplica.TerrainBaselineApplied -= HandleClientTerrainBaseline;

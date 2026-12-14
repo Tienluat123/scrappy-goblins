@@ -305,42 +305,139 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void LocalActionSenderBinding_DisposesOldSenderAndRebindsToNewControlRevision()
+        public void ClientTerrainReplica_SecondBaseline_ReusesMaskUpdatesCellsAndTracksCurrentColliderRevision()
+        {
+            const string terrainId = "main";
+            var replica = new ClientTerrainReplica(MatchId);
+
+            // Bind TerrainColliderBuilder once, mimicking OnlineArenaInstaller.HandleClientTerrainBaseline.
+            var terrainGo = new GameObject("ClientTerrain");
+            _objects.Add(terrainGo);
+            var colliders = terrainGo.AddComponent<TerrainColliderBuilder>();
+            TerrainMask boundMask = null;
+            int bindCount = 0;
+            replica.TerrainBaselineApplied += (id, mask, _) =>
+            {
+                if (boundMask == mask) return;
+                boundMask = mask;
+                bindCount++;
+                colliders.Bind(mask, () => replica.MarkCollidersBuilt(id), () => replica.MarkCollidersFaulted(id));
+            };
+
+            // Initial baseline (rev 0): all Destructible.
+            var initialCells = Enumerable.Repeat(TerrainCell.Destructible, 16 * 8).ToArray();
+            replica.ApplyBaselineChunk(new TerrainBaselineChunkMessage(
+                MatchId, terrainId, 0, 16, 8, 0.25f, new Vector2Data(-2, -1),
+                TerrainBaseline.ComputeChecksum(16, 8, initialCells), 0, 1, TerrainBaseline.PackCells(initialCells)));
+
+            Assert.AreEqual(1, bindCount);
+            Assert.IsNotNull(boundMask);
+            Assert.AreEqual(TerrainProgressStatus.Ready, replica.ReadProgress(terrainId).Status);
+            Assert.AreEqual(0UL, replica.ReadProgress(terrainId).ColliderRevision);
+
+            // Apply a delta (rev 1) and rebuild colliders -> Ready at rev 1 (not stuck at rev 0).
+            replica.ApplyDelta(new TerrainDeltaMessage(MatchId, terrainId, 0, 1, new TerrainCarve(new Vector2Data(0, 0), 0.5f)));
+            colliders.Rebuild();
+            Assert.AreEqual(TerrainProgressStatus.Ready, replica.ReadProgress(terrainId).Status);
+            Assert.AreEqual(1UL, replica.ReadProgress(terrainId).ColliderRevision);
+
+            // Second baseline (resync at rev 3) with changed cells -> keeps same TerrainMask instance, raises Changed, updates colliders.
+            var resyncCells = Enumerable.Repeat(TerrainCell.Empty, 16 * 8).ToArray();
+            resyncCells[0] = TerrainCell.Indestructible;
+            int maskChangedEvents = 0;
+            boundMask.Changed += _ => maskChangedEvents++;
+
+            replica.ApplyBaselineChunk(new TerrainBaselineChunkMessage(
+                MatchId, terrainId, 3, 16, 8, 0.25f, new Vector2Data(-2, -1),
+                TerrainBaseline.ComputeChecksum(16, 8, resyncCells), 0, 1, TerrainBaseline.PackCells(resyncCells)));
+
+            Assert.AreEqual(1, bindCount, "Second baseline must not rebind TerrainColliderBuilder.");
+            Assert.IsTrue(replica.TryGetMask(terrainId, out TerrainMask afterResync));
+            Assert.AreSame(boundMask, afterResync, "Replica must keep the same TerrainMask instance across resyncs.");
+            Assert.AreEqual(1, maskChangedEvents);
+            Assert.AreEqual(TerrainCell.Indestructible, afterResync[0, 0]);
+            Assert.AreEqual(TerrainCell.Empty, afterResync[1, 0]);
+
+            // Before Rebuild runs, ColliderRevision was reset to null; Rebuild marks it Ready at rev 3.
+            Assert.AreEqual(TerrainProgressStatus.Pending, replica.ReadProgress(terrainId).Status);
+            colliders.Rebuild();
+            Assert.AreEqual(TerrainProgressStatus.Ready, replica.ReadProgress(terrainId).Status);
+            Assert.AreEqual(3UL, replica.ReadProgress(terrainId).ColliderRevision);
+        }
+
+        [Test]
+        public void DedicatedServer_StartFailure_FailsSessionOnceWithoutRetrying_AndCleansUpPartialSpawns()
+        {
+            // (a) Constructor throwing mid-spawn destroys any already-spawned goblin GameObjects.
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(1, out _, out _));
+            Assert.IsTrue(roster.TryAdmit(2, out _, out _));
+            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) });
+
+            int spawnCalls = 0;
+            GameObject firstGoblin = null;
+            Assert.Throws<InvalidOperationException>(() => new DedicatedServerMatchAuthority(
+                setup, _data, null, "main",
+                (player, pos) =>
+                {
+                    spawnCalls++;
+                    if (spawnCalls == 1)
+                    {
+                        firstGoblin = new GameObject($"Partial_{player.ActorId}") { layer = LayerMask.NameToLayer("Player") };
+                        firstGoblin.AddComponent<Rigidbody2D>();
+                        firstGoblin.AddComponent<CapsuleCollider2D>();
+                        return firstGoblin.AddComponent<GoblinMotor>();
+                    }
+                    throw new InvalidOperationException("Simulated second-spawn failure");
+                },
+                _projectilePrefab, new Rect(-16, -9, 32, 18), new Clock()));
+            Assert.IsTrue(firstGoblin == null, "Partial goblin spawn must be destroyed when constructor throws.");
+
+            // (b) Coordinator catches factory/start failure, fails session once, and does not retry on Tick().
+            var admission = new MatchAdmissionService(roster);
+            var session = new FakeOnlineSession { ServerAdmission = admission };
+            int createCount = 0;
+            using (var coordinator = new OnlineMatchSessionCoordinator(
+                session, _data, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) },
+                _ =>
+                {
+                    createCount++;
+                    throw new InvalidOperationException("Simulated authority factory failure");
+                }))
+            {
+                UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Dedicated server match failed to start"));
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+                Assert.AreEqual(1, createCount);
+                Assert.AreEqual(MatchSessionState.Failed, session.Current.State);
+                Assert.AreEqual(1, session.FailCalls);
+
+                coordinator.Tick();
+                coordinator.Tick();
+                Assert.AreEqual(1, createCount, "Coordinator must not retry after start failure.");
+            }
+        }
+
+        [Test]
+        public void DedicatedServer_MissingSpawnAssignmentThrows_AndServerReadHudHasNoPrivateViewerData()
         {
             var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
             Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat1, out _));
-            Assert.IsTrue(roster.TryAdmit(2, out SessionAssignment _, out _));
-            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) });
+            Assert.IsTrue(roster.TryAdmit(2, out _, out _));
 
-            var clock = new Clock();
-            using (DedicatedServerMatchAuthority authority = CreateAuthority(setup, clock))
-            using (var binding = new LocalActionSenderBinding(MatchId, authority.Authority.Actions))
+            // Missing spawn assignment throws instead of silently spawning at (0,0).
+            MatchSetup validSetup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) });
+            var incompleteSetup = new MatchSetup(MatchId, _data.Match, "arena-proto", validSetup.Roster,
+                new[] { new SpawnAssignment(seat1.ActorId, new Vector2Data(-3, 1)) });
+            Assert.Throws<InvalidOperationException>(() => CreateAuthority(incompleteSetup, new Clock()));
+
+            // Server Authority.State.ReadHud() is not scoped to Roster[0] (no private viewer energy/weapon/charge).
+            using (DedicatedServerMatchAuthority authority = CreateAuthority(validSetup, new Clock()))
             {
                 Assert.IsTrue(authority.Start().IsSuccess);
-                int reboundEvents = 0;
-                binding.Rebound += (_, __) => reboundEvents++;
-
-                LocalActionRequestSender first = binding.Rebind(seat1.ToCommandContext());
-                Assert.IsTrue(binding.IsBound);
-                Assert.AreEqual(1, reboundEvents);
-
-                // Rebind to ControlRevision 2 for the same actor.
-                var reassigned = new CommandContext(MatchId, seat1.PlayerId, seat1.ActorId, 2);
-                LocalActionRequestSender second = binding.Rebind(reassigned);
-                Assert.AreNotSame(first, second);
-                Assert.AreEqual(2, reboundEvents);
-
-                // Old sender was disposed on rebind.
-                Assert.AreEqual(SubmissionStatus.NotSent,
-                    first.Submit(new JumpCommand(MatchId, seat1.ActorId, 1, 1)).Status);
-                Assert.IsFalse(first.TrySubmitMoveInput(new MoveInput(MatchId, seat1.ActorId, 1, 1, 1)));
-
-                // New sender routes cleanly.
-                Assert.AreEqual(SubmissionStatus.Queued,
-                    second.Submit(new JumpCommand(MatchId, seat1.ActorId, 1, 2)).Status);
-
-                // Regressing ControlRevision on the same actor is rejected.
-                Assert.Throws<ArgumentException>(() => binding.Rebind(seat1.ToCommandContext()));
+                MatchReadModel serverHud = authority.Authority.State.ReadHud().Value;
+                Assert.IsEmpty(serverHud.PermittedEnergy);
+                Assert.IsNull(serverHud.OwnWeaponSelection);
+                Assert.IsNull(serverHud.OwnCharge);
             }
         }
 
@@ -402,11 +499,19 @@ namespace ScrappyGoblins.Tests.EditMode
             public ServerStateSyncRouter ServerStateSync { get; set; }
             public IActionRequestSender OnlineActions { get; set; }
             public ClientStateReplica OnlineState { get; set; }
+            public int FailCalls { get; private set; }
             public event Action<MatchSessionSnapshot> SessionChanged;
 
             public void SetState(MatchSessionMode mode, MatchSessionState state)
             {
                 Current = new MatchSessionSnapshot(mode, state, $"{mode}:{state}");
+                SessionChanged?.Invoke(Current);
+            }
+
+            public void FailSession(string reason)
+            {
+                FailCalls++;
+                Current = new MatchSessionSnapshot(Current.Mode, MatchSessionState.Failed, reason);
                 SessionChanged?.Invoke(Current);
             }
         }

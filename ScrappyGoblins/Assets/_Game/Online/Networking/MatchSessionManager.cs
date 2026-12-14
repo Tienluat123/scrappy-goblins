@@ -310,6 +310,20 @@ namespace ScrappyGoblins.Online.Networking
             }
         }
 
+        /// <summary>Marks the active Dedicated Server session as Failed when match startup fails.</summary>
+        public void FailDedicatedServer(string reason)
+        {
+            if (Current.Mode != MatchSessionMode.DedicatedServer)
+            {
+                return;
+            }
+
+            _serverAdmission = null;
+            _serverCommands = null;
+            _serverStateSync = null;
+            _stateMachine.TryMarkFailed(string.IsNullOrWhiteSpace(reason) ? "Dedicated server failed." : reason);
+        }
+
         private bool StartLocalSession(MatchSessionMode mode)
         {
             if (!CanStartTransportSession(out string transportError))

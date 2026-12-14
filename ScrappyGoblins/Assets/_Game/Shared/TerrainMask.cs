@@ -73,6 +73,17 @@ namespace ScrappyGoblins.Shared
 
         public TerrainCell[] CopyCells() => (TerrainCell[])_cells.Clone();
 
+        /// <summary>Replaces all cells in-place and notifies listeners so views and colliders refresh without rebinding.</summary>
+        public void ReplaceCells(TerrainCell[] cells)
+        {
+            if (cells == null) throw new ArgumentNullException(nameof(cells));
+            if (cells.Length != _cells.Length) throw new ArgumentException("Cell count must be width × height.", nameof(cells));
+            foreach (TerrainCell cell in cells)
+                if (cell > TerrainCell.Indestructible) throw new ArgumentException("Unknown terrain cell.", nameof(cells));
+            Array.Copy(cells, _cells, _cells.Length);
+            Changed?.Invoke(new TerrainCellRect(0, 0, Width, Height));
+        }
+
         /// <summary>Number of cells <see cref="Carve"/> would remove; changes nothing.</summary>
         public int CountRemovable(TerrainCarve carve)
         {

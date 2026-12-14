@@ -71,9 +71,16 @@ namespace ScrappyGoblins.Online.Networking
             return list;
         }
 
+        public void MarkCollidersBuilt(string terrainId)
+        {
+            if (!string.IsNullOrWhiteSpace(terrainId) && _entries.TryGetValue(terrainId, out Entry entry))
+                entry.ColliderRevision = entry.Revision;
+        }
+
         public void MarkCollidersBuilt(string terrainId, ulong revision)
         {
-            if (_entries.TryGetValue(terrainId, out Entry entry)) entry.ColliderRevision = revision;
+            if (!string.IsNullOrWhiteSpace(terrainId) && _entries.TryGetValue(terrainId, out Entry entry))
+                entry.ColliderRevision = revision;
         }
 
         public void MarkCollidersFaulted(string terrainId)
@@ -154,7 +161,7 @@ namespace ScrappyGoblins.Online.Networking
 
             if (!entry.PendingBaseline.AddChunk(chunk)) return;
 
-            if (!TryBuildMask(entry.PendingBaseline, out TerrainMask mask))
+            if (!TryDecodeBaselineCells(entry.PendingBaseline, out TerrainCell[] cells))
             {
                 entry.PendingBaseline = null;
                 entry.Status = TerrainSyncStatus.Resyncing;
@@ -163,12 +170,28 @@ namespace ScrappyGoblins.Online.Networking
                 return;
             }
 
-            entry.Mask = mask;
-            entry.Revision = entry.PendingBaseline.Revision;
+            PendingBaselineBuffer baseline = entry.PendingBaseline;
+            bool sameLayout = entry.Mask != null
+                && entry.Mask.Width == baseline.Width
+                && entry.Mask.Height == baseline.Height
+                && entry.Mask.CellSize == baseline.CellSize
+                && entry.Mask.Origin.X == baseline.Origin.X
+                && entry.Mask.Origin.Y == baseline.Origin.Y;
+
+            entry.Revision = baseline.Revision;
             entry.ColliderRevision = null;
             entry.Status = TerrainSyncStatus.Synced;
             entry.BaselineRequestedForCurrentState = false;
             entry.PendingBaseline = null;
+
+            if (sameLayout)
+            {
+                entry.Mask.ReplaceCells(cells);
+            }
+            else
+            {
+                entry.Mask = new TerrainMask(baseline.Width, baseline.Height, baseline.CellSize, baseline.Origin, cells);
+            }
 
             ReplayBufferedDeltas(entry);
             TerrainBaselineApplied?.Invoke(entry.TerrainId, entry.Mask, entry.Revision);
@@ -190,9 +213,9 @@ namespace ScrappyGoblins.Online.Networking
             BaselineRequested?.Invoke(new BaselineRequestMessage(_matchId, BaselineRequestKind.Terrain, entry.TerrainId, entry.Revision));
         }
 
-        private static bool TryBuildMask(PendingBaselineBuffer pending, out TerrainMask mask)
+        private static bool TryDecodeBaselineCells(PendingBaselineBuffer pending, out TerrainCell[] cells)
         {
-            mask = null;
+            cells = null;
             try
             {
                 int totalBytes = 0;
@@ -205,12 +228,17 @@ namespace ScrappyGoblins.Online.Networking
                     offset += pending.Chunks[i].Length;
                 }
 
-                TerrainCell[] cells = TerrainBaseline.UnpackCells(packed, pending.Width * pending.Height);
-                uint checksum = TerrainBaseline.ComputeChecksum(pending.Width, pending.Height, cells);
-                if (checksum != pending.Checksum) return false;
+                if (pending.Width <= 0 || pending.Height <= 0 || !float.IsFinite(pending.CellSize) || pending.CellSize <= 0)
+                    return false;
 
-                mask = new TerrainMask(pending.Width, pending.Height, pending.CellSize, pending.Origin, cells);
-                return true;
+                cells = TerrainBaseline.UnpackCells(packed, pending.Width * pending.Height);
+                foreach (TerrainCell cell in cells)
+                {
+                    if (cell > TerrainCell.Indestructible) return false;
+                }
+
+                uint checksum = TerrainBaseline.ComputeChecksum(pending.Width, pending.Height, cells);
+                return checksum == pending.Checksum;
             }
             catch (Exception ex) when (ex is ArgumentException || ex is ArgumentOutOfRangeException)
             {
