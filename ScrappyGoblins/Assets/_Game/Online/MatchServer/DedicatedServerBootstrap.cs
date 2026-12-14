@@ -27,6 +27,7 @@ namespace ScrappyGoblins.Online.MatchServer
         private DedicatedServerSettings _settings;
         private MatchAdmissionService _admission;
         private ServerCommandRouter _commands;
+        private ServerStateSyncRouter _stateSync;
         private float _startedRealtime;
         private bool _isReady;
         private bool _hasShutDown;
@@ -39,6 +40,9 @@ namespace ScrappyGoblins.Online.MatchServer
 
         /// <summary>Command entry for this match (NET-004); match composition attaches the gameplay dispatcher to it.</summary>
         public ServerCommandRouter Commands => _commands;
+
+        /// <summary>State/terrain sync entry for this match (NET-005); match composition attaches the state sync source to it.</summary>
+        public ServerStateSyncRouter StateSync => _stateSync;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void AutoBootIfDedicatedServer()
@@ -126,16 +130,25 @@ namespace ScrappyGoblins.Online.MatchServer
 
             // CustomMessagingManager exists only after StartServer; this runs before the first network tick reads client messages.
             _commands.Bind(_networkManager);
+            _stateSync.Bind(_networkManager);
 
             _isReady = true;
             MatchSessionManager.EnsureInstance().AttachDedicatedServer(
-                $"udp://{_settings.ListenAddress}:{_settings.Port}", _admission, _commands);
+                $"udp://{_settings.ListenAddress}:{_settings.Port}", _admission, _commands, _stateSync);
             WriteHealthSnapshot("ready", "Server listening and readiness checks passed.");
             Debug.Log(
                 $"{LogPrefix}[READY] Dedicated server ready — endpoint=udp://{_settings.ListenAddress}:{_settings.Port} " +
                 $"protocol='{_settings.ProtocolVersion}' tickRate={_settings.TickRate}Hz " +
                 $"maxClients={_settings.MaxClients} matchId='{_settings.MatchId}' format={_settings.MatchFormat} " +
                 $"source={_settings.ConfigSource}.");
+        }
+
+        private void FixedUpdate()
+        {
+            if (_isReady && !_hasShutDown)
+            {
+                _stateSync?.Tick(Time.realtimeSinceStartupAsDouble);
+            }
         }
 
         private void Update()
@@ -192,6 +205,7 @@ namespace ScrappyGoblins.Online.MatchServer
             }
 
             _commands?.Unbind();
+            _stateSync?.Unbind();
             _admission?.Unbind();
             _diagnostics?.UnbindCallbacks();
 
@@ -283,6 +297,7 @@ namespace ScrappyGoblins.Online.MatchServer
             _admission = new MatchAdmissionService(new MatchRoster(_settings.MatchId, _settings.MatchFormat));
             _admission.Bind(_networkManager);
             _commands = new ServerCommandRouter(_admission);
+            _stateSync = new ServerStateSyncRouter(_admission);
             if (_settings.MaxClients < _admission.SeatCount)
             {
                 LogWarning($"maxClients={_settings.MaxClients} is below the {_settings.MatchFormat} roster size " +
@@ -378,6 +393,7 @@ namespace ScrappyGoblins.Online.MatchServer
             }
 
             _commands?.Unbind();
+            _stateSync?.Unbind();
             _admission?.Unbind();
             _diagnostics?.UnbindCallbacks();
             TerminateProcess(1);

@@ -40,7 +40,9 @@ namespace ScrappyGoblins.Online.Networking
         private SessionAssignment _localAssignment;
         private MatchAdmissionService _serverAdmission;
         private ServerCommandRouter _serverCommands;
+        private ServerStateSyncRouter _serverStateSync;
         private NetworkActionRequestSender _onlineActions;
+        private ClientStateSyncReceiver _onlineStateReceiver;
 
         public static MatchSessionManager Instance { get; private set; }
 
@@ -62,10 +64,25 @@ namespace ScrappyGoblins.Online.Networking
         public ServerCommandRouter ServerCommands => _serverCommands;
 
         /// <summary>
+        /// Server state sync entry while a Dedicated Server session is attached; match composition attaches the
+        /// state sync source to it (NET-005). Null otherwise.
+        /// </summary>
+        public ServerStateSyncRouter ServerStateSync => _serverStateSync;
+
+        /// <summary>
         /// Sends the local seat's requests to the Dedicated Server; set when an Online Client session reaches
         /// Running and disposed when it stops or fails. Offline sessions use the composition's local adapter instead.
         /// </summary>
         public NetworkActionRequestSender OnlineActions => _onlineActions;
+
+        /// <summary>
+        /// Receives authoritative state, motion, and terrain sync on an Online Client (NET-005); set when
+        /// the session reaches Running and disposed when it stops or fails.
+        /// </summary>
+        public ClientStateReplica OnlineState => _onlineStateReceiver?.Replica;
+
+        /// <summary>NGO receiver owning <see cref="OnlineState"/>; null outside an Online Client session.</summary>
+        public ClientStateSyncReceiver OnlineStateReceiver => _onlineStateReceiver;
 
         /// <summary>Raised on every lifecycle transition; UI and Scene Management subscribe instead of polling NGO.</summary>
         public event Action<MatchSessionSnapshot> SessionChanged
@@ -255,7 +272,7 @@ namespace ScrappyGoblins.Online.Networking
 
         /// <summary>Called by DedicatedServerBootstrap once its readiness checks pass.</summary>
         public void AttachDedicatedServer(string endpointDetail, MatchAdmissionService admission = null,
-            ServerCommandRouter commands = null)
+            ServerCommandRouter commands = null, ServerStateSyncRouter stateSync = null)
         {
             // The bootstrap owns this process's lifecycle; a stale local session must not hide the running server.
             if (Current.IsActive && Current.Mode != MatchSessionMode.DedicatedServer)
@@ -271,6 +288,7 @@ namespace ScrappyGoblins.Online.Networking
 
             _serverAdmission = admission;
             _serverCommands = commands;
+            _serverStateSync = stateSync;
             string matchDetail = admission != null ? $" for match '{admission.MatchId}' ({admission.Format})" : string.Empty;
             _stateMachine.TryMarkRunning($"Dedicated server listening on {endpointDetail}{matchDetail}.");
         }
@@ -287,6 +305,7 @@ namespace ScrappyGoblins.Online.Networking
             {
                 _serverAdmission = null;
                 _serverCommands = null;
+                _serverStateSync = null;
                 _stateMachine.TryMarkStopped($"Dedicated server stopped ({reason}).");
             }
         }
@@ -454,6 +473,7 @@ namespace ScrappyGoblins.Online.Networking
             _localAssignment = assignment;
             _connectedAtRealtime = -1f;
             _onlineActions = new NetworkActionRequestSender(_networkManager, assignment);
+            _onlineStateReceiver = new ClientStateSyncReceiver(_networkManager, assignment);
             _stateMachine.TryMarkRunning($"Admitted as clientId={_networkManager.LocalClientId}: {assignment}.");
         }
 
@@ -499,6 +519,8 @@ namespace ScrappyGoblins.Online.Networking
             _connectedAtRealtime = -1f;
             _onlineActions?.Dispose();
             _onlineActions = null;
+            _onlineStateReceiver?.Dispose();
+            _onlineStateReceiver = null;
 
             if (_networkManager != null && (_networkManager.IsListening || _networkManager.IsClient))
             {
