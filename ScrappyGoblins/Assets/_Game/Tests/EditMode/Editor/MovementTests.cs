@@ -449,6 +449,50 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.That(low, Is.Empty, string.Join("\n", low));
         }
 
+        // 4 u/s braked at Speed / InputReleaseSeconds = 20 u/s² travels about 0.4 u horizontally.
+        [TestCase(false, TestName = "GroundKnockbackBrakesOnFlatGround")]
+        [TestCase(true, TestName = "GroundKnockbackBrakesUpASlope")]
+        public void GroundKnockbackBrakesInsteadOfStopping(bool onSlope)
+        {
+            if (onSlope)
+            {
+                SlopeTerrain();
+                Body.position = new Vector2(3.5f, 1.5f * Mathf.Tan(RampDegrees * Mathf.Deg2Rad) + 0.7f);
+            }
+            Run(30);
+            float startX = Body.position.x;
+
+            Knockback(new Vector2(4, 0));
+            Run(5);
+            Assert.That(Body.position.x - startX, Is.GreaterThan(0.2f), "the push still moves the goblin");
+            Run(45);
+
+            Assert.That(Body.position.x - startX, Is.InRange(0.3f, 0.5f));
+            Assert.That(Body.linearVelocity.magnitude, Is.LessThan(0.01f), "then it stops");
+            Assert.That(_movement.Read(Actor).IsGrounded);
+        }
+
+        [Test]
+        public void UpwardKnockbackLiftsTheGoblinOffTheGround()
+        {
+            float startY = Body.position.y;
+
+            Knockback(new Vector2(1, 5));
+            Run(10);
+
+            Assert.That(Body.position.y - startY, Is.GreaterThan(0.5f), "not held down by the ground");
+            Assert.That(_movement.Read(Actor).IsGrounded, Is.False);
+            Run(100);
+            Assert.That(_movement.Read(Actor).IsGrounded, "lands again");
+        }
+
+        private void Knockback(Vector2 impulse)
+        {
+            _context.Events.BeginOperation();
+            Assert.That(_movement.ApplyKnockback(Trusted(), new KnockbackRequest(Actor, new Vector2Data(impulse.x, impulse.y))).IsSuccess);
+            _context.Events.Commit();
+        }
+
         // Cell terrain: flat at CellTop, then 25° stairs down from x=4 to x=12 (relative to its origin).
         private const float CellTop = 4;
 
