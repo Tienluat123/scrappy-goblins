@@ -41,12 +41,22 @@ namespace ScrappyGoblins.Presentation.UI
         private string _weaponKey;
         private MatchHudPresenter _presenter;
         private float _nextRefresh;
+        [SerializeField] private GameObject _resultPanel;
+        [SerializeField] private Text _resultTitle;
+        [SerializeField] private Text _resultDetail;
+        [SerializeField] private Button _resultReturn;
+        [SerializeField] private Text _banner;
+        private MatchResultSummary _shownResult;
+        private float _bannerShownAt = float.NegativeInfinity;
+        private const float BannerSeconds = 1.8f;
         public event Action<bool> ModalChanged;
         public event Action ExitRequested;
         public event Action<float> ZoomRequested;
         public event Action OverviewRequested;
         public event Action FollowRequested;
-        public bool IsModal => _pausePanel.activeSelf;
+        public bool IsModal => _pausePanel.activeSelf || _shownResult != null;
+        public MatchResultSummary ShownResult => _shownResult;
+        public string BannerText => _banner != null && _banner.gameObject.activeSelf ? _banner.text : null;
         public Button EndTurnButton => _endTurn;
 
         public void EnsureEventSystem()
@@ -86,6 +96,9 @@ namespace ScrappyGoblins.Presentation.UI
             _overview?.onClick.AddListener(Overview);
             _follow?.onClick.AddListener(Follow);
             _slotTemplate.gameObject.SetActive(false);
+            _resultReturn.onClick.AddListener(ReturnFromResult);
+            _resultPanel.SetActive(false);
+            _banner.gameObject.SetActive(false);
             _pausePanel.SetActive(false);
             ShowWaiting();
         }
@@ -112,6 +125,7 @@ namespace ScrappyGoblins.Presentation.UI
         public void Render()
         {
             var p = _presenter;
+            if (p?.Result != null) ShowResult(p.Result);
             if (p == null || !p.Ready) { ShowWaiting(); return; }
             var turn = p.View.Turn;
             _round.text = turn == null ? "PREPARING MATCH" : $"ROUND {turn.RoundNumber}   /   {turn.ActiveTeam}   /   {turn.Phase}";
@@ -172,7 +186,44 @@ namespace ScrappyGoblins.Presentation.UI
             _presenter?.EndTurn();
             EventSystem.current?.SetSelectedGameObject(null);
         }
-        public void TogglePause() => SetModal(!IsModal);
+        public void TogglePause() { if (_shownResult == null) SetModal(!IsModal); }
+
+        /// <summary>Turn-transition placeholder; suppressed once the official result is on screen.</summary>
+        public void ShowBanner(string text)
+        {
+            if (_shownResult != null || string.IsNullOrEmpty(text)) return;
+            _banner.text = text;
+            _banner.gameObject.SetActive(true);
+            _bannerShownAt = Time.unscaledTime;
+        }
+
+        private void ShowResult(MatchResultSummary result)
+        {
+            if (_shownResult != null) return; // Shown once; later refreshes never swap the outcome.
+            _shownResult = result;
+            _banner.gameObject.SetActive(false);
+            _resultTitle.text = result.Title;
+            _resultTitle.color = result.Kind switch
+            {
+                MatchResultKind.Victory => new Color(0.96f, 0.73f, 0.35f),
+                MatchResultKind.Defeat => new Color(0.9f, 0.45f, 0.4f),
+                MatchResultKind.TechnicalFailure => new Color(0.584f, 0.663f, 0.678f),
+                _ => new Color(0.91f, 0.937f, 0.906f)
+            };
+            _resultDetail.text = result.Detail;
+            _pausePanel.SetActive(false);
+            _resultPanel.SetActive(true);
+            _presenter?.SetModal(true);
+            ModalChanged?.Invoke(true);
+            EventSystem.current?.SetSelectedGameObject(_resultReturn.gameObject);
+        }
+
+        private void ReturnFromResult()
+        {
+            _resultReturn.interactable = false; // One cleanup per click burst; the session owner navigates.
+            try { Leave(); }
+            catch { _resultReturn.interactable = true; throw; } // Never strand the player behind the result.
+        }
         private void Resume() => SetModal(false);
         private void Leave() => ExitRequested?.Invoke();
         private void ZoomIn() { if (!IsModal) ZoomRequested?.Invoke(1); }
@@ -189,6 +240,12 @@ namespace ScrappyGoblins.Presentation.UI
         }
         private void Update()
         {
+            if (_banner != null && _banner.gameObject.activeSelf)
+            {
+                float t = (Time.unscaledTime - _bannerShownAt) / BannerSeconds;
+                if (t >= 1f) _banner.gameObject.SetActive(false);
+                else { var c = _banner.color; c.a = t < 0.75f ? 1f : (1f - t) * 4f; _banner.color = c; }
+            }
             if (_presenter == null || Time.unscaledTime < _nextRefresh) return;
             _nextRefresh = Time.unscaledTime + 0.1f;
             _presenter.Refresh(); // The authority supplies remaining time; the UI never advances the turn.
