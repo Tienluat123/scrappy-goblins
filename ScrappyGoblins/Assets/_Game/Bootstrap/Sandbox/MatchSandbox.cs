@@ -134,14 +134,21 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         {
             Seat seat = _seats.Find(s => s.Player.TeamId == Turn.ActiveTeam);
             if (seat == null || seat == _controlled) return;
+            float? preferredZoom = null;
             if (_client != null)
             {
+                preferredZoom = _client.CameraRig.ManualSize;
+                Vector3 cameraPosition = _camera.transform.position;
+                float cameraSize = _camera.orthographicSize;
                 _client.Release();
                 Destroy(_client.gameObject);
+                _camera.transform.position = cameraPosition;
+                _camera.orthographicSize = cameraSize;
             }
             _controlled = seat;
             _client = ClientPresentationRoot.Install(seat.Composition, _data, seat.Identity, seat.Player.PlayerId,
                 _camera, _arenaBounds);
+            if (preferredZoom.HasValue) _client.CameraRig.SetZoomSize(preferredZoom.Value);
         }
 
         private void OnEvent(ConfirmedGameplayEvent value)

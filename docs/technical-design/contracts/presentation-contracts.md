@@ -1,6 +1,6 @@
 # Giao tiếp giữa Presentation và các hệ thống
 
-**DES-002**, bước 3.7, phiên bản `0.2.3`, trạng thái **Draft**, cập nhật 14/12/2026
+**DES-002**, bước 3.7, phiên bản `0.2.4`, trạng thái **Draft**, cập nhật 14/12/2026
 
 Luật phụ trách Presentation, phối hợp Khoa về gameplay và Khôi về online/backend tại [task #9](https://github.com/Tienluat123/scrappy-goblins/issues/9). Deadline giữ **12/12/2026**.
 
@@ -293,12 +293,16 @@ Luật phụ trách MOD-25. Camera nhận target/position được phép theo d�
 | Thao tác | Đầu vào | Kết quả cục bộ |
 | --- | --- | --- |
 | Follow | Actor/vị trí mục tiêu | Camera theo mục tiêu |
-| Pan | CameraPan và PointerDelta | Dịch góc nhìn |
-| Zoom | CameraZoom | Đổi mức zoom trong giới hạn |
+| Pan | Chuột giữa hoặc Shift + kéo chuột trái | Giữ góc nhìn tự do tại vị trí đã kéo |
+| Zoom | Cuộn chuột hoặc nút −/+ | Đổi mức zoom trong giới hạn theo arena và tỷ lệ Game View |
+| Overview | V hoặc MAP | Xem toàn arena, giữ mức zoom Follow để quay lại |
+| Return to actor | R hoặc FOLLOW; chủ động di chuyển | Trở về theo nhân vật |
 
 Camera không đổi vị trí goblin hoặc đồng bộ góc nhìn giữa người chơi. Focus impact/shake chỉ đưa vào khi được duyệt, chưa bổ sung hiệu ứng bắt buộc.
 
-UI-001 dùng `GameplayCameraRig` với Cinemachine, bounds do arena cung cấp, pan chuột giữa và zoom trong giới hạn local. Trong Resolve, framing dùng vị trí projectile được phép đọc, hoặc Movement của actor có trong VisibleCharacters. Snapshot client vẫn phải được MOD-19 lọc trước; camera không tự dò đối tượng ẩn. Chưa thêm shake hoặc focus impact.
+`GameplayCameraRig` dùng Cinemachine và bounds của arena. Camera theo đạn được phép đọc ngay trong Act, tiếp tục trong Resolve; khi không còn đạn trong Resolve thì dùng Movement của actor có trong VisibleCharacters. Auto framing chỉ zoom ra khi cần, không ép zoom gần hơn mức người chơi chọn. Giữ view cuối của đạn một nhịp ngắn rồi quay lại; pan/zoom hoặc FOLLOW có thể ghi đè. Chuyển zoom có làm mượt; hotseat Sandbox_Match giữ vị trí camera hiện tại và mức zoom khi đổi người điều khiển.
+
+Overview tính giới hạn zoom từ kích thước arena và tỷ lệ Game View để khung hẹp vẫn xem hết map. Nút camera không nhận selection của EventSystem nên không hủy nạp lực đang giữ; modal vẫn chặn điều khiển camera. Snapshot client phải được MOD-19 lọc trước; camera không tự dò đối tượng ẩn hoặc đổi state gameplay. Chưa thêm shake hoặc focus impact.
 
 Sau khi session sẵn sàng, Bootstrap/INT-001 gọi `ClientPresentationRoot.Install` với composition, snapshot DATA-001, identity đã cấp, PlayerId, camera và bounds. Prefab là `Resources/ScrappyGoblins/UI_InputCameraClient`; DedicatedServer không tạo nó. Root chỉ sở hữu UI input/virtual camera; không mở transport, không sửa actor và không giải phóng composition mượn từ session. Khi tháo actor/session, NET-004 dừng ý định di chuyển; authority/MOD-09 xử lý charge còn chờ theo charge lifecycle, kể cả StartCharge chưa có kết quả. `Release()` tháo binding, dọn virtual camera và trả cấu hình camera; bên gọi xóa GameObject root khi không dùng nữa. CinemachineBrain thuộc camera của scene, được giữ để dùng lại.
 

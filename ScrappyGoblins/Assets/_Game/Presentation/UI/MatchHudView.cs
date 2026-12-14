@@ -30,6 +30,10 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Transform _slots;
         [SerializeField] private Button _slotTemplate;
         [SerializeField] private InputActionAsset _uiActionsAsset;
+        [SerializeField] private Button _zoomIn;
+        [SerializeField] private Button _zoomOut;
+        [SerializeField] private Button _overview;
+        [SerializeField] private Button _follow;
         private InputActionAsset _ownedUiActions;
         private GameObject _ownedEventSystem;
         private readonly List<InputActionReference> _ownedActionReferences = new List<InputActionReference>();
@@ -39,6 +43,9 @@ namespace ScrappyGoblins.Presentation.UI
         private float _nextRefresh;
         public event Action<bool> ModalChanged;
         public event Action ExitRequested;
+        public event Action<float> ZoomRequested;
+        public event Action OverviewRequested;
+        public event Action FollowRequested;
         public bool IsModal => _pausePanel.activeSelf;
         public Button EndTurnButton => _endTurn;
 
@@ -74,6 +81,10 @@ namespace ScrappyGoblins.Presentation.UI
             _pause.onClick.AddListener(TogglePause);
             _resume.onClick.AddListener(Resume);
             _leave.onClick.AddListener(Leave);
+            _zoomIn?.onClick.AddListener(ZoomIn);
+            _zoomOut?.onClick.AddListener(ZoomOut);
+            _overview?.onClick.AddListener(Overview);
+            _follow?.onClick.AddListener(Follow);
             _slotTemplate.gameObject.SetActive(false);
             _pausePanel.SetActive(false);
             ShowWaiting();
@@ -164,6 +175,10 @@ namespace ScrappyGoblins.Presentation.UI
         public void TogglePause() => SetModal(!IsModal);
         private void Resume() => SetModal(false);
         private void Leave() => ExitRequested?.Invoke();
+        private void ZoomIn() { if (!IsModal) ZoomRequested?.Invoke(1); }
+        private void ZoomOut() { if (!IsModal) ZoomRequested?.Invoke(-1); }
+        private void Overview() { if (!IsModal) OverviewRequested?.Invoke(); }
+        private void Follow() { if (!IsModal) FollowRequested?.Invoke(); }
         private void SetModal(bool modal)
         {
             _pausePanel.SetActive(modal);

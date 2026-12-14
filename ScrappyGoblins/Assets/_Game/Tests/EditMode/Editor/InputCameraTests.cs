@@ -264,6 +264,83 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
 
 #if !UNITY_SERVER
         [Test]
+        public void CameraKeepsManualZoomDuringFlightAndFreeLookStaysWhereItWasDragged()
+        {
+            var output = new GameObject("Output", typeof(Camera));
+            var host = new GameObject("Rig", typeof(GameplayCameraRig));
+            var rig = host.GetComponent<GameplayCameraRig>();
+            try
+            {
+                output.GetComponent<Camera>().aspect = 1;
+                rig.Bind(output.GetComponent<Camera>(), new Rect(-30, -20, 60, 40));
+                rig.SetFollowPosition(new Vector2(2, 0));
+                rig.SetResolvePositions(true, new[] { new Vector2(8, 0) });
+                Assert.AreEqual(6, rig.VirtualCamera.Lens.OrthographicSize, "A single shot must not force a close-up.");
+                Assert.AreEqual(new Vector2(8, 0), rig.FocusPosition);
+                rig.PanPixels(new Vector2(1, 0));
+                Vector2 dragged = rig.FocusPosition;
+                rig.SetFollowPosition(new Vector2(4, 0));
+                rig.SetResolvePositions(true, new[] { new Vector2(10, 0) });
+                Assert.IsTrue(rig.IsFreeLook); Assert.AreEqual(dragged, rig.FocusPosition);
+                rig.ResetFollow();
+                Assert.AreEqual(new Vector2(4, 0), rig.FocusPosition);
+            }
+            finally { Object.DestroyImmediate(host); Object.DestroyImmediate(output); }
+        }
+
+        [Test]
+        public void OverviewFitsTheArenaInANarrowGameViewWithoutLosingThePlayersZoom()
+        {
+            var output = new GameObject("Output", typeof(Camera));
+            var host = new GameObject("Rig", typeof(GameplayCameraRig));
+            var rig = host.GetComponent<GameplayCameraRig>();
+            try
+            {
+                var camera = output.GetComponent<Camera>(); camera.aspect = 0.5f;
+                rig.Bind(camera, new Rect(-16, -9, 32, 18));
+                rig.SetFollowPosition(new Vector2(2, 0));
+                rig.ShowOverview();
+                float size = rig.VirtualCamera.Lens.OrthographicSize;
+                Assert.GreaterOrEqual(size * 2 * camera.aspect, 32);
+                Assert.GreaterOrEqual(size * 2, 18);
+                Assert.AreEqual(Vector2.zero, rig.FocusPosition);
+                rig.ResetFollow();
+                Assert.AreEqual(6, rig.VirtualCamera.Lens.OrthographicSize);
+                Assert.AreEqual(new Vector2(2, 0), rig.FocusPosition);
+                rig.ShowOverview(); rig.ZoomStep(-1);
+                camera.aspect = 2;
+                rig.UpdateFraming();
+                Assert.LessOrEqual(rig.VirtualCamera.Lens.OrthographicSize, 12,
+                    "A wider Game View must refresh the manual zoom limit.");
+            }
+            finally { Object.DestroyImmediate(host); Object.DestroyImmediate(output); }
+        }
+
+        [Test]
+        public void InputCameraTracksProjectilesDuringActAndIgnoresHiddenActorMovement()
+        {
+            var output = new GameObject("Output", typeof(Camera));
+            ClientPresentationRoot root = null;
+            using (var composition = MatchComposition.CreateOnlineClient(_ports, _ports, _ports))
+            {
+                try
+                {
+                    output.GetComponent<Camera>().aspect = 1;
+                    root = ClientPresentationRoot.Install(composition, _data, new ClientInputIdentity("match", 7, 1),
+                        1, output.GetComponent<Camera>(), new Rect(-30, -20, 60, 40));
+                    _ports.Projectiles.Add(new ProjectileState(1, 7, FirstPlayableIds.Slingshot, "slingshot",
+                        new Vector2Data(10, 1), new Vector2Data(1, 0), null));
+                    root.Input.ProcessFrame(0, .02f);
+                    Assert.AreEqual(new Vector2(10, 1), root.CameraRig.FocusPosition);
+                    _ports.Projectiles.Clear(); _ports.Phase = TurnPhase.Resolve; _ports.IncludeHiddenActor = true;
+                    _ports.Notify(); root.Input.ProcessFrame(.02, .02f);
+                    Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition, "Hidden movement must not drive framing.");
+                }
+                finally { if (root != null) Object.DestroyImmediate(root.gameObject); Object.DestroyImmediate(output); }
+            }
+        }
+
+        [Test]
         public void CinemachineFollowPanZoomAndResolveStayInsideTheLocalViewBounds()
         {
             var cameraObject = new GameObject("OutputCamera", typeof(Camera));
@@ -342,6 +419,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         {
             public readonly List<GameplayCommand> Commands = new List<GameplayCommand>();
             public readonly List<MoveInput> Moves = new List<MoveInput>();
+            public readonly List<ProjectileState> Projectiles = new List<ProjectileState>();
+            public bool IncludeHiddenActor;
             public bool Immediate = true;
             public bool NotSent;
             public bool Ready = true;
@@ -380,9 +459,10 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             public OperationResult<GameStateSnapshot> Read()
             {
                 var v = ReadHud().Value;
+                var movement = new List<MovementState> { new MovementState(7, new Vector2Data(2, 3), new Vector2Data(0, 0), true, Facing.Right) };
+                if (IncludeHiddenActor) movement.Add(new MovementState(999, new Vector2Data(25, 15), new Vector2Data(0, 0), true, Facing.Right));
                 return OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(v.Match, v.Turn, v.Players,
-                    v.VisibleCharacters, new[] { new MovementState(7, new Vector2Data(2, 3), new Vector2Data(0, 0), true, Facing.Right) },
-                    v.PermittedEnergy, null, null, null, v.Wind, null, null));
+                    v.VisibleCharacters, movement, v.PermittedEnergy, null, Projectiles, null, v.Wind, null, null));
             }
             public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
                 => OperationResult<CommandResult>.Rejected(ActionError.ActionNotAllowed);

@@ -58,6 +58,9 @@ namespace ScrappyGoblins.Bootstrap
                 root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller));
                 root.Hud.ModalChanged += root.SetUiBlocked;
                 root.Hud.ExitRequested += root.ReturnToMenu;
+                root.Hud.ZoomRequested += root.CameraRig.ZoomStep;
+                root.Hud.OverviewRequested += root.CameraRig.ShowOverview;
+                root.Hud.FollowRequested += root.CameraRig.ResetFollow;
                 root.Input.PauseRequested += root.Hud.TogglePause;
                 Installed?.Invoke(root);
                 return root;
@@ -83,6 +86,12 @@ namespace ScrappyGoblins.Bootstrap
                 {
                     if (Input != null) Input.PauseRequested -= Hud.TogglePause;
                     Hud.ModalChanged -= SetUiBlocked; Hud.ExitRequested -= ReturnToMenu;
+                    if (CameraRig != null)
+                    {
+                        Hud.ZoomRequested -= CameraRig.ZoomStep;
+                        Hud.OverviewRequested -= CameraRig.ShowOverview;
+                        Hud.FollowRequested -= CameraRig.ResetFollow;
+                    }
                     Hud.Unbind(); Hud.gameObject.SetActive(false);
                     if (Application.isPlaying) Destroy(Hud.gameObject); else DestroyImmediate(Hud.gameObject);
                     Hud = null;

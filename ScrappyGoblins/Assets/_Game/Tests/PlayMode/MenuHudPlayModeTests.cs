@@ -71,6 +71,8 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsNotNull(root.Hud);
             root.Input.SendMessage("OnApplicationFocus", true);
             for (int i = 0; i < 30; i++) yield return new WaitForFixedUpdate();
+            root.CameraRig.ZoomStep(-2);
+            yield return new WaitForSeconds(0.5f);
             uint oldTurn = sandbox.ReadTurn().TurnId;
             ulong oldActor = sandbox.ControlledActorId;
             EventSystem.current.SetSelectedGameObject(root.Hud.EndTurnButton.gameObject);
@@ -82,6 +84,44 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual(oldTurn + 1, sandbox.ReadTurn().TurnId);
             Assert.AreNotEqual(oldActor, sandbox.ControlledActorId);
             Assert.IsNotNull(Object.FindFirstObjectByType<ClientPresentationRoot>().Hud);
+            Assert.AreEqual(8, Object.FindFirstObjectByType<ClientPresentationRoot>().CameraRig.ManualSize,
+                "Hotseat handover retains the user's zoom.");
+        }
+
+        [UnityTest]
+        public IEnumerator CameraActuallyFollowsTheControlledGoblinAndMapButtonDoesNotStealFocus()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Sandbox/Sandbox_Match.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var sandbox = Object.FindFirstObjectByType<MatchSandbox>();
+            var root = Object.FindFirstObjectByType<ClientPresentationRoot>();
+            var camera = Camera.main; camera.aspect = .8f;
+            root.Input.SendMessage("OnApplicationFocus", true);
+            yield return new WaitForSecondsRealtime(.5f);
+            float before = camera.transform.position.x;
+            var actor = sandbox.ControlledActorId == 1 ? sandbox.Shooter : sandbox.Target;
+            var body = actor.GetComponent<Rigidbody2D>();
+            body.constraints = RigidbodyConstraints2D.FreezeAll;
+            body.position = new Vector2(before <= 0 ? 10 : -10, -2);
+            yield return new WaitForSecondsRealtime(1);
+            Assert.Greater(Mathf.Abs(camera.transform.position.x - before), 2,
+                "Moving to the other side must move the rendered camera, not only its target.");
+            Vector3 point = camera.WorldToViewportPoint(body.position);
+            Assert.That(point.x, Is.InRange(.1f, .9f),
+                $"Camera {camera.transform.position}, focus {root.CameraRig.FocusPosition}, virtual {root.CameraRig.transform.Find("ClientCinemachineCamera").position}, lens {camera.orthographicSize}, aspect {camera.aspect}, actor {body.position}");
+            var map = FindButton(root.Hud.gameObject, "OverviewButton");
+            Assert.AreEqual(Navigation.Mode.None, map.navigation.mode, "Camera controls must not cancel a held charge by stealing UI focus.");
+            root.Input.Controller.StartCharge();
+            Assert.IsTrue(root.Input.Controller.HasCharge);
+            map.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsTrue(root.Input.Controller.HasCharge, "Looking at the map must not cancel charging.");
+            Assert.GreaterOrEqual(camera.orthographicSize * 2 * camera.aspect, 31.5f);
+            FindButton(root.Hud.gameObject, "FollowButton").onClick.Invoke();
+            yield return new WaitForSecondsRealtime(1);
+            Assert.IsFalse(root.CameraRig.IsFreeLook);
+            Assert.That(camera.WorldToViewportPoint(body.position).x, Is.InRange(.1f, .9f));
         }
 
         private static Button FindButton(GameObject root, string name)
