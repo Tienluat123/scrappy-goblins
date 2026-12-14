@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Camera;
+using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Presentation.VFX;
@@ -27,6 +28,9 @@ namespace ScrappyGoblins.Bootstrap
         public MatchHudView Hud { get; private set; }
         public GameplayFeedbackView Feedback { get; private set; }
         private GameplayFeedbackPresenter _feedback;
+        private GoblinViewPresenter _goblins;
+        private IGameStateReader _state;
+        private ulong _actorId;
 
         public static ClientPresentationRoot Install(MatchComposition composition, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, Camera output, Rect arenaViewBounds, bool sharedScreen = false)
@@ -51,6 +55,8 @@ namespace ScrappyGoblins.Bootstrap
                 root._outputId = outputId;
                 root._matchId = identity.MatchId;
                 root._sharedScreen = sharedScreen;
+                root._state = composition.Presentation.State;
+                root._actorId = identity.ActorId;
                 ActiveRoots[outputId] = root;
                 root.CameraRig = instance.GetComponent<GameplayCameraRig>();
                 root.Input = instance.GetComponent<GameplayInputDriver>();
@@ -98,10 +104,24 @@ namespace ScrappyGoblins.Bootstrap
             if (Input == null || Hud == null || _releasing) throw new InvalidOperationException("The root is not installed.");
             if (identity.MatchId != _matchId) throw new ArgumentException("A seat switch stays inside the installed match.", nameof(identity));
             Input.PauseRequested -= Hud.TogglePause;
+            _state = composition.Presentation.State;
+            _actorId = identity.ActorId;
             Input.Bind(composition.Presentation, data, identity, playerId, CameraRig);
             Input.PauseRequested += Hud.TogglePause;
             Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
             if (Hud.IsModal) SetUiBlocked(true);
+        }
+
+        /// <summary>The goblins this client draws; whoever spawned them has bound each view to its actor.</summary>
+        public void ShowGoblins(IEnumerable<GoblinView> views) => _goblins = new GoblinViewPresenter(views);
+
+        private void LateUpdate()
+        {
+            if (_goblins == null || _state == null || Input?.Controller == null) return;
+            OperationResult<GameStateSnapshot> read = _state.Read();
+            if (!read.IsSuccess || read.Value?.Match.MatchId != _matchId) return;
+            GameplayInputController controller = Input.Controller;
+            _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimDegrees : (float?)null);
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
@@ -118,6 +138,7 @@ namespace ScrappyGoblins.Bootstrap
             try
             {
                 _feedback?.Dispose(); _feedback = null;
+                _goblins = null; _state = null;
                 if (Feedback != null)
                 {
                     Feedback.Clear();

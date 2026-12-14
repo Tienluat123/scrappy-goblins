@@ -24,6 +24,8 @@ namespace ScrappyGoblins.Bootstrap
         [SerializeField] private TerrainColliderBuilder _colliders;
         [SerializeField] private TerrainView _view;
         [SerializeField] private ProjectileBody _projectile;
+        [Tooltip("One body per Basic weapon projectile; others use the projectile above.")]
+        [SerializeField] private ProjectileBody[] _weaponProjectiles = Array.Empty<ProjectileBody>();
         [Tooltip("Placeholder until GP ships the goblin prefab; one is spawned per seat.")]
         [SerializeField] private GoblinMotor _goblinPrefab;
         [Tooltip("Ordered by seat: A1, B1, A2, B2 (match-session seat table).")]
@@ -77,7 +79,7 @@ namespace ScrappyGoblins.Bootstrap
             }
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
-                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds), seats, _characterId);
+                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, _characterId);
             // Install before Start: round 1's TurnStarted is raised inside Match.Start.
             Client = new HotseatClient(Match, _camera != null ? _camera : Camera.main, _arenaBounds);
             Match.Start("offline-practice-start");

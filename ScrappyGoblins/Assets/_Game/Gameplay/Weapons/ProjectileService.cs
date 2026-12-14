@@ -21,6 +21,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly CombatService _combat;
         private readonly PhysicsConfig _physics;
         private readonly ProjectileBody _prefab;
+        private readonly Dictionary<string, ProjectileBody> _prefabsByDefinition = new Dictionary<string, ProjectileBody>();
         private readonly Rect _bounds;
         private readonly SortedDictionary<ulong, Projectile> _live = new SortedDictionary<ulong, Projectile>();
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>();
@@ -32,9 +33,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         public int ActiveCount => _live.Count;
 
+        /// <param name="prefab">Body for any projectile definition without its own prefab.</param>
         /// <param name="bounds">The arena's simulation area; leaving it is backup cleanup (4.3.5).</param>
+        /// <param name="definitionPrefabs">Bodies keyed by their <see cref="ProjectileBody.ProjectileDefinitionId"/>.</param>
         public ProjectileService(GameplayContext context, CombatService combat, PhysicsConfig physics,
-            ProjectileBody prefab, Rect bounds)
+            ProjectileBody prefab, Rect bounds, IEnumerable<ProjectileBody> definitionPrefabs = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
@@ -42,6 +45,14 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _prefab = prefab != null ? prefab : throw new ArgumentNullException(nameof(prefab));
             if (bounds.width <= 0 || bounds.height <= 0) throw new ArgumentOutOfRangeException(nameof(bounds));
             _bounds = bounds;
+            if (definitionPrefabs != null)
+                foreach (ProjectileBody body in definitionPrefabs)
+                {
+                    if (body == null || string.IsNullOrEmpty(body.ProjectileDefinitionId))
+                        throw new ArgumentException("Each projectile prefab must name its definition.", nameof(definitionPrefabs));
+                    if (!_prefabsByDefinition.TryAdd(body.ProjectileDefinitionId, body))
+                        throw new ArgumentException($"Two prefabs draw {body.ProjectileDefinitionId}.", nameof(definitionPrefabs));
+                }
             int layer = LayerMask.NameToLayer("Projectile");
             if (layer < 0) throw new InvalidOperationException("The Projectile layer is missing.");
             // Same contacts as the layer matrix (Projectile–Projectile is off); triggers are filtered by component.
@@ -70,7 +81,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
             Vector2 position, Vector2 velocity)
         {
             ulong id = ++_lastProjectileId;
-            ProjectileBody body = UnityEngine.Object.Instantiate(_prefab, position, Quaternion.identity);
+            if (!_prefabsByDefinition.TryGetValue(definition.ProjectileDefinitionId, out ProjectileBody prefab)) prefab = _prefab;
+            ProjectileBody body = UnityEngine.Object.Instantiate(prefab, position, Quaternion.identity);
             body.name = $"Projectile {id} ({weaponId})";
             body.Bind(this, id);
             var projectile = new Projectile(id, sourceActorId, weaponId, definition, body, position, velocity);
