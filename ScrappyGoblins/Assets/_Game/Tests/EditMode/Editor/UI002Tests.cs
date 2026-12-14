@@ -113,6 +113,26 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
     public sealed class HudTests
     {
         [Test]
+        public void ActionFeedbackClearsWhenTheTurnChangesOrTheBaselineIsLost()
+        {
+            var ports = new Ports();
+            using (var input = Input(ports, 7, 1))
+            using (var hud = new MatchHudPresenter(Context(ports), Data(), new ClientInputIdentity("match", 7, 1), input))
+            {
+                input.Jump();
+                Assert.AreEqual("Action accepted.", hud.Feedback);
+                ports.Notify();
+                Assert.AreEqual("Action accepted.", hud.Feedback);
+                ports.TurnId++; ports.Revision++; ports.Notify();
+                Assert.IsEmpty(hud.Feedback);
+                input.Jump();
+                Assert.IsNotEmpty(hud.Feedback);
+                ports.Ready = false; ports.Notify();
+                Assert.IsEmpty(hud.Feedback);
+            }
+        }
+
+        [Test]
         public void OwnResourcesAreFilteredAndOlderOrForeignStateCannotOverwriteTheHud()
         {
             var ports = new Ports();
@@ -186,6 +206,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
         {
             public string MatchId = "match";
             public ulong Revision = 1;
+            public uint TurnId = 1;
             public int Health = 90;
             public bool Ready = true;
             public List<GameplayCommand> Commands = new List<GameplayCommand>();
@@ -204,7 +225,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Success(new MatchReadModel(Revision, 0, Ready,
                 new MatchState(MatchId, GameMode.OfflinePractice, MatchFormat.TwoVsTwo, "arena", MatchStatus.Running),
-                new TurnState(1, 1, TeamId.TeamA, TurnPhase.ActTogether, 24000, 50000,
+                new TurnState(TurnId, 1, TeamId.TeamA, TurnPhase.ActTogether, 24000, 50000,
                     new[] { new ActorActionState(7, ActorActionStatus.Acting), new ActorActionState(8, ActorActionStatus.Acting) }),
                 new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, TeamId.TeamA, 8),
                     new PlayerState(3, null, TeamId.TeamB, 9), new PlayerState(4, null, TeamId.TeamB, 10) },

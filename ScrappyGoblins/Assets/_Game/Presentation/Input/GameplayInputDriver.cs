@@ -141,8 +141,10 @@ namespace ScrappyGoblins.Presentation.Input
                         _camera.SetFollowPosition(new Vector2(m.Position.X, m.Position.Y));
                 if (resolving || snapshot.Projectiles.Count > 0)
                 {
-                    foreach (var p in snapshot.Projectiles) _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
-                    if (_resolvePoints.Count == 0)
+                    foreach (var p in snapshot.Projectiles)
+                        if (resolving || p.SourceActorId == _identity.ActorId)
+                            _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
+                    if (resolving && _resolvePoints.Count == 0)
                         foreach (var m in snapshot.Movement)
                             if (IsVisible(m.ActorId)) _resolvePoints.Add(new Vector2(m.Position.X, m.Position.Y));
                 }

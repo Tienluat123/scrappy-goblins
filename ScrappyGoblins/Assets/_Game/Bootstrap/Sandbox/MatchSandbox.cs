@@ -14,6 +14,7 @@ using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.Terrain;
 using ScrappyGoblins.Shared;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ScrappyGoblins.Bootstrap.Sandbox
 {
@@ -148,7 +149,14 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             _controlled = seat;
             _client = ClientPresentationRoot.Install(seat.Composition, _data, seat.Identity, seat.Player.PlayerId,
                 _camera, _arenaBounds);
+            _client.ExitRequested += ReturnToMenu;
             if (preferredZoom.HasValue) _client.CameraRig.SetZoomSize(preferredZoom.Value);
+        }
+
+        private void ReturnToMenu()
+        {
+            _client.Release();
+            SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Single);
         }
 
         private void OnEvent(ConfirmedGameplayEvent value)

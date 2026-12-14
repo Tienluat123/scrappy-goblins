@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.UI;
-using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -16,6 +15,7 @@ namespace ScrappyGoblins.Bootstrap
         public const string ResourcePath = "ScrappyGoblins/UI_InputCameraClient";
         public const string HudResourcePath = "ScrappyGoblins/UI_MatchHud";
         public static event Action<ClientPresentationRoot> Installed;
+        public event Action ExitRequested;
         private static readonly Dictionary<int, ClientPresentationRoot> ActiveRoots = new Dictionary<int, ClientPresentationRoot>();
         private int _outputId;
         private bool _releasing;
@@ -75,7 +75,7 @@ namespace ScrappyGoblins.Bootstrap
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
-        private void ReturnToMenu() => ClientMenuFlow.EnsureInstance()?.ReturnToMenu();
+        private void ReturnToMenu() => ExitRequested?.Invoke();
         public void Release()
         {
             if (_releasing) return;
@@ -97,6 +97,7 @@ namespace ScrappyGoblins.Bootstrap
                     Hud = null;
                 }
                 Input?.Unbind();
+                ExitRequested = null;
             }
             finally
             {

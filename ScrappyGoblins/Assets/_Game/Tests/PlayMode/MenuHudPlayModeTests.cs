@@ -1,11 +1,14 @@
 #if UNITY_EDITOR && !UNITY_SERVER
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Bootstrap.Sandbox;
 using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.UI;
+using ScrappyGoblins.Shared;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -49,8 +52,36 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             var hud = Object.FindFirstObjectByType<MatchHudView>();
             Assert.IsNotNull(hud);
             Assert.IsFalse(hud.EndTurnButton.interactable, "No fabricated baseline before arena composition is ready.");
+            var oldEventSystem = EventSystem.current;
+            Assert.IsNotNull(oldEventSystem);
+            var ports = new WaitingPorts();
+            using var composition = MatchComposition.CreateOnlineClient(ports, ports, ports);
+            var seat = MatchSessionManager.Instance.LocalAssignment;
+            var root = ClientPresentationRoot.Install(composition,
+                FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne),
+                new ClientInputIdentity(seat.MatchId, seat.ActorId, 1), seat.PlayerId,
+                Camera.main, new Rect(-16, -9, 32, 18));
+            hud = root.Hud;
+            yield return null;
+            yield return null;
+            Assert.IsTrue(oldEventSystem == null, "The waiting HUD's owned EventSystem must be removed.");
+            Assert.IsNotNull(EventSystem.current, "The replacement HUD must retain a live EventSystem.");
+            Assert.IsTrue(EventSystem.current.isActiveAndEnabled);
+            Assert.IsTrue(EventSystem.current.transform.IsChildOf(hud.transform));
+            Canvas.ForceUpdateCanvases();
+            var pause = FindButton(hud.gameObject, "PauseButton");
+            var pointer = new PointerEventData(EventSystem.current)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, pause.transform.position),
+                button = PointerEventData.InputButton.Left
+            };
+            var hits = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(pointer, hits);
+            Assert.IsTrue(hits.Exists(hit => hit.gameObject.transform.IsChildOf(pause.transform)),
+                "The replacement HUD must receive pointer raycasts.");
             float timeScale = Time.timeScale;
-            hud.TogglePause();
+            ExecuteEvents.Execute(pause.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            Assert.IsTrue(hud.IsModal);
             Assert.AreEqual(timeScale, Time.timeScale, "The menu never pauses authoritative simulation.");
             FindButton(hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
             for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
@@ -86,6 +117,13 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsNotNull(Object.FindFirstObjectByType<ClientPresentationRoot>().Hud);
             Assert.AreEqual(8, Object.FindFirstObjectByType<ClientPresentationRoot>().CameraRig.ManualSize,
                 "Hotseat handover retains the user's zoom.");
+            root = Object.FindFirstObjectByType<ClientPresentationRoot>();
+            root.Hud.TogglePause();
+            FindButton(root.Hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return null;
+            Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
+            Assert.IsNull(Object.FindFirstObjectByType<MatchSandbox>());
         }
 
         [UnityTest]
@@ -122,6 +160,18 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             yield return new WaitForSecondsRealtime(1);
             Assert.IsFalse(root.CameraRig.IsFreeLook);
             Assert.That(camera.WorldToViewportPoint(body.position).x, Is.InRange(.1f, .9f));
+        }
+
+        private sealed class WaitingPorts : IActionRequestSender, IGameStateReader, IGameplayEventSource
+        {
+            public event System.Action<CommandResult> ResultReceived { add { } remove { } }
+            public event System.Action StateChanged { add { } remove { } }
+            public event System.Action<ConfirmedGameplayEvent> EventReceived { add { } remove { } }
+            public SubmissionReceipt Submit(GameplayCommand command) => new SubmissionReceipt(command.RequestId, SubmissionStatus.NotSent);
+            public bool TrySubmitMoveInput(MoveInput input) => false;
+            public bool TrySubmitChargeAim(ChargeAimInput input) => false;
+            public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Rejected(ActionError.ActionNotAllowed);
         }
 
         private static Button FindButton(GameObject root, string name)

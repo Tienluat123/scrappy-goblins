@@ -328,10 +328,18 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                     output.GetComponent<Camera>().aspect = 1;
                     root = ClientPresentationRoot.Install(composition, _data, new ClientInputIdentity("match", 7, 1),
                         1, output.GetComponent<Camera>(), new Rect(-30, -20, 60, 40));
+                    _ports.Projectiles.Add(new ProjectileState(2, 8, FirstPlayableIds.Slingshot, "slingshot",
+                        new Vector2Data(-20, 1), new Vector2Data(1, 0), null));
+                    root.Input.ProcessFrame(0, .02f);
+                    Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition,
+                        "A teammate's shot must not take over this player's camera during Act.");
                     _ports.Projectiles.Add(new ProjectileState(1, 7, FirstPlayableIds.Slingshot, "slingshot",
                         new Vector2Data(10, 1), new Vector2Data(1, 0), null));
                     root.Input.ProcessFrame(0, .02f);
                     Assert.AreEqual(new Vector2(10, 1), root.CameraRig.FocusPosition);
+                    _ports.Phase = TurnPhase.Resolve; _ports.Notify(); root.Input.ProcessFrame(.02, .02f);
+                    Assert.AreEqual(new Vector2(-5, 1), root.CameraRig.FocusPosition,
+                        "Resolve may frame both players' permitted projectiles.");
                     _ports.Projectiles.Clear(); _ports.Phase = TurnPhase.Resolve; _ports.IncludeHiddenActor = true;
                     _ports.Notify(); root.Input.ProcessFrame(.02, .02f);
                     Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition, "Hidden movement must not drive framing.");

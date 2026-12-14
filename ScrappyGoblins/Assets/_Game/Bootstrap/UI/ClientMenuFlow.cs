@@ -124,8 +124,16 @@ namespace ScrappyGoblins.Bootstrap.UI
 
         private void OnClientInstalled(ClientPresentationRoot root)
         {
-            if (_waiting != null) Destroy(_waiting.gameObject);
+            if (_waiting != null)
+            {
+                // Disable its owned EventSystem now, before the replacement checks for one.
+                _waiting.gameObject.SetActive(false);
+                Destroy(_waiting.gameObject);
+            }
             _waiting = null;
+            root.Hud.EnsureEventSystem();
+            if (SceneManager.GetActiveScene().name == MenuSessionController.ArenaScene)
+                root.ExitRequested += ReturnToMenu;
         }
 
         private void OnDestroy()

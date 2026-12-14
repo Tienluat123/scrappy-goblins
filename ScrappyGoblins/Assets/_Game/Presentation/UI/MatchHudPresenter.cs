@@ -53,11 +53,13 @@ namespace ScrappyGoblins.Presentation.UI
             if (next == null || !next.IsReady || next.MatchId != _identity.MatchId)
             {
                 View = null;
+                Feedback = "";
                 ClearProjection();
                 Changed?.Invoke();
                 return;
             }
             if (_hasRevision && next.MatchRevision < _revision) return;
+            if (View?.Turn?.TurnId != next.Turn?.TurnId) Feedback = "";
             _revision = next.MatchRevision; _hasRevision = true; View = next;
             ClearProjection();
             foreach (var character in next.VisibleCharacters)
