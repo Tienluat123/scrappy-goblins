@@ -633,38 +633,47 @@ namespace ScrappyGoblins.Tests.EditMode
                     var gateway = new CommandGateway(MatchId, authority.Authority.Actions);
                     OperationResult<CommandResult> wrongOwner = gateway.Route(
                         inactiveSeat.ToCommandContext(),
-                        new DigCommand(MatchId, activeSeat.ActorId, 1, 1, -85f));
-                    Assert.AreNotEqual(ActionStatus.Accepted, wrongOwner.Value.Status);
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 1, FirstPlayableIds.Shovel));
+                    Assert.AreEqual(ActionStatus.Rejected, wrongOwner.Value.Status);
+                    Assert.AreEqual(ActionError.Unauthorized, wrongOwner.Value.Error);
                     Assert.AreEqual(initialEnergy, authority.SyncSource.ReadSnapshot().Value.Energy
                         .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
 
-                    // Valid Dig #1 (rev 1) with delta dropped for client 2.
+                    // Select Shovel (RequestId = 10), then test identical duplicate and conflicting duplicate.
+                    OperationResult<CommandResult> selectShovel = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 10, FirstPlayableIds.Shovel));
+                    Assert.AreEqual(ActionStatus.Accepted, selectShovel.Value.Status);
+
+                    OperationResult<CommandResult> dup = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 10, FirstPlayableIds.Shovel));
+                    Assert.AreEqual(ActionStatus.Accepted, dup.Value.Status);
+                    Assert.AreEqual(selectShovel.Value.MatchRevision, dup.Value.MatchRevision);
+
+                    OperationResult<CommandResult> conflict = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 10, FirstPlayableIds.Slingshot));
+                    Assert.AreEqual(ActionStatus.Rejected, conflict.Value.Status);
+                    Assert.AreEqual(ActionError.RequestConflict, conflict.Value.Error);
+                    Assert.AreEqual(initialEnergy, authority.SyncSource.ReadSnapshot().Value.Energy
+                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
+                    Assert.AreEqual(0UL, authority.Terrain.Revision);
+
+                    // Valid Dig #1 (rev 1) via Shovel Hold with delta dropped for client 2.
                     dropRev1TerrainDeltaForClient2 = true;
                     OperationResult<CommandResult> dig1 = gateway.Route(
                         activeSeat.ToCommandContext(),
-                        new DigCommand(MatchId, activeSeat.ActorId, 1, 10, -85f));
+                        new StartChargeCommand(MatchId, activeSeat.ActorId, 1, 11, "dig-1", FirstPlayableIds.Shovel, -85f, Facing.Right));
                     Assert.AreEqual(ActionStatus.Accepted, dig1.Value.Status);
+                    authority.Step();
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new CancelChargeCommand(MatchId, activeSeat.ActorId, 1, 12, "dig-1")).Value.Status);
+
                     double energyAfterDig1 = authority.SyncSource.ReadSnapshot().Value.Energy
                         .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value;
                     Assert.Less(energyAfterDig1, initialEnergy);
-
-                    // Duplicate RequestId = 10 (identical retry) -> idempotent cached result, zero extra Energy or terrain mutation.
-                    OperationResult<CommandResult> dup = gateway.Route(
-                        activeSeat.ToCommandContext(),
-                        new DigCommand(MatchId, activeSeat.ActorId, 1, 10, -85f));
-                    Assert.AreEqual(dig1.Value.MatchRevision, dup.Value.MatchRevision);
-                    Assert.AreEqual(energyAfterDig1, authority.SyncSource.ReadSnapshot().Value.Energy
-                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
-                    Assert.AreEqual(1UL, authority.Terrain.Revision);
-
-                    // Conflicting RequestId = 10 (different payload) -> rejected with RequestConflict, zero mutation.
-                    OperationResult<CommandResult> conflict = gateway.Route(
-                        activeSeat.ToCommandContext(),
-                        new DigCommand(MatchId, activeSeat.ActorId, 1, 10, -70f));
-                    Assert.AreEqual(ActionStatus.Rejected, conflict.Value.Status);
-                    Assert.AreEqual(ActionError.RequestConflict, conflict.Value.Error);
-                    Assert.AreEqual(energyAfterDig1, authority.SyncSource.ReadSnapshot().Value.Energy
-                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
                     Assert.AreEqual(1UL, authority.Terrain.Revision);
 
                     sync.Tick(0.1);
@@ -677,8 +686,12 @@ namespace ScrappyGoblins.Tests.EditMode
                     dropRev1TerrainDeltaForClient2 = false;
                     OperationResult<CommandResult> dig2 = gateway.Route(
                         activeSeat.ToCommandContext(),
-                        new DigCommand(MatchId, activeSeat.ActorId, 1, 11, -60f));
+                        new StartChargeCommand(MatchId, activeSeat.ActorId, 1, 13, "dig-2", FirstPlayableIds.Shovel, -60f, Facing.Right));
                     Assert.AreEqual(ActionStatus.Accepted, dig2.Value.Status, $"dig2 error={dig2.Value.Error}");
+                    authority.Step();
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new CancelChargeCommand(MatchId, activeSeat.ActorId, 1, 14, "dig-2")).Value.Status);
                     sync.Tick(0.2);
 
                     Assert.GreaterOrEqual(client2BaselineRequests, 1);
