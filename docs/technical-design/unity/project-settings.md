@@ -100,6 +100,7 @@ GUID giữ nguyên `2bcd2660ca9b64942af0de543d8d7100` để các UI Input Module
 | Use | Button | Chuột trái |
 | Cancel | Button | Chuột phải |
 | AimLock | Button | F |
+| ItemSlot | Button | 1–9, binding thứ N chọn vật phẩm thứ N |
 | Ability | Button | Q |
 | Backpack | Button | B |
 | Crafting | Button | C |

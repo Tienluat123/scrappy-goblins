@@ -385,7 +385,7 @@ bool isGrounded
 Facing facing
 ```
 
-`facing` (Right/Left) theo `MoveInput` khác 0 được chấp nhận gần nhất, trừ khi đang có charge: lúc đó hướng mặt giữ theo `facing` của StartCharge/ChargeAimInput/Fire/UseItem. Góc ngắm của các lệnh này tính theo `facing` gửi kèm. Dữ liệu nhận diện cú rơi/tiếp đất, lực và làm chậm: schema TBD. Passive physics không bị xóa khi StopInput hoặc đóng lượt.
+`facing` (Right/Left) theo `facing` của `MoveInput` được chấp nhận gần nhất, không phụ thuộc chiều `axis`; mẫu dừng chỉ đổi hướng khi goblin còn quyền hành động. Ngoại lệ là khi đang có charge: lúc đó hướng mặt giữ theo `facing` của StartCharge/ChargeAimInput/Fire/UseItem. Góc ngắm của các lệnh này tính theo `facing` gửi kèm. Dữ liệu nhận diện cú rơi/tiếp đất, lực và làm chậm: schema TBD. Passive physics không bị xóa khi StopInput hoặc đóng lượt.
 
 ### EnergyState
 
@@ -729,9 +729,10 @@ EntityId actorId
 TurnId turnId
 InputSequence inputSequence
 float axis
+Facing facing
 ```
 
-Axis hữu hạn trong [-1, 1]. Mẫu mới thay mẫu cũ, không nhận CommandResult mỗi tick. Input expiry, nhịp gửi và sequence khi reconnect còn TBD trong Networking.
+Axis hữu hạn trong [-1, 1]. `facing` là phía con trỏ người chơi đang chỉ. Mẫu mới thay mẫu cũ, không nhận CommandResult mỗi tick. Input expiry, nhịp gửi và sequence khi reconnect còn TBD trong Networking.
 
 ### ChargeAimInput
 

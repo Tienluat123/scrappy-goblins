@@ -412,7 +412,7 @@ Rơi xuống vực ngoài arena vẫn bị loại ngay theo luật đã chốt. 
 
 | Điểm còn thiếu | Đề xuất |
 | --- | --- |
-| Dig Range / Radius | Tầm 1,5 u theo góc ngắm, bán kính 0,65 u; không vượt vật chắn bất hoại/tường |
+| Dig Range / Radius | Tâm vùng đào cách tâm goblin 0,9 u theo góc ngắm, bán kính 0,65 u, nên hố chạm thân goblin: đào thẳng xuống không còn lớp đất dưới chân; không vượt vật chắn bất hoại/tường |
 | Goblin Collider | Capsule đứng, rộng 0,8 u × cao 1,2 u; chung bốn nhân vật, nằm trong pose 128 px ở PPU 64 |
 | Trúng đất không thể phá | Không xóa đất; đào hoàn toàn không hợp lệ không trừ Energy |
 | Chỉnh hướng trên không | Gia tốc ngang tối đa 12 u/s², giới hạn theo Movement Speed; không xóa vận tốc do lực ngoài |

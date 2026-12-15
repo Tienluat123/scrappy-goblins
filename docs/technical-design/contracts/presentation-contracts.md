@@ -31,6 +31,7 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | `Use` | Chuột trái | Theo kiểu dùng của vật phẩm: Charged gửi `StartChargeCommand` ở lần nhấn đầu, `FireCommand` ở lần nhấn sau; Click gửi `UseItemCommand`; Hold gửi `StartChargeCommand` khi nhấn và `CancelChargeCommand` khi thả |
 | `Cancel` | Chuột phải | `CancelChargeCommand` cho lần nạp/giữ đang có |
 | `AimLock` | F | Bật/tắt khóa góc cục bộ; khi khóa, góc bỏ qua vị trí con trỏ |
+| `ItemSlot` | 1–9 | `SelectWeaponCommand` cho vật phẩm ở vị trí tương ứng; binding thứ N chọn vật phẩm thứ N |
 | `Ability` | Q | `UseAbilityCommand` |
 | `Backpack` | B | Mở/đóng Backpack |
 | `Crafting` | C | Mở/đóng Crafting Book |
@@ -43,7 +44,7 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
 | Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
 
-UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, ngắm bằng chuột, dùng vật phẩm, chọn vũ khí và EndTurn qua Shared. Khi đang ngắm, controller chọn hướng mặt theo phía con trỏ và gửi kèm góc; ngoài lúc ngắm, hướng mặt theo di chuyển. Shift+chuột trái vẫn là CameraPan và không kích hoạt `Use`; nhấn chuột trên UI cũng không kích hoạt `Use`. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
+UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, ngắm bằng chuột, dùng vật phẩm, chọn vũ khí và EndTurn qua Shared. Controller luôn chọn hướng mặt theo phía con trỏ, gửi kèm `MoveInput` (cả khi đứng yên mà hướng đổi) và các lệnh ngắm; khi khóa góc, hướng mặt giữ nguyên. Phím số chọn vật phẩm theo thứ tự `GameplayInputController.OwnedItems`, cũng là thứ tự HUD hiển thị. Shift+chuột trái vẫn là CameraPan và không kích hoạt `Use`; nhấn chuột trên UI cũng không kích hoạt `Use`. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
 
 `ClientInputIdentity` do session giữ theo match/actor, không tạo lại khi bật component hoặc mở UI. Khi nối lại phải giữ counter hoặc dùng baseline đã xác nhận; ControlRevision mới cần bind lại controller, không reset RequestId/InputSequence. UI không tạo CommandContext có quyền authority.
 

@@ -171,13 +171,13 @@ Online do server quyết định kết quả; offline dùng cùng luật. Thuộ
 
 ### 4.3.1 Thao tác chiến đấu
 
-Bắt đầu nạp lực, bắn hoặc dùng vật phẩm chỉ khi goblin còn quyền hành động. Ngắm là thao tác miễn phí theo 4.2. Góc ngắm hướng về con trỏ chuột, kẹp trong giới hạn của vật phẩm; khi đang ngắm, goblin quay mặt về phía con trỏ thay vì hướng di chuyển, ngoài lúc ngắm thì quay theo hướng di chuyển như cũ.
+Bắt đầu nạp lực, bắn hoặc dùng vật phẩm chỉ khi goblin còn quyền hành động. Ngắm là thao tác miễn phí theo 4.2. Góc ngắm hướng về con trỏ chuột, kẹp trong giới hạn của vật phẩm; goblin luôn quay mặt về phía con trỏ, kể cả khi đang đi theo hướng ngược lại. Quay mặt không tốn Energy và chỉ áp dụng khi goblin còn quyền hành động.
 
 Mỗi vật phẩm có một kiểu dùng. **Charged** cần góc và lực (Slingshot, Scrap Bomb). **Click** dùng ngay một lần, chỉ cần góc hoặc không cần gì (cận chiến, thả sentry). **Hold** đọc góc liên tục và có tác dụng suốt thời gian giữ (Shovel ở 4.3.8). Hiện chỉ có vật phẩm Charged và Shovel; kiểu Click đã có luồng input và kiểm tra authority nhưng chưa có vật phẩm nào dùng.
 
 | Thao tác | Input | Kết quả |
 | --- | --- | --- |
-| Chọn vật phẩm | Ô vũ khí trong Inventory | Chọn vật phẩm mình đang sở hữu |
+| Chọn vật phẩm | Ô vũ khí trong Inventory hoặc phím 1–9 | Chọn vật phẩm mình đang sở hữu; phím số chọn vật phẩm ở vị trí tương ứng trong danh sách Inventory |
 | Ngắm | Di chuyển chuột | Góc theo con trỏ trong giới hạn của vật phẩm |
 | Khóa góc | F | Bật/tắt khóa góc: bỏ qua vị trí con trỏ cho tới khi tắt; nhấn chuột vẫn hoạt động như bình thường |
 | Bắt đầu ngắm (Charged) | Nhấn chuột trái | Bắt đầu nạp; thanh lực tăng từ 0% lên 100%, giảm về 0% rồi lặp lại |
