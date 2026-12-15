@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Presentation.UI;
+using ScrappyGoblins.Shared;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -59,7 +60,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         }
 
         private void Connect(string address, string port) => _controller.Connect(address, port);
-        private void Practice() => _controller.Practice();
+        private void Practice(MatchFormat format) => _controller.Practice(format);
         private void Render()
         {
             if (_menu != null) _menu.Render(_controller.Message, _controller.Busy, _controller.IsError);
@@ -155,7 +156,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             public event Action<MatchSessionSnapshot> Changed
             { add => _manager.SessionChanged += value; remove => _manager.SessionChanged -= value; }
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
-            public bool StartLocal() => _manager.StartOfflinePractice();
+            public bool StartLocal(MatchFormat format) => _manager.StartOfflinePractice(format);
             public bool Stop(string reason) => _manager.StopSession(reason);
         }
     }

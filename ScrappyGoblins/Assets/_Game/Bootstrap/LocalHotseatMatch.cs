@@ -150,13 +150,22 @@ namespace ScrappyGoblins.Bootstrap
             if (!_disposed) Match.Tick();
         }
 
-        /// <summary>The seat whose team is acting, or the first seat before the match has a turn.</summary>
-        public LocalSeat ActiveSeat()
+        /// <summary>
+        /// The active team's first goblin still acting: teammates share the keyboard in seat order and pass it on
+        /// EndTurn. Once none is acting, <paramref name="current"/> keeps it if on that team, else the team's first
+        /// seat; before the match has a turn, the first seat.
+        /// </summary>
+        public LocalSeat ActiveSeat(LocalSeat current = null)
         {
             TeamId active = Turn.ActiveTeam;
+            LocalSeat fallback = current != null && current.Player.TeamId == active ? current : null;
             foreach (LocalSeat seat in _seats)
-                if (seat.Player.TeamId == active) return seat;
-            return _seats[0];
+            {
+                if (seat.Player.TeamId != active) continue;
+                if (Turn.StatusOf(seat.Player.ActorId) == ActorActionStatus.Acting) return seat;
+                fallback ??= seat;
+            }
+            return fallback ?? _seats[0];
         }
 
         public void Dispose()
@@ -168,8 +177,9 @@ namespace ScrappyGoblins.Bootstrap
     }
 
     /// <summary>
-    /// One client root for a shared screen. When a turn starts, the keyboard moves to the active team's seat on the
-    /// next frame; the root, camera, banner and feedback stay, so nothing raised at the turn change is lost.
+    /// One client root for a shared screen. When a turn starts, or a teammate ends their part of it, the keyboard
+    /// moves to <see cref="LocalHotseatMatch.ActiveSeat"/> on the next frame; the root, camera, banner and feedback
+    /// stay, so nothing raised at the change is lost.
     /// </summary>
     public sealed class HotseatClient : IDisposable
     {
@@ -198,15 +208,15 @@ namespace ScrappyGoblins.Bootstrap
 
         private void OnEvent(ConfirmedGameplayEvent value)
         {
-            if (value is TurnStartedEvent && value.MatchId == _match.MatchId) _swap = true;
+            if (value is TurnStartedEvent or ActorActionChangedEvent && value.MatchId == _match.MatchId) _swap = true;
         }
 
-        /// <summary>Call once per frame; the swap waits for the frame after the commit that started the turn.</summary>
+        /// <summary>Call once per frame; the swap waits for the frame after the commit that raised the change.</summary>
         public void Update()
         {
             if (_disposed || !_swap) return;
             _swap = false;
-            LocalSeat seat = _match.ActiveSeat();
+            LocalSeat seat = _match.ActiveSeat(Controlled);
             if (seat == Controlled || Root == null) return;
             Controlled = seat;
             Root.SwitchSeat(seat.Composition, _match.Data, seat.Identity, seat.Player.PlayerId);

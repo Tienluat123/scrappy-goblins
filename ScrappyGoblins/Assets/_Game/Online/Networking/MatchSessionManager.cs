@@ -159,9 +159,11 @@ namespace ScrappyGoblins.Online.Networking
             Instance = null;
         }
 
-        public bool StartOfflinePractice() => StartLocalSession(MatchSessionMode.OfflinePractice);
+        /// <summary>Starts a hot-seat Offline Practice; the arena fills the other seats of <paramref name="format"/>.</summary>
+        public bool StartOfflinePractice(MatchFormat format = MatchFormat.OneVsOne)
+            => StartLocalSession(MatchSessionMode.OfflinePractice, format);
 
-        public bool StartTutorial() => StartLocalSession(MatchSessionMode.Tutorial);
+        public bool StartTutorial() => StartLocalSession(MatchSessionMode.Tutorial, MatchFormat.OneVsOne);
 
         /// <summary>Connects to the Dedicated Server resolved from NetworkEndpointConfig (asset, SG_NET_* or CLI overrides).</summary>
         public bool StartOnlineClient()
@@ -324,7 +326,7 @@ namespace ScrappyGoblins.Online.Networking
             _stateMachine.TryMarkFailed(string.IsNullOrWhiteSpace(reason) ? "Dedicated server failed." : reason);
         }
 
-        private bool StartLocalSession(MatchSessionMode mode)
+        private bool StartLocalSession(MatchSessionMode mode, MatchFormat format)
         {
             if (!CanStartTransportSession(out string transportError))
             {
@@ -338,9 +340,9 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            // One human seat in a local 1v1 roster; the opponent seat is filled by gameplay (AI), not by the session.
+            // The session admits one seat; the arena fills the roster's other seats for hot-seat play.
             string prefix = mode == MatchSessionMode.Tutorial ? "tutorial-" : "offline-";
-            var roster = new MatchRoster(prefix + Guid.NewGuid().ToString("N"), MatchFormat.OneVsOne);
+            var roster = new MatchRoster(prefix + Guid.NewGuid().ToString("N"), format);
             roster.TryAdmit(LocalConnectionId, out _localAssignment, out _);
 
             return _stateMachine.TryMarkRunning(
