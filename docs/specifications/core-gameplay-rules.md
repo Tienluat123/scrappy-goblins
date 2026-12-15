@@ -1,6 +1,6 @@
 # Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1–4.5 và 4.7, phiên bản `0.7.0`, cập nhật 14/12/2026
+**DES-003**, bước 4.1–4.5 và 4.7, phiên bản `0.7.0`, cập nhật 15/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](game-data-balance.md); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/contracts/interface-contracts.md).
 
@@ -551,11 +551,23 @@ Tiến trình ngoài trận gồm Coins, tướng đã sở hữu và cosmetic. 
 
 ### 4.7.1 Coins
 
-Người chơi nhận Coins một lần khi trận kết thúc với kết quả thắng, thua hoặc hòa. Trận kết thúc vì lỗi kỹ thuật, trận bị hủy hoặc bỏ giữa chừng không cho Coins. Offline Practice và Tutorial cũng cho Coins; ví Coins lưu trên máy qua Save/Load và đồng bộ lên Nakama khi chơi online. Coins không bao giờ âm và không quy đổi thành vật phẩm trong trận.
+Ví Coins thuộc tài khoản và do Nakama quản lý. Chỉ server cộng hoặc trừ Coins; Client hiển thị số dư Nakama trả về và không gửi số dư lên. Shop chỉ dùng được khi đã đăng nhập online. Coins không bao giờ âm và không quy đổi thành vật phẩm trong trận.
+
+Khi trận online kết thúc với kết quả thắng, thua hoặc hòa, Dedicated Server báo kết quả chính thức và Nakama cộng thưởng đúng một lần cho mỗi người chơi:
+
+```text
+Thưởng = Thưởng theo kết quả × Lượt tự điều khiển / Lượt còn sống   (làm tròn xuống)
+```
+
+Lượt còn sống là số lượt của đội mình mà goblin của người đó còn sống khi lượt bắt đầu. Lượt tự điều khiển là các lượt trong số đó mà bot không điều khiển goblin lúc nào. Lượt bot chơi thay sau khi mất kết nối bị trừ, lượt sau khi goblin bị loại không bị tính. Nếu goblin bị loại trước lượt đầu tiên của đội thì nhận đủ thưởng theo kết quả. Người vẫn kết nối nhưng đứng yên vẫn được tính đủ lượt, giống cách 4.1.6 tách mất kết nối khỏi đứng yên.
+
+Người chủ động bỏ trận nhận 0 Coins; đồng đội vẫn nhận thưởng theo kết quả trận và tỉ lệ của mình. Trận kết thúc vì lỗi kỹ thuật hoặc bị hủy không cho Coins.
+
+Offline Practice (hot-seat) không cho Coins. Tutorial cho thưởng Tutorial một lần mỗi tài khoản, Nakama giữ cờ đã nhận. Hoàn thành Tutorial khi offline thì Client ghi lại và nhận thưởng ở lần đăng nhập kế tiếp; tài khoản đã nhận rồi thì yêu cầu bị từ chối. Đây là khai báo từ Client nên chỉ giới hạn ở một lần thưởng.
 
 ### 4.7.2 Tướng
 
-Mọi tài khoản mới sở hữu sẵn Tinkerer và Bruiser. Sneak và Digger mở khóa bằng Coins trong shop; đã mua thì sở hữu vĩnh viễn. Khi chọn tướng, tướng chưa sở hữu hiện ở trạng thái khóa kèm giá và không chọn được. AI dùng được cả bốn tướng, không cần mua.
+Mọi tài khoản mới sở hữu sẵn Tinkerer và Bruiser. Sneak và Digger mở khóa bằng Coins trong shop; đã mua thì sở hữu vĩnh viễn. Danh sách tướng sở hữu lấy từ Nakama. Khi chọn tướng, tướng chưa sở hữu hiện ở trạng thái khóa kèm giá và không chọn được. Trong Offline Practice, mọi ghế hot-seat chỉ chọn được tướng tài khoản đang đăng nhập sở hữu; Client giữ bản sao lần đồng bộ gần nhất để chơi offline, chưa từng đồng bộ thì chỉ có hai tướng mặc định. AI dùng được cả bốn tướng, không cần mua.
 
 Ở bản prototype, Dedicated Server tin lựa chọn tướng mà Client gửi lên. Kiểm tra quyền sở hữu tại server thuộc admission có credential (BE-003).
 

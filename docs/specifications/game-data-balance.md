@@ -1,6 +1,6 @@
 # Dữ liệu và cân bằng game
 
-**DES-004**, bước 4.6, phiên bản `0.8.0`, cập nhật 14/12/2026
+**DES-004**, bước 4.6, phiên bản `0.8.0`, cập nhật 15/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Danh mục, công thức và loot là baseline prototype; các nhóm Provisional còn cần duyệt. Luật hành vi theo [Core Gameplay Rules](core-gameplay-rules.md), schema theo [Shared Data Models](../technical-design/contracts/shared-data-models.md), tiêu chuẩn sản xuất theo [Asset List](../asset-list/asset-list.md).
 
@@ -549,10 +549,13 @@ Số liệu dưới đây là **Provisional**, chỉnh sau playtest. Luật nh�
 | Thông số | Giá trị | Ghi chú |
 | --- | --- | --- |
 | Starting Coins | 300 | Đủ mua một tướng ngay khi demo |
-| Win Reward | 100 | Mỗi người trong đội thắng |
-| Draw Reward | 60 | Mỗi người |
-| Loss Reward | 40 | Mỗi người trong đội thua |
-| Technical Failure / Abandon | 0 | Không thưởng |
+| Win Reward | 100 | Mỗi người trong đội thắng, trước khi nhân tỉ lệ lượt tự điều khiển |
+| Draw Reward | 60 | Mỗi người, trước khi nhân tỉ lệ |
+| Loss Reward | 40 | Mỗi người trong đội thua, trước khi nhân tỉ lệ |
+| Người bỏ trận | 0 | Đồng đội vẫn nhận thưởng |
+| Technical Failure / Hủy trận | 0 | Không ai nhận thưởng |
+| Offline Practice | 0 | Hot-seat không cho Coins |
+| Tutorial Reward | 100 | Một lần mỗi tài khoản |
 | Default Heroes | `tinkerer`, `bruiser` | Sở hữu sẵn |
 
 | Món | Loại | Giá (Coins) |
@@ -563,4 +566,4 @@ Số liệu dưới đây là **Provisional**, chỉnh sau playtest. Luật nh�
 | 3 mũ | Cosmetic | 100 mỗi món |
 | 3 bia mộ | Cosmetic | 50 mỗi món |
 
-Starting Coins mua ngay được một tướng. Tướng thứ hai cần thêm 300 Coins, tức 3 trận thắng hoặc 8 trận thua. Toàn bộ shop (2 tướng, 9 cosmetic) giá 1.500 Coins; trừ 300 ban đầu thì cần khoảng 12 trận thắng.
+Starting Coins mua ngay được một tướng. Khi tự điều khiển đủ mọi lượt, tướng thứ hai cần thêm 300 Coins, tức 3 trận thắng hoặc 8 trận thua. Toàn bộ shop (2 tướng, 9 cosmetic) giá 1.500 Coins; trừ 300 ban đầu và 100 Tutorial thì cần 11 trận thắng.
