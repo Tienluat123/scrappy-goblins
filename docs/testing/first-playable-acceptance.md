@@ -8,13 +8,13 @@ Cập nhật ngày 15/12/2026 tại [task #90](https://github.com/Tienluat123/sc
 
 ## Bản build được nghiệm thu
 
-Dedicated Server được build từ commit `develop` `e70752d`; hai client được build lại sau khi sửa lỗi màn hình trống (xem bên dưới). Thay đổi giữa hai lần build chỉ nằm ở danh sách scene của client, Server_Linux có danh sách scene riêng nên server và client vẫn tương thích. Tất cả dùng Unity `6000.3.30f1`. Khi build, Unity tự thêm các package toolchain Linux (`com.unity.sdk.linux-*`, `com.unity.toolchain.win-x86_64-linux`) và serialize lại asset URP; các thay đổi này không đổi phiên bản NGO (`2.14.0`) hay Transport (`2.6.0`) nên không ảnh hưởng tương thích client/server, và không được commit. Vì vậy server báo `BUILD_COMMIT` là `e70752d-dirty`.
+Server và hai client được build từ cùng commit `b6448ad` (nhánh `test/M02-TEST-002-first-playable`, đã gồm hai bản sửa lỗi chặn bên dưới) bằng Unity `6000.3.30f1`. Khi build, Unity tự thêm các package toolchain Linux (`com.unity.sdk.linux-*`, `com.unity.toolchain.win-x86_64-linux`) và serialize lại asset URP; các thay đổi này không đổi phiên bản NGO (`2.14.0`) hay Transport (`2.6.0`) nên không ảnh hưởng tương thích client/server, và không được commit. Vì vậy các artifact báo `BUILD_COMMIT` là `b6448ad-dirty`.
 
 | Artifact | Vị trí | Cách chạy |
 | --- | --- | --- |
-| Linux Dedicated Server | Azure `40.83.74.173`, release `20261215145150-e70752d-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
-| Windows Client | `builds/ScrappyGoblins-Client-Windows-12f589a.zip` (build profile `Client_Windows`) | Giải nén, mở `ScrappyGoblins.exe`, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
-| Linux Client | `builds/ScrappyGoblins-Client-Linux-12f589a.tar.gz` (build profile `Client_Linux`, IL2CPP) | `tar xzf` rồi chạy `./ScrappyGoblins-Linux/ScrappyGoblins.x86_64`, nhập địa chỉ như bản Windows |
+| Linux Dedicated Server | Azure `40.83.74.173`, release `20261215164219-b6448ad-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
+| Windows Client | `builds/ScrappyGoblins-Client-Windows-b6448ad.zip` (build profile `Client_Windows`) | Giải nén, mở `ScrappyGoblins.exe`, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
+| Linux Client | `builds/ScrappyGoblins-Client-Linux-b6448ad.tar.gz` (build profile `Client_Linux`, IL2CPP) | `tar xzf` rồi chạy `./ScrappyGoblins-Linux/ScrappyGoblins.x86_64`, nhập địa chỉ như bản Windows |
 
 Thư mục `builds/` bị `.gitignore` loại trừ nên các gói client được chia sẻ trực tiếp cho thành viên, không nằm trong repository.
 
@@ -29,10 +29,13 @@ Server đang chạy thể thức `1v1`; đổi sang `2v2` bằng `SG_SERVER_MATC
 | Build Client_Linux (IL2CPP) bằng `-activeBuildProfile` | Đạt | `Build Finished, Result: Success.`; `ldd` trong `debian:bookworm-slim` không thiếu thư viện. Chưa chạy thử giao diện trên máy Linux |
 | Chạy server trong container `debian:bookworm-slim` | Đạt | `[NET-002][READY]` rồi `[NET-002][STOPPED]`, mã thoát `0` |
 | Triển khai lên Azure | Đạt | `health.json` báo `"ready"`, journal có `[NET-002][READY] ... format=OneVsOne` |
+| PlayMode `OnlineArenaInstallerPlayModeTests` và `OnlineMultiplayerPlayModeTests` | Đạt | 4/4 test, gồm 1v1, 1v1 có RTT giả lập và 2v2 qua NGO loopback |
 
 ## Lỗi chặn đã sửa
 
 Bản client đầu tiên mở ra màn hình trống: danh sách build chung đặt `Bootstrap` ở index 0 nhưng scene này chỉ có camera, light và các GameObject giữ chỗ chưa gắn script nên không bao giờ chuyển sang `MainMenu`. Trong Editor nhóm thường bấm Play từ `MainMenu` hoặc `Arena_Prototype` nên không phát hiện. Đã đưa `MainMenu` lên index 0 trong `EditorBuildSettings.asset` (xem [hướng dẫn scene](../technical-design/unity/scene-setup.md)), build lại hai client và xác nhận bản Windows mở thẳng vào Main Menu.
+
+Trong lần chơi thử đầu tiên qua Azure, server nhận đủ hai người chơi (`[NET-003][ADMIT] ... (2/2)`) nhưng không bắt đầu trận nên cả hai client đứng ở màn hình chờ. `DedicatedServerBootstrap` chỉ tạo `MatchSessionManager` trong `Start` của chính nó, chạy sau `Start` của `OnlineArenaInstaller` trong `Arena_Prototype`; installer thấy session chưa tồn tại nên thoát im lặng và không bao giờ gắn `OnlineMatchSessionCoordinator`. Test PlayMode và client không gặp lỗi vì session được tạo trước khi nạp arena. Đã cho installer thử lại ở mỗi `FixedUpdate` tới khi session xuất hiện, ghi log `[INT-001] Dedicated server match started` khi trận bắt đầu và thêm test `Installer_BindsWhenSessionManagerIsCreatedAfterArenaStart`.
 
 ## Nghiệm thu của nhóm
 

@@ -49,6 +49,6 @@ done
 ls -1dt "$ROOT"/releases/* | tail -n +6 | xargs -r rm -rf
 systemctl --no-pager --lines=0 status scrappy-match.service | head -5
 cat /run/scrappy-match/health.json 2>/dev/null || { journalctl -u scrappy-match --no-pager -n 40; exit 1; }
-journalctl -u scrappy-match --no-pager -n 200 | grep -m1 '\[READY\]' || true
+journalctl -u scrappy-match --no-pager -n 200 | grep '\[READY\]' | tail -n 1 || true
 REMOTE
 echo "[deploy] Release $RELEASE is live on $HOST (udp/7777)."
