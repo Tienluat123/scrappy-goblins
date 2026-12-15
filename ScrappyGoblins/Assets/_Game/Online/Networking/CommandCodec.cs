@@ -103,8 +103,10 @@ namespace ScrappyGoblins.Online.Networking
                     case CancelChargeCommand cancel:
                         writer.Write(cancel.ChargeId);
                         break;
-                    case DigCommand dig:
-                        writer.Write(dig.AimDegrees);
+                    case UseItemCommand use:
+                        writer.Write(use.WeaponId);
+                        writer.Write(use.AimDegrees);
+                        writer.Write((byte)use.Facing);
                         break;
                     default:
                         throw new NotSupportedException($"No wire layout for {command.GetType().Name}.");
@@ -161,8 +163,9 @@ namespace ScrappyGoblins.Online.Networking
                         case ActionType.CancelCharge:
                             command = new CancelChargeCommand(matchId, actorId, turnId, requestId, ReadClientId(reader));
                             break;
-                        case ActionType.Dig:
-                            command = new DigCommand(matchId, actorId, turnId, requestId, reader.ReadSingle());
+                        case ActionType.UseItem:
+                            command = new UseItemCommand(matchId, actorId, turnId, requestId, ReadClientId(reader),
+                                reader.ReadSingle(), (Facing)reader.ReadByte());
                             break;
                         default:
                             error = $"Unsupported command type {type}.";

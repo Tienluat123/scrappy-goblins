@@ -83,18 +83,18 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             combat.Register(ShooterId, TeamId.TeamA);
             combat.Register(TargetId, TeamId.TeamB);
             var projectiles = new ProjectileService(gameplay, combat, _data.Physics, _projectile, _arenaBounds);
+            var dig = new DigService(gameplay, characters, energy, movement, Terrain, _data.Physics);
             var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, _data.Physics,
-                _data.Weapons, _data.Projectiles);
+                _data.Weapons, _data.Projectiles, dig);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
             weapons.Register(ShooterId, basic);
-            var dig = new DigService(gameplay, characters, energy, movement, Terrain, _data.Physics);
             _turn.Bind(gameplay.Events, characters, energy, movement, weapons, projectiles);
             gameplay.Events.EventReceived += Log;
 
             var authority = new AuthorityServices(MatchId, gameplay, _turn,
-                new ActionDispatcher(gameplay, movement, dig, weapons), _turn, _turn);
+                new ActionDispatcher(gameplay, movement, weapons), _turn, _turn);
             _composition = MatchComposition.CreateOffline(authority,
                 new CommandContext(MatchId, ShooterPlayerId, ShooterId, 1));
             _composition.Presentation.Actions.ResultReceived += result => _last =
@@ -105,6 +105,8 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         }
 
         public void SetWind(float acceleration) => _turn.SetWind(new Vector2(acceleration, 0));
+
+        private void FixedUpdate() => _turn?.Step();
 
         /// <summary>Closes the turn at its deadline (auto-fire of an active charge) and opens the next.</summary>
         public void NextTurn()

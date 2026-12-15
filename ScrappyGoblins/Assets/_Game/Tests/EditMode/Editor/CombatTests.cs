@@ -79,11 +79,11 @@ namespace ScrappyGoblins.Tests.EditMode
             _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
                 new Rect(-8, -6, 16, 12));
             _weapons = new WeaponService(_context, _characters, _energy, _movement, _projectiles, Physics(),
-                new[] { SlingshotWeapon(), ScrapBombWeapon() }, new[] { SlingshotProjectile(), ScrapBombProjectile() });
-            _dispatcher = new ActionDispatcher(_context, _movement, null, _weapons);
+                new[] { SlingshotWeapon(), ScrapBombWeapon(), Pebble() }, new[] { SlingshotProjectile(), ScrapBombProjectile() });
+            _dispatcher = new ActionDispatcher(_context, _movement, _weapons);
 
             Goblin(Shooter, ShooterSpawn, TeamId.TeamA);
-            _weapons.Register(Shooter, new[] { Slingshot, ScrapBomb });
+            _weapons.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble" });
             Goblin(Target, new Vector2(6, 0.61f), TeamId.TeamB);
             for (int i = 0; i < 10; i++) Step();
             _clock.NowMs = 0; // charge timings below are measured from here
@@ -155,6 +155,21 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.Less(_projectiles.Read().Single().Velocity.X, 0, "the shot leaves on the aimed side");
             Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 2, 1)).IsSuccess);
             Assert.AreEqual(Facing.Right, _movement.Read(Shooter).Facing, "after the shot, walking turns it again");
+        }
+
+        [Test]
+        public void AClickProjectileItemFiresAtTheTopOfItsPowerWithoutACharge()
+        {
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, "pebble")).Status);
+            Assert.AreEqual(ActionError.ActionNotAllowed, StartChargeResult("pebble", 0).Error, "a Click item has no charge");
+            CommandResult used = Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request, "pebble", 0, Facing.Left));
+            Assert.AreEqual(ActionStatus.Accepted, used.Status, used.Error?.ToString());
+            ProjectileState shot = _projectiles.Read().Single();
+            Assert.AreEqual(16, Speed(shot), 1e-3, "full power of the 4..16 u/s range");
+            Assert.Less(shot.Velocity.X, 0, "it leaves on the side the use faced");
+            Assert.AreEqual(95, EnergyOf(Shooter), 1e-9);
+            Assert.AreEqual(ActionError.InvalidArgument, Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request,
+                Slingshot, 0, Facing.Right)).Error, "only the selected item");
         }
 
         [Test]
@@ -457,6 +472,10 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private CommandResult Fire(string charge, string weaponId, float aim, float clientPower = 0.5f)
             => Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request, charge, weaponId, aim, Facing.Right, clientPower));
+
+        private static WeaponDefinition Pebble() => new WeaponDefinition("pebble", "slingshot-projectile",
+            new EnergyAmount(5), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic,
+            ItemUse.Click, ItemEffect.Projectile);
 
         private CommandResult Dispatch(GameplayCommand command) => _dispatcher.Dispatch(Caller, command).Value;
 

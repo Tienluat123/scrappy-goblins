@@ -97,9 +97,9 @@ namespace ScrappyGoblins.Bootstrap
             var combat = new CombatService(Gameplay, Characters, movement, data.Physics, terrain);
             Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
                 parts.WeaponProjectiles);
-            var weapons = new WeaponService(Gameplay, Characters, Energy, movement, Projectiles, data.Physics,
-                data.Weapons, data.Projectiles);
             var dig = new DigService(Gameplay, Characters, Energy, movement, terrain, data.Physics);
+            var weapons = new WeaponService(Gameplay, Characters, Energy, movement, Projectiles, data.Physics,
+                data.Weapons, data.Projectiles, dig);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
@@ -124,7 +124,7 @@ namespace ScrappyGoblins.Bootstrap
 
             Match = new MatchService(Gameplay, Turn, GameMode.OfflinePractice, Characters, Energy, movement, weapons,
                 Projectiles, terrain, data.Physics, new System.Random());
-            var dispatcher = new ActionDispatcher(Gameplay, movement, dig, weapons, Match);
+            var dispatcher = new ActionDispatcher(Gameplay, movement, weapons, Match);
             foreach (LocalSeat seat in seats)
             {
                 if (seat.Identity.MatchId != matchId) throw new ArgumentException("Every seat must belong to this match.", nameof(seats));

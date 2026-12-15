@@ -9,6 +9,7 @@ using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -74,6 +75,21 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return PointAt(body, new Vector2(direction * 2, -2));
             Assert.AreEqual(-45, _root.Input.Controller.AimDegrees, 3, "F again unlocks it.");
 
+            // With the shovel, holding the left button digs along the aim and pays Energy until let go.
+            _root.Input.Controller.SelectWeapon(FirstPlayableIds.Shovel);
+            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            yield return PointAt(body, new Vector2(direction * 0.3f, -2));
+            energy = Energy(seat);
+            Press(_mouse.leftButton); yield return new WaitForSecondsRealtime(0.5f); Release(_mouse.leftButton);
+            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            Assert.Less(Energy(seat), energy, "Holding the shovel digs, and only a dig that carves is paid for.");
+            Assert.IsFalse(_root.Input.Controller.HasCharge, "Letting go stops digging.");
+            energy = Energy(seat);
+            for (int i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
+            Assert.AreEqual(energy, Energy(seat), "Nothing is paid once the button is up.");
+            _root.Input.Controller.SelectWeapon(FirstPlayableIds.Slingshot);
+            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+
             // Mouse wheel and the HUD buttons zoom; V shows the whole arena; Shift+drag pans; R follows again.
             Set(_mouse.position, new Vector2(camera.pixelWidth * 0.5f, camera.pixelHeight * 0.6f));
             yield return null;
@@ -104,7 +120,9 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
 
             // Right click cancels an aim for free; a click starts aiming and the next click fires. The camera
             // frames the live projectile until it lands.
-            yield return PointAt(body, new Vector2(direction * 2, 2));
+            // Low and close: zoomed in, a point far above the goblin can sit under the HUD, which keeps the click.
+            yield return PointAt(body, new Vector2(direction * 1.5f, 0.8f));
+            Assert.IsFalse(EventSystem.current.IsPointerOverGameObject(), "The aim point is clear of the HUD.");
             energy = Energy(seat);
             yield return Click(_mouse.leftButton);
             Assert.IsTrue(_root.Input.Controller.HasCharge, "A click starts aiming.");

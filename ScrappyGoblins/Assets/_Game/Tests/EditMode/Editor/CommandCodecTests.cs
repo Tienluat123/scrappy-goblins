@@ -44,7 +44,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(-12f, fire.AimDegrees);
             Assert.AreEqual(0.75f, fire.Power01);
 
-            Assert.AreEqual(-60f, ((DigCommand)RoundTrip(new DigCommand(Match, 3, 2, 17, -60f))).AimDegrees);
+            var use = (UseItemCommand)RoundTrip(new UseItemCommand(Match, 3, 2, 17, "shovel", -60f, Facing.Left));
+            Assert.AreEqual(("shovel", -60f, Facing.Left), (use.WeaponId, use.AimDegrees, use.Facing));
         }
 
         [Test]

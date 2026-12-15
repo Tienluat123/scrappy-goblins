@@ -95,8 +95,9 @@ namespace ScrappyGoblins.Presentation.Input
         {
             get
             {
-                if (!HasCharge) return 0;
-                return _data.Physics.ChargePower(_now - _chargeStarted, Weapon()?.ShotPowerRange ?? _data.Physics.ShotPowerRange);
+                WeaponDefinition weapon = Weapon(_chargeWeapon);
+                if (!HasCharge || weapon == null || weapon.Use != ItemUse.Charged) return 0;
+                return _data.Physics.ChargePower(_now - _chargeStarted, weapon.ShotPowerRange);
             }
         }
 
@@ -183,11 +184,25 @@ namespace ScrappyGoblins.Presentation.Input
             AimDegrees = Math.Clamp(relative, range.Min, range.Max);
         }
 
-        /// <summary>The primary button: the first press starts aiming, the next one fires.</summary>
+        /// <summary>
+        /// The primary button, by the selected item's <see cref="ItemUse"/>. Charged: the first press starts aiming,
+        /// the next one fires. Click: each press uses the item. Hold: the press starts using it.
+        /// </summary>
         public void PressPrimary()
         {
-            if (HasCharge) ReleaseFire();
+            if (HasCharge)
+            {
+                if (Weapon(_chargeWeapon)?.Use == ItemUse.Charged) ReleaseFire();
+                return;
+            }
+            if (Weapon()?.Use == ItemUse.Click) UseItem();
             else StartCharge();
+        }
+
+        /// <summary>Releasing the primary button stops a held item; it means nothing to the other kinds.</summary>
+        public void ReleasePrimary()
+        {
+            if (HasCharge && Weapon(_chargeWeapon)?.Use == ItemUse.Hold) CancelCharge();
         }
 
         public void Jump()
@@ -195,9 +210,12 @@ namespace ScrappyGoblins.Presentation.Input
             if (CanAct) Send(new JumpCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
         }
 
-        public void Dig()
+        private void UseItem()
         {
-            if (CanAct) Send(new DigCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), AimDegrees));
+            if (!CanAct || Weapon() == null) return;
+            UpdateAim(aiming: true);
+            Send(new UseItemCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), _weaponId,
+                AimDegrees, AimFacing));
         }
 
         public void StartCharge()
@@ -265,9 +283,11 @@ namespace ScrappyGoblins.Presentation.Input
             Send(new SelectWeaponCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), weaponId));
         }
 
-        private WeaponDefinition Weapon()
+        private WeaponDefinition Weapon() => Weapon(_weaponId);
+
+        private WeaponDefinition Weapon(string weaponId)
         {
-            foreach (var value in _data.Weapons) if (value.WeaponId == _weaponId) return value;
+            foreach (var value in _data.Weapons) if (value.WeaponId == weaponId) return value;
             return null;
         }
 

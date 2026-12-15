@@ -114,16 +114,21 @@ namespace ScrappyGoblins.Shared
     }
 
     /// <summary>
-    /// Dig along <see cref="AimDegrees"/>, relative to the way the goblin faces (4.3.8, 4.6.9.5). The authority
-    /// supplies the goblin's position and facing and checks the aim range; the client sends neither.
+    /// Uses the selected Click item once at <see cref="AimDegrees"/>, relative to <see cref="Facing"/>, which the
+    /// goblin turns to. The authority supplies the goblin's position; Charged and Hold items use a charge instead.
     /// </summary>
-    public sealed class DigCommand : GameplayCommand
+    public sealed class UseItemCommand : GameplayCommand
     {
+        public string WeaponId { get; }
         public float AimDegrees { get; }
-        public DigCommand(string matchId, ulong actorId, uint turnId, uint requestId, float aimDegrees)
-            : base(matchId, actorId, turnId, requestId, ActionType.Dig)
+        public Facing Facing { get; }
+        public UseItemCommand(string matchId, ulong actorId, uint turnId, uint requestId, string weaponId,
+            float aimDegrees, Facing facing)
+            : base(matchId, actorId, turnId, requestId, ActionType.UseItem)
         {
+            WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
             AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            Facing = ContractGuard.Defined(facing, nameof(facing));
         }
     }
 

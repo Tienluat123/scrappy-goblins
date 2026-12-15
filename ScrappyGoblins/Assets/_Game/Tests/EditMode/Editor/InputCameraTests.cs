@@ -314,15 +314,23 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         }
 
         [Test]
-        public void DigSendsTheCurrentAimRelativeToFacingAndNoPosition()
+        public void TheShovelDigsForAsLongAsTheButtonIsHeld()
         {
+            _ports.Weapon = FirstPlayableIds.Shovel;
             using (var c = Open())
             {
-                c.Dig();
-                Assert.AreEqual(1, _ports.Commands.Count);
-                var dig = (DigCommand)_ports.Commands[0];
-                Assert.AreEqual(c.AimDegrees, dig.AimDegrees);
-                Assert.AreEqual(ActionType.Dig, dig.Type);
+                c.PointAt(1, -1, Facing.Right);
+                c.Tick(0, 0);
+                c.PressPrimary();
+                var start = (StartChargeCommand)_ports.Commands[0];
+                Assert.AreEqual((FirstPlayableIds.Shovel, -45f), (start.WeaponId, start.AimDegrees));
+                Assert.AreEqual(0, c.PreviewPower01, "a held item has no power");
+                c.Tick(1, 0);
+                c.PressPrimary();
+                Assert.AreEqual(1, _ports.Commands.Count, "another press does not fire a hold");
+                c.ReleasePrimary();
+                Assert.IsInstanceOf<CancelChargeCommand>(_ports.Commands[1], "letting go ends the hold");
+                Assert.IsFalse(c.HasCharge);
             }
         }
 
@@ -500,6 +508,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             public uint TurnId = 1;
             public TeamId ActiveTeam = TeamId.TeamA;
             public TurnPhase Phase = TurnPhase.ActTogether;
+            public string Weapon = FirstPlayableIds.Slingshot;
             public long NowMs => 0;
             public event Action<CommandResult> ResultReceived;
             public event Action StateChanged;
@@ -525,7 +534,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 return OperationResult<MatchReadModel>.Success(new MatchReadModel(1, 1, Ready,
                     new MatchState("match", GameMode.OfflinePractice, MatchFormat.TwoVsTwo, "arena", MatchStatus.Running),
                     turn, players, chars, new[] { new EnergyState(7, new EnergyAmount(0), new EnergyAmount(100), 1) },
-                    null, new WeaponSelectionState(7, FirstPlayableIds.Slingshot, 0), null,
+                    null, new WeaponSelectionState(7, Weapon, 0), null,
                     new WindState(1, new Vector2Data(0, 0)), null, null));
             }
             public OperationResult<GameStateSnapshot> Read()

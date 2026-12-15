@@ -310,6 +310,28 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void AHeldShovelDigsOnMatchStepsAndTheDeadlineEndsItWithoutFiring()
+        {
+            Build(MatchFormat.OneVsOne);
+            Start();
+            ulong actor = Team(_turn.ActiveTeam).Single();
+            Dispatch(actor, new SelectWeaponCommand(MatchId, actor, 1, ++_request, Shovel));
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request,
+                "hold", Shovel, -60, Facing.Right)).Status);
+            double energy = _energy.Read(actor).CurrentEnergy.Value;
+
+            _match.Tick();
+            Assert.AreEqual(1, _terrain.Revision, "the match step digs");
+            Assert.Less(_energy.Read(actor).CurrentEnergy.Value, energy);
+
+            _clock.NowMs = _turn.ActionDeadlineMs.Value;
+            _match.Tick();
+            Assert.AreEqual(TurnPhase.Resolve, _turn.Phase);
+            Assert.AreEqual(ChargeStatus.Canceled, _weapons.ReadCharge(actor).Status, "the hold ends with the turn");
+            Assert.AreEqual(0, _projectiles.ActiveCount, "a hold never fires");
+        }
+
+        [Test]
         public void CancelChargeBeforeTheDeadlineCancelsWithoutFiring()
         {
             Build(MatchFormat.OneVsOne);
@@ -452,7 +474,9 @@ namespace ScrappyGoblins.Tests.EditMode
             _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
                 new Rect(-8, -6, 16, 12));
             _weapons = new WeaponService(_context, _characters, _energy, _movement, _projectiles, Physics(),
-                new[] { SlingshotWeapon(), ScrapBombWeapon() }, new[] { SlingshotProjectile(), ScrapBombProjectile() });
+                new[] { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() },
+                new[] { SlingshotProjectile(), ScrapBombProjectile() },
+                new DigService(_context, _characters, _energy, _movement, _terrain, Physics()));
 
             Goblin(1, -6, TeamId.TeamA, 100);
             Goblin(2, 6, TeamId.TeamB, healthB);
@@ -476,7 +500,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             var match = new MatchService(_context, _turn, GameMode.OfflinePractice, _characters, _energy, _movement,
                 _weapons, _projectiles, _terrain, Physics(), new System.Random(seed));
-            _dispatcher = new ActionDispatcher(_context, _movement, null, _weapons, match);
+            _dispatcher = new ActionDispatcher(_context, _movement, _weapons, match);
             return match;
         }
 
@@ -498,7 +522,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _energy.Register(actorId);
             _movement.Register(actorId, motor, GameplayTestKit.Movement());
             _combat.Register(actorId, team);
-            _weapons.Register(actorId, new[] { Slingshot, ScrapBomb });
+            _weapons.Register(actorId, new[] { Slingshot, ScrapBomb, Shovel });
             _goblins.Add(motor);
             _roster.Add(new PlayerState((int)actorId, "user-" + actorId, team, actorId));
         }

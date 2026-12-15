@@ -84,6 +84,7 @@ namespace ScrappyGoblins.Presentation.Input
                     if (Pressed("Jump")) Controller.Jump();
                     // A click on a HUD button or a Shift-drag pan is not a shot.
                     if (Pressed("Use") && !pointerOverUi && !GetAction("CameraPan").IsPressed()) Controller.PressPrimary();
+                    if (GetAction("Use").WasReleasedThisFrame()) Controller.ReleasePrimary();
                     if (Pressed("Cancel")) Controller.CancelCharge();
                     if (Pressed("AimLock")) Controller.ToggleAimLock();
                     if (Pressed("EndTurn")) Controller.EndTurn();
