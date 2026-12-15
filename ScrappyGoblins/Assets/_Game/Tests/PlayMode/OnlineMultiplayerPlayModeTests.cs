@@ -26,21 +26,32 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
     /// <summary>
     /// TEST-001 (#89) &amp; INT-001 (#88) real NGO loopback integration tests:
     /// 1v1 &amp; 2v2 dedicated server + real clients, commands, Health/Energy, terrain, turn progression,
-    /// wrong-owner/duplicate rejection, and ~150 ms simulated RTT (75 ms client-only one-way delay).
+    /// wrong-owner/duplicate rejection, and simulated RTT via NetworkSimulator.
     /// </summary>
     public sealed class OnlineMultiplayerPlayModeTests
     {
+        private NgoMatchHarness _activeHarness;
+
         [UnityTearDown]
         public IEnumerator TearDownAsync()
         {
-            yield return null;
-            yield return null;
+            if (_activeHarness != null)
+            {
+                NgoMatchHarness harness = _activeHarness;
+                _activeHarness = null;
+                yield return harness.ShutdownAsync();
+            }
+            else
+            {
+                yield return null;
+            }
         }
 
         [UnityTest]
         public IEnumerator Online1v1_RealNgo_CommandsEnergyTerrainWrongOwnerDuplicateAndTurnProgression()
         {
-            using var harness = new NgoMatchHarness("test001-1v1", MatchFormat.OneVsOne, 17801, clientCount: 2);
+            var harness = new NgoMatchHarness("test001-1v1", MatchFormat.OneVsOne, 17801, clientCount: 2);
+            _activeHarness = harness;
             yield return harness.ConnectAndStart();
 
             NgoClientNode active = harness.ActiveClient();
@@ -55,14 +66,17 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
             double initialEnergy = EnergyOf(harness.Authority, active.Assignment.ActorId);
             uint digReqId = 1;
             CommandResult digResult = null;
-            active.Sender.ResultReceived += r => { if (r.RequestId == digReqId) digResult = r; };
+            Action<CommandResult> onDig = r => { if (r.RequestId == digReqId) digResult = r; };
+            active.Sender.ResultReceived += onDig;
 
             SubmissionReceipt digReceipt = active.Sender.Submit(new DigCommand(
                 harness.MatchId, active.Assignment.ActorId, harness.CurrentTurnId, digReqId, -85f));
             Assert.AreEqual(SubmissionStatus.Queued, digReceipt.Status);
 
             yield return harness.StepUntil(() => digResult != null, 5f, "DigCommand result");
+            active.Sender.ResultReceived -= onDig;
             Assert.AreEqual(ActionStatus.Accepted, digResult.Status, $"dig1 error={digResult.Error}");
+            ulong digMatchRevision = digResult.MatchRevision;
 
             yield return harness.StepUntil(() =>
                 harness.Clients.All(c => c.Replica.Terrain.ReadStates().Any(t => t.TerrainId == "main" && t.Revision == 1)),
@@ -101,7 +115,8 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
 
             yield return harness.StepUntil(() => dupResult != null, 5f, "Duplicate command idempotent response");
             active.Sender.ResultReceived -= onDup;
-            Assert.AreEqual(digResult.MatchRevision, dupResult.MatchRevision);
+            Assert.AreEqual(ActionStatus.Accepted, dupResult.Status);
+            Assert.AreEqual(digMatchRevision, dupResult.MatchRevision);
             Assert.AreEqual(energyAfterDig, EnergyOf(harness.Authority, active.Assignment.ActorId), 0.0001);
             Assert.AreEqual(1UL, harness.Authority.Terrain.Revision);
 
@@ -132,13 +147,13 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
             Assert.AreNotEqual(prevTeam, harness.ActiveTeam);
             foreach (NgoClientNode c in harness.Clients)
                 Assert.AreEqual(harness.ActiveTeam, c.Replica.Read().Value.Turn.ActiveTeam);
-            yield return harness.ShutdownAsync();
         }
 
         [UnityTest]
         public IEnumerator Online2v2_FourRealNgoClients_ActTogetherPerGoblinEnergyAndTurnProgression()
         {
-            using var harness = new NgoMatchHarness("test001-2v2", MatchFormat.TwoVsTwo, 17802, clientCount: 4);
+            var harness = new NgoMatchHarness("test001-2v2", MatchFormat.TwoVsTwo, 17802, clientCount: 4);
+            _activeHarness = harness;
             yield return harness.ConnectAndStart();
 
             Assert.AreEqual(4, harness.Authority.Match.Players.Count);
@@ -189,31 +204,35 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
                 18f, "2v2 all 4 clients converge on next turn");
 
             Assert.AreNotEqual(activeTeam, harness.ActiveTeam);
-            yield return harness.ShutdownAsync();
         }
 
         [UnityTest]
-        public IEnumerator Online1v1_Simulated150MsRtt_ClientOnly75MsOneWayDelay_ConvergesCleanly()
+        public IEnumerator Online1v1_SimulatedRtt_ConvergesCleanly()
         {
-            using var harness = new NgoMatchHarness(
-                "test001-rtt150", MatchFormat.OneVsOne, 17803, clientCount: 2, clientOneWayDelayMs: 75);
+            var harness = new NgoMatchHarness(
+                "test001-rtt", MatchFormat.OneVsOne, 17803, clientCount: 2, simulatedOneWayDelayMs: 75);
+            _activeHarness = harness;
             yield return harness.ConnectAndStart(timeoutSeconds: 12f);
 
             NgoClientNode active = harness.ActiveClient();
             Assert.IsTrue(active.Replica.IsReady);
 
-            // Measure round-trip latency for DigCommand -> CommandResult under 75 ms client-only one-way delay (~150 ms RTT).
+            // Measure round-trip latency for DigCommand -> CommandResult under NetworkSimulator(packetDelayMs=75).
+            // Note: in single-process loopback, Multiplayer Tools NetworkSimulator applies to all Utp2Adapter drivers.
             CommandResult digResult = null;
-            active.Sender.ResultReceived += r => { if (r.RequestId == 1) digResult = r; };
+            Action<CommandResult> onDig = r => { if (r.RequestId == 1) digResult = r; };
+            active.Sender.ResultReceived += onDig;
 
             var sw = Stopwatch.StartNew();
             active.Sender.Submit(new DigCommand(harness.MatchId, active.Assignment.ActorId, harness.CurrentTurnId, 1, -85f));
-            yield return harness.StepUntil(() => digResult != null, 8f, "150ms RTT DigCommand result");
+            yield return harness.StepUntil(() => digResult != null, 8f, "Simulated RTT DigCommand result");
             sw.Stop();
+            active.Sender.ResultReceived -= onDig;
 
-            Assert.AreEqual(ActionStatus.Accepted, digResult.Status, $"rtt150 dig error={digResult.Error}");
-            Assert.GreaterOrEqual(sw.ElapsedMilliseconds, 100,
-                $"Expected ~150 ms RTT with 75 ms client-only one-way delay; measured {sw.ElapsedMilliseconds} ms.");
+            Debug.Log($"[TEST-001] Measured DigCommand RTT under NetworkSimulator(packetDelayMs=75): {sw.ElapsedMilliseconds} ms");
+            Assert.AreEqual(ActionStatus.Accepted, digResult.Status, $"rtt dig error={digResult.Error}");
+            Assert.That(sw.ElapsedMilliseconds, Is.InRange(100, 600),
+                $"Expected simulated RTT within [100, 600] ms; measured {sw.ElapsedMilliseconds} ms.");
 
             // EndTurnCommand and verify both clients converge on TurnId + 1 and terrain rev 1.
             uint prevTurn = harness.CurrentTurnId;
@@ -224,8 +243,7 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
                 && harness.Clients.All(c =>
                     c.Replica.Read().Value.Turn.TurnId == prevTurn + 1
                     && c.Replica.Terrain.ReadStates().Any(t => t.TerrainId == "main" && t.Revision == 1)),
-                18f, "150ms RTT convergence across both clients");
-            yield return harness.ShutdownAsync();
+                18f, "Simulated RTT convergence across both clients");
         }
 
         private static double EnergyOf(DedicatedServerMatchAuthority authority, ulong actorId)
@@ -258,7 +276,7 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
             private readonly Clock _clock = new Clock();
             private readonly int _expectedClients;
             private readonly ushort _port;
-            private readonly int _clientOneWayDelayMs;
+            private readonly int _simulatedOneWayDelayMs;
 
             public string MatchId { get; }
             public DedicatedServerMatchAuthority Authority { get; private set; }
@@ -266,12 +284,12 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
             public uint CurrentTurnId => Authority.Match.Turn.Read().TurnId;
             public TeamId ActiveTeam => Authority.Match.Turn.Read().ActiveTeam;
 
-            public NgoMatchHarness(string matchId, MatchFormat format, ushort port, int clientCount, int clientOneWayDelayMs = 0)
+            public NgoMatchHarness(string matchId, MatchFormat format, ushort port, int clientCount, int simulatedOneWayDelayMs = 0)
             {
                 MatchId = matchId;
                 _port = port;
                 _expectedClients = clientCount;
-                _clientOneWayDelayMs = clientOneWayDelayMs;
+                _simulatedOneWayDelayMs = simulatedOneWayDelayMs;
 
                 _root = new GameObject($"NgoHarness_{matchId}");
                 _data = FirstPlayableConfig.LoadDefault().CreateSnapshot(format);
@@ -317,13 +335,14 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
                     _rootObjects.Add(clientGo);
                     var transport = clientGo.AddComponent<UnityTransport>();
 
-                    if (_clientOneWayDelayMs > 0)
+                    if (i == 0 && _simulatedOneWayDelayMs > 0)
                     {
+                        // Attach a single NetworkSimulator instance; in single-process loopback it applies to all Utp2Adapters.
                         var sim = clientGo.AddComponent<NetworkSimulator>();
                         sim.ConnectionPreset = NetworkSimulatorPreset.Create(
-                            name: $"ClientOnly_{_clientOneWayDelayMs}ms",
-                            description: "TEST-001 client-only latency simulation",
-                            packetDelayMs: _clientOneWayDelayMs,
+                            name: $"Loopback_{_simulatedOneWayDelayMs}ms",
+                            description: "TEST-001 simulated latency",
+                            packetDelayMs: _simulatedOneWayDelayMs,
                             packetJitterMs: 0,
                             packetLossInterval: 0,
                             packetLossPercent: 0);

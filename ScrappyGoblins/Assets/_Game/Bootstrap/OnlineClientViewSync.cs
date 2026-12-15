@@ -46,6 +46,8 @@ namespace ScrappyGoblins.Bootstrap
             _replica = replica ?? throw new ArgumentNullException(nameof(replica));
             _clientRoot = clientRoot;
             _goblinPrefab = goblinPrefab;
+            if (_goblinPrefab != null && !_goblinPrefab.TryGetComponent<GoblinView>(out _))
+                throw new ArgumentException($"Goblin prefab '{_goblinPrefab.name}' is missing a GoblinView component.", nameof(goblinPrefab));
             _defaultProjectilePrefab = defaultProjectilePrefab;
             _charactersParent = charactersParent;
             _projectilesParent = projectilesParent;
@@ -100,7 +102,10 @@ namespace ScrappyGoblins.Bootstrap
                     DisablePhysics(motor.gameObject);
 
                     if (!motor.TryGetComponent(out view))
+                    {
+                        DestroyObject(motor.gameObject);
                         throw new InvalidOperationException($"Goblin prefab '{_goblinPrefab.name}' is missing a GoblinView component.");
+                    }
                     view.Bind(player.ActorId);
                     _goblins[player.ActorId] = view;
                     goblinsChanged = true;
