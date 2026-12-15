@@ -12,7 +12,7 @@ Server và hai client được build từ cùng commit `e50fee0` (nhánh `test/M
 
 | Artifact | Vị trí | Cách chạy |
 | --- | --- | --- |
-| Linux Dedicated Server | Azure `40.83.74.173`, release `20261215164219-b6448ad-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
+| Linux Dedicated Server | Azure `40.83.74.173`, release `20261215172455-e50fee0-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
 | Windows Client | `builds/ScrappyGoblins-Client-Windows-e50fee0.zip` (build profile `Client_Windows`) | Giải nén, mở `ScrappyGoblins.exe`, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
 | Linux Client | `builds/ScrappyGoblins-Client-Linux-e50fee0.tar.gz` (build profile `Client_Linux`, IL2CPP) | `tar xzf` rồi chạy `./ScrappyGoblins-Linux/ScrappyGoblins.x86_64`, nhập địa chỉ như bản Windows |
 
