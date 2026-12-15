@@ -290,7 +290,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(ActionError.ActionNotAllowed,
                 _dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 2, 10, Facing.Right)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed,
-                _dispatcher.SubmitMoveInput(Caller(actor), new MoveInput(MatchId, actor, 1, 1, 1)).Error);
+                _dispatcher.SubmitMoveInput(Caller(actor), new MoveInput(MatchId, actor, 1, 1, 1, Facing.Right)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new JumpCommand(MatchId, actor, 1, ++_request)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new FireCommand(MatchId, actor, 1, ++_request,
                 "charge", Slingshot, 10, Facing.Right, 1)).Error);
@@ -426,7 +426,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
             Assert.AreEqual(ActionError.ActionNotAllowed, Select(other).Error, "the other team waits");
             Assert.AreEqual(ActionError.StaleTurn, Dispatch(actor, new SelectWeaponCommand(MatchId, actor, 2, ++_request, Slingshot)).Error);
-            Assert.AreEqual(ActionError.StaleTurn, _movement.SetInput(For(Caller(actor)), new MoveInput(MatchId, actor, 0, 1, 1)).Error);
+            Assert.AreEqual(ActionError.StaleTurn, _movement.SetInput(For(Caller(actor)), new MoveInput(MatchId, actor, 0, 1, 1, Facing.Right)).Error);
             Assert.AreEqual(ActionStatus.Accepted, Select(actor).Status);
         }
 

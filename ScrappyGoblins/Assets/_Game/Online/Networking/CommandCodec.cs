@@ -192,6 +192,7 @@ namespace ScrappyGoblins.Online.Networking
             writer.Write(input.TurnId);
             writer.Write(input.InputSequence);
             writer.Write(input.Axis);
+            writer.Write((byte)input.Facing);
         });
 
         public static byte[] EncodeChargeAimInput(ChargeAimInput input) => Write(writer =>
@@ -225,7 +226,8 @@ namespace ScrappyGoblins.Online.Networking
                     uint turnId = reader.ReadUInt32();
                     if (kind == MoveInputKind)
                     {
-                        move = new MoveInput(matchId, actorId, turnId, reader.ReadUInt32(), reader.ReadSingle());
+                        move = new MoveInput(matchId, actorId, turnId, reader.ReadUInt32(), reader.ReadSingle(),
+                            (Facing)reader.ReadByte());
                     }
                     else if (kind == ChargeAimInputKind)
                     {

@@ -65,7 +65,9 @@ namespace ScrappyGoblins.Tests.PlayMode.GP003
             _goblin.position = new Vector2(2.2f, -1.5f);
             yield return Fixed(60);
             ulong revision = _sandbox.Terrain.Revision;
-            Assert.AreEqual(Facing.Right, _sandbox.ReadMovement().Facing);
+            Set(_mouse.position, (Vector2)Camera.main.WorldToScreenPoint(_goblin.position + new Vector2(2, 0)));
+            yield return Fixed(5);
+            Assert.AreEqual(Facing.Right, _sandbox.ReadMovement().Facing, "the goblin faces the pointer");
 
             yield return HoldShovel(new Vector2(2, 0));
             Assert.AreEqual(revision, _sandbox.Terrain.Revision, "aim 0° runs into the pillar");

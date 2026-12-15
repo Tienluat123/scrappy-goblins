@@ -51,7 +51,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void Inputs_RoundTrip()
         {
-            Assert.IsTrue(CommandCodec.TryDecodeInput(CommandCodec.EncodeMoveInput(new MoveInput(Match, 3, 2, 40, -0.5f)),
+            Assert.IsTrue(CommandCodec.TryDecodeInput(CommandCodec.EncodeMoveInput(new MoveInput(Match, 3, 2, 40, -0.5f, Facing.Left)),
                 out MoveInput? move, out ChargeAimInput? noAim, out string moveError), moveError);
             Assert.IsTrue(CommandCodec.TryDecodeInput(CommandCodec.EncodeChargeAimInput(new ChargeAimInput(Match, 3, 2, "c-7", 41, 80f, Facing.Left)),
                 out MoveInput? noMove, out ChargeAimInput? aim, out string aimError), aimError);
@@ -60,6 +60,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsNull(noMove);
             Assert.AreEqual(40u, move.Value.InputSequence);
             Assert.AreEqual(-0.5f, move.Value.Axis);
+            Assert.AreEqual(Facing.Left, move.Value.Facing);
             Assert.AreEqual("c-7", aim.Value.ChargeId);
             Assert.AreEqual(80f, aim.Value.AimDegrees);
             Assert.AreEqual(Facing.Left, aim.Value.Facing);

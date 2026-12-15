@@ -43,7 +43,7 @@ namespace ScrappyGoblins.Presentation.Input
             // Clone Gameplay only: never disable or replace the EventSystem's UI action map.
             _actions = Instantiate(_actionsAsset);
             _map = _actions.FindActionMap("Gameplay", true);
-            foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "EndTurn", "Pause",
+            foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "ItemSlot", "EndTurn", "Pause",
                 "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview",
                 "PointerPosition", "PointerDelta" }) _map.FindAction(name, true);
             _map.Enable();
@@ -87,6 +87,11 @@ namespace ScrappyGoblins.Presentation.Input
                     if (GetAction("Use").WasReleasedThisFrame()) Controller.ReleasePrimary();
                     if (Pressed("Cancel")) Controller.CancelCharge();
                     if (Pressed("AimLock")) Controller.ToggleAimLock();
+                    if (Pressed("ItemSlot"))
+                    {
+                        InputAction slots = GetAction("ItemSlot"); // binding N selects the Nth item
+                        Controller.SelectSlot(slots.GetBindingIndexForControl(slots.activeControl));
+                    }
                     if (Pressed("EndTurn")) Controller.EndTurn();
                     if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
                     if (Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }

@@ -31,6 +31,7 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _completed;
         private bool _disposed;
         private float _lastMove;
+        private Facing _lastFacing;
         private double _now;
         private float? _pointWorld;
         private Facing _bodyFacing;
@@ -46,7 +47,7 @@ namespace ScrappyGoblins.Presentation.Input
 
         /// <summary>Aim above the horizontal <see cref="AimFacing"/> points at, within the item's range (4.6.9.1).</summary>
         public float AimDegrees { get; private set; }
-        /// <summary>The goblin's own facing, except while aiming: then the side the player points at.</summary>
+        /// <summary>The side the player points at; the goblin's own facing until the pointer has been seen.</summary>
         public Facing AimFacing { get; private set; }
         public float AimWorldDegrees => AimFacing == Facing.Left ? 180 - AimDegrees : AimDegrees;
         /// <summary>While locked the pointer no longer moves the aim; using items still works.</summary>
@@ -155,12 +156,13 @@ namespace ScrappyGoblins.Presentation.Input
             _now = nowSeconds;
             RetryPending(); // Also recover EndTurn and StartCharge while CanAct is locally blocked.
             if (!CanAct) { StopMovement(); return; }
-            UpdateAim(HasCharge);
-            if (moveAxis != _lastMove || moveAxis != 0)
+            UpdateAim();
+            if (moveAxis != _lastMove || moveAxis != 0 || AimFacing != _lastFacing)
             {
                 _context.Actions.TrySubmitMoveInput(new MoveInput(_identity.MatchId, _identity.ActorId,
-                    _turnId, _identity.NextInputSequence(), Math.Clamp(moveAxis, -1, 1)));
+                    _turnId, _identity.NextInputSequence(), Math.Clamp(moveAxis, -1, 1), AimFacing));
                 _lastMove = moveAxis;
+                _lastFacing = AimFacing;
             }
             if (HasCharge && _startAccepted && !_terminalSent)
                 _context.Actions.TrySubmitChargeAim(new ChargeAimInput(_identity.MatchId, _identity.ActorId,
@@ -168,16 +170,15 @@ namespace ScrappyGoblins.Presentation.Input
         }
 
         /// <summary>
-        /// Aiming turns the goblin to the side the player points at; otherwise the aim stays on the side the
-        /// goblin faces, clamped to the item's range (the arm previews the shot it would take from there).
+        /// The goblin faces the side the player points at, walking or not; the aim is the pointer's angle from
+        /// that side, clamped to the item's range (the arm previews the shot it would take from there).
         /// </summary>
-        private void UpdateAim(bool aiming)
+        private void UpdateAim()
         {
             if (!_pointWorld.HasValue) { AimFacing = _bodyFacing; return; }
             float world = _pointWorld.Value;
             double x = Math.Cos(world * Math.PI / 180);
-            if (!aiming) AimFacing = _bodyFacing;
-            else if (Math.Abs(x) > 1e-4) AimFacing = x < 0 ? Facing.Left : Facing.Right;
+            if (Math.Abs(x) > 1e-4) AimFacing = x < 0 ? Facing.Left : Facing.Right;
             float relative = AimFacing == Facing.Left ? 180 - world : world;
             relative = (float)(relative - 360 * Math.Floor((relative + 180) / 360)); // into [-180, 180)
             FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
@@ -213,7 +214,7 @@ namespace ScrappyGoblins.Presentation.Input
         private void UseItem()
         {
             if (!CanAct || Weapon() == null) return;
-            UpdateAim(aiming: true);
+            UpdateAim();
             Send(new UseItemCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), _weaponId,
                 AimDegrees, AimFacing));
         }
@@ -221,7 +222,7 @@ namespace ScrappyGoblins.Presentation.Input
         public void StartCharge()
         {
             if (!CanAct || HasCharge || Weapon() == null) return;
-            UpdateAim(aiming: true);
+            UpdateAim();
             _chargeId = Guid.NewGuid().ToString("N");
             _chargeWeapon = _weaponId;
             _chargeStarted = _now;
@@ -270,6 +271,32 @@ namespace ScrappyGoblins.Presentation.Input
         {
             if (!CanAct) return;
             SubmitWeapon(weaponId);
+        }
+
+        /// <summary>Number keys: the item in that place of <see cref="OwnedItems"/>, counted from 0.</summary>
+        public void SelectSlot(int index)
+        {
+            IReadOnlyList<WeaponDefinition> items = OwnedItems(_data, _view, _identity.ActorId);
+            if (index >= 0 && index < items.Count && items[index].WeaponId != _weaponId) SelectWeapon(items[index].WeaponId);
+        }
+
+        /// <summary>
+        /// The actor's items in catalog order, as the HUD lists them. Before the inventory arrives every Basic item
+        /// is shown.
+        /// </summary>
+        public static IReadOnlyList<WeaponDefinition> OwnedItems(FirstPlayableGameData data, MatchReadModel view,
+            ulong actorId)
+        {
+            var owned = new List<WeaponDefinition>();
+            InventoryState inventory = view?.OwnInventory;
+            foreach (var weapon in data.Weapons)
+            {
+                bool has = inventory == null && weapon.Category == WeaponCategory.Basic;
+                if (inventory != null && inventory.ActorId == actorId)
+                    foreach (var item in inventory.Weapons) has |= item.WeaponId == weapon.WeaponId;
+                if (has) owned.Add(weapon);
+            }
+            return owned.AsReadOnly();
         }
 
         public void SelectWeaponFromUi(string weaponId)
@@ -370,7 +397,7 @@ namespace ScrappyGoblins.Presentation.Input
             if (_lastMove == 0 || !_hasTurn) return;
             _lastMove = 0;
             _context.Actions.TrySubmitMoveInput(new MoveInput(_identity.MatchId, _identity.ActorId,
-                _turnId, _identity.NextInputSequence(), 0));
+                _turnId, _identity.NextInputSequence(), 0, AimFacing));
         }
 
         private void ClearCharge()

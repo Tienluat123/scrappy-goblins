@@ -139,7 +139,9 @@ namespace ScrappyGoblins.Shared
         public uint TurnId { get; }
         public uint InputSequence { get; }
         public float Axis { get; }
-        public MoveInput(string matchId, ulong actorId, uint turnId, uint inputSequence, float axis)
+        /// <summary>The side the player points at; the goblin faces it whichever way it walks.</summary>
+        public Facing Facing { get; }
+        public MoveInput(string matchId, ulong actorId, uint turnId, uint inputSequence, float axis, Facing facing)
         {
             if (ContractGuard.Finite(axis, nameof(axis)) < -1 || axis > 1)
                 throw new ArgumentOutOfRangeException(nameof(axis));
@@ -148,6 +150,7 @@ namespace ScrappyGoblins.Shared
             TurnId = turnId;
             InputSequence = inputSequence;
             Axis = axis;
+            Facing = ContractGuard.Defined(facing, nameof(facing));
         }
     }
 

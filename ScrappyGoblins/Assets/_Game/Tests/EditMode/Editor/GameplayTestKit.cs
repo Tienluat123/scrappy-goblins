@@ -14,7 +14,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
         public static PhysicsConfig Physics() => new PhysicsConfig(new Vector2Data(0, -9.81f), 0.02f, 1.5f, 1.5f,
             new FloatRange(-85, 85), new FloatRange(0, 1), new FloatRange(-2, 2), 1, 1, new Vector2Data(0.8f, 1.2f),
-            12, 0.15f, 1.5f, 0.65f, 8, 5, 60);
+            12, 0.15f, 0.9f, 0.65f, 8, 5, 60);
 
         public static CharacterDefinition Character(int maxHealth = 100)
             => new CharacterDefinition("tinkerer", maxHealth, "scrap-turret", "magnetic-collector");

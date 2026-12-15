@@ -91,8 +91,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(changed.MatchRevision, _events.Events.OfType<EnergyChangedEvent>().Last().MatchRevision,
                 "the slice's Energy and carve are one revision");
             Assert.AreEqual(0.65f, changed.Carve.Radius);
-            Assert.AreEqual(-4 + 1.5f * Mathf.Cos(-60 * Mathf.Deg2Rad), changed.Carve.Center.X, 0.02f, "facing right");
-            Assert.That(changed.Carve.Center.Y, Is.LessThan(-0.5f));
+            Assert.AreEqual(-4 + 0.9f * Mathf.Cos(-60 * Mathf.Deg2Rad), changed.Carve.Center.X, 0.02f, "facing right");
+            Assert.That(changed.Carve.Center.Y, Is.LessThan(0));
 
             _clock.NowMs = WeaponService.HoldSliceMs - 20;
             Tick();
@@ -125,7 +125,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Actor, 1, charge, 1, -60, Facing.Left)).IsSuccess);
             Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing);
             Tick();
-            Assert.That(_events.Events.OfType<TerrainChangedEvent>().Single().Carve.Center.X, Is.LessThan(goblinX - 0.5f));
+            Assert.That(_events.Events.OfType<TerrainChangedEvent>().Single().Carve.Center.X, Is.LessThan(goblinX - 0.3f));
         }
 
         [Test]
@@ -138,11 +138,11 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(ChargeStatus.Charging, _weapons.ReadCharge(Actor).Status, "and the goblin keeps holding");
             Dispatch(new CancelChargeCommand(MatchId, Actor, 1, ++_request, air));
 
-            _motor.Body.position = new Vector2(1, 0.61f);
+            _motor.Body.position = new Vector2(2.5f, 0.61f); // standing on the bedrock column
             for (int i = 0; i < 5; i++) Step();
-            StartHold(-30, Facing.Right);
+            StartHold(-85, Facing.Right);
             Tick();
-            Assert.AreEqual(100, EnergyLeft, "the path crosses the bedrock column");
+            Assert.AreEqual(100, EnergyLeft, "the path crosses the bedrock column, though dirt is in reach beside it");
             Assert.AreEqual(0, _terrain.Revision);
             Assert.IsEmpty(_events.Events.OfType<TerrainChangedEvent>());
 
@@ -158,6 +158,17 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void DiggingStraightDownOpensTheGroundUnderTheGoblinsFeet()
+        {
+            float before = _motor.Body.position.y;
+            StartHold(-85, Facing.Right);
+            Tick();
+            Assert.AreEqual(1, _terrain.Revision);
+            for (int i = 0; i < 40; i++) Step();
+            Assert.Less(_motor.Body.position.y, before - 0.3f, "no layer is left under the goblin: it drops into the hole");
+        }
+
+        [Test]
         public void AClickDigItemDigsOncePerUseAndCannotBeHeld()
         {
             Assert.AreEqual(ActionStatus.Accepted, Dispatch(new SelectWeaponCommand(MatchId, Actor, 1, ++_request, Pick)).Status);
@@ -168,7 +179,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(95, EnergyLeft, 1e-9);
             Assert.AreEqual(used.MatchRevision, _events.Events.OfType<TerrainChangedEvent>().Single().MatchRevision);
             Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing, "the goblin turns to where it dug");
-            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Actor, 1, 1, 1)).IsSuccess);
+            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Actor, 1, 1, 1, Facing.Right)).IsSuccess);
             Assert.AreEqual(Facing.Right, _movement.Read(Actor).Facing, "a use does not hold the facing");
         }
 

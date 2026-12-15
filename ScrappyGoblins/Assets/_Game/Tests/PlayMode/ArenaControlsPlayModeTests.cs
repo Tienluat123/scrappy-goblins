@@ -76,8 +76,11 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             Assert.AreEqual(-45, _root.Input.Controller.AimDegrees, 3, "F again unlocks it.");
 
             // With the shovel, holding the left button digs along the aim and pays Energy until let go.
-            _root.Input.Controller.SelectWeapon(FirstPlayableIds.Shovel);
+            // Number keys pick the item in that place of the HUD list: 3 is the shovel.
+            Press(_keyboard.digit3Key); yield return null; Release(_keyboard.digit3Key);
             for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.AreEqual(FirstPlayableIds.Shovel, SelectedItem(seat), "3 selects the third item.");
             yield return PointAt(body, new Vector2(direction * 0.3f, -2));
             energy = Energy(seat);
             Press(_mouse.leftButton); yield return new WaitForSecondsRealtime(0.5f); Release(_mouse.leftButton);
@@ -87,8 +90,10 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             energy = Energy(seat);
             for (int i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
             Assert.AreEqual(energy, Energy(seat), "Nothing is paid once the button is up.");
-            _root.Input.Controller.SelectWeapon(FirstPlayableIds.Slingshot);
+            Press(_keyboard.digit1Key); yield return null; Release(_keyboard.digit1Key);
             for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.AreEqual(FirstPlayableIds.Slingshot, SelectedItem(seat), "1 selects the first item.");
 
             // Mouse wheel and the HUD buttons zoom; V shows the whole arena; Shift+drag pans; R follows again.
             Set(_mouse.position, new Vector2(camera.pixelWidth * 0.5f, camera.pixelHeight * 0.6f));
@@ -241,6 +246,8 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
         }
 
         private double Energy(LocalSeat seat) => _arena.Match.Energy.Read(seat.Player.ActorId).CurrentEnergy.Value;
+
+        private string SelectedItem(LocalSeat seat) => _root.Input.Controller.View?.OwnWeaponSelection?.SelectedWeaponId;
 
         private Button FindButton(string name)
         {

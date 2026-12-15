@@ -250,19 +250,44 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         }
 
         [Test]
-        public void PointingBehindTheGoblinTurnsItOnlyOnceAiming()
+        public void TheGoblinFacesThePointerEvenWhileWalkingTheOtherWay()
         {
             using (var c = Open())
             {
                 c.PointAt(-1, 1, Facing.Right); // up and behind: world 135°
-                c.Tick(0, 0);
-                Assert.AreEqual(Facing.Right, c.AimFacing, "Before aiming the goblin keeps facing the way it walked.");
-                Assert.AreEqual(85, c.AimDegrees, 1e-3, "The preview clamps to the item's range on that side.");
-                c.PressPrimary();
-                var start = (StartChargeCommand)_ports.Commands[0];
-                Assert.AreEqual(Facing.Left, start.Facing, "Aiming turns the goblin towards the pointer.");
-                Assert.AreEqual(45, start.AimDegrees, 1e-3);
+                c.Tick(0, 1);
+                Assert.AreEqual(Facing.Left, c.AimFacing);
+                Assert.AreEqual((1f, Facing.Left), (_ports.Moves[0].Axis, _ports.Moves[0].Facing),
+                    "walking right while pointing left");
+                Assert.AreEqual(45, c.AimDegrees, 1e-3);
                 Assert.AreEqual(135, c.AimWorldDegrees, 1e-3);
+
+                c.Tick(0.1, 0);
+                c.PointAt(1, 1, Facing.Left);
+                c.Tick(0.2, 0);
+                Assert.AreEqual((0f, Facing.Right), (_ports.Moves[_ports.Moves.Count - 1].Axis,
+                    _ports.Moves[_ports.Moves.Count - 1].Facing), "standing still, it turns with the pointer");
+                int sent = _ports.Moves.Count;
+                c.Tick(0.3, 0);
+                Assert.AreEqual(sent, _ports.Moves.Count, "nothing more to send while nothing changes");
+
+                c.PressPrimary();
+                Assert.AreEqual(Facing.Right, ((StartChargeCommand)_ports.Commands[0]).Facing);
+            }
+        }
+
+        [Test]
+        public void NumberKeysSelectTheOwnedItemInThatPlace()
+        {
+            using (var c = Open())
+            {
+                c.SelectSlot(0);
+                Assert.IsEmpty(_ports.Commands, "the first item is already selected");
+                c.SelectSlot(2);
+                Assert.AreEqual(FirstPlayableIds.Shovel, ((SelectWeaponCommand)_ports.Commands[0]).WeaponId,
+                    "slingshot, scrap bomb, shovel: the HUD order");
+                c.SelectSlot(8);
+                Assert.AreEqual(1, _ports.Commands.Count, "an empty place selects nothing");
             }
         }
 

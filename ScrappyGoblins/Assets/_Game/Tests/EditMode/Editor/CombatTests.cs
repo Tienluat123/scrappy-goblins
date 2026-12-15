@@ -142,19 +142,19 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void AimingTurnsTheShooterAndWalkingTurnsItAgainOnlyAfterTheCharge()
+        public void AChargeHoldsTheFacingUntilItEnds()
         {
             Assert.AreEqual(ActionStatus.Accepted, Dispatch(new StartChargeCommand(MatchId, Shooter, 1, ++_request,
                 "behind", Slingshot, 30, Facing.Left)).Status);
             Assert.AreEqual(Facing.Left, _movement.Read(Shooter).Facing, "the goblin faces where it aims");
-            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 1, 1)).IsSuccess);
-            Assert.AreEqual(Facing.Left, _movement.Read(Shooter).Facing, "walking does not turn an aiming goblin");
+            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 1, 1, Facing.Right)).IsSuccess);
+            Assert.AreEqual(Facing.Left, _movement.Read(Shooter).Facing, "movement input does not turn an aiming goblin");
 
             Assert.AreEqual(ActionStatus.Accepted, Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request,
                 "behind", Slingshot, 30, Facing.Left, 0.5f)).Status);
             Assert.Less(_projectiles.Read().Single().Velocity.X, 0, "the shot leaves on the aimed side");
-            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 2, 1)).IsSuccess);
-            Assert.AreEqual(Facing.Right, _movement.Read(Shooter).Facing, "after the shot, walking turns it again");
+            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 2, 1, Facing.Right)).IsSuccess);
+            Assert.AreEqual(Facing.Right, _movement.Read(Shooter).Facing, "after the shot, movement input turns it again");
         }
 
         [Test]
