@@ -1,0 +1,39 @@
+# Nghiệm thu First Playable
+
+**M02-TEST-002**, phiên bản `0.1.0`
+
+Luật chịu trách nhiệm, Khoa và Khôi tham gia
+
+Cập nhật ngày 15/12/2026 tại [task #90](https://github.com/Tienluat123/scrappy-goblins/issues/90)
+
+## Bản build được nghiệm thu
+
+Client và Dedicated Server được build từ cùng commit `develop` `e70752d` bằng Unity `6000.3.30f1`. Khi build, Unity tự thêm các package toolchain Linux (`com.unity.sdk.linux-*`, `com.unity.toolchain.win-x86_64-linux`) và serialize lại asset URP; các thay đổi này không đổi phiên bản NGO (`2.14.0`) hay Transport (`2.6.0`) nên không ảnh hưởng tương thích client/server, và không được commit. Vì vậy server báo `BUILD_COMMIT` là `e70752d-dirty`.
+
+| Artifact | Vị trí | Cách chạy |
+| --- | --- | --- |
+| Linux Dedicated Server | Azure `40.83.74.173`, release `20261215145150-e70752d-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
+| Windows Client | `builds/client/windows-x64/ScrappyGoblins.exe` (build profile `Client_Windows`) | Mở exe, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
+
+Server đang chạy thể thức `1v1`; đổi sang `2v2` bằng `SG_SERVER_MATCH_FORMAT=2v2` trong `/etc/scrappy-goblins/match-server.env` rồi khởi động lại dịch vụ.
+
+## Kiểm tra đã thực hiện
+
+| Kiểm tra | Kết quả | Bằng chứng |
+| --- | --- | --- |
+| Build Server_Linux bằng `build-dedicated-server.ps1` | Đạt | `[NET-002][BUILD][SUCCESS]`, 92,9 MB |
+| Build Client_Windows bằng `-activeBuildProfile` | Đạt | `Build Finished, Result: Success.` |
+| Chạy server trong container `debian:bookworm-slim` | Đạt | `[NET-002][READY]` rồi `[NET-002][STOPPED]`, mã thoát `0` |
+| Triển khai lên Azure | Đạt | `health.json` báo `"ready"`, journal có `[NET-002][READY] ... format=OneVsOne` |
+
+## Nghiệm thu của nhóm
+
+Mỗi thành viên chơi trọn một trận qua server Azure (hai máy, hai mạng khác nhau nếu có thể) và xác nhận kết quả trận hiển thị giống nhau ở cả hai client. Ghi lỗi chặn vào GitHub Issues và liên kết tại đây.
+
+| Thành viên | Trận đầy đủ qua Azure | Kết quả hai client khớp nhau | Lỗi chặn | Xác nhận |
+| --- | --- | --- | --- | --- |
+| Luật | Chưa | Chưa | | |
+| Khoa | Chưa | Chưa | | |
+| Khôi | Chưa | Chưa | | |
+
+Trong lúc chơi, theo dõi phía server bằng `ssh scrappy-azure 'sudo journalctl -u scrappy-match -f'` để đối chiếu việc cấp ghế (`NET-003`) và kết thúc trận.

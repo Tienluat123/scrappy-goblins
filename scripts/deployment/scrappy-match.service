@@ -1,0 +1,27 @@
+[Unit]
+Description=Scrappy Goblins Dedicated Match Server (UDP 7777)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=scrappy
+Group=scrappy
+WorkingDirectory=/opt/scrappy-goblins/server/current
+EnvironmentFile=-/etc/scrappy-goblins/match-server.env
+ExecStart=/opt/scrappy-goblins/server/current/scrappy-goblins-server.x86_64 \
+    -listen 0.0.0.0 -port 7777 \
+    -healthFile /run/scrappy-match/health.json \
+    -logFile -
+RuntimeDirectory=scrappy-match
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
