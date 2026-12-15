@@ -30,6 +30,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         [SerializeField] private GoblinMotor _shooter;
         [SerializeField] private GoblinMotor _target;
         [SerializeField] private ProjectileBody _projectile;
+        [SerializeField] private ProjectileBody[] _weaponProjectiles = System.Array.Empty<ProjectileBody>();
         [SerializeField] private string _characterId = FirstPlayableIds.Tinkerer;
         [SerializeField] private Camera _camera;
         [SerializeField] private Rect _arenaBounds = new Rect(-16, -9, 32, 18);
@@ -63,7 +64,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
                 new LocalSeat(MatchId, new PlayerState(2, "hotseat-2", TeamId.TeamB, 2), _target, 1)
             };
             _match = new LocalHotseatMatch(MatchId, "sandbox-match", data, this,
-                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds), seats, _characterId);
+                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, _characterId);
             foreach (LocalSeat seat in _match.Seats)
             {
                 LocalSeat owner = seat;

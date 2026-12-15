@@ -3,6 +3,7 @@ using System.Collections;
 using NUnit.Framework;
 using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Bootstrap.UI;
+using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
@@ -46,11 +47,14 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
 
             // A/D: MoveInput reaches Movement, moves the goblin and spends Energy.
             float x = body.position.x; double energy = Energy(seat);
-            Press(_keyboard.dKey);
+            // Either team may start, and both spawn near an edge: walk towards the centre.
+            float direction = x < 0 ? 1 : -1;
+            var walk = x < 0 ? _keyboard.dKey : _keyboard.aKey;
+            Press(walk);
             for (int i = 0; i < 30; i++) yield return new WaitForFixedUpdate();
-            Release(_keyboard.dKey);
+            Release(walk);
             for (int i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
-            Assert.Greater(body.position.x, x + 0.2f, "D walks the goblin right.");
+            Assert.Greater((body.position.x - x) * direction, 0.2f, "A/D walks the goblin.");
             Assert.Less(Energy(seat), energy, "Walking spends Energy.");
 
             // W: JumpCommand lifts the goblin.
@@ -140,6 +144,37 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             for (int i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
             Release(_keyboard.dKey);
             Assert.AreEqual(energy, Energy(next), "The open menu blocks movement.");
+        }
+
+        [UnityTest]
+        public IEnumerator EachWeaponFiresItsOwnProjectileBody()
+        {
+            yield return EnterArena();
+            foreach (string weaponId in new[] { FirstPlayableIds.Slingshot, FirstPlayableIds.ScrapBomb })
+            {
+                LocalSeat seat = _arena.Client.Controlled;
+                // A seat switch re-reads the real window focus, which an Editor in the background does not have.
+                _root.Input.SendMessage("OnApplicationFocus", true);
+                for (int i = 0; i < 300 && !_root.Input.Controller.CanAct; i++) yield return null;
+                Assert.IsTrue(_root.Input.Controller.CanAct, "The active seat can act.");
+                _root.Input.Controller.SelectWeapon(weaponId);
+                for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+                Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(0.8f); Release(_keyboard.upArrowKey);
+                Press(_keyboard.spaceKey); yield return new WaitForSecondsRealtime(0.4f); Release(_keyboard.spaceKey);
+                for (int i = 0; i < 60 && _arena.Match.Projectiles.ActiveCount == 0; i++) yield return null;
+
+                Assert.AreEqual(1, _arena.Match.Projectiles.ActiveCount, $"{weaponId} fires ({FeedbackText()}).");
+                ProjectileState state = null;
+                foreach (ProjectileState projectile in _arena.Match.Projectiles.Read()) state = projectile;
+                Assert.AreEqual(weaponId, state.WeaponId);
+                ProjectileBody body = Object.FindFirstObjectByType<ProjectileBody>();
+                Assert.AreEqual(state.ProjectileDefinitionId, body.ProjectileDefinitionId,
+                    "The arena must draw the weapon's own body, not the Basic fallback.");
+
+                Press(_keyboard.enterKey); yield return null; Release(_keyboard.enterKey);
+                for (int i = 0; i < 900 && _arena.Client.Controlled == seat; i++) yield return new WaitForFixedUpdate();
+                Assert.AreNotSame(seat, _arena.Client.Controlled, "The turn passes to the other team.");
+            }
         }
 
         private IEnumerator EnterArena()
