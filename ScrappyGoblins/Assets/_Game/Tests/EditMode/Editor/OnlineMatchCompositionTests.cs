@@ -849,6 +849,80 @@ namespace ScrappyGoblins.Tests.EditMode
             }
         }
 
+        [Test]
+        public void OnlineClient_DirectProjectileHittingTerrain_FlushesStateDeltaImmediatelyAndDespawnsClientView()
+        {
+            var goblinPrefab = AssetDatabase.LoadAssetAtPath<GoblinMotor>("Assets/_Game/Content/Characters/Shared/Goblin_Placeholder.prefab");
+            var slingshot = AssetDatabase.LoadAssetAtPath<ProjectileBody>("Assets/_Game/Content/Weapons/Basic/ProjectileBody_Slingshot.prefab");
+
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat1, out _));
+            Assert.IsTrue(roster.TryAdmit(2, out SessionAssignment seat2, out _));
+            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-2, 0.7f), new Vector2Data(2, 0.7f) });
+
+            var terrainGo = new GameObject("ServerTerrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(terrainGo);
+            terrainGo.transform.position = new Vector3(-4, -2, 0);
+            var colliders = terrainGo.AddComponent<TerrainColliderBuilder>();
+
+            var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
+            var mask = new TerrainMask(32, 8, 0.25f, new Vector2Data(-4, -2), cells);
+            var clock = new Clock();
+
+            using (var authority = new DedicatedServerMatchAuthority(
+                setup, _data, mask, "main",
+                (player, pos) =>
+                {
+                    GoblinMotor motor = UnityEngine.Object.Instantiate(goblinPrefab, new Vector3(pos.X, pos.Y, 0), Quaternion.identity);
+                    motor.name = $"ServerGoblin_{player.ActorId}";
+                    return motor;
+                },
+                _projectilePrefab, new Rect(-16, -9, 32, 18), clock, colliders: colliders,
+                weaponProjectiles: new[] { slingshot }))
+            {
+                Assert.IsTrue(authority.Start().IsSuccess);
+                Physics2D.SyncTransforms();
+
+                var client = new ClientStateReplica(MatchId, seat1.ActorId);
+                using (var sync = new ServerStateSync(authority.SyncSource, (cid, name, bytes, _) => Deliver(client, name, bytes), () => 100.0))
+                using (var viewSync = new OnlineClientViewSync(client, null, goblinPrefab, _projectilePrefab, new[] { slingshot }))
+                {
+                    sync.AddRecipient(1, seat1.ActorId);
+
+                    TeamId activeTeam = authority.Match.Turn.Read().ActiveTeam;
+                    SessionAssignment activeSeat = seat1.Team == activeTeam ? seat1 : seat2;
+                    var gateway = new CommandGateway(MatchId, authority.Authority.Actions);
+
+                    // Fire Slingshot (DamageApplication.Direct) down into terrain -> emits ProjectileSpawnedEvent.
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(activeSeat.ToCommandContext(),
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 1, FirstPlayableIds.Slingshot)).Value.Status);
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(activeSeat.ToCommandContext(),
+                        new StartChargeCommand(MatchId, activeSeat.ActorId, 1, 2, "c-shot", FirstPlayableIds.Slingshot, -85f, Facing.Right)).Value.Status);
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(activeSeat.ToCommandContext(),
+                        new FireCommand(MatchId, activeSeat.ActorId, 1, 3, "c-shot", FirstPlayableIds.Slingshot, -85f, Facing.Right, 0.5f)).Value.Status);
+
+                    Assert.AreEqual(1, client.Read().Value.Projectiles.Count);
+                    Assert.AreEqual(1, viewSync.Projectiles.Count);
+
+                    // Step the server ProjectileBody until Slingshot hits terrain (0 gameplay events emitted on direct terrain hit).
+                    ProjectileBody serverBody = UnityEngine.Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None)
+                        .Single(p => p.ProjectileId != 0);
+                    System.Reflection.MethodInfo stepBody = typeof(ProjectileBody).GetMethod(
+                        "FixedUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    for (int i = 0; i < 60 && authority.SyncSource.ReadSnapshot().Value.Projectiles.Count > 0; i++)
+                    {
+                        stepBody.Invoke(serverBody, null);
+                        Physics2D.SyncTransforms();
+                    }
+
+                    Assert.AreEqual(0, authority.SyncSource.ReadSnapshot().Value.Projectiles.Count, "Server projectile should have impacted terrain.");
+                    // Without calling sync.Tick(), StateChanged must have flushed StateDelta immediately!
+                    Assert.AreEqual(0, client.Read().Value.Projectiles.Count, "Client replica must remove the impacted projectile immediately.");
+                    Assert.AreEqual(0, viewSync.Projectiles.Count, "Client projectile visual must despawn immediately on terrain impact.");
+                }
+            }
+        }
+
         private DedicatedServerMatchAuthority CreateAuthority(MatchSetup setup, Clock clock)
         {
             var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
