@@ -43,7 +43,8 @@ namespace ScrappyGoblins.Bootstrap
             ISimulationClock clock,
             TerrainColliderBuilder colliders = null,
             string defaultCharacterId = FirstPlayableIds.Tinkerer,
-            System.Random random = null)
+            System.Random random = null,
+            IReadOnlyList<ProjectileBody> weaponProjectiles = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -66,7 +67,8 @@ namespace ScrappyGoblins.Bootstrap
                 }
 
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain);
-                var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds);
+                var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
+                    weaponProjectiles);
                 var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles);
                 var dig = Terrain != null
@@ -89,7 +91,8 @@ namespace ScrappyGoblins.Bootstrap
 
                     characters.Register(player.ActorId, character.Definition);
                     energy.Register(player.ActorId);
-                    movement.Register(player.ActorId, motor, character.Movement);
+                    Facing facing = spawnPos.X > arenaBounds.center.x ? Facing.Left : Facing.Right;
+                    movement.Register(player.ActorId, motor, character.Movement, facing);
                     combat.Register(player.ActorId, player.TeamId);
                     weapons.Register(player.ActorId, basicWeapons);
                 }
