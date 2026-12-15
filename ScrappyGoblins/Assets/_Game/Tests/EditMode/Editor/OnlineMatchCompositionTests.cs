@@ -8,8 +8,12 @@ using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Shared;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
 
 namespace ScrappyGoblins.Tests.EditMode
@@ -438,6 +442,141 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.IsEmpty(serverHud.PermittedEnergy);
                 Assert.IsNull(serverHud.OwnWeaponSelection);
                 Assert.IsNull(serverHud.OwnCharge);
+            }
+        }
+
+        [Test]
+        public void OnlineClientViewSync_SpawnsAndUpdatesGoblinsAndPerWeaponProjectilesFromReplica_AndCleansUpOnDispose()
+        {
+            var goblinPrefab = AssetDatabase.LoadAssetAtPath<GoblinMotor>("Assets/_Game/Content/Characters/Shared/Goblin_Placeholder.prefab");
+            var slingshot = AssetDatabase.LoadAssetAtPath<ProjectileBody>("Assets/_Game/Content/Weapons/Basic/ProjectileBody_Slingshot.prefab");
+            var scrapBomb = AssetDatabase.LoadAssetAtPath<ProjectileBody>("Assets/_Game/Content/Weapons/Basic/ProjectileBody_ScrapBomb.prefab");
+            Assert.IsNotNull(goblinPrefab);
+            Assert.IsNotNull(slingshot);
+            Assert.IsNotNull(scrapBomb);
+
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat1, out _));
+            Assert.IsTrue(roster.TryAdmit(2, out SessionAssignment seat2, out _));
+            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) });
+
+            var clock = new Clock();
+            var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
+            var mask = new TerrainMask(32, 8, 0.25f, new Vector2Data(-4, -2), cells);
+
+            using (var authority = new DedicatedServerMatchAuthority(
+                setup, _data, mask, "main",
+                (player, pos) =>
+                {
+                    var go = new GameObject($"ServerGoblin_{player.ActorId}") { layer = LayerMask.NameToLayer("Player") };
+                    go.transform.position = new Vector3(pos.X, pos.Y, 0);
+                    go.AddComponent<Rigidbody2D>().freezeRotation = true;
+                    go.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+                    return go.AddComponent<GoblinMotor>();
+                },
+                _projectilePrefab, new Rect(-16, -9, 32, 18), clock,
+                weaponProjectiles: new[] { slingshot, scrapBomb }))
+            {
+                Assert.IsTrue(authority.Start().IsSuccess);
+
+                // Verify server spawn facing (#109 parity): left goblin faces Right, right goblin faces Left.
+                GameStateSnapshot serverSnap = authority.SyncSource.ReadSnapshot().Value;
+                Assert.AreEqual(Facing.Right, serverSnap.Movement.Single(m => m.ActorId == seat1.ActorId).Facing);
+                Assert.AreEqual(Facing.Left, serverSnap.Movement.Single(m => m.ActorId == seat2.ActorId).Facing);
+
+                var client = new ClientStateReplica(MatchId, seat1.ActorId);
+                using (var sync = new ServerStateSync(authority.SyncSource, (_, name, bytes, __) => Deliver(client, name, bytes), () => 0))
+                using (var viewSync = new OnlineClientViewSync(client, null, goblinPrefab, _projectilePrefab, new[] { slingshot, scrapBomb }))
+                {
+                    sync.AddRecipient(1, seat1.ActorId);
+                    Assert.AreEqual(2, viewSync.Goblins.Count);
+
+                    GoblinView view1 = viewSync.Goblins[seat1.ActorId];
+                    Assert.AreEqual(seat1.ActorId, view1.ActorId);
+                    Assert.IsFalse(view1.GetComponent<GoblinMotor>().enabled);
+                    Assert.IsFalse(view1.GetComponent<Rigidbody2D>().simulated);
+                    Assert.IsTrue(view1.GetComponentsInChildren<Collider2D>(true).All(c => !c.enabled));
+
+                    // Apply a motion snapshot moving seat1's goblin -> client view moves.
+                    ulong nextTick = client.LastServerTick + 1;
+                    client.ApplyMotionSnapshot(new MotionSnapshotMessage(
+                        MatchId, client.MatchRevision, nextTick,
+                        new[] { new MovementState(seat1.ActorId, new Vector2Data(-1.5f, 2.25f), default, true, Facing.Right) },
+                        Array.Empty<ProjectileState>()));
+                    Assert.AreEqual(-1.5f, view1.transform.position.x, 0.001f);
+                    Assert.AreEqual(2.25f, view1.transform.position.y, 0.001f);
+
+                    // Apply a state delta spawning a slingshot projectile -> matching per-weapon prefab spawns.
+                    var proj = new ProjectileState(77, seat1.ActorId, FirstPlayableIds.Slingshot, "slingshot-projectile",
+                        new Vector2Data(0.5f, 3.0f), new Vector2Data(5f, 1f), 2);
+                    client.ApplyDelta(new StateDeltaMessage(
+                        MatchId, client.MatchRevision + 1, nextTick + 1, true,
+                        serverSnap.Match, serverSnap.Turn, serverSnap.Players, serverSnap.Characters,
+                        serverSnap.Movement, Array.Empty<EnergyState>(), null, null, null,
+                        new[] { proj }, serverSnap.Terrain, serverSnap.Wind, serverSnap.Resolution, serverSnap.Result,
+                        Array.Empty<ConfirmedGameplayEvent>()));
+                    Assert.AreEqual(1, viewSync.Projectiles.Count);
+                    ProjectileBody projBody = viewSync.Projectiles[77];
+                    Assert.AreEqual("slingshot-projectile", projBody.ProjectileDefinitionId);
+                    Assert.IsFalse(projBody.GetComponent<Rigidbody2D>().simulated);
+
+                    // Motion snapshot updates projectile position.
+                    client.ApplyMotionSnapshot(new MotionSnapshotMessage(
+                        MatchId, client.MatchRevision, nextTick + 2,
+                        serverSnap.Movement,
+                        new[] { new ProjectileState(77, seat1.ActorId, FirstPlayableIds.Slingshot, "slingshot-projectile",
+                            new Vector2Data(2.0f, 4.0f), new Vector2Data(5f, 0f), 2) }));
+                    Assert.AreEqual(2.0f, projBody.transform.position.x, 0.001f);
+                    Assert.AreEqual(4.0f, projBody.transform.position.y, 0.001f);
+
+                    // Removing projectile destroys its visual.
+                    client.ApplyDelta(new StateDeltaMessage(
+                        MatchId, client.MatchRevision + 1, nextTick + 3, true,
+                        serverSnap.Match, serverSnap.Turn, serverSnap.Players, serverSnap.Characters,
+                        serverSnap.Movement, Array.Empty<EnergyState>(), null, null, null,
+                        Array.Empty<ProjectileState>(), serverSnap.Terrain, serverSnap.Wind, serverSnap.Resolution, serverSnap.Result,
+                        Array.Empty<ConfirmedGameplayEvent>()));
+                    Assert.AreEqual(0, viewSync.Projectiles.Count);
+                    Assert.IsTrue(projBody == null);
+
+                    // Disposing viewSync destroys all client goblins.
+                    viewSync.Dispose();
+                    Assert.IsTrue(view1 == null);
+                }
+            }
+        }
+
+        [Test]
+        public void ArenaPrototypeScene_HasWiredOnlineArenaInstallerAndMatchCompositionHost()
+        {
+            Scene arena = EditorSceneManager.OpenScene("Assets/_Game/Scenes/Arenas/Arena_Prototype.unity", OpenSceneMode.Additive);
+            try
+            {
+                OnlineArenaInstaller installer = arena.GetRootGameObjects()
+                    .SelectMany(r => r.GetComponentsInChildren<OnlineArenaInstaller>(true))
+                    .FirstOrDefault();
+                MatchCompositionHost host = arena.GetRootGameObjects()
+                    .SelectMany(r => r.GetComponentsInChildren<MatchCompositionHost>(true))
+                    .FirstOrDefault();
+
+                Assert.IsNotNull(installer, "Arena_Prototype must have OnlineArenaInstaller on [Gameplay].");
+                Assert.IsNotNull(host, "Arena_Prototype must have MatchCompositionHost on [Gameplay].");
+
+                var so = new SerializedObject(installer);
+                Assert.IsNotNull(so.FindProperty("_terrain").objectReferenceValue);
+                Assert.IsNotNull(so.FindProperty("_colliders").objectReferenceValue);
+                Assert.IsNotNull(so.FindProperty("_view").objectReferenceValue);
+                Assert.IsNotNull(so.FindProperty("_goblinPrefab").objectReferenceValue);
+                Assert.IsNotNull(so.FindProperty("_projectilePrefab").objectReferenceValue);
+                Assert.AreEqual(2, so.FindProperty("_weaponProjectiles").arraySize);
+                Assert.AreEqual(4, so.FindProperty("_spawnPoints").arraySize);
+                Assert.IsNotNull(so.FindProperty("_characters").objectReferenceValue);
+                Assert.IsNotNull(so.FindProperty("_camera").objectReferenceValue);
+                Assert.AreSame(host, so.FindProperty("_compositionHost").objectReferenceValue);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(arena, true);
             }
         }
 

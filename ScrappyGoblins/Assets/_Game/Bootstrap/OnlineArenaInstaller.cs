@@ -25,7 +25,10 @@ namespace ScrappyGoblins.Bootstrap
         [SerializeField] private TerrainView _view;
         [SerializeField] private GoblinMotor _goblinPrefab;
         [SerializeField] private ProjectileBody _projectilePrefab;
+        [Tooltip("One body per Basic weapon projectile; others use the projectile above.")]
+        [SerializeField] private ProjectileBody[] _weaponProjectiles = Array.Empty<ProjectileBody>();
         [SerializeField] private Transform[] _spawnPoints = Array.Empty<Transform>();
+        [SerializeField] private Transform _characters;
         [SerializeField] private Camera _camera;
         [SerializeField] private Rect _arenaBounds = new Rect(-16, -9, 32, 18);
         [SerializeField] private MatchCompositionHost _compositionHost;
@@ -33,11 +36,13 @@ namespace ScrappyGoblins.Bootstrap
         private FirstPlayableGameData _data;
         private OnlineMatchSessionCoordinator _coordinator;
         private ClientPresentationRoot _clientRoot;
+        private OnlineClientViewSync _clientViews;
         private ClientTerrainReplica _boundTerrainReplica;
         private TerrainMask _boundTerrainMask;
 
         public long NowMs => (long)(Time.timeAsDouble * 1000);
         public OnlineMatchSessionCoordinator Coordinator => _coordinator;
+        public OnlineClientViewSync ClientViews => _clientViews;
 
         private void Start()
         {
@@ -99,14 +104,15 @@ namespace ScrappyGoblins.Bootstrap
                 terrainId,
                 (player, pos) =>
                 {
-                    GoblinMotor motor = Instantiate(_goblinPrefab, new Vector3(pos.X, pos.Y, 0), Quaternion.identity);
+                    GoblinMotor motor = Instantiate(_goblinPrefab, new Vector3(pos.X, pos.Y, 0), Quaternion.identity, _characters);
                     motor.name = $"Goblin_P{player.PlayerId}_{player.TeamId}";
                     return motor;
                 },
                 _projectilePrefab,
                 _arenaBounds,
                 this,
-                _colliders);
+                _colliders,
+                weaponProjectiles: _weaponProjectiles);
         }
 
         private void HandleCompositionCreated(MatchComposition composition)
@@ -125,6 +131,8 @@ namespace ScrappyGoblins.Bootstrap
                 var identity = new ClientInputIdentity(assignment.MatchId, assignment.ActorId, assignment.ControlRevision);
                 _clientRoot = ClientPresentationRoot.Install(composition, clientData, identity, assignment.PlayerId, _camera, _arenaBounds);
             }
+            _clientViews?.Dispose();
+            _clientViews = new OnlineClientViewSync(replica, _clientRoot, _goblinPrefab, _projectilePrefab, _weaponProjectiles, _characters);
         }
 
         private void HandleCompositionReleased()
@@ -164,6 +172,8 @@ namespace ScrappyGoblins.Bootstrap
 
         private void ReleaseClientPresentation()
         {
+            _clientViews?.Dispose();
+            _clientViews = null;
             _boundTerrainMask = null;
             if (_boundTerrainReplica != null)
             {
