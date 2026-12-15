@@ -102,6 +102,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_disposed) return;
             if (!_startFailed && _composition == null && _boundAdmission != null) TryStartDedicatedServerMatch();
             _serverAuthority?.Step();
+            TryResetFinishedDedicatedServerMatch();
         }
 
         public void Dispose()
@@ -145,6 +146,7 @@ namespace ScrappyGoblins.Bootstrap
                 UnbindAdmission();
                 _boundAdmission = admission;
                 _boundAdmission.PlayerAdmitted += HandleServerPlayerAdmitted;
+                _boundAdmission.PlayerReleased += HandleServerPlayerReleased;
             }
 
             TryStartDedicatedServerMatch();
@@ -153,6 +155,32 @@ namespace ScrappyGoblins.Bootstrap
         private void HandleServerPlayerAdmitted(SessionAssignment _)
         {
             if (!_disposed) TryStartDedicatedServerMatch();
+        }
+
+        private void HandleServerPlayerReleased(SessionAssignment _)
+        {
+            if (!_disposed) TryResetFinishedDedicatedServerMatch();
+        }
+
+        private void TryResetFinishedDedicatedServerMatch()
+        {
+            if (_disposed || _serverAuthority == null || _boundAdmission == null) return;
+            MatchStatus status = _serverAuthority.Match.Status;
+            if ((status != MatchStatus.Finished && status != MatchStatus.Faulted) || _boundAdmission.AdmittedCount > 0) return;
+
+            _session.ServerCommands?.DetachDispatcher();
+            _session.ServerStateSync?.DetachSource();
+
+            MatchComposition existing = _composition;
+            _composition = null;
+            _serverAuthority = null;
+            if (existing == null) return;
+
+            if (_host != null) _host.Release();
+            else existing.Dispose();
+
+            CompositionReleased?.Invoke();
+            UnityEngine.Debug.Log("[INT-001] Dedicated server match finished and all clients left; ready for the next match.");
         }
 
         private void TryStartDedicatedServerMatch()
@@ -236,6 +264,7 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_boundAdmission == null) return;
             _boundAdmission.PlayerAdmitted -= HandleServerPlayerAdmitted;
+            _boundAdmission.PlayerReleased -= HandleServerPlayerReleased;
             _boundAdmission = null;
         }
 

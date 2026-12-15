@@ -79,6 +79,31 @@ namespace ScrappyGoblins.Gameplay.Terrain
 
         private void FixedUpdate() => Rebuild();
 
+        /// <summary>Detaches from the current mask and destroys generated chunk colliders so another match can bind.</summary>
+        public void Unbind()
+        {
+            if (_mask == null) return;
+            _mask.Changed -= MarkDirty;
+            if (_chunks != null)
+            {
+                for (int i = 0; i < _chunks.Length; i++)
+                {
+                    if (_chunks[i] == null) continue;
+                    GameObject chunkGo = _chunks[i].gameObject;
+                    if (Application.isPlaying) Destroy(chunkGo);
+                    else DestroyImmediate(chunkGo);
+                }
+            }
+            _mask = null;
+            _built = null;
+            _faulted = null;
+            _chunks = null;
+            _dirty = null;
+            _chunksX = 0;
+            _chunksY = 0;
+            _anyDirty = false;
+        }
+
         private void OnDestroy()
         {
             if (_mask != null) _mask.Changed -= MarkDirty;

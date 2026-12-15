@@ -46,7 +46,7 @@ namespace ScrappyGoblins.Gameplay
         /// nothing is pending). Delivery is in revision order: a commit made by a subscriber while events are
         /// being published is delivered after the events already queued.
         /// </summary>
-        public ulong Commit()
+        public ulong Commit(bool forceStateChanged = false)
         {
             ulong committed = Revision;
             if (_pending.Count > 0)
@@ -55,6 +55,10 @@ namespace ScrappyGoblins.Gameplay
                 foreach (var create in _pending) _outbox.Enqueue(create(++_lastEventId, committed));
                 _pending.Clear();
                 Revision = committed;
+                _stateDirty = true;
+            }
+            else if (forceStateChanged)
+            {
                 _stateDirty = true;
             }
             if (_publishing) return committed;

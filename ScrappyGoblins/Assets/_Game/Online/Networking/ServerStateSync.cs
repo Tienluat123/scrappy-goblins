@@ -30,6 +30,7 @@ namespace ScrappyGoblins.Online.Networking
         private bool _disposed;
         private bool _pendingStateFlush;
         private bool _immediateFlushRequested;
+        private bool _energyOnlyCommit;
         private double _lastStateFlushAt = double.NegativeInfinity;
         private double _lastMotionFlushAt = double.NegativeInfinity;
 
@@ -138,10 +139,15 @@ namespace ScrappyGoblins.Online.Networking
                 }
 
                 _pendingStateFlush = true;
-                if (!(value is EnergyChangedEvent))
+                if (value is EnergyChangedEvent)
+                {
+                    if (!_immediateFlushRequested) _energyOnlyCommit = true;
+                }
+                else
                 {
                     // State flush happens once per commit in HandleStateChanged, after all TerrainChanged deltas are sent.
                     _immediateFlushRequested = true;
+                    _energyOnlyCommit = false;
                 }
             }
             catch (Exception ex)
@@ -156,7 +162,9 @@ namespace ScrappyGoblins.Online.Networking
             try
             {
                 _pendingStateFlush = true;
-                if (_immediateFlushRequested)
+                bool flushNow = _immediateFlushRequested || !_energyOnlyCommit;
+                _energyOnlyCommit = false;
+                if (flushNow)
                 {
                     FlushStateDeltas(_clockSeconds());
                 }
