@@ -94,9 +94,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
         private static IEnumerator AssertDigPays(LocalHotseatMatch match, LocalSeat seat)
         {
             double energy = Energy(match, seat);
-            seat.Composition.Presentation.Actions.Submit(new DigCommand(match.MatchId, seat.Player.ActorId,
-                match.ReadTurn().TurnId, seat.Identity.NextRequestId(), -85f));
-            yield return null;
+            yield return UI002.MenuHudPlayModeTests.HoldShovel(match, seat);
             Assert.Less(Energy(match, seat), energy, $"Goblin {seat.Player.ActorId} digs and pays its own Energy.");
         }
 

@@ -55,7 +55,7 @@ namespace ScrappyGoblins.Online.Networking
         public const string CommandMessageName = "SG.Command";
         public const string InputMessageName = "SG.Input";
         public const string ResultMessageName = "SG.CommandResult";
-        public const byte WireVersion = 1;
+        public const byte WireVersion = 2;
 
         /// <summary>Gateway limit for one encoded discrete command (interface contracts: 4 KiB).</summary>
         public const int MaxCommandBytes = 4096;
@@ -91,18 +91,22 @@ namespace ScrappyGoblins.Online.Networking
                         writer.Write(start.ChargeId);
                         writer.Write(start.WeaponId);
                         writer.Write(start.AimDegrees);
+                        writer.Write((byte)start.Facing);
                         break;
                     case FireCommand fire:
                         writer.Write(fire.ChargeId);
                         writer.Write(fire.WeaponId);
                         writer.Write(fire.AimDegrees);
+                        writer.Write((byte)fire.Facing);
                         writer.Write(fire.Power01);
                         break;
                     case CancelChargeCommand cancel:
                         writer.Write(cancel.ChargeId);
                         break;
-                    case DigCommand dig:
-                        writer.Write(dig.AimDegrees);
+                    case UseItemCommand use:
+                        writer.Write(use.WeaponId);
+                        writer.Write(use.AimDegrees);
+                        writer.Write((byte)use.Facing);
                         break;
                     default:
                         throw new NotSupportedException($"No wire layout for {command.GetType().Name}.");
@@ -150,17 +154,18 @@ namespace ScrappyGoblins.Online.Networking
                             break;
                         case ActionType.StartCharge:
                             command = new StartChargeCommand(matchId, actorId, turnId, requestId,
-                                ReadClientId(reader), ReadClientId(reader), reader.ReadSingle());
+                                ReadClientId(reader), ReadClientId(reader), reader.ReadSingle(), (Facing)reader.ReadByte());
                             break;
                         case ActionType.Fire:
-                            command = new FireCommand(matchId, actorId, turnId, requestId,
-                                ReadClientId(reader), ReadClientId(reader), reader.ReadSingle(), reader.ReadSingle());
+                            command = new FireCommand(matchId, actorId, turnId, requestId, ReadClientId(reader),
+                                ReadClientId(reader), reader.ReadSingle(), (Facing)reader.ReadByte(), reader.ReadSingle());
                             break;
                         case ActionType.CancelCharge:
                             command = new CancelChargeCommand(matchId, actorId, turnId, requestId, ReadClientId(reader));
                             break;
-                        case ActionType.Dig:
-                            command = new DigCommand(matchId, actorId, turnId, requestId, reader.ReadSingle());
+                        case ActionType.UseItem:
+                            command = new UseItemCommand(matchId, actorId, turnId, requestId, ReadClientId(reader),
+                                reader.ReadSingle(), (Facing)reader.ReadByte());
                             break;
                         default:
                             error = $"Unsupported command type {type}.";
@@ -187,6 +192,7 @@ namespace ScrappyGoblins.Online.Networking
             writer.Write(input.TurnId);
             writer.Write(input.InputSequence);
             writer.Write(input.Axis);
+            writer.Write((byte)input.Facing);
         });
 
         public static byte[] EncodeChargeAimInput(ChargeAimInput input) => Write(writer =>
@@ -199,6 +205,7 @@ namespace ScrappyGoblins.Online.Networking
             writer.Write(input.ChargeId);
             writer.Write(input.InputSequence);
             writer.Write(input.AimDegrees);
+            writer.Write((byte)input.Facing);
         });
 
         /// <summary>Decodes a continuous input; exactly one of <paramref name="move"/> or <paramref name="aim"/> is set on success.</summary>
@@ -219,12 +226,14 @@ namespace ScrappyGoblins.Online.Networking
                     uint turnId = reader.ReadUInt32();
                     if (kind == MoveInputKind)
                     {
-                        move = new MoveInput(matchId, actorId, turnId, reader.ReadUInt32(), reader.ReadSingle());
+                        move = new MoveInput(matchId, actorId, turnId, reader.ReadUInt32(), reader.ReadSingle(),
+                            (Facing)reader.ReadByte());
                     }
                     else if (kind == ChargeAimInputKind)
                     {
                         string chargeId = ReadClientId(reader);
-                        aim = new ChargeAimInput(matchId, actorId, turnId, chargeId, reader.ReadUInt32(), reader.ReadSingle());
+                        aim = new ChargeAimInput(matchId, actorId, turnId, chargeId, reader.ReadUInt32(), reader.ReadSingle(),
+                            (Facing)reader.ReadByte());
                     }
                     else
                     {

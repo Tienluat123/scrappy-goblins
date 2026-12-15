@@ -19,12 +19,13 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
         private const string ScenePath = "Assets/_Game/Scenes/Sandbox/Sandbox_Combat.unity";
         private const ulong ShooterId = 1;
         private const ulong TargetId = 2;
-        private Keyboard _keyboard;
+        private Mouse _mouse;
         private CombatSandbox _sandbox;
 
         private IEnumerator LoadSandbox()
         {
-            _keyboard = InputSystem.AddDevice<Keyboard>();
+            InputSystem.AddDevice<Keyboard>();
+            _mouse = InputSystem.AddDevice<Mouse>();
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(ScenePath, new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             _sandbox = Object.FindFirstObjectByType<CombatSandbox>();
@@ -38,10 +39,11 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
         }
 
         [UnityTest]
-        public IEnumerator TappingSpaceFiresTheSlingshotIntoTheGoblinInFront()
+        public IEnumerator ClickingTwiceFiresTheSlingshotIntoTheGoblinInFront()
         {
             yield return LoadSandbox();
-            yield return TapSpace(); // 0% power: 4 u/s at 0°
+            yield return PointAt(new Vector2(2, 0));
+            yield return ClickTwice(); // ~0% power: 4 u/s at 0°
             Assert.AreEqual(1, _sandbox.Projectiles.ActiveCount);
             Assert.AreEqual(85, Energy, 1e-6, "Slingshot costs 15 Energy");
 
@@ -58,12 +60,8 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
             _sandbox.Controller.SelectWeapon(FirstPlayableIds.ScrapBomb);
             yield return null;
             Assert.AreEqual(FirstPlayableIds.ScrapBomb, _sandbox.Weapons.ReadSelection(ShooterId).SelectedWeaponId);
-            Press(_keyboard.downArrowKey);
-            yield return new WaitForSeconds(1.2f); // aim down to the −85° limit
-            Release(_keyboard.downArrowKey);
-            yield return null;
-
-            yield return TapSpace();
+            yield return PointAt(new Vector2(0.05f, -2)); // straight down clamps to the −85° limit
+            yield return ClickTwice();
             yield return UntilLanded();
             Assert.AreEqual(70, Energy, 1e-6, "Scrap Bomb costs 30 Energy");
             Assert.That(_sandbox.ReadCharacter(ShooterId).CurrentHealth, Is.LessThan(100), "Self Damage");
@@ -73,17 +71,17 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
         }
 
         [UnityTest]
-        public IEnumerator TurnDeadlineFiresAHeldChargeOnceAndTheLateReleaseDoesNothing()
+        public IEnumerator TurnDeadlineFiresAnAimedChargeOnce()
         {
             yield return LoadSandbox();
-            Press(_keyboard.spaceKey);
+            yield return PointAt(new Vector2(2, 0));
+            Press(_mouse.leftButton); yield return null; Release(_mouse.leftButton);
             yield return new WaitForSeconds(0.3f);
             uint turn = _sandbox.TurnId;
 
             _sandbox.NextTurn();
-            Assert.AreEqual(1, _sandbox.Projectiles.ActiveCount, "the deadline fired the held charge");
+            Assert.AreEqual(1, _sandbox.Projectiles.ActiveCount, "the deadline fired the aimed charge");
             Assert.AreEqual(ChargeStatus.Fired, _sandbox.Weapons.ReadCharge(ShooterId).Status);
-            Release(_keyboard.spaceKey);
             yield return null;
             yield return null;
             Assert.AreEqual(turn + 1, _sandbox.TurnId);
@@ -101,12 +99,25 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
             body.linearVelocity = Vector2.zero;
         }
 
-        private IEnumerator TapSpace()
+        /// <summary>Puts the pointer at a world offset from the shooter, then lets the input read it.</summary>
+        private IEnumerator PointAt(Vector2 offset)
         {
-            Press(_keyboard.spaceKey);
+            Vector2 shooter = _sandbox.Shooter.GetComponent<Rigidbody2D>().position;
+            Set(_mouse.position, (Vector2)Camera.main.WorldToScreenPoint(shooter + offset));
             yield return null;
-            Release(_keyboard.spaceKey);
             yield return null;
+        }
+
+        /// <summary>The first click starts aiming, the second fires right away.</summary>
+        private IEnumerator ClickTwice()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Press(_mouse.leftButton);
+                yield return null;
+                Release(_mouse.leftButton);
+                yield return null;
+            }
             yield return null;
         }
 

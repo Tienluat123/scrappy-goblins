@@ -22,7 +22,7 @@ MonoBehaviour:
   _colliderSize: {x: 0.8, y: 1.2}
   _airControlAcceleration: 12
   _inputReleaseSeconds: 0.15
-  _digRange: 1.5
+  _digRange: 0.9
   _digRadius: 0.65
   _safeLandingSpeed: 8
   _fallDamagePerSpeedUnit: 5

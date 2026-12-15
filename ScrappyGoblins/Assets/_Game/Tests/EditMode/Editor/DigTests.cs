@@ -7,41 +7,51 @@ using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
 
 namespace ScrappyGoblins.Tests.EditMode
 {
-    /// <summary>GP-003 Dig through the dispatcher: facing, aim, Energy and terrain change as one operation (4.3.8).</summary>
+    /// <summary>
+    /// Digging with items (4.3.8): the shovel digs every slice while held and pays per second; a Click dig item digs
+    /// once. Facing, aim, Energy and terrain change together, and an invalid dig costs nothing.
+    /// </summary>
     public sealed class DigTests
     {
         private const ulong Actor = 7;
         private const float Dt = 0.02f;
+        private const string Pick = "pick";
         private static readonly CommandContext Caller = new CommandContext(MatchId, 1, Actor, 1);
 
         private readonly List<GameObject> _objects = new List<GameObject>();
         private SimulationMode2D _previousMode;
         private GameplayContext _context;
+        private Clock _clock;
+        private CharacterService _characters;
         private EnergyService _energy;
         private MovementService _movement;
         private TerrainService _terrain;
         private TerrainColliderBuilder _colliders;
+        private WeaponService _weapons;
         private ActionDispatcher _dispatcher;
         private GoblinMotor _motor;
         private EventRecorder _events;
         private uint _request;
+        private int _charge;
 
         [SetUp]
         public void SetUp()
         {
             _previousMode = Physics2D.simulationMode;
             Physics2D.simulationMode = SimulationMode2D.Script;
-            _context = new GameplayContext(MatchId, new Authorization(), new Clock());
+            _clock = new Clock();
+            _context = new GameplayContext(MatchId, new Authorization(), _clock);
             _events = new EventRecorder(_context.Events);
-            var characters = new CharacterService(_context);
+            _characters = new CharacterService(_context);
             _energy = new EnergyService(_context, Energy());
-            _movement = new MovementService(_context, characters, _energy, Physics());
+            _movement = new MovementService(_context, _characters, _energy, Physics());
 
             // 16 × 4 u of dirt, top at y = 0, with a bedrock column at x 2..3.
             var cells = new TerrainCell[64 * 16];
@@ -56,9 +66,10 @@ namespace ScrappyGoblins.Tests.EditMode
             _colliders = ground.AddComponent<TerrainColliderBuilder>();
             _colliders.Bind(mask, _terrain.MarkCollidersBuilt, _terrain.MarkCollidersFaulted);
 
-            var dig = new DigService(_context, characters, _energy, _movement, _terrain, Physics());
-            _dispatcher = new ActionDispatcher(_context, _movement, dig);
-            _motor = Goblin(characters, new Vector2(-4, 0.61f));
+            _weapons = Weapons(new DigService(_context, _characters, _energy, _movement, _terrain, Physics()));
+            _dispatcher = new ActionDispatcher(_context, _movement, _weapons);
+            _motor = Goblin(new Vector2(-4, 0.61f));
+            _weapons.Register(Actor, new[] { Shovel, Pick });
             for (int i = 0; i < 10; i++) Step();
         }
 
@@ -70,70 +81,152 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void AcceptedDigSpendsDigCostAndCarvesInOneRevision()
+        public void HoldingTheShovelDigsEachSliceAndPaysItsShareOfTheCostPerSecond()
         {
-            CommandResult result = Dig(-60);
-
-            Assert.AreEqual(ActionStatus.Accepted, result.Status);
-            Assert.AreEqual(90, EnergyLeft, 1e-9, "Dig costs 10 Energy");
+            string charge = StartHold(-60, Facing.Right);
+            Tick();
+            Assert.AreEqual(98, EnergyLeft, 1e-9, "10 Energy/s, paid per 0.2 s slice");
             Assert.AreEqual(1, _terrain.Revision);
             var changed = _events.Events.OfType<TerrainChangedEvent>().Single();
-            Assert.AreEqual(result.MatchRevision, changed.MatchRevision);
-            Assert.AreEqual(result.MatchRevision, _events.Events.OfType<EnergyChangedEvent>().Single().MatchRevision);
-            Assert.AreEqual(1ul, changed.TerrainRevision);
-            Assert.AreEqual("terrain", changed.TerrainId);
+            Assert.AreEqual(changed.MatchRevision, _events.Events.OfType<EnergyChangedEvent>().Last().MatchRevision,
+                "the slice's Energy and carve are one revision");
             Assert.AreEqual(0.65f, changed.Carve.Radius);
-            Assert.AreEqual(-4 + 1.5f * Mathf.Cos(-60 * Mathf.Deg2Rad), changed.Carve.Center.X, 0.02f, "facing right");
-            Assert.That(changed.Carve.Center.Y, Is.LessThan(-0.5f));
-            Assert.AreEqual(TerrainProgressStatus.Pending, _terrain.ReadProgress().Status, "colliders follow on the next step");
+            Assert.AreEqual(-4 + 0.9f * Mathf.Cos(-60 * Mathf.Deg2Rad), changed.Carve.Center.X, 0.02f, "facing right");
+            Assert.That(changed.Carve.Center.Y, Is.LessThan(0));
+
+            _clock.NowMs = WeaponService.HoldSliceMs - 20;
+            Tick();
+            Assert.AreEqual(1, _terrain.Revision, "nothing until the next slice is due");
+            _clock.NowMs = WeaponService.HoldSliceMs;
+            Tick();
+            Assert.AreEqual(1, _terrain.Revision, "the same spot is already dug out");
+            Assert.AreEqual(98, EnergyLeft, 1e-9, "and a slice that carves nothing is free");
+            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Actor, 1, charge, 1, -85, Facing.Right)).IsSuccess);
+            _clock.NowMs = 2 * WeaponService.HoldSliceMs;
+            Tick();
+            Assert.AreEqual(2, _terrain.Revision, "re-aimed at fresh dirt");
+            Assert.AreEqual(96, EnergyLeft, 1e-9);
+
+            Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(new FireCommand(MatchId, Actor, 1, ++_request, charge,
+                Shovel, -60, Facing.Right, 1)).Error, "a hold never fires");
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(new CancelChargeCommand(MatchId, Actor, 1, ++_request, charge)).Status,
+                "letting go ends the hold");
+            _clock.NowMs = 10 * WeaponService.HoldSliceMs;
+            Tick();
+            Assert.AreEqual(2, _terrain.Revision);
+            Assert.AreEqual(96, EnergyLeft, 1e-9);
         }
 
         [Test]
-        public void AimIsMirroredWhenTheLastMoveInputFacedLeft()
+        public void TheHoldDigsWhereItsLatestAimSamplePointsAndTurnsTheGoblin()
         {
-            Assert.AreEqual(Facing.Right, _movement.Read(Actor).Facing);
-            Assert.IsTrue(_movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, 1, -1)).IsSuccess);
-            Assert.IsTrue(_movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, 2, 0)).IsSuccess);
-            Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing, "stopping keeps the facing");
-
             float goblinX = _movement.Read(Actor).Position.X;
-            Assert.AreEqual(ActionStatus.Accepted, Dig(-60).Status);
-            Assert.That(_events.Events.OfType<TerrainChangedEvent>().Single().Carve.Center.X, Is.LessThan(goblinX - 0.5f));
+            string charge = StartHold(-60, Facing.Right);
+            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Actor, 1, charge, 1, -60, Facing.Left)).IsSuccess);
+            Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing);
+            Tick();
+            Assert.That(_events.Events.OfType<TerrainChangedEvent>().Single().Carve.Center.X, Is.LessThan(goblinX - 0.3f));
         }
 
         [Test]
-        public void InvalidDigsChangeNothingAndCostNothing()
+        public void InvalidDigsCostNothingAndRunningOutOfEnergyEndsTheHold()
         {
-            Assert.AreEqual(ActionError.InvalidTarget, Dig(60).Error, "only air in range");
-            Assert.AreEqual(ActionError.InvalidArgument, Dig(-90).Error, "outside the aim range");
+            Assert.AreEqual(ActionError.InvalidArgument, StartHoldResult(-90, Facing.Right).Error, "outside the aim range");
+            string air = StartHold(60, Facing.Right);
+            Tick();
+            Assert.AreEqual(100, EnergyLeft, "only air in range: the slice is free");
+            Assert.AreEqual(ChargeStatus.Charging, _weapons.ReadCharge(Actor).Status, "and the goblin keeps holding");
+            Dispatch(new CancelChargeCommand(MatchId, Actor, 1, ++_request, air));
 
-            _motor.Body.position = new Vector2(1, 0.61f);
+            _motor.Body.position = new Vector2(2.5f, 0.61f); // standing on the bedrock column
             for (int i = 0; i < 5; i++) Step();
-            Assert.AreEqual(ActionError.InvalidTarget, Dig(-30).Error, "path crosses the bedrock column");
-
-            Assert.AreEqual(100, EnergyLeft);
+            StartHold(-85, Facing.Right);
+            Tick();
+            Assert.AreEqual(100, EnergyLeft, "the path crosses the bedrock column, though dirt is in reach beside it");
             Assert.AreEqual(0, _terrain.Revision);
             Assert.IsEmpty(_events.Events.OfType<TerrainChangedEvent>());
 
-            _energy.Apply(Trusted(), EnergyChange.Spend(Actor, new EnergyAmount(95)));
-            _context.Events.Commit();
-            Assert.AreEqual(ActionError.InsufficientEnergy, Dig(-60).Error);
-            Assert.AreEqual(0, _terrain.Revision, "no carve without the Energy to pay for it");
+            // Back over plain dirt, the next slice would dig, but there is no Energy left to pay for it.
+            _motor.Body.position = new Vector2(-4, 0.61f);
+            for (int i = 0; i < 5; i++) Step();
+            Spend(99);
+            _clock.NowMs = WeaponService.HoldSliceMs;
+            Tick();
+            Assert.AreEqual(ChargeStatus.Canceled, _weapons.ReadCharge(Actor).Status, "a slice it cannot pay for ends the hold");
+            Assert.AreEqual(0, _terrain.Revision);
+            Assert.AreEqual(ActionError.InsufficientEnergy, StartHoldResult(-60, Facing.Right).Error, "not even one slice");
         }
 
         [Test]
-        public void ArenaWithoutTerrainRejectsDig()
+        public void DiggingStraightDownOpensTheGroundUnderTheGoblinsFeet()
         {
-            var dispatcher = new ActionDispatcher(_context, _movement);
-            CommandResult result = dispatcher.Dispatch(Caller, new DigCommand(MatchId, Actor, 1, 1, -60)).Value;
+            float before = _motor.Body.position.y;
+            StartHold(-85, Facing.Right);
+            Tick();
+            Assert.AreEqual(1, _terrain.Revision);
+            for (int i = 0; i < 40; i++) Step();
+            Assert.Less(_motor.Body.position.y, before - 0.3f, "no layer is left under the goblin: it drops into the hole");
+        }
+
+        [Test]
+        public void AClickDigItemDigsOncePerUseAndCannotBeHeld()
+        {
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(new SelectWeaponCommand(MatchId, Actor, 1, ++_request, Pick)).Status);
+            Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(new StartChargeCommand(MatchId, Actor, 1, ++_request,
+                "pick-charge", Pick, -60, Facing.Right)).Error);
+            CommandResult used = Dispatch(new UseItemCommand(MatchId, Actor, 1, ++_request, Pick, -60, Facing.Left));
+            Assert.AreEqual(ActionStatus.Accepted, used.Status);
+            Assert.AreEqual(95, EnergyLeft, 1e-9);
+            Assert.AreEqual(used.MatchRevision, _events.Events.OfType<TerrainChangedEvent>().Single().MatchRevision);
+            Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing, "the goblin turns to where it dug");
+            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Actor, 1, 1, 1, Facing.Right)).IsSuccess);
+            Assert.AreEqual(Facing.Right, _movement.Read(Actor).Facing, "a use does not hold the facing");
+        }
+
+        [Test]
+        public void ArenaWithoutTerrainCannotUseDigItems()
+        {
+            WeaponService weapons = Weapons(null);
+            weapons.Register(Actor, new[] { Shovel });
+            var dispatcher = new ActionDispatcher(_context, _movement, weapons);
+            CommandResult result = dispatcher.Dispatch(Caller, new StartChargeCommand(MatchId, Actor, 1, 1, "hold", Shovel,
+                -60, Facing.Right)).Value;
             Assert.AreEqual(ActionError.ActionNotAllowed, result.Error);
             Assert.AreEqual(100, EnergyLeft);
         }
 
         private double EnergyLeft => _energy.Read(Actor).CurrentEnergy.Value;
 
-        private CommandResult Dig(float aimDegrees)
-            => _dispatcher.Dispatch(Caller, new DigCommand(MatchId, Actor, 1, ++_request, aimDegrees)).Value;
+        private WeaponService Weapons(DigService dig) => new WeaponService(_context, _characters, _energy, _movement, null,
+            Physics(), new[] { ShovelWeapon(), new WeaponDefinition(Pick, null, new EnergyAmount(5), new FloatRange(-85, 85),
+                new FloatRange(0, 1), 1, WeaponCategory.Basic, ItemUse.Click, ItemEffect.Dig) },
+            new ProjectileDefinition[0], dig);
+
+        private string StartHold(float aimDegrees, Facing facing)
+        {
+            CommandResult result = StartHoldResult(aimDegrees, facing);
+            Assert.AreEqual(ActionStatus.Accepted, result.Status, result.Error?.ToString());
+            return $"hold-{_charge}";
+        }
+
+        private CommandResult StartHoldResult(float aimDegrees, Facing facing)
+            => Dispatch(new StartChargeCommand(MatchId, Actor, 1, ++_request, $"hold-{++_charge}", Shovel, aimDegrees, facing));
+
+        private CommandResult Dispatch(GameplayCommand command) => _dispatcher.Dispatch(Caller, command).Value;
+
+        private void Tick()
+        {
+            _context.Events.BeginOperation();
+            _weapons.Tick(Trusted());
+            _context.Events.Commit();
+        }
+
+        private void Spend(double amount)
+        {
+            _context.Events.BeginOperation();
+            _energy.Apply(Trusted(), EnergyChange.Spend(Actor, new EnergyAmount(amount)));
+            _context.Events.Commit();
+        }
 
         private void Step()
         {
@@ -142,7 +235,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Physics2D.Simulate(Dt);
         }
 
-        private GoblinMotor Goblin(CharacterService characters, Vector2 position)
+        private GoblinMotor Goblin(Vector2 position)
         {
             var root = new GameObject("Goblin") { layer = LayerMask.NameToLayer("Player") };
             _objects.Add(root);
@@ -153,7 +246,7 @@ namespace ScrappyGoblins.Tests.EditMode
             shape.transform.SetParent(root.transform, false);
             shape.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
             var motor = root.AddComponent<GoblinMotor>();
-            characters.Register(Actor, Character(100));
+            _characters.Register(Actor, Character(100));
             _energy.Register(Actor);
             _movement.Register(Actor, motor, GameplayTestKit.Movement());
             return motor;

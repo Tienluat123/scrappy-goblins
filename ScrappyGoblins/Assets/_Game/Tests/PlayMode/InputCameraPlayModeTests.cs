@@ -17,6 +17,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI001
     {
         private GameObject _instance;
         private Keyboard _keyboard;
+        private Mouse _mouse;
         private GameplayInputDriver _driver;
         private Ports _ports;
         private EventSystem _previousSystem;
@@ -30,6 +31,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI001
             _previousSelection = _previousSystem != null ? _previousSystem.currentSelectedGameObject : null;
             if (_previousSystem != null) _previousSystem.SetSelectedGameObject(null);
             _keyboard = InputSystem.AddDevice<Keyboard>();
+            _mouse = InputSystem.AddDevice<Mouse>();
             _ports = new Ports();
             _instance = Object.Instantiate(Resources.Load<GameObject>(ClientPresentationRoot.ResourcePath));
             _driver = _instance.GetComponent<GameplayInputDriver>();
@@ -67,9 +69,9 @@ namespace ScrappyGoblins.Tests.PlayMode.UI001
                 Press(_keyboard.enterKey);
                 _driver.ProcessFrame(0.04, 0.02f);
                 Assert.AreEqual(1, _ports.Commands.Count, "UI Submit must not also send EndTurn.");
-                Press(_keyboard.spaceKey);
+                Press(_mouse.leftButton);
                 _driver.ProcessFrame(0.06, 0.02f);
-                Assert.AreEqual(1, _ports.Commands.Count, "Enter/Space in UI must not also send gameplay commands.");
+                Assert.AreEqual(1, _ports.Commands.Count, "A click on focused UI must not also send gameplay commands.");
             }
             finally
             {

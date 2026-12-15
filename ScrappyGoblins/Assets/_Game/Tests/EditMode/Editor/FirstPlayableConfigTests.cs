@@ -27,13 +27,18 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsNull(data.Match.ReadyTimeoutMs, "Proposed ready timeout must not silently become an approved rule.");
             Assert.AreEqual(100, data.Energy.MaxEnergy.Value);
             Assert.AreEqual(4, data.Characters.Count);
-            Assert.AreEqual(2, data.Weapons.Count);
+            Assert.AreEqual(3, data.Weapons.Count);
             Assert.AreEqual(2, data.Projectiles.Count);
             foreach (var weapon in data.Weapons)
             {
                 Assert.AreEqual(WeaponCategory.Basic, weapon.Category);
-                Assert.IsNotNull(data.GetProjectile(weapon.ProjectileDefinitionId));
+                if (weapon.Effect == ItemEffect.Projectile) Assert.IsNotNull(data.GetProjectile(weapon.ProjectileDefinitionId));
             }
+            WeaponDefinition shovel = data.GetWeapon(FirstPlayableIds.Shovel);
+            Assert.AreEqual((ItemUse.Hold, ItemEffect.Dig, 10.0), (shovel.Use, shovel.Effect, shovel.EnergyCost.Value),
+                "The shovel digs while held, for 10 Energy per second.");
+            Assert.IsNull(shovel.ProjectileDefinitionId);
+            Assert.AreEqual(ItemUse.Charged, data.GetWeapon(FirstPlayableIds.Slingshot).Use);
         }
 
         [Test]
@@ -74,7 +79,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(originalJumpCost, before.Energy.JumpCost.Value,
                     "The existing snapshot must retain the original value after editing its source asset.");
                 Assert.Throws<NotSupportedException>(() => ((IList<WeaponDefinition>)before.Weapons).Clear());
-                Assert.AreEqual(2, before.Weapons.Count);
+                Assert.AreEqual(3, before.Weapons.Count);
             }
             finally { Object.DestroyImmediate(energy); Object.DestroyImmediate(catalog); }
         }

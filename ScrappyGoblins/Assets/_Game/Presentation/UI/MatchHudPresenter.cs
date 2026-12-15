@@ -86,15 +86,7 @@ namespace ScrappyGoblins.Presentation.UI
                 rows.Add($"P{player.PlayerId}  ·  {player.TeamId}  ·  {status}");
             }
             Players = string.Join("\n", rows);
-            var available = new List<WeaponDefinition>();
-            foreach (var weapon in _data.Weapons)
-            {
-                bool owned = next.OwnInventory == null && weapon.Category == WeaponCategory.Basic;
-                if (next.OwnInventory != null && next.OwnInventory.ActorId == _identity.ActorId)
-                    foreach (var item in next.OwnInventory.Weapons) owned |= item.WeaponId == weapon.WeaponId;
-                if (owned) available.Add(weapon);
-            }
-            Weapons = available.AsReadOnly();
+            Weapons = GameplayInputController.OwnedItems(_data, next, _identity.ActorId);
             Changed?.Invoke();
         }
 

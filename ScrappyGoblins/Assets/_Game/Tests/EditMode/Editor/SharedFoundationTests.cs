@@ -95,7 +95,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 int results = 0;
                 sender.ResultReceived += _ => results++;
                 Assert.AreEqual(SubmissionStatus.NotSent, sender.Submit(new JumpCommand("match", 8, 1, 1)).Status);
-                Assert.IsFalse(sender.TrySubmitMoveInput(new MoveInput("other-match", 7, 1, 1, 1)));
+                Assert.IsFalse(sender.TrySubmitMoveInput(new MoveInput("other-match", 7, 1, 1, 1, Facing.Right)));
                 Assert.AreEqual(0, ports.DispatchCount);
                 Assert.AreEqual(SubmissionStatus.Unknown, sender.Submit(Jump).Status);
                 Assert.AreEqual(0, results);
@@ -111,7 +111,7 @@ namespace ScrappyGoblins.Tests.EditMode
             scope.Dispose();
             scope.Dispose();
             Assert.AreEqual(SubmissionStatus.NotSent, sender.Submit(Jump).Status);
-            Assert.IsFalse(sender.TrySubmitMoveInput(new MoveInput("match", 7, 1, 1, 1)));
+            Assert.IsFalse(sender.TrySubmitMoveInput(new MoveInput("match", 7, 1, 1, 1, Facing.Right)));
             Assert.AreEqual(0, ports.DispatchCount);
             Assert.AreEqual(1, ports.DisposeCount);
         }

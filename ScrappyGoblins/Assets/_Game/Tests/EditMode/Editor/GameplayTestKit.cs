@@ -10,11 +10,11 @@ namespace ScrappyGoblins.Tests.EditMode
         public const string MatchId = "match";
 
         public static EnergyConfig Energy() => new EnergyConfig(new EnergyAmount(100), new EnergyAmount(5),
-            new EnergyAmount(8), new EnergyAmount(10));
+            new EnergyAmount(8));
 
         public static PhysicsConfig Physics() => new PhysicsConfig(new Vector2Data(0, -9.81f), 0.02f, 1.5f, 1.5f,
             new FloatRange(-85, 85), new FloatRange(0, 1), new FloatRange(-2, 2), 1, 1, new Vector2Data(0.8f, 1.2f),
-            12, 0.15f, 1.5f, 0.65f, 8, 5, 60);
+            12, 0.15f, 0.9f, 0.65f, 8, 5, 60);
 
         public static CharacterDefinition Character(int maxHealth = 100)
             => new CharacterDefinition("tinkerer", maxHealth, "scrap-turret", "magnetic-collector");
@@ -29,10 +29,18 @@ namespace ScrappyGoblins.Tests.EditMode
             new FloatRange(3, 12), 1, true, 6000, 30, DamageApplication.Explosion, 1.5f, 0.8f, 4, 0.15f);
 
         public static WeaponDefinition SlingshotWeapon() => new WeaponDefinition(Slingshot, "slingshot-projectile",
-            new EnergyAmount(15), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic);
+            new EnergyAmount(15), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic,
+            ItemUse.Charged, ItemEffect.Projectile);
 
         public static WeaponDefinition ScrapBombWeapon() => new WeaponDefinition(ScrapBomb, "scrap-bomb-projectile",
-            new EnergyAmount(30), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic);
+            new EnergyAmount(30), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic,
+            ItemUse.Charged, ItemEffect.Projectile);
+
+        public const string Shovel = FirstPlayableIds.Shovel;
+
+        /// <summary>10 Energy per second while held.</summary>
+        public static WeaponDefinition ShovelWeapon() => new WeaponDefinition(Shovel, null, new EnergyAmount(10),
+            new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic, ItemUse.Hold, ItemEffect.Dig);
 
         public static MovementConfig Movement() => new MovementConfig(3, 6, 1, new Vector2Data(0.8f, 1.2f), 12, 0.15f);
 

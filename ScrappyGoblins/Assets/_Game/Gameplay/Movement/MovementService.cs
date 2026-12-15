@@ -113,25 +113,49 @@ namespace ScrappyGoblins.Gameplay.Movement
             // assignment or turn must pass CheckMove like any other sample.
             if (input.Axis != 0 && !_characters.IsAlive(input.ActorId))
                 return OperationResult<uint>.Rejected(ActionError.ActionNotAllowed);
+            bool mayTurn = true;
             if (input.Axis != 0 || !sameStream)
             {
                 OperationResult<TurnState> allowed = _context.Authorization.CheckMove(caller, input);
                 if (!allowed.IsSuccess) return Fail<uint, TurnState>(allowed);
+            }
+            else if (input.Facing != actor.Facing)
+            {
+                // A stop is always accepted, but it turns the goblin only while that goblin may act.
+                mayTurn = _characters.IsAlive(input.ActorId) && _context.Authorization.CheckMove(caller, input).IsSuccess;
             }
 
             actor.ControlRevision = caller.ControlRevision;
             actor.InputTurnId = input.TurnId;
             actor.LastSequence = input.InputSequence;
             actor.Axis = input.Axis;
+            // The goblin faces where the player points, whichever way it walks, even against a wall or without
+            // Energy to move; while a charge holds the facing (HoldFacing) the charge decides.
+            if (mayTurn && !actor.FacingHeld) actor.Facing = input.Facing;
             if (input.Axis != 0)
             {
-                // Turning is part of the accepted intent, even against a wall or without Energy to move.
-                actor.Facing = input.Axis < 0 ? Facing.Left : Facing.Right;
                 actor.Caller = caller;
                 actor.Input = input;
                 actor.InputAtMs = _context.Clock.NowMs;
             }
             return OperationResult<uint>.Success(input.InputSequence);
+        }
+
+        /// <summary>
+        /// Trusted, for the owner of an aim (weapons): the goblin faces <paramref name="facing"/> and walking no
+        /// longer turns it until <see cref="ReleaseFacing"/>. The caller has already authorized the aim.
+        /// </summary>
+        internal void HoldFacing(ulong actorId, Facing facing)
+        {
+            if (!_actors.TryGetValue(actorId, out Actor actor)) return;
+            actor.Facing = facing;
+            actor.FacingHeld = true;
+        }
+
+        /// <summary>Walking turns the goblin again; it keeps its current facing until then.</summary>
+        internal void ReleaseFacing(ulong actorId)
+        {
+            if (_actors.TryGetValue(actorId, out Actor actor)) actor.FacingHeld = false;
         }
 
         /// <summary>Trusted stop (disconnect, lease, phase close). Keeps velocity, gravity and knockback.</summary>
@@ -389,6 +413,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             /// <summary>Set by a jump or an upward knockback until the goblin stops rising (peak, ceiling or landing).</summary>
             public bool LeavingGround;
             public Facing Facing;
+            public bool FacingHeld;
 
             public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)
             { ActorId = actorId; Motor = motor; Config = config; }

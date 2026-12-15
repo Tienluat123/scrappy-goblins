@@ -157,7 +157,7 @@ MOD-17 gửi command, MOD-18 xác minh nguồn/kích thước/định dạng và
 | NET-01 | MoveInput | C → S | `MoveInput`, MOD-06; chi phí qua MOD-07 | Unreliable với input mới thay input cũ. Kiểm tra actor/turn, axis hữu hạn và sequence. Mẫu cũ/lặp không ghi đè mới hoặc tính phí lại; không trả CommandResult cho mỗi mẫu. |
 | NET-02 | JumpRequest | C → S | `JumpCommand`, MOD-06/07 | Reliable, kiểm tra quyền, trạng thái và chi phí rồi thực thi thống nhất. Retry dùng cùng RequestId. |
 | NET-03 | FireRequest | C → S | `FireCommand`, MOD-09/07 và Inventory nếu luật yêu cầu | Reliable, kiểm tra vũ khí, góc/lực và tài nguyên. Retry không trừ phí/spawn lại. Không nhận damage hoặc điểm nổ do Client tự tính. Gắn ChargeId theo charge lifecycle, release/timeout chống trùng cùng phát. |
-| NET-04 | DigRequest | C → S | `DigCommand`, MOD-10 và nơi giữ chi phí/phần thưởng | Reliable, mục tiêu và payload đào còn TBD; giữ tính nhất quán cùng tiến độ collider của 3.5. |
+| NET-04 | UseItemRequest | C → S | `UseItemCommand`, MOD-09 | Reliable; chỉ vật phẩm Click đang chọn. Đào bằng Shovel đi qua StartCharge/CancelCharge (NET-22, NET-24), giữ tính nhất quán cùng tiến độ collider của 3.5. |
 | NET-05 | CraftRequest | C → S | `CraftCommand`, MOD-12 điều phối MOD-11/07 | Reliable, công thức/quyền mở/tài nguyên hợp lệ; không cấp sản phẩm hoặc tiêu hao một phần. |
 | NET-06 | AbilityRequest | C → S | `UseAbilityCommand`, MOD-13 cùng nơi áp dụng hiệu ứng | Reliable, kiểm tra mục tiêu, giới hạn và phí theo luật còn TBD; retry không lặp sử dụng. |
 | NET-07 | SelectWeaponRequest | C → S | `SelectWeaponCommand`, MOD-09 đọc MOD-11 | Reliable, vũ khí phải được phép chọn và thuộc Inventory; không đổi các projectile đã tồn tại. |

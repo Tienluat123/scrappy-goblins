@@ -4,6 +4,16 @@ using System.Collections.Generic;
 namespace ScrappyGoblins.Shared
 {
     public enum WeaponCategory { Basic, Light, Heavy }
+
+    /// <summary>
+    /// How the player uses an item. Charged: a click starts aiming with a rising and falling power, the next click
+    /// fires. Click: one click uses it at the current aim, without power. Hold: in use, at the current aim, for as
+    /// long as the button is held.
+    /// </summary>
+    public enum ItemUse { Charged, Click, Hold }
+
+    /// <summary>What an item does when used: spawns its projectile, or digs terrain along the aim.</summary>
+    public enum ItemEffect { Projectile, Dig }
     public enum DamageApplication { None, Direct, Explosion }
 
     public static class FirstPlayableIds
@@ -14,6 +24,7 @@ namespace ScrappyGoblins.Shared
         public const string Digger = "digger";
         public const string Slingshot = "slingshot";
         public const string ScrapBomb = "scrap-bomb";
+        public const string Shovel = "shovel";
     }
 
     public readonly struct FloatRange
@@ -78,20 +89,18 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>Costs of actions that are not items; an item carries its own <see cref="WeaponDefinition.EnergyCost"/>.</summary>
     public sealed class EnergyConfig
     {
         public EnergyAmount MaxEnergy { get; }
         public EnergyAmount MovementCostPerSecond { get; }
         public EnergyAmount JumpCost { get; }
-        public EnergyAmount DigCost { get; }
-        public EnergyConfig(EnergyAmount maxEnergy, EnergyAmount movementCostPerSecond,
-            EnergyAmount jumpCost, EnergyAmount digCost)
+        public EnergyConfig(EnergyAmount maxEnergy, EnergyAmount movementCostPerSecond, EnergyAmount jumpCost)
         {
             if (maxEnergy.Value <= 0) throw new ArgumentOutOfRangeException(nameof(maxEnergy));
             MaxEnergy = maxEnergy;
             MovementCostPerSecond = movementCostPerSecond;
             JumpCost = jumpCost;
-            DigCost = digCost;
         }
     }
 
@@ -134,20 +143,38 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// An item the goblin uses from its inventory. A Charged item fires from a charge; a Click item fires at the top
+    /// of its power range. Only Projectile items have a projectile; a held item can only dig.
+    /// </summary>
     public sealed class WeaponDefinition
     {
         public string WeaponId { get; }
+        /// <summary>Null unless <see cref="Effect"/> is Projectile.</summary>
         public string ProjectileDefinitionId { get; }
+        /// <summary>Per shot or use; per second while a Hold item is held.</summary>
         public EnergyAmount EnergyCost { get; }
         public FloatRange AimRangeDegrees { get; }
         public FloatRange ShotPowerRange { get; }
         public int ProjectilesPerShot { get; }
         public WeaponCategory Category { get; }
+        public ItemUse Use { get; }
+        public ItemEffect Effect { get; }
         public WeaponDefinition(string weaponId, string projectileDefinitionId, EnergyAmount energyCost,
-            FloatRange aimRangeDegrees, FloatRange shotPowerRange, int projectilesPerShot, WeaponCategory category)
+            FloatRange aimRangeDegrees, FloatRange shotPowerRange, int projectilesPerShot, WeaponCategory category,
+            ItemUse use, ItemEffect effect)
         {
             WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
-            ProjectileDefinitionId = ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId));
+            if (!Enum.IsDefined(typeof(ItemUse), use)) throw new ArgumentOutOfRangeException(nameof(use));
+            if (!Enum.IsDefined(typeof(ItemEffect), effect)) throw new ArgumentOutOfRangeException(nameof(effect));
+            if (use == ItemUse.Hold && effect != ItemEffect.Dig || use == ItemUse.Charged && effect != ItemEffect.Projectile)
+                throw new ArgumentException($"{use} items cannot have the {effect} effect.", nameof(effect));
+            Use = use;
+            Effect = effect;
+            ProjectileDefinitionId = effect == ItemEffect.Projectile
+                ? ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId))
+                : projectileDefinitionId == null ? null
+                : throw new ArgumentException("Only a projectile item has a projectile.", nameof(projectileDefinitionId));
             EnergyCost = energyCost;
             AimRangeDegrees = aimRangeDegrees;
             if (shotPowerRange.Min < 0 || shotPowerRange.Max > 1)
@@ -267,16 +294,16 @@ namespace ScrappyGoblins.Shared
                 if (value == null || value.Category != WeaponCategory.Basic)
                     throw new ArgumentException("First Playable permits Basic weapons only.", nameof(weapons));
                 _weapons.Add(value.WeaponId, value);
-                if (!_projectiles.ContainsKey(value.ProjectileDefinitionId))
+                if (value.ProjectileDefinitionId != null && !_projectiles.ContainsKey(value.ProjectileDefinitionId))
                     throw new ArgumentException("Weapon references a missing projectile.", nameof(weapons));
             }
             if (Characters.Count != 4 || !_characters.ContainsKey(FirstPlayableIds.Bruiser)
                 || !_characters.ContainsKey(FirstPlayableIds.Tinkerer) || !_characters.ContainsKey(FirstPlayableIds.Sneak)
                 || !_characters.ContainsKey(FirstPlayableIds.Digger))
                 throw new ArgumentException("First Playable requires the approved four-character roster.", nameof(characters));
-            if (Weapons.Count != 2 || !_weapons.ContainsKey(FirstPlayableIds.Slingshot)
-                || !_weapons.ContainsKey(FirstPlayableIds.ScrapBomb))
-                throw new ArgumentException("First Playable requires Slingshot and Scrap Bomb.", nameof(weapons));
+            if (Weapons.Count != 3 || !_weapons.ContainsKey(FirstPlayableIds.Slingshot)
+                || !_weapons.ContainsKey(FirstPlayableIds.ScrapBomb) || !_weapons.ContainsKey(FirstPlayableIds.Shovel))
+                throw new ArgumentException("First Playable requires Slingshot, Scrap Bomb and Shovel.", nameof(weapons));
         }
 
         public CharacterGameData GetCharacter(string characterId) => _characters[characterId];

@@ -1,6 +1,6 @@
 # Luật gameplay cốt lõi
 
-**DES-003**, bước 4.1–4.5, phiên bản `0.6.4`, cập nhật 12/12/2026
+**DES-003**, bước 4.1–4.5 và 4.7, phiên bản `0.7.0`, cập nhật 15/12/2026
 
 **Trạng thái: Draft.** Luật soạn, Khoa và Khôi review. Luật đã chốt, baseline prototype và phần Provisional/TBD được phân biệt tại từng mục. Thông số theo [Game Data & Balance](game-data-balance.md); định nghĩa giao tiếp theo [Interface Contracts](../technical-design/contracts/interface-contracts.md).
 
@@ -171,30 +171,34 @@ Online do server quyết định kết quả; offline dùng cùng luật. Thuộ
 
 ### 4.3.1 Thao tác chiến đấu
 
-Bắt đầu nạp lực và bắn chỉ khi goblin còn quyền hành động. Ngắm là thao tác miễn phí theo 4.2.
+Bắt đầu nạp lực, bắn hoặc dùng vật phẩm chỉ khi goblin còn quyền hành động. Ngắm là thao tác miễn phí theo 4.2. Góc ngắm hướng về con trỏ chuột, kẹp trong giới hạn của vật phẩm; goblin luôn quay mặt về phía con trỏ, kể cả khi đang đi theo hướng ngược lại. Quay mặt không tốn Energy và chỉ áp dụng khi goblin còn quyền hành động.
+
+Mỗi vật phẩm có một kiểu dùng. **Charged** cần góc và lực (Slingshot, Scrap Bomb). **Click** dùng ngay một lần, chỉ cần góc hoặc không cần gì (cận chiến, thả sentry). **Hold** đọc góc liên tục và có tác dụng suốt thời gian giữ (Shovel ở 4.3.8). Hiện chỉ có vật phẩm Charged và Shovel; kiểu Click đã có luồng input và kiểm tra authority nhưng chưa có vật phẩm nào dùng.
 
 | Thao tác | Input | Kết quả |
 | --- | --- | --- |
-| Chọn vũ khí | Ô vũ khí trong Inventory | Chọn vũ khí mình đang sở hữu |
-| Ngắm lên | Up Arrow | Tăng góc bắn trong giới hạn của vũ khí |
-| Ngắm xuống | Down Arrow | Giảm góc bắn trong giới hạn của vũ khí |
-| Nạp lực | Giữ Space | Thanh lực tăng từ 0% lên 100%, giảm về 0% rồi lặp lại |
-| Bắn | Thả Space | Gửi yêu cầu bắn cùng ChargeId; authority tính lực, không lấy lực Client làm kết quả |
-| Đào | F | Yêu cầu đào một vùng địa hình hợp lệ |
+| Chọn vật phẩm | Ô vũ khí trong Inventory hoặc phím 1–9 | Chọn vật phẩm mình đang sở hữu; phím số chọn vật phẩm ở vị trí tương ứng trong danh sách Inventory |
+| Ngắm | Di chuyển chuột | Góc theo con trỏ trong giới hạn của vật phẩm |
+| Khóa góc | F | Bật/tắt khóa góc: bỏ qua vị trí con trỏ cho tới khi tắt; nhấn chuột vẫn hoạt động như bình thường |
+| Bắt đầu ngắm (Charged) | Nhấn chuột trái | Bắt đầu nạp; thanh lực tăng từ 0% lên 100%, giảm về 0% rồi lặp lại |
+| Bắn (Charged) | Nhấn chuột trái lần nữa | Gửi yêu cầu bắn cùng ChargeId với góc đang chọn; authority tính lực, không lấy lực Client làm kết quả |
+| Dùng (Click) | Nhấn chuột trái | Dùng vật phẩm một lần theo góc hiện tại |
+| Dùng (Hold) | Giữ chuột trái | Dùng liên tục theo góc mới nhất cho tới khi thả |
+| Hủy | Chuột phải | Hủy lần nạp đang có, không bắn và không trừ Energy |
 
 Chạm 100% thì thanh lực đi xuống, chạm 0% thì đi lên. Đầy lực không tự bắn và không đứng yên ở mức tối đa. Giới hạn góc, tốc độ thanh lực và miền lực bắn theo 4.6; cách đo từ thời điểm bắt đầu/hủy nạp cần review contract.
 
-Đổi vũ khí thành công, EndTurn được chấp nhận, mở menu chặn điều khiển hoặc mất focus thì hủy nạp, không bắn và không trừ Energy. Nạp lại bắt đầu từ đầu. Input canceled không phải thả Space. Hết giờ đội vẫn xử lý riêng theo 4.3.3, trước khi tắt input vì chuyển pha.
+Đổi vũ khí thành công, EndTurn được chấp nhận, chuột phải, mở menu chặn điều khiển hoặc mất focus thì hủy nạp, không bắn và không trừ Energy. Nạp lại bắt đầu từ đầu. Input canceled không phải lần nhấn bắn. Hết giờ đội vẫn xử lý riêng theo 4.3.3, trước khi tắt input vì chuyển pha.
 
 ### 4.3.2 Một phát bắn diễn ra thế nào
 
-1. Người chơi chọn vũ khí trong Inventory, chỉnh góc rồi giữ Space để nạp lực.
-2. Khi thả Space, Client gửi yêu cầu bắn cùng ChargeId; góc/lực preview chỉ để đối chiếu, không phải kết quả chính thức.
+1. Người chơi chọn vũ khí trong Inventory, nhấn chuột trái để bắt đầu ngắm theo con trỏ và nạp lực.
+2. Khi nhấn chuột trái lần nữa, Client gửi yêu cầu bắn cùng ChargeId và góc đang chọn; góc/lực preview chỉ để đối chiếu, không phải kết quả chính thức.
 3. Authority tính lực từ clock nạp của mình, dùng góc hợp lệ mới nhất và kiểm tra quyền, vũ khí, giới hạn cùng Energy; không lấy power do Client khai làm lực chính thức.
 4. Hợp lệ thì server trừ phí và tạo đạn một lần. Nếu bị từ chối, không tạo đạn và không trừ Energy.
 5. Đạn bay, va chạm rồi mới áp dụng sát thương, đẩy lùi hoặc phá đất theo tác dụng của vũ khí.
 
-Giữ Space chưa mất Energy; phí chỉ áp dụng khi phát bắn được chấp nhận. Retry theo Interface Contracts.
+Đang nạp chưa mất Energy; phí chỉ áp dụng khi phát bắn được chấp nhận. Retry theo Interface Contracts.
 
 ### 4.3.3 Hết giờ khi đang nạp lực
 
@@ -206,7 +210,7 @@ Giữ Space chưa mất Energy; phí chỉ áp dụng khi phát bắn được c
 
 Server ngừng nhận hành động mới, kiểm tra phát bắn đang nạp tại đúng mốc hết giờ rồi vào Resolve. Việc kiểm tra này phải giữ các điều kiện ở 4.3.2, không bỏ qua kiểm tra vũ khí, người điều khiển hoặc Energy.
 
-Một lần nạp lực chỉ được bắn một lần: nếu thả Space trùng lúc hết giờ, chỉ xử lý một phát. Phản hồi sau đó dùng kết quả đã chốt hoặc báo từ chối, không bắn lại. Đây không phải thời gian cộng thêm để người chơi tiếp tục hành động; không đặt lại timer Resolve ở 4.1.
+Một lần nạp lực chỉ được bắn một lần: nếu lần nhấn bắn trùng lúc hết giờ, chỉ xử lý một phát. Vật phẩm Hold không bao giờ tự bắn: hết giờ thì dừng giữ, phần đã dùng trước deadline vẫn giữ nguyên. Phản hồi sau đó dùng kết quả đã chốt hoặc báo từ chối, không bắn lại. Đây không phải thời gian cộng thêm để người chơi tiếp tục hành động; không đặt lại timer Resolve ở 4.1.
 
 Tại deadline, authority chụp các lần nạp còn hợp lệ trước khi mô phỏng phát bắn nào. Xét từng goblin theo PlayerId tăng dần; mỗi người dùng Energy riêng, cả hai phát hợp lệ được tạo trước bước vật lý tiếp theo. Lực lấy từ thời gian nạp trên authority, góc lấy từ mẫu hợp lệ mới nhất authority đã nhận trước deadline; không chờ packet đến trễ hoặc lấy preview Client làm kết quả. Yêu cầu kết thúc/hủy đã được chấp nhận trước deadline loại lần nạp đó khỏi danh sách.
 
@@ -302,17 +306,20 @@ Quy trình cập nhật:
 
 ### 4.3.8 Đào
 
+Đào là vật phẩm Shovel trong Inventory của mỗi goblin, dùng kiểu Hold ở 4.3.1.
+
 | Nội dung | Quy định |
 | --- | --- |
-| Input | F |
+| Input | Chọn Shovel, giữ chuột trái; thả hoặc chuột phải để dừng |
 | Quyền | Goblin còn sống, đang có quyền hành động và chưa kết thúc |
-| Chi phí | Đủ Energy theo cấu hình đào ở 4.6 |
-| Mục tiêu | Phần đất được phép phá trong phạm vi đào hợp lệ |
-| Hợp lệ | Loại bỏ vùng đất tương ứng, cập nhật mask/collider như 4.3.7; phí và thay đổi phải nhất quán |
-| Không hợp lệ | Không đào và không trừ phí |
+| Chi phí | Trừ Energy liên tục khi đang giữ, theo cấu hình Shovel ở 4.6; phải đủ phí cho ít nhất một nhịp đào mới bắt đầu |
+| Mục tiêu | Phần đất được phép phá trong phạm vi đào hợp lệ, theo góc ngắm mới nhất authority nhận được |
+| Hợp lệ | Mỗi nhịp đào loại bỏ vùng đất tương ứng, cập nhật mask/collider như 4.3.7; phí và thay đổi của nhịp đó phải nhất quán |
+| Không hợp lệ | Nhịp đó không đào và không trừ phí; goblin vẫn tiếp tục giữ |
+| Hết Energy, mất quyền hoặc hết giờ | Dừng giữ, không trừ thêm |
 | Scrap | Có thể phát hiện tài nguyên; quy tắc nhận và cấp Scrap thuộc 4.4 |
 
-Đào theo góc ngắm hiện tại, từ điểm ra đào của goblin tới khoảng cách cố định trong 4.6.9.5; kiểm tra đoạn tới mục tiêu để không đào xuyên đất bất hoại hoặc tường. Tầm/bán kính vẫn là thông số prototype; đào không trực tiếp cộng nguyên liệu.
+Mỗi nhịp đào từ điểm ra đào của goblin tới khoảng cách cố định trong 4.6.9.5; kiểm tra đoạn tới mục tiêu để không đào xuyên đất bất hoại hoặc tường. Tầm, bán kính và độ dài nhịp vẫn là thông số prototype; đào không trực tiếp cộng nguyên liệu.
 
 ## 4.4 Kho đồ, chế tạo và loot
 
@@ -323,7 +330,7 @@ Luật dưới đây là **baseline prototype**. Online do server xác nhận, o
 | Nội dung | Quy định |
 | --- | --- |
 | Chủ sở hữu | Mỗi goblin giữ số lượng từng MaterialId và các WeaponId đã sở hữu |
-| Đầu trận | Có Slingshot, Scrap Bomb và 0 mỗi nguyên liệu |
+| Đầu trận | Có Slingshot, Scrap Bomb, Shovel và 0 mỗi nguyên liệu |
 | Sức chứa | Không đặt giới hạn số nguyên liệu hoặc số loại vũ khí khác nhau cho bản đầu |
 | Cùng loại | Nguyên liệu cộng số lượng; vũ khí mỗi loại một bản, không phải số phát bắn |
 | Chuyển lượt/round | Giữ nguyên liệu và vũ khí còn lại |
@@ -363,7 +370,7 @@ Thời gian phản hồi mạng không phải thời gian chế tạo. Chưa rõ
 | Goblin sống vào tầm nhặt | Tự nhận nguyên liệu, không bấm phím hoặc trả Energy |
 | Ngoài lượt/đã kết thúc hành động | Vẫn nhặt được do tiếp xúc thụ động; không mở quyền di chuyển hoặc hành động chủ động |
 | Magnetic Collector | Chỉ tăng tầm Metal Scrap của Tinkerer; bán kính ở 4.6.7.5, không có lực hút vật lý |
-| Đào/phá đất | Làm lộ Metal Scrap của điểm tài nguyên hữu hạn; không cộng trực tiếp mỗi lần F hoặc thử lại thưởng vì đào lại cùng điểm |
+| Đào/phá đất | Làm lộ Metal Scrap của điểm tài nguyên hữu hạn; không cộng trực tiếp mỗi nhịp đào hoặc thử lại thưởng vì đào lại cùng điểm |
 | Goblin bị loại | Không nhận đồ vừa rơi hoặc nhận loot khác |
 | Nhiều người nhận cùng nhịp | Xét goblin đủ điều kiện gần nhất; bằng khoảng cách thì EntityId nhỏ hơn được nhận. Một nguồn chỉ có một người nhận |
 
@@ -396,7 +403,7 @@ Nếu đã sở hữu đủ nhóm Heavy thì phần vũ khí đổi thành lư�
 
 ### 4.4.7 Đồ rơi khi bị loại
 
-Bị loại trên arena thì rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Scrap Bomb một bản. Rơi xuống vực thì không tạo loot; xóa kho nguồn cùng lần bị loại, không chuyển đồ về chỗ an toàn. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
+Bị loại trên arena thì rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Scrap Bomb/Shovel một bản. Rơi xuống vực thì không tạo loot; xóa kho nguồn cùng lần bị loại, không chuyển đồ về chỗ an toàn. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
 
 Đồng đội và đối thủ đều được nhận: nguyên liệu tự nhặt, vũ khí cần E và quyền hành động. Vũ khí rơi đã sở hữu được đổi thành Metal Scrap theo nhóm ở 4.6.7.4, không thêm bản sao. Đồ rơi xuống vực bị dọn, không hoàn tài nguyên hoặc chuyển tới nơi an toàn.
 
@@ -544,3 +551,33 @@ Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc 
 Kỹ năng/sự kiện không khởi động mới sau khi trận kết thúc. Xử lý tác động và kết quả theo 4.1; terrain persistence theo 4.3.7.
 
 Boss, ụ súng, tường chắn hoặc vùng hiệu ứng còn tồn tại không bắt buộc phải chết/hết hạn mới chuyển lượt. Boss/turret không bắt đầu đòn mới trong Resolve. Đạn, fuse, vụ nổ và chuỗi tác động đã khởi phát trong Act vẫn xử lý xong; tự nổ đã đến hạn khi đóng Act được đưa vào Resolve đúng một lần. Giữ nguyên deadline Resolve ở 4.1, không đặt lại vì đòn mới; quá hạn xử lý như lỗi kỹ thuật. Chuyển lượt sau đó mới mở lại lịch tấn công, không dồn các phát đã bị tạm ngừng.
+
+## 4.7 Tiến trình ngoài trận
+
+Tiến trình ngoài trận gồm Coins, tướng đã sở hữu và cosmetic. Nó không đổi luật trong trận: tướng mua được có cùng chỉ số và kỹ năng như ở 4.5, cosmetic chỉ đổi hình. Số liệu theo [Economy Data](game-data-balance.md#4612-economy-data). Mục này đánh số 4.7 vì 4.6 là bộ dữ liệu DES-004.
+
+### 4.7.1 Coins
+
+Ví Coins thuộc tài khoản và do Nakama quản lý. Chỉ server cộng hoặc trừ Coins; Client hiển thị số dư Nakama trả về và không gửi số dư lên. Shop chỉ dùng được khi đã đăng nhập online. Coins không bao giờ âm và không quy đổi thành vật phẩm trong trận.
+
+Khi trận online kết thúc với kết quả thắng, thua hoặc hòa, Dedicated Server báo kết quả chính thức và Nakama cộng thưởng đúng một lần cho mỗi người chơi:
+
+```text
+Thưởng = Thưởng theo kết quả × Lượt tự điều khiển / Lượt còn sống   (làm tròn xuống)
+```
+
+Lượt còn sống là số lượt của đội mình mà goblin của người đó còn sống khi lượt bắt đầu. Lượt tự điều khiển là các lượt trong số đó mà bot không điều khiển goblin lúc nào. Lượt bot chơi thay sau khi mất kết nối bị trừ, lượt sau khi goblin bị loại không bị tính. Nếu goblin bị loại trước lượt đầu tiên của đội thì nhận đủ thưởng theo kết quả. Người vẫn kết nối nhưng đứng yên vẫn được tính đủ lượt, giống cách 4.1.6 tách mất kết nối khỏi đứng yên.
+
+Người chủ động bỏ trận nhận 0 Coins; đồng đội vẫn nhận thưởng theo kết quả trận và tỉ lệ của mình. Trận kết thúc vì lỗi kỹ thuật hoặc bị hủy không cho Coins.
+
+Offline Practice (hot-seat) không cho Coins. Tutorial cho thưởng Tutorial một lần mỗi tài khoản, Nakama giữ cờ đã nhận. Hoàn thành Tutorial khi offline thì Client ghi lại và nhận thưởng ở lần đăng nhập kế tiếp; tài khoản đã nhận rồi thì yêu cầu bị từ chối. Đây là khai báo từ Client nên chỉ giới hạn ở một lần thưởng.
+
+### 4.7.2 Tướng
+
+Mọi tài khoản mới sở hữu sẵn Tinkerer và Bruiser. Sneak và Digger mở khóa bằng Coins trong shop; đã mua thì sở hữu vĩnh viễn. Danh sách tướng sở hữu lấy từ Nakama. Khi chọn tướng, tướng chưa sở hữu hiện ở trạng thái khóa kèm giá và không chọn được. Trong Offline Practice, mọi ghế hot-seat chỉ chọn được tướng tài khoản đang đăng nhập sở hữu; Client giữ bản sao lần đồng bộ gần nhất để chơi offline, chưa từng đồng bộ thì chỉ có hai tướng mặc định. AI dùng được cả bốn tướng, không cần mua.
+
+Ở bản prototype, Dedicated Server tin lựa chọn tướng mà Client gửi lên. Kiểm tra quyền sở hữu tại server thuộc admission có credential (BE-003).
+
+### 4.7.3 Cosmetic
+
+Shop bán skin, mũ và bia mộ. Mỗi người trang bị tối đa một món mỗi loại; món đang trang bị hiện trong trận cho mọi người chơi. Mua một món đã sở hữu bị từ chối và không trừ Coins.

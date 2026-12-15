@@ -61,18 +61,24 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// Starts aiming the selected item. <see cref="AimDegrees"/> is relative to <see cref="Facing"/>, the side the
+    /// player points at; the goblin keeps that facing for as long as the charge lasts.
+    /// </summary>
     public sealed class StartChargeCommand : GameplayCommand
     {
         public string ChargeId { get; }
         public string WeaponId { get; }
         public float AimDegrees { get; }
+        public Facing Facing { get; }
         public StartChargeCommand(string matchId, ulong actorId, uint turnId, uint requestId,
-            string chargeId, string weaponId, float aimDegrees)
+            string chargeId, string weaponId, float aimDegrees, Facing facing)
             : base(matchId, actorId, turnId, requestId, ActionType.StartCharge)
         {
             ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
             WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
             AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            Facing = ContractGuard.Defined(facing, nameof(facing));
         }
     }
 
@@ -81,14 +87,16 @@ namespace ScrappyGoblins.Shared
         public string ChargeId { get; }
         public string WeaponId { get; }
         public float AimDegrees { get; }
+        public Facing Facing { get; }
         public float Power01 { get; }
         public FireCommand(string matchId, ulong actorId, uint turnId, uint requestId,
-            string chargeId, string weaponId, float aimDegrees, float power01)
+            string chargeId, string weaponId, float aimDegrees, Facing facing, float power01)
             : base(matchId, actorId, turnId, requestId, ActionType.Fire)
         {
             ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
             WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
             AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            Facing = ContractGuard.Defined(facing, nameof(facing));
             if (ContractGuard.Finite(power01, nameof(power01)) < 0 || power01 > 1)
                 throw new ArgumentOutOfRangeException(nameof(power01));
             Power01 = power01;
@@ -106,16 +114,21 @@ namespace ScrappyGoblins.Shared
     }
 
     /// <summary>
-    /// Dig along <see cref="AimDegrees"/>, relative to the way the goblin faces (4.3.8, 4.6.9.5). The authority
-    /// supplies the goblin's position and facing and checks the aim range; the client sends neither.
+    /// Uses the selected Click item once at <see cref="AimDegrees"/>, relative to <see cref="Facing"/>, which the
+    /// goblin turns to. The authority supplies the goblin's position; Charged and Hold items use a charge instead.
     /// </summary>
-    public sealed class DigCommand : GameplayCommand
+    public sealed class UseItemCommand : GameplayCommand
     {
+        public string WeaponId { get; }
         public float AimDegrees { get; }
-        public DigCommand(string matchId, ulong actorId, uint turnId, uint requestId, float aimDegrees)
-            : base(matchId, actorId, turnId, requestId, ActionType.Dig)
+        public Facing Facing { get; }
+        public UseItemCommand(string matchId, ulong actorId, uint turnId, uint requestId, string weaponId,
+            float aimDegrees, Facing facing)
+            : base(matchId, actorId, turnId, requestId, ActionType.UseItem)
         {
+            WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
             AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            Facing = ContractGuard.Defined(facing, nameof(facing));
         }
     }
 
@@ -126,7 +139,9 @@ namespace ScrappyGoblins.Shared
         public uint TurnId { get; }
         public uint InputSequence { get; }
         public float Axis { get; }
-        public MoveInput(string matchId, ulong actorId, uint turnId, uint inputSequence, float axis)
+        /// <summary>The side the player points at; the goblin faces it whichever way it walks.</summary>
+        public Facing Facing { get; }
+        public MoveInput(string matchId, ulong actorId, uint turnId, uint inputSequence, float axis, Facing facing)
         {
             if (ContractGuard.Finite(axis, nameof(axis)) < -1 || axis > 1)
                 throw new ArgumentOutOfRangeException(nameof(axis));
@@ -135,6 +150,7 @@ namespace ScrappyGoblins.Shared
             TurnId = turnId;
             InputSequence = inputSequence;
             Axis = axis;
+            Facing = ContractGuard.Defined(facing, nameof(facing));
         }
     }
 
@@ -146,8 +162,9 @@ namespace ScrappyGoblins.Shared
         public string ChargeId { get; }
         public uint InputSequence { get; }
         public float AimDegrees { get; }
+        public Facing Facing { get; }
         public ChargeAimInput(string matchId, ulong actorId, uint turnId, string chargeId,
-            uint inputSequence, float aimDegrees)
+            uint inputSequence, float aimDegrees, Facing facing)
         {
             MatchId = ContractGuard.Id(matchId, nameof(matchId));
             ActorId = actorId;
@@ -155,6 +172,7 @@ namespace ScrappyGoblins.Shared
             ChargeId = ContractGuard.Id(chargeId, nameof(chargeId));
             InputSequence = inputSequence;
             AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            Facing = ContractGuard.Defined(facing, nameof(facing));
         }
     }
 }

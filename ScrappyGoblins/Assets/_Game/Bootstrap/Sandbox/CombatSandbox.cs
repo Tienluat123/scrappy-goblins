@@ -16,8 +16,8 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
 {
     /// <summary>
     /// Sandbox_Combat only. Composes weapons, projectiles and combat with the GP-001/GP-003 owners offline
-    /// behind UI-001 input: A/D move, W jump, arrows aim, hold and release Space to fire, F digs. The panel
-    /// picks the weapon and the wind, and closes the turn to show the deadline auto-fire.
+    /// behind UI-001 input: A/D move, W jump, the mouse aims, a click starts aiming and the next one fires (right
+    /// click cancels), F locks the angle. The panel picks the weapon and the wind, and closes the turn to show the deadline auto-fire.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CombatSandbox : MonoBehaviour
@@ -83,18 +83,18 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             combat.Register(ShooterId, TeamId.TeamA);
             combat.Register(TargetId, TeamId.TeamB);
             var projectiles = new ProjectileService(gameplay, combat, _data.Physics, _projectile, _arenaBounds);
+            var dig = new DigService(gameplay, characters, energy, movement, Terrain, _data.Physics);
             var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, _data.Physics,
-                _data.Weapons, _data.Projectiles);
+                _data.Weapons, _data.Projectiles, dig);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
             weapons.Register(ShooterId, basic);
-            var dig = new DigService(gameplay, characters, energy, movement, Terrain, _data.Physics);
             _turn.Bind(gameplay.Events, characters, energy, movement, weapons, projectiles);
             gameplay.Events.EventReceived += Log;
 
             var authority = new AuthorityServices(MatchId, gameplay, _turn,
-                new ActionDispatcher(gameplay, movement, dig, weapons), _turn, _turn);
+                new ActionDispatcher(gameplay, movement, weapons), _turn, _turn);
             _composition = MatchComposition.CreateOffline(authority,
                 new CommandContext(MatchId, ShooterPlayerId, ShooterId, 1));
             _composition.Presentation.Actions.ResultReceived += result => _last =
@@ -105,6 +105,8 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         }
 
         public void SetWind(float acceleration) => _turn.SetWind(new Vector2(acceleration, 0));
+
+        private void FixedUpdate() => _turn?.Step();
 
         /// <summary>Closes the turn at its deadline (auto-fire of an active charge) and opens the next.</summary>
         public void NextTurn()
@@ -140,7 +142,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             GameplayInputController input = Controller;
             CharacterState shooter = ReadCharacter(ShooterId), target = ReadCharacter(TargetId);
             GUILayout.BeginArea(new Rect(10, 10, 380, 300), GUI.skin.box);
-            GUILayout.Label("A/D move, W jump, arrows aim, hold/release Space fire, F dig");
+            GUILayout.Label("A/D move, W jump, mouse aim: click to aim, click to fire, right click cancel, F lock angle");
             GUILayout.BeginHorizontal();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (GUILayout.Button(weapon.WeaponId)) input?.SelectWeapon(weapon.WeaponId);

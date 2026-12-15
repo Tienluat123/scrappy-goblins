@@ -67,7 +67,7 @@ Những phần tài nguyên của cùng giao dịch phải được nhận diệ
 
 ## Ví dụ trao đổi Fire
 
-Ví dụ logic Draft, không phải wire format. Authority đã nhận StartCharge và đang giữ ChargeState; người chơi thả Space gửi Fire cùng ChargeId. Góc/lực là preview để đối chiếu, authority tính/xác minh theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
+Ví dụ logic Draft, không phải wire format. Authority đã nhận StartCharge và đang giữ ChargeState; người chơi nhấn chuột trái lần nữa gửi Fire cùng ChargeId. Góc/lực là preview để đối chiếu, authority tính/xác minh theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle).
 
 ![Firing Request Sequence: xác thực, kiểm tra, commit phí/spawn rồi trả kết quả và đồng bộ state.](../../assets/diagrams/firing-sequence.svg)
 

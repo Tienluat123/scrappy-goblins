@@ -173,12 +173,12 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual(2, installer.Match.Seats.Count, "Offline Practice is a 1v1 on one screen.");
             StringAssert.StartsWith("ROUND 1", root.Hud.BannerText, "Round 1's banner survives installing before Match.Start.");
 
-            // Dig reaches the arena's DigService through the seat's own sender; aiming into the ground spends Energy.
+            // The shovel reaches the arena's DigService through the seat's own sender; holding it into the ground
+            // spends Energy on the match steps.
             for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate(); // Let the spawned goblins land.
             LocalSeat digger = installer.Client.Controlled;
             double energy = installer.Match.Energy.Read(digger.Player.ActorId).CurrentEnergy.Value;
-            digger.Composition.Presentation.Actions.Submit(new DigCommand(installer.Match.MatchId, digger.Player.ActorId,
-                installer.Match.ReadTurn().TurnId, digger.Identity.NextRequestId(), -85f));
+            yield return HoldShovel(installer.Match, digger);
             Assert.Less(installer.Match.Energy.Read(digger.Player.ActorId).CurrentEnergy.Value, energy,
                 "Digging into the arena terrain is accepted and paid for.");
             root.Hud.TogglePause();
@@ -221,6 +221,19 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
         {
             foreach (var button in root.GetComponentsInChildren<Button>(true)) if (button.name == name) return button;
             Assert.Fail("Missing button " + name); return null;
+        }
+        /// <summary>Selects the shovel and holds it into the ground for a few match steps, then lets go.</summary>
+        internal static IEnumerator HoldShovel(LocalHotseatMatch match, LocalSeat seat)
+        {
+            IActionRequestSender actions = seat.Composition.Presentation.Actions;
+            ulong actor = seat.Player.ActorId;
+            uint turn = match.ReadTurn().TurnId;
+            string hold = $"shovel-{actor}-{turn}";
+            actions.Submit(new SelectWeaponCommand(match.MatchId, actor, turn, seat.Identity.NextRequestId(), FirstPlayableIds.Shovel));
+            actions.Submit(new StartChargeCommand(match.MatchId, actor, turn, seat.Identity.NextRequestId(), hold,
+                FirstPlayableIds.Shovel, -85f, Facing.Right));
+            for (int i = 0; i < 3; i++) yield return new WaitForFixedUpdate();
+            actions.Submit(new CancelChargeCommand(match.MatchId, actor, turn, seat.Identity.NextRequestId(), hold));
         }
     }
 }

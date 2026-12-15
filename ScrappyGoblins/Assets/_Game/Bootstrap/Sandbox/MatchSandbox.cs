@@ -15,7 +15,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
 {
     /// <summary>
     /// Sandbox_Match only. A hotseat 1v1 Offline Practice match on the GP-004 turn, round and result rules:
-    /// whoever's team is acting gets the keyboard (A/D move, W jump, arrows aim, Space fire, F dig, Enter ends
+    /// whoever's team is acting gets the keyboard (A/D move, W jump, mouse aim and fire, F locks the angle, Enter ends
     /// the turn). The panel shows the turn, Resolve and the official result.
     /// </summary>
     [DisallowMultipleComponent]
@@ -124,7 +124,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             if (Match == null) return;
             TurnState turn = Turn.Read();
             GUILayout.BeginArea(new Rect(10, 10, 400, 360), GUI.skin.box);
-            GUILayout.Label("Hotseat: A/D move, W jump, arrows aim, Space fire, F dig, Enter end turn");
+            GUILayout.Label("Hotseat: A/D move, W jump, click to aim, click to fire, right click cancel, F lock angle, Enter end turn");
             GUILayout.Label($"Round {turn.RoundNumber}/{_match.Data.Match.MaximumRounds}  turn {turn.TurnId}  {turn.ActiveTeam}  {turn.Phase}  {turn.RemainingTimeMs / 1000f:0.0}s");
             GUILayout.Label($"Wind {Match.Wind.Acceleration.X:+0.0;-0.0;0} u/s²   projectiles {Projectiles.ActiveCount}");
             foreach (LocalSeat seat in _match.Seats)

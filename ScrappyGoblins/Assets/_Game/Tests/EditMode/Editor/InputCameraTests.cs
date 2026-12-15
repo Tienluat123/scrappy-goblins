@@ -32,7 +32,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         {
             using (var c = Open())
             {
-                c.Tick(0, 1, 0, 0.02f, 90);
+                c.Tick(0, 1);
                 c.Jump();
                 Assert.AreEqual(1, _ports.Moves.Count);
                 Assert.AreEqual(1, _ports.Moves[0].Axis);
@@ -47,7 +47,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         {
             using (var c = Open())
             {
-                c.Tick(0, 1, 0, 0.02f, 90);
+                c.Tick(0, 1);
                 c.StartCharge();
                 c.SetBlocked(true);
                 c.ReleaseFire();
@@ -78,9 +78,9 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             _ports.Immediate = false;
             using (var c = Open())
             {
-                c.Tick(0, 0, 0, 0, 90);
+                c.Tick(0, 0);
                 c.StartCharge();
-                c.Tick(0.75, 0, 0, 0, 90);
+                c.Tick(0.75, 0);
                 c.ReleaseFire();
                 Assert.AreEqual(1, _ports.Commands.Count);
                 _ports.Reply(_ports.Commands[0]);
@@ -119,18 +119,18 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 var original = _ports.Commands[0];
                 Assert.IsFalse(c.CanAct);
                 c.SetBlocked(true);
-                c.Tick(0.9, 0, 0, 0, 90);
+                c.Tick(0.9, 0);
                 Assert.AreEqual(1, _ports.Commands.Count);
                 _ports.NotSent = true;
-                c.Tick(1, 0, 0, 0, 90);
+                c.Tick(1, 0);
                 Assert.AreSame(original, _ports.Commands[1]);
                 _ports.NotSent = false;
                 _ports.Immediate = true;
-                c.Tick(2, 0, 0, 0, 90);
+                c.Tick(2, 0);
                 Assert.AreSame(original, _ports.Commands[2]);
                 c.SetBlocked(false);
                 Assert.IsFalse(c.CanAct, "The recovered Accepted result completes this player only.");
-                c.Tick(3, 0, 0, 0, 90);
+                c.Tick(3, 0);
                 Assert.AreEqual(3, _ports.Commands.Count);
             }
         }
@@ -143,10 +143,10 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             {
                 c.StartCharge();
                 var start = (StartChargeCommand)_ports.Commands[0];
-                c.Tick(0.75, 0, 0, 0, 90);
+                c.Tick(0.75, 0);
                 c.ReleaseFire();
                 _ports.Immediate = true;
-                c.Tick(1, 0, 0, 0, 90);
+                c.Tick(1, 0);
                 Assert.AreEqual(3, _ports.Commands.Count);
                 Assert.AreSame(start, _ports.Commands[1]);
                 var fire = (FireCommand)_ports.Commands[2];
@@ -176,7 +176,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 Assert.AreEqual(32, _ports.Commands.Count);
                 Assert.AreEqual(2, _ports.Commands[31].TurnId);
                 _ports.Immediate = true;
-                c.Tick(1, 0, 0, 0, 90);
+                c.Tick(1, 0);
                 Assert.AreSame(_ports.Commands[31], _ports.Commands[32], "Never replay retired-turn commands.");
             }
         }
@@ -189,17 +189,17 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             using (var c = Open(identity))
             {
                 c.Jump(); c.Jump();
-                c.Tick(1, 0, 0, 0, 90);
-                c.Tick(1.01, 0, 0, 0, 90);
+                c.Tick(1, 0);
+                c.Tick(1.01, 0);
                 Assert.AreEqual(3, _ports.Commands.Count);
-                c.Tick(1.25, 0, 0, 0, 90);
+                c.Tick(1.25, 0);
                 Assert.AreEqual(4, _ports.Commands.Count);
                 _ports.Phase = TurnPhase.Resolve; _ports.Notify();
-                c.Tick(3, 0, 0, 0, 90);
+                c.Tick(3, 0);
                 Assert.AreEqual(4, _ports.Commands.Count);
                 _ports.Phase = TurnPhase.ActTogether; _ports.Notify();
                 identity.UpdateControlRevision(2);
-                c.Tick(4, 0, 0, 0, 90);
+                c.Tick(4, 0);
                 Assert.AreEqual(4, _ports.Commands.Count);
             }
         }
@@ -225,7 +225,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             _ports.Ready = ready; _ports.Finished = finished; _ports.ActiveTeam = active;
             using (var c = Open())
             {
-                c.Jump(); c.EndTurn(); c.StartCharge(); c.Tick(1, 1, 1, 0.1f, 90);
+                c.Jump(); c.EndTurn(); c.StartCharge(); c.Tick(1, 1);
                 Assert.AreEqual(0, _ports.Commands.Count);
                 Assert.AreEqual(0, _ports.Moves.Count);
             }
@@ -250,15 +250,112 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         }
 
         [Test]
-        public void DigSendsTheCurrentAimRelativeToFacingAndNoPosition()
+        public void TheGoblinFacesThePointerEvenWhileWalkingTheOtherWay()
         {
             using (var c = Open())
             {
-                c.Dig();
-                Assert.AreEqual(1, _ports.Commands.Count);
-                var dig = (DigCommand)_ports.Commands[0];
-                Assert.AreEqual(c.AimDegrees, dig.AimDegrees);
-                Assert.AreEqual(ActionType.Dig, dig.Type);
+                c.PointAt(-1, 1, Facing.Right); // up and behind: world 135°
+                c.Tick(0, 1);
+                Assert.AreEqual(Facing.Left, c.AimFacing);
+                Assert.AreEqual((1f, Facing.Left), (_ports.Moves[0].Axis, _ports.Moves[0].Facing),
+                    "walking right while pointing left");
+                Assert.AreEqual(45, c.AimDegrees, 1e-3);
+                Assert.AreEqual(135, c.AimWorldDegrees, 1e-3);
+
+                c.Tick(0.1, 0);
+                c.PointAt(1, 1, Facing.Left);
+                c.Tick(0.2, 0);
+                Assert.AreEqual((0f, Facing.Right), (_ports.Moves[_ports.Moves.Count - 1].Axis,
+                    _ports.Moves[_ports.Moves.Count - 1].Facing), "standing still, it turns with the pointer");
+                int sent = _ports.Moves.Count;
+                c.Tick(0.3, 0);
+                Assert.AreEqual(sent, _ports.Moves.Count, "nothing more to send while nothing changes");
+
+                c.PressPrimary();
+                Assert.AreEqual(Facing.Right, ((StartChargeCommand)_ports.Commands[0]).Facing);
+            }
+        }
+
+        [Test]
+        public void NumberKeysSelectTheOwnedItemInThatPlace()
+        {
+            using (var c = Open())
+            {
+                c.SelectSlot(0);
+                Assert.IsEmpty(_ports.Commands, "the first item is already selected");
+                c.SelectSlot(2);
+                Assert.AreEqual(FirstPlayableIds.Shovel, ((SelectWeaponCommand)_ports.Commands[0]).WeaponId,
+                    "slingshot, scrap bomb, shovel: the HUD order");
+                c.SelectSlot(8);
+                Assert.AreEqual(1, _ports.Commands.Count, "an empty place selects nothing");
+            }
+        }
+
+        [Test]
+        public void SecondPressFiresAndRightClickCancelsInstead()
+        {
+            using (var c = Open())
+            {
+                c.PointAt(1, 1, Facing.Right);
+                c.Tick(0, 0);
+                c.PressPrimary();
+                Assert.IsTrue(c.HasCharge);
+                c.Tick(0.75, 0);
+                c.PressPrimary();
+                var fire = (FireCommand)_ports.Commands[1];
+                Assert.AreEqual(45, fire.AimDegrees, 1e-3);
+                Assert.AreEqual(Facing.Right, fire.Facing);
+                Assert.IsFalse(c.HasCharge);
+            }
+            _ports.Commands.Clear();
+            using (var c = Open())
+            {
+                c.PressPrimary();
+                c.CancelCharge();
+                Assert.IsInstanceOf<StartChargeCommand>(_ports.Commands[0]);
+                Assert.IsInstanceOf<CancelChargeCommand>(_ports.Commands[1]);
+                Assert.AreEqual(2, _ports.Commands.Count, "Cancelling never fires.");
+            }
+        }
+
+        [Test]
+        public void LockedAimIgnoresThePointerUntilUnlocked()
+        {
+            using (var c = Open())
+            {
+                c.PointAt(1, 1, Facing.Right);
+                c.Tick(0, 0);
+                c.ToggleAimLock();
+                c.PointAt(1, -1, Facing.Right);
+                c.Tick(0.1, 0);
+                Assert.AreEqual(45, c.AimDegrees, 1e-3);
+                c.PressPrimary();
+                Assert.AreEqual(45, ((StartChargeCommand)_ports.Commands[0]).AimDegrees, 1e-3, "A locked aim still fires.");
+                c.ToggleAimLock();
+                c.PointAt(1, -1, Facing.Right);
+                c.Tick(0.2, 0);
+                Assert.AreEqual(-45, c.AimDegrees, 1e-3);
+            }
+        }
+
+        [Test]
+        public void TheShovelDigsForAsLongAsTheButtonIsHeld()
+        {
+            _ports.Weapon = FirstPlayableIds.Shovel;
+            using (var c = Open())
+            {
+                c.PointAt(1, -1, Facing.Right);
+                c.Tick(0, 0);
+                c.PressPrimary();
+                var start = (StartChargeCommand)_ports.Commands[0];
+                Assert.AreEqual((FirstPlayableIds.Shovel, -45f), (start.WeaponId, start.AimDegrees));
+                Assert.AreEqual(0, c.PreviewPower01, "a held item has no power");
+                c.Tick(1, 0);
+                c.PressPrimary();
+                Assert.AreEqual(1, _ports.Commands.Count, "another press does not fire a hold");
+                c.ReleasePrimary();
+                Assert.IsInstanceOf<CancelChargeCommand>(_ports.Commands[1], "letting go ends the hold");
+                Assert.IsFalse(c.HasCharge);
             }
         }
 
@@ -436,6 +533,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             public uint TurnId = 1;
             public TeamId ActiveTeam = TeamId.TeamA;
             public TurnPhase Phase = TurnPhase.ActTogether;
+            public string Weapon = FirstPlayableIds.Slingshot;
             public long NowMs => 0;
             public event Action<CommandResult> ResultReceived;
             public event Action StateChanged;
@@ -461,7 +559,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 return OperationResult<MatchReadModel>.Success(new MatchReadModel(1, 1, Ready,
                     new MatchState("match", GameMode.OfflinePractice, MatchFormat.TwoVsTwo, "arena", MatchStatus.Running),
                     turn, players, chars, new[] { new EnergyState(7, new EnergyAmount(0), new EnergyAmount(100), 1) },
-                    null, new WeaponSelectionState(7, FirstPlayableIds.Slingshot, 0), null,
+                    null, new WeaponSelectionState(7, Weapon, 0), null,
                     new WindState(1, new Vector2Data(0, 0)), null, null));
             }
             public OperationResult<GameStateSnapshot> Read()
