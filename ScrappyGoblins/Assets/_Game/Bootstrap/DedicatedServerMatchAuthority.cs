@@ -91,7 +91,7 @@ namespace ScrappyGoblins.Bootstrap
 
                     characters.Register(player.ActorId, character.Definition);
                     energy.Register(player.ActorId);
-                    Facing facing = spawnPos.X > arenaBounds.center.x ? Facing.Left : Facing.Right;
+                    Facing facing = LocalHotseatMatch.SpawnFacing(spawnPos.X, arenaBounds);
                     movement.Register(player.ActorId, motor, character.Movement, facing);
                     combat.Register(player.ActorId, player.TeamId);
                     weapons.Register(player.ActorId, basicWeapons);

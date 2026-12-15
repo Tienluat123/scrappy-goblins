@@ -114,7 +114,7 @@ namespace ScrappyGoblins.Bootstrap
                 Energy.Register(actorId);
                 Vector3 at = seat.Goblin.transform.position;
                 // Each goblin starts facing the arena centre, so its first shot aims at the other side.
-                Facing facing = at.x > parts.Bounds.center.x ? Facing.Left : Facing.Right;
+                Facing facing = SpawnFacing(at.x, parts.Bounds);
                 movement.Register(actorId, seat.Goblin, character.Movement, facing);
                 combat.Register(actorId, seat.Player.TeamId);
                 weapons.Register(actorId, basic);
@@ -149,6 +149,8 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (!_disposed) Match.Tick();
         }
+
+        public static Facing SpawnFacing(float x, Rect bounds) => x > bounds.center.x ? Facing.Left : Facing.Right;
 
         /// <summary>
         /// The active team's first goblin still acting: teammates share the keyboard in seat order and pass it on
