@@ -46,6 +46,16 @@ namespace ScrappyGoblins.Bootstrap
 
         private void Start()
         {
+            TryInstall();
+        }
+
+        /// <summary>
+        /// The Dedicated Server creates <see cref="MatchSessionManager"/> in <c>DedicatedServerBootstrap.Start</c>,
+        /// which runs after this scene's <c>Start</c>; keep retrying until the session exists (M02-TEST-002).
+        /// </summary>
+        private void TryInstall()
+        {
+            if (_coordinator != null) return;
             MatchSessionManager session = MatchSessionManager.Instance;
             if (session == null) return;
 
@@ -76,6 +86,7 @@ namespace ScrappyGoblins.Bootstrap
 
         private void FixedUpdate()
         {
+            if (_coordinator == null) TryInstall();
             _coordinator?.Tick();
         }
 

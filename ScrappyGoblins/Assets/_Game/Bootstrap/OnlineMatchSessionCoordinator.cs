@@ -179,6 +179,8 @@ namespace ScrappyGoblins.Bootstrap
 
                 _session.ServerCommands?.AttachDispatcher(authority.Authority.Actions);
                 _session.ServerStateSync?.AttachSource(authority.SyncSource);
+                UnityEngine.Debug.Log(
+                    $"[INT-001] Dedicated server match started (arena='{_arenaId}', format={_boundAdmission.Format}, players={setup.Roster.Count}).");
             }
             catch (Exception ex)
             {
