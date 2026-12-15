@@ -580,6 +580,121 @@ namespace ScrappyGoblins.Tests.EditMode
             }
         }
 
+        [Test]
+        public void Test001_DroppedTerrainDelta_TriggersBaselineResyncAndConverges_AndRejectsWrongOwnerAndDuplicateCommands()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat1, out _));
+            Assert.IsTrue(roster.TryAdmit(2, out SessionAssignment seat2, out _));
+            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) });
+
+            var clock = new Clock();
+            using (DedicatedServerMatchAuthority authority = CreateAuthority(setup, clock))
+            {
+                Assert.IsTrue(authority.Start().IsSuccess);
+
+                var client1 = new ClientStateReplica(MatchId, seat1.ActorId);
+                var client2 = new ClientStateReplica(MatchId, seat2.ActorId);
+                Assert.IsTrue(client2.Terrain.TryGetMask("main", out _) == false);
+
+                bool dropRev1TerrainDeltaForClient2 = false;
+                int client2BaselineRequests = 0;
+
+                ServerStateSync sync = null;
+                sync = new ServerStateSync(authority.SyncSource, (cid, name, bytes, _) =>
+                {
+                    if (cid == 2 && dropRev1TerrainDeltaForClient2 && name == StateSyncCodec.TerrainDeltaMessageName)
+                    {
+                        Assert.IsTrue(StateSyncCodec.TryDecodeTerrainDelta(bytes, out var dropped, out string _));
+                        if (dropped.TerrainRevision == 1) return;
+                    }
+                    Deliver(cid == 1 ? client1 : client2, name, bytes);
+                }, () => 0);
+
+                client2.BaselineRequested += req =>
+                {
+                    client2BaselineRequests++;
+                    sync.HandleBaselineRequest(2, req);
+                };
+
+                using (sync)
+                {
+                    sync.AddRecipient(1, seat1.ActorId);
+                    sync.AddRecipient(2, seat2.ActorId);
+                    Assert.IsTrue(client2.Terrain.TryGetMask("main", out TerrainMask client2InitialMask));
+
+                    TeamId activeTeam = authority.Match.Turn.Read().ActiveTeam;
+                    SessionAssignment activeSeat = seat1.Team == activeTeam ? seat1 : seat2;
+                    SessionAssignment inactiveSeat = seat1.Team == activeTeam ? seat2 : seat1;
+
+                    // Wrong-owner command: inactive client spoofing active actor's ID -> rejected, zero mutation.
+                    double initialEnergy = authority.SyncSource.ReadSnapshot().Value.Energy
+                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value;
+                    var gateway = new CommandGateway(MatchId, authority.Authority.Actions);
+                    OperationResult<CommandResult> wrongOwner = gateway.Route(
+                        inactiveSeat.ToCommandContext(),
+                        new DigCommand(MatchId, activeSeat.ActorId, 1, 1, -85f));
+                    Assert.AreNotEqual(ActionStatus.Accepted, wrongOwner.Value.Status);
+                    Assert.AreEqual(initialEnergy, authority.SyncSource.ReadSnapshot().Value.Energy
+                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
+
+                    // Valid Dig #1 (rev 1) with delta dropped for client 2.
+                    dropRev1TerrainDeltaForClient2 = true;
+                    OperationResult<CommandResult> dig1 = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new DigCommand(MatchId, activeSeat.ActorId, 1, 10, -85f));
+                    Assert.AreEqual(ActionStatus.Accepted, dig1.Value.Status);
+                    double energyAfterDig1 = authority.SyncSource.ReadSnapshot().Value.Energy
+                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value;
+                    Assert.Less(energyAfterDig1, initialEnergy);
+
+                    // Duplicate RequestId = 10 (identical retry) -> idempotent cached result, zero extra Energy or terrain mutation.
+                    OperationResult<CommandResult> dup = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new DigCommand(MatchId, activeSeat.ActorId, 1, 10, -85f));
+                    Assert.AreEqual(dig1.Value.MatchRevision, dup.Value.MatchRevision);
+                    Assert.AreEqual(energyAfterDig1, authority.SyncSource.ReadSnapshot().Value.Energy
+                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
+                    Assert.AreEqual(1UL, authority.Terrain.Revision);
+
+                    // Conflicting RequestId = 10 (different payload) -> rejected with RequestConflict, zero mutation.
+                    OperationResult<CommandResult> conflict = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new DigCommand(MatchId, activeSeat.ActorId, 1, 10, -70f));
+                    Assert.AreEqual(ActionStatus.Rejected, conflict.Value.Status);
+                    Assert.AreEqual(ActionError.RequestConflict, conflict.Value.Error);
+                    Assert.AreEqual(energyAfterDig1, authority.SyncSource.ReadSnapshot().Value.Energy
+                        .Single(e => e.ActorId == activeSeat.ActorId).CurrentEnergy.Value, 0.0001);
+                    Assert.AreEqual(1UL, authority.Terrain.Revision);
+
+                    sync.Tick(0.1);
+                    Assert.AreEqual(1UL, client1.Terrain.ReadStates().Single().Revision);
+                    Assert.GreaterOrEqual(client2BaselineRequests, 1,
+                        "Dropping rev 1 TerrainDelta must trigger a baseline resync request.");
+                    Assert.AreEqual(1UL, client2.Terrain.ReadStates().Single().Revision);
+
+                    // Valid Dig #2 (rev 2) at a nearby angle -> both clients converge to rev 2.
+                    dropRev1TerrainDeltaForClient2 = false;
+                    OperationResult<CommandResult> dig2 = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new DigCommand(MatchId, activeSeat.ActorId, 1, 11, -60f));
+                    Assert.AreEqual(ActionStatus.Accepted, dig2.Value.Status, $"dig2 error={dig2.Value.Error}");
+                    sync.Tick(0.2);
+
+                    Assert.GreaterOrEqual(client2BaselineRequests, 1);
+                    Assert.AreEqual(2UL, authority.Terrain.Revision);
+                    Assert.AreEqual(2UL, client1.Terrain.ReadStates().Single().Revision);
+                    Assert.AreEqual(2UL, client2.Terrain.ReadStates().Single().Revision);
+
+                    Assert.IsTrue(client1.Terrain.TryGetMask("main", out TerrainMask mask1));
+                    Assert.IsTrue(client2.Terrain.TryGetMask("main", out TerrainMask mask2));
+                    Assert.AreSame(client2InitialMask, mask2, "Resync must preserve the bound TerrainMask instance.");
+                    CollectionAssert.AreEqual(authority.Terrain.Mask.CopyCells(), mask1.CopyCells());
+                    CollectionAssert.AreEqual(authority.Terrain.Mask.CopyCells(), mask2.CopyCells());
+                }
+            }
+        }
+
         private DedicatedServerMatchAuthority CreateAuthority(MatchSetup setup, Clock clock)
         {
             var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();

@@ -25,6 +25,7 @@ namespace ScrappyGoblins.Bootstrap
         private readonly Transform _projectilesParent;
 
         private readonly Dictionary<ulong, GoblinView> _goblins = new Dictionary<ulong, GoblinView>();
+        private readonly Dictionary<ulong, MovementState> _movementByActor = new Dictionary<ulong, MovementState>();
         private readonly Dictionary<ulong, ProjectileBody> _projectiles = new Dictionary<ulong, ProjectileBody>();
         private readonly HashSet<ulong> _activeProjectileIds = new HashSet<ulong>();
         private readonly List<ulong> _staleProjectileIds = new List<ulong>();
@@ -76,18 +77,18 @@ namespace ScrappyGoblins.Bootstrap
 
         private void SyncGoblins(GameStateSnapshot snapshot)
         {
-            var movementByActor = new Dictionary<ulong, MovementState>(snapshot.Movement.Count);
+            _movementByActor.Clear();
             for (int i = 0; i < snapshot.Movement.Count; i++)
             {
                 MovementState mv = snapshot.Movement[i];
-                movementByActor[mv.ActorId] = mv;
+                _movementByActor[mv.ActorId] = mv;
             }
 
             bool goblinsChanged = false;
             for (int i = 0; i < snapshot.Players.Count; i++)
             {
                 PlayerState player = snapshot.Players[i];
-                bool hasMovement = movementByActor.TryGetValue(player.ActorId, out MovementState mv);
+                bool hasMovement = _movementByActor.TryGetValue(player.ActorId, out MovementState mv);
 
                 if (!_goblins.TryGetValue(player.ActorId, out GoblinView view) || view == null)
                 {
@@ -98,7 +99,8 @@ namespace ScrappyGoblins.Bootstrap
                     motor.enabled = false;
                     DisablePhysics(motor.gameObject);
 
-                    view = motor.GetComponent<GoblinView>() ?? motor.gameObject.AddComponent<GoblinView>();
+                    if (!motor.TryGetComponent(out view))
+                        throw new InvalidOperationException($"Goblin prefab '{_goblinPrefab.name}' is missing a GoblinView component.");
                     view.Bind(player.ActorId);
                     _goblins[player.ActorId] = view;
                     goblinsChanged = true;
