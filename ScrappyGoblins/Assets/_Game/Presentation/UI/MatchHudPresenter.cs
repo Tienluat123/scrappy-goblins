@@ -123,7 +123,8 @@ namespace ScrappyGoblins.Presentation.UI
         private void OnResult(CommandResult result)
         {
             if (_disposed || Result != null || result.MatchId != _identity.MatchId || result.ActorId != _identity.ActorId) return;
-            Feedback = result.Status == ActionStatus.Accepted ? "Action accepted." : result.Error switch
+            // An accepted action already shows in the world; only a rejection needs words.
+            Feedback = result.Status == ActionStatus.Accepted ? "" : result.Error switch
             {
                 ActionError.InsufficientEnergy => "Not enough Energy.",
                 ActionError.StaleTurn => "The turn has changed.",

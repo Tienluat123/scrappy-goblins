@@ -114,16 +114,19 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
     public sealed class HudTests
     {
         [Test]
-        public void ActionFeedbackClearsWhenTheTurnChangesOrTheBaselineIsLost()
+        public void OnlyRejectionsShowFeedbackAndItClearsWithTheTurnOrTheBaseline()
         {
             var ports = new Ports();
             using (var input = Input(ports, 7, 1))
             using (var hud = new MatchHudPresenter(Context(ports), Data(), new ClientInputIdentity("match", 7, 1), input))
             {
                 input.Jump();
-                Assert.AreEqual("Action accepted.", hud.Feedback);
+                Assert.IsEmpty(hud.Feedback, "An accepted action needs no message.");
+                ports.Error = ActionError.InsufficientEnergy;
+                input.Jump();
+                Assert.AreEqual("Not enough Energy.", hud.Feedback);
                 ports.Notify();
-                Assert.AreEqual("Action accepted.", hud.Feedback);
+                Assert.AreEqual("Not enough Energy.", hud.Feedback);
                 ports.TurnId++; ports.Revision++; ports.Notify();
                 Assert.IsEmpty(hud.Feedback);
                 input.Jump();
@@ -211,6 +214,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public int Health = 90;
             public bool Ready = true;
             public List<GameplayCommand> Commands = new List<GameplayCommand>();
+            public ActionError? Error;
             public event Action<CommandResult> ResultReceived;
             public event Action StateChanged;
             public event Action<ConfirmedGameplayEvent> EventReceived { add { } remove { } }
@@ -218,7 +222,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public SubmissionReceipt Submit(GameplayCommand command)
             {
                 Commands.Add(command);
-                ResultReceived?.Invoke(new CommandResult("match", command.ActorId, command.RequestId, ActionStatus.Accepted, null, Revision));
+                ResultReceived?.Invoke(new CommandResult("match", command.ActorId, command.RequestId,
+                    Error.HasValue ? ActionStatus.Rejected : ActionStatus.Accepted, Error, Revision));
                 return new SubmissionReceipt(command.RequestId, SubmissionStatus.Queued);
             }
             public bool TrySubmitMoveInput(MoveInput input) => true;
