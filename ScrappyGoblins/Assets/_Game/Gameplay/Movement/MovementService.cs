@@ -51,14 +51,15 @@ namespace ScrappyGoblins.Gameplay.Movement
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
         }
 
-        public void Register(ulong actorId, GoblinMotor motor, MovementConfig config)
+        /// <param name="facing">Facing at spawn; aim is relative to it until the first move input.</param>
+        public void Register(ulong actorId, GoblinMotor motor, MovementConfig config, Facing facing = Facing.Right)
         {
             if (motor == null) throw new ArgumentNullException(nameof(motor));
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (_actors.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already moves.");
             motor.Body.mass = config.Mass;
             motor.Bind(this, actorId);
-            _actors.Add(actorId, new Actor(actorId, motor, config));
+            _actors.Add(actorId, new Actor(actorId, motor, config) { Facing = facing });
         }
 
         public MovementState Read(ulong actorId)

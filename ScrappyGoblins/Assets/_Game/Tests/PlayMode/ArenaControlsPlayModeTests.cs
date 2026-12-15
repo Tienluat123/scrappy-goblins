@@ -1,0 +1,214 @@
+#if UNITY_EDITOR && !UNITY_SERVER
+using System.Collections;
+using NUnit.Framework;
+using ScrappyGoblins.Bootstrap;
+using ScrappyGoblins.Bootstrap.UI;
+using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.UI;
+using ScrappyGoblins.Shared;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace ScrappyGoblins.Tests.PlayMode.INT001
+{
+    /// <summary>
+    /// INT-001 acceptance handed over from UI-001 (#85): the keyboard and mouse controls and the camera, against the
+    /// real local match in Arena_Prototype rather than mock ports.
+    /// </summary>
+    public sealed class ArenaControlsPlayModeTests : InputTestFixture
+    {
+        private Keyboard _keyboard;
+        private Mouse _mouse;
+        private OfflineArenaInstaller _arena;
+        private ClientPresentationRoot _root;
+
+        public override void TearDown()
+        {
+            foreach (var flow in Object.FindObjectsByType<ClientMenuFlow>(FindObjectsSortMode.None)) Object.Destroy(flow.gameObject);
+            foreach (var session in Object.FindObjectsByType<MatchSessionManager>(FindObjectsSortMode.None)) Object.Destroy(session.gameObject);
+            base.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator ControlsReachTheRealMatchAndTheCameraFramesIt()
+        {
+            yield return EnterArena();
+            LocalSeat seat = _arena.Client.Controlled;
+            Rigidbody2D body = seat.Goblin.GetComponent<Rigidbody2D>();
+            Camera camera = Camera.main;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.That(camera.WorldToViewportPoint(body.position).x, Is.InRange(.1f, .9f), "The camera follows the active goblin.");
+
+            // A/D: MoveInput reaches Movement, moves the goblin and spends Energy.
+            float x = body.position.x; double energy = Energy(seat);
+            // Either team may start, and both spawn near an edge: walk towards the centre.
+            float direction = x < 0 ? 1 : -1;
+            var walk = x < 0 ? _keyboard.dKey : _keyboard.aKey;
+            Press(walk);
+            for (int i = 0; i < 30; i++) yield return new WaitForFixedUpdate();
+            Release(walk);
+            for (int i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
+            Assert.Greater((body.position.x - x) * direction, 0.2f, "A/D walks the goblin.");
+            Assert.Less(Energy(seat), energy, "Walking spends Energy.");
+
+            // W: JumpCommand lifts the goblin.
+            float ground = body.position.y, top = ground;
+            Press(_keyboard.wKey); yield return null; Release(_keyboard.wKey);
+            for (int i = 0; i < 30; i++) { yield return new WaitForFixedUpdate(); top = Mathf.Max(top, body.position.y); }
+            Assert.Greater(top, ground + 0.2f, "W jumps.");
+            for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate();
+
+            // Arrows: local aim only.
+            float aim = _root.Input.Controller.AimDegrees;
+            Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(0.3f); Release(_keyboard.upArrowKey);
+            yield return null;
+            Assert.Greater(_root.Input.Controller.AimDegrees, aim, "Up arrow raises the aim.");
+            Press(_keyboard.downArrowKey); yield return new WaitForSecondsRealtime(2f); Release(_keyboard.downArrowKey);
+            yield return null;
+            Assert.Less(_root.Input.Controller.AimDegrees, 0, "Down arrow aims into the ground.");
+
+            // F: DigCommand with the current aim carves terrain and costs Energy.
+            energy = Energy(seat);
+            Press(_keyboard.fKey); yield return null; Release(_keyboard.fKey);
+            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            Assert.Less(Energy(seat), energy, "F digs into the ground.");
+
+            // Mouse wheel and the HUD buttons zoom; V shows the whole arena; Shift+drag pans; R follows again.
+            Set(_mouse.position, new Vector2(camera.pixelWidth * 0.5f, camera.pixelHeight * 0.6f));
+            yield return null;
+            float size = _root.CameraRig.ManualSize;
+            Set(_mouse.scroll, new Vector2(0, -120)); yield return null; Set(_mouse.scroll, Vector2.zero);
+            yield return null;
+            Assert.Greater(_root.CameraRig.ManualSize, size, "Scrolling down zooms out.");
+            size = _root.CameraRig.ManualSize;
+            FindButton("ZoomInButton").onClick.Invoke();
+            Assert.Less(_root.CameraRig.ManualSize, size, "The + button zooms in.");
+
+            Press(_keyboard.vKey); yield return null; Release(_keyboard.vKey);
+            yield return null;
+            Assert.Less(Vector2.Distance(_root.CameraRig.FocusPosition, new Rect(-16, -9, 32, 18).center), 0.5f,
+                "V frames the whole arena.");
+            Press(_keyboard.rKey); yield return null; Release(_keyboard.rKey);
+            yield return null;
+            Assert.IsFalse(_root.CameraRig.IsFreeLook);
+
+            Press(_keyboard.leftShiftKey); Press(_mouse.leftButton);
+            for (int i = 0; i < 3; i++) { Set(_mouse.delta, new Vector2(-40, 0)); yield return null; }
+            Release(_mouse.leftButton); Release(_keyboard.leftShiftKey);
+            yield return null;
+            Assert.IsTrue(_root.CameraRig.IsFreeLook, "Shift+drag pans away from the goblin.");
+            Press(_keyboard.rKey); yield return null; Release(_keyboard.rKey);
+            yield return null;
+            Assert.IsFalse(_root.CameraRig.IsFreeLook, "R returns to following the goblin.");
+
+            // Space: hold to charge, release to fire. The camera frames the live projectile until it lands.
+            Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(1.5f); Release(_keyboard.upArrowKey);
+            energy = Energy(seat);
+            Press(_keyboard.spaceKey); yield return new WaitForSecondsRealtime(0.4f); Release(_keyboard.spaceKey);
+            int seen = 0, framed = 0;
+            for (int i = 0; i < 300 && (seen == 0 || _arena.Match.Projectiles.ActiveCount > 0); i++)
+            {
+                yield return null;
+                foreach (ProjectileState projectile in _arena.Match.Projectiles.Read())
+                {
+                    seen++;
+                    Vector3 view = camera.WorldToViewportPoint(new Vector3(projectile.Position.X, projectile.Position.Y));
+                    if (view.x > 0 && view.x < 1 && view.y > 0 && view.y < 1) framed++;
+                }
+            }
+            Assert.Greater(seen, 0, $"Space fires a real projectile ({FeedbackText()}).");
+            Assert.Less(Energy(seat), energy, "Firing spends Energy.");
+            Assert.Greater(framed, seen / 2, $"The camera keeps the flying projectile on screen ({framed}/{seen} frames).");
+
+            // Enter ends the action; Resolve runs and the other team gets the keyboard.
+            Press(_keyboard.enterKey); yield return null; Release(_keyboard.enterKey);
+            for (int i = 0; i < 120 && _arena.Match.ReadTurn().Phase != TurnPhase.Resolve; i++) yield return new WaitForFixedUpdate();
+            Assert.AreEqual(TurnPhase.Resolve, _arena.Match.ReadTurn().Phase, "Enter ends the action and starts Resolve.");
+            for (int i = 0; i < 600 && _arena.Match.ReadTurn().Phase != TurnPhase.ActTogether; i++) yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.AreNotEqual(seat.Player.ActorId, _arena.Client.Controlled.Player.ActorId, "The keyboard moves to the other team.");
+
+            // Escape opens the match menu; gameplay keys do nothing until it closes.
+            Press(_keyboard.escapeKey); yield return null; Release(_keyboard.escapeKey);
+            yield return null;
+            Assert.IsTrue(_root.Hud.IsModal, "Escape opens the match menu.");
+            LocalSeat next = _arena.Client.Controlled;
+            energy = Energy(next);
+            Press(_keyboard.dKey);
+            for (int i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
+            Release(_keyboard.dKey);
+            Assert.AreEqual(energy, Energy(next), "The open menu blocks movement.");
+        }
+
+        [UnityTest]
+        public IEnumerator EachWeaponFiresItsOwnProjectileBody()
+        {
+            yield return EnterArena();
+            foreach (string weaponId in new[] { FirstPlayableIds.Slingshot, FirstPlayableIds.ScrapBomb })
+            {
+                LocalSeat seat = _arena.Client.Controlled;
+                // A seat switch re-reads the real window focus, which an Editor in the background does not have.
+                _root.Input.SendMessage("OnApplicationFocus", true);
+                for (int i = 0; i < 300 && !_root.Input.Controller.CanAct; i++) yield return null;
+                Assert.IsTrue(_root.Input.Controller.CanAct, "The active seat can act.");
+                _root.Input.Controller.SelectWeapon(weaponId);
+                for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+                Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(0.8f); Release(_keyboard.upArrowKey);
+                Press(_keyboard.spaceKey); yield return new WaitForSecondsRealtime(0.4f); Release(_keyboard.spaceKey);
+                for (int i = 0; i < 60 && _arena.Match.Projectiles.ActiveCount == 0; i++) yield return null;
+
+                Assert.AreEqual(1, _arena.Match.Projectiles.ActiveCount, $"{weaponId} fires ({FeedbackText()}).");
+                ProjectileState state = null;
+                foreach (ProjectileState projectile in _arena.Match.Projectiles.Read()) state = projectile;
+                Assert.AreEqual(weaponId, state.WeaponId);
+                ProjectileBody body = Object.FindFirstObjectByType<ProjectileBody>();
+                Assert.AreEqual(state.ProjectileDefinitionId, body.ProjectileDefinitionId,
+                    "The arena must draw the weapon's own body, not the Basic fallback.");
+
+                Press(_keyboard.enterKey); yield return null; Release(_keyboard.enterKey);
+                for (int i = 0; i < 900 && _arena.Client.Controlled == seat; i++) yield return new WaitForFixedUpdate();
+                Assert.AreNotSame(seat, _arena.Client.Controlled, "The turn passes to the other team.");
+            }
+        }
+
+        private IEnumerator EnterArena()
+        {
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _mouse = InputSystem.AddDevice<Mouse>();
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            foreach (var button in Object.FindFirstObjectByType<MainMenuView>().GetComponentsInChildren<Button>(true))
+                if (button.name == "PracticeButton") button.onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            yield return null;
+            _arena = Object.FindFirstObjectByType<OfflineArenaInstaller>();
+            Assert.IsNotNull(_arena?.Match, "START LOCAL must build the local match.");
+            _root = _arena.Client.Root;
+            _root.Input.SendMessage("OnApplicationFocus", true);
+            UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+            for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate(); // Let the spawned goblins land.
+        }
+
+        private string FeedbackText()
+        {
+            foreach (var text in _root.Hud.GetComponentsInChildren<Text>(true)) if (text.name == "ActionFeedback") return text.text;
+            return "?";
+        }
+
+        private double Energy(LocalSeat seat) => _arena.Match.Energy.Read(seat.Player.ActorId).CurrentEnergy.Value;
+
+        private Button FindButton(string name)
+        {
+            foreach (var button in _root.Hud.GetComponentsInChildren<Button>(true)) if (button.name == name) return button;
+            Assert.Fail("Missing HUD button " + name); return null;
+        }
+    }
+}
+#endif

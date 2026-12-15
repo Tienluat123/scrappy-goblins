@@ -10,6 +10,7 @@ using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Shared;
+using UnityEditor;
 using UnityEngine;
 using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
 
@@ -371,6 +372,35 @@ namespace ScrappyGoblins.Tests.EditMode
             wall.transform.position = center;
             wall.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 1);
             Physics2D.SyncTransforms();
+        }
+
+        [Test]
+        public void EachBasicProjectileDrawsWithItsOwnPrefab()
+        {
+            const string folder = "Assets/_Game/Content/Weapons/Basic/";
+            var slingshot = AssetDatabase.LoadAssetAtPath<ProjectileBody>(folder + "ProjectileBody_Slingshot.prefab");
+            var bomb = AssetDatabase.LoadAssetAtPath<ProjectileBody>(folder + "ProjectileBody_ScrapBomb.prefab");
+            Assert.AreEqual(SlingshotProjectile().ProjectileDefinitionId, slingshot.ProjectileDefinitionId);
+            Assert.AreEqual(ScrapBombProjectile().ProjectileDefinitionId, bomb.ProjectileDefinitionId);
+            var fallback = new GameObject("FallbackProjectile") { layer = LayerMask.NameToLayer("Projectile") };
+            _objects.Add(fallback);
+            fallback.AddComponent<Rigidbody2D>();
+            var service = new ProjectileService(_context, _combat, Physics(), fallback.AddComponent<ProjectileBody>(),
+                new Rect(-8, -6, 16, 12), new[] { slingshot, bomb });
+
+            _context.Events.BeginOperation();
+            service.Spawn(Shooter, Slingshot, SlingshotProjectile(), new Vector2(0, 3), Vector2.right);
+            service.Spawn(Shooter, ScrapBomb, ScrapBombProjectile(), new Vector2(1, 3), Vector2.right);
+            service.Spawn(Shooter, ScrapBomb, new ProjectileDefinition("unknown-projectile", new FloatRange(1, 1), 0, false,
+                1000, 1, DamageApplication.Direct, 0, 0, 0, 0.1f), new Vector2(2, 3), Vector2.right);
+            _context.Events.Commit();
+
+            string[] drawn = Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None)
+                .Where(x => x.ProjectileId != 0).OrderBy(x => x.ProjectileId).Select(x => x.ProjectileDefinitionId ?? "").ToArray();
+            CollectionAssert.AreEqual(new[] { "slingshot-projectile", "scrap-bomb-projectile", "" }, drawn,
+                "a definition without its own prefab falls back to the default body");
+            Assert.Throws<System.ArgumentException>(() => new ProjectileService(_context, _combat, Physics(), slingshot,
+                new Rect(-8, -6, 16, 12), new[] { slingshot, slingshot }));
         }
 
         /// <summary>A Scrap Bomb flying right at 10 u/s, without gravity or wind.</summary>

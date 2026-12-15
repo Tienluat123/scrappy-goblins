@@ -17,6 +17,8 @@ namespace ScrappyGoblins.Presentation.UI
         private ulong _revision;
         private bool _disposed;
         private bool _modal;
+        /// <summary>Both teams watch one screen (hot-seat), so the result names the winning team.</summary>
+        private readonly bool _sharedScreen;
         public MatchReadModel View { get; private set; }
         /// <summary>The official result, kept once published even if the baseline is lost during cleanup.</summary>
         public MatchResultSummary Result { get; private set; }
@@ -36,8 +38,9 @@ namespace ScrappyGoblins.Presentation.UI
         public event Action Changed;
 
         public MatchHudPresenter(PresentationContext context, FirstPlayableGameData data,
-            ClientInputIdentity identity, GameplayInputController input)
+            ClientInputIdentity identity, GameplayInputController input, bool sharedScreen = false)
         {
+            _sharedScreen = sharedScreen;
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _data = data ?? throw new ArgumentNullException(nameof(data));
             _identity = identity ?? throw new ArgumentNullException(nameof(identity));
@@ -106,7 +109,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             // MatchEnded is published once; a later copy can neither replace nor clear the shown result.
             if (Result != null || result == null || result.MatchId != _identity.MatchId) return;
-            Result = MatchResultSummary.From(result, _identity.ActorId);
+            Result = MatchResultSummary.From(result, _sharedScreen ? 0 : _identity.ActorId);
             Feedback = "";
         }
 
@@ -134,6 +137,7 @@ namespace ScrappyGoblins.Presentation.UI
                 ActionError.StaleTurn => "The turn has changed.",
                 ActionError.ActionNotAllowed => "You cannot act right now.",
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
+                ActionError.InvalidTarget => "Nothing there to act on. Aim at the ground to dig.",
                 _ => "Action rejected: " + result.Error
             };
             Refresh();

@@ -49,22 +49,17 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual("Arena_Prototype", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionMode.OfflinePractice, MatchSessionManager.Instance.Current.Mode);
             Assert.IsNotNull(MatchSessionManager.Instance.LocalAssignment);
-            var hud = Object.FindFirstObjectByType<MatchHudView>();
-            Assert.IsNotNull(hud);
-            Assert.IsFalse(hud.EndTurnButton.interactable, "No fabricated baseline before arena composition is ready.");
-            var oldEventSystem = EventSystem.current;
-            Assert.IsNotNull(oldEventSystem);
-            var ports = new WaitingPorts();
-            using var composition = MatchComposition.CreateOnlineClient(ports, ports, ports);
-            var seat = MatchSessionManager.Instance.LocalAssignment;
-            var root = ClientPresentationRoot.Install(composition,
-                FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne),
-                new ClientInputIdentity(seat.MatchId, seat.ActorId, 1), seat.PlayerId,
-                Camera.main, new Rect(-16, -9, 32, 18));
-            hud = root.Hud;
+            // INT-001 local path: the arena builds the offline match for the session's seat and replaces the waiting HUD.
+            var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
+            Assert.IsNotNull(installer?.Match, "START LOCAL must build the local match in the arena.");
+            Assert.AreEqual(MatchSessionManager.Instance.LocalAssignment.MatchId, installer.Match.MatchId);
+            Assert.AreEqual(MatchStatus.Running, installer.Match.Status);
             yield return null;
-            yield return null;
-            Assert.IsTrue(oldEventSystem == null, "The waiting HUD's owned EventSystem must be removed.");
+            Assert.AreEqual(1, Object.FindObjectsByType<MatchHudView>(FindObjectsSortMode.None).Length,
+                "The waiting HUD is replaced, not stacked under the match HUD.");
+            var hud = installer.Client.Root.Hud;
+            Assert.AreEqual(1, Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length,
+                "The waiting HUD's owned EventSystem must be removed.");
             Assert.IsNotNull(EventSystem.current, "The replacement HUD must retain a live EventSystem.");
             Assert.IsTrue(EventSystem.current.isActiveAndEnabled);
             Assert.IsTrue(EventSystem.current.transform.IsChildOf(hud.transform));
@@ -88,6 +83,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
+            Assert.IsTrue(installer == null, "Leaving the arena releases the local match with its scene.");
             Assert.IsTrue(FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton").interactable);
         }
 
@@ -162,16 +158,63 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.That(camera.WorldToViewportPoint(body.position).x, Is.InRange(.1f, .9f));
         }
 
-        private sealed class WaitingPorts : IActionRequestSender, IGameStateReader, IGameplayEventSource
+        [UnityTest]
+        public IEnumerator LocalPracticePlaysHotseatTurnsToAResultAndReturnsToMenu()
         {
-            public event System.Action<CommandResult> ResultReceived { add { } remove { } }
-            public event System.Action StateChanged { add { } remove { } }
-            public event System.Action<ConfirmedGameplayEvent> EventReceived { add { } remove { } }
-            public SubmissionReceipt Submit(GameplayCommand command) => new SubmissionReceipt(command.RequestId, SubmissionStatus.NotSent);
-            public bool TrySubmitMoveInput(MoveInput input) => false;
-            public bool TrySubmitChargeAim(ChargeAimInput input) => false;
-            public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Rejected(ActionError.ActionNotAllowed);
-            public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Rejected(ActionError.ActionNotAllowed);
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton").onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            yield return null;
+            var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
+            Assert.IsNotNull(installer?.Match);
+            var root = installer.Client.Root;
+            Assert.AreEqual(2, installer.Match.Seats.Count, "Offline Practice is a 1v1 on one screen.");
+            StringAssert.StartsWith("ROUND 1", root.Hud.BannerText, "Round 1's banner survives installing before Match.Start.");
+
+            // Dig reaches the arena's DigService through the seat's own sender; aiming into the ground spends Energy.
+            for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate(); // Let the spawned goblins land.
+            LocalSeat digger = installer.Client.Controlled;
+            double energy = installer.Match.Energy.Read(digger.Player.ActorId).CurrentEnergy.Value;
+            digger.Composition.Presentation.Actions.Submit(new DigCommand(installer.Match.MatchId, digger.Player.ActorId,
+                installer.Match.ReadTurn().TurnId, digger.Identity.NextRequestId(), -85f));
+            Assert.Less(installer.Match.Energy.Read(digger.Player.ActorId).CurrentEnergy.Value, energy,
+                "Digging into the arena terrain is accepted and paid for.");
+            root.Hud.TogglePause();
+            root.Input.ProcessFrame(Time.unscaledTimeAsDouble, 0.02f);
+            Assert.IsFalse(root.Input.Controller.CanAct, "The open match menu blocks gameplay input in the arena.");
+            root.Hud.TogglePause();
+
+            uint turn = installer.Match.ReadTurn().TurnId;
+            ulong actor = installer.Client.Controlled.Player.ActorId;
+            root.Hud.EndTurnButton.onClick.Invoke();
+            for (int i = 0; i < 600 && installer.Match.ReadTurn().TurnId == turn; i++) yield return new WaitForFixedUpdate();
+            yield return null; // The seat swap and banner land on the frame after the turn starts.
+            string banner = root.Hud.BannerText;
+            yield return null;
+            Assert.AreEqual(turn + 1, installer.Match.ReadTurn().TurnId);
+            string team = installer.Match.ReadTurn().ActiveTeam == TeamId.TeamA ? "TEAM A TURN" : "TEAM B TURN";
+            StringAssert.Contains(team, banner, "The new turn's banner shows on the shared screen.");
+            StringAssert.DoesNotContain("YOUR TEAM", banner, "A shared screen names the team.");
+            Assert.AreNotEqual(actor, installer.Client.Controlled.Player.ActorId, "The keyboard moves to the active team.");
+            Assert.AreSame(root, installer.Client.Root, "The seat swap keeps the same client root.");
+
+            LocalSeat loser = installer.Match.Seats[0];
+            var body = loser.Goblin.GetComponent<Rigidbody2D>();
+            body.position = new Vector2(-15.5f, -8.8f);
+            body.linearVelocity = new Vector2(0, -5);
+            for (int i = 0; i < 300 && root.Hud.ShownResult == null; i++) yield return new WaitForFixedUpdate();
+            yield return null;
+            Assert.AreEqual(MatchStatus.Finished, installer.Match.Status, "Falling into the abyss ends the 1v1.");
+            Assert.AreEqual("TEAM B WINS", root.Hud.ShownResult.Title);
+
+            FindButton(root.Hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return null;
+            Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
+            Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
+            Assert.AreEqual(0, Object.FindObjectsByType<ClientPresentationRoot>(FindObjectsSortMode.None).Length);
         }
 
         private static Button FindButton(GameObject root, string name)

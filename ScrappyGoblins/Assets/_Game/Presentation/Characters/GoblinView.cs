@@ -1,0 +1,50 @@
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Presentation.Characters
+{
+    /// <summary>
+    /// Placeholder look of one goblin on a client: team colour, facing and, while its local player may act, an arm
+    /// along the aim. It only draws what <see cref="GoblinViewPresenter"/> reads; whoever spawns the goblin binds it.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class GoblinView : MonoBehaviour
+    {
+        [Tooltip("Mirrored for Facing.Left; keep its X scale positive in the prefab.")]
+        [SerializeField] private Transform _visual;
+        [SerializeField] private SpriteRenderer _body;
+        [Tooltip("Not under the visual (its scale is not uniform); +X is world 0°, the view turns it to the aim.")]
+        [SerializeField] private Transform _aimPivot;
+        [SerializeField] private Color _teamA = new Color(0.36f, 0.62f, 0.92f);
+        [SerializeField] private Color _teamB = new Color(0.92f, 0.42f, 0.34f);
+        [SerializeField] private Color _noTeam = new Color(0.6f, 0.6f, 0.6f);
+        [SerializeField, Range(0, 1)] private float _eliminatedAlpha = 0.35f;
+
+        public ulong ActorId { get; private set; }
+
+        public void Bind(ulong actorId) => ActorId = actorId;
+
+        /// <param name="aimDegrees">Aim above the facing horizontal (4.6.9.1), or null to hide the arm.</param>
+        public void Show(TeamId team, Facing facing, bool eliminated, float? aimDegrees)
+        {
+            if (_body != null)
+            {
+                Color color = team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam;
+                if (eliminated) color.a *= _eliminatedAlpha;
+                _body.color = color;
+            }
+            if (_visual != null)
+            {
+                Vector3 scale = _visual.localScale;
+                scale.x = Mathf.Abs(scale.x) * (facing == Facing.Left ? -1 : 1);
+                _visual.localScale = scale;
+            }
+            if (_aimPivot == null) return;
+            bool aiming = aimDegrees.HasValue && !eliminated;
+            if (_aimPivot.gameObject.activeSelf != aiming) _aimPivot.gameObject.SetActive(aiming);
+            if (!aiming) return;
+            float world = facing == Facing.Left ? 180 - aimDegrees.Value : aimDegrees.Value;
+            _aimPivot.localRotation = Quaternion.Euler(0, 0, world);
+        }
+    }
+}
