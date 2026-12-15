@@ -13,7 +13,10 @@ Client và Dedicated Server được build từ cùng commit `develop` `e70752d`
 | Artifact | Vị trí | Cách chạy |
 | --- | --- | --- |
 | Linux Dedicated Server | Azure `40.83.74.173`, release `20261215145150-e70752d-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
-| Windows Client | `builds/client/windows-x64/ScrappyGoblins.exe` (build profile `Client_Windows`) | Mở exe, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
+| Windows Client | `builds/ScrappyGoblins-Client-Windows-e70752d.zip` (build profile `Client_Windows`) | Giải nén, mở `ScrappyGoblins.exe`, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
+| Linux Client | `builds/ScrappyGoblins-Client-Linux-e70752d.tar.gz` (build profile `Client_Linux`, IL2CPP) | `tar xzf` rồi chạy `./ScrappyGoblins-Linux/ScrappyGoblins.x86_64`, nhập địa chỉ như bản Windows |
+
+Thư mục `builds/` bị `.gitignore` loại trừ nên các gói client được chia sẻ trực tiếp cho thành viên, không nằm trong repository.
 
 Server đang chạy thể thức `1v1`; đổi sang `2v2` bằng `SG_SERVER_MATCH_FORMAT=2v2` trong `/etc/scrappy-goblins/match-server.env` rồi khởi động lại dịch vụ.
 
@@ -23,6 +26,7 @@ Server đang chạy thể thức `1v1`; đổi sang `2v2` bằng `SG_SERVER_MATC
 | --- | --- | --- |
 | Build Server_Linux bằng `build-dedicated-server.ps1` | Đạt | `[NET-002][BUILD][SUCCESS]`, 92,9 MB |
 | Build Client_Windows bằng `-activeBuildProfile` | Đạt | `Build Finished, Result: Success.` |
+| Build Client_Linux (IL2CPP) bằng `-activeBuildProfile` | Đạt | `Build Finished, Result: Success.`; `ldd` trong `debian:bookworm-slim` không thiếu thư viện. Chưa chạy thử giao diện trên máy Linux |
 | Chạy server trong container `debian:bookworm-slim` | Đạt | `[NET-002][READY]` rồi `[NET-002][STOPPED]`, mã thoát `0` |
 | Triển khai lên Azure | Đạt | `health.json` báo `"ready"`, journal có `[NET-002][READY] ... format=OneVsOne` |
 
