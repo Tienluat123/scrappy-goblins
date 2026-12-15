@@ -259,7 +259,7 @@ TerrainProgress ReadProgress();
 
 GP-003 triển khai `TerrainService` cho một terrain mỗi trận. `TerrainMask` nằm ở Shared để authority, bản sao Client và phần hiển thị cùng áp dụng một phép khoét: chỉ xóa ô Destructible có tâm nằm trong hình tròn, ô Indestructible giữ nguyên. Mỗi lần khoét xóa được ít nhất một ô tăng revision thêm 1; khoét vào vùng đã trống vẫn thành công ở revision hiện tại.
 
-`PlanDig` thuần kiểm tra: đoạn từ điểm đào tới tâm đào không được đi qua ô bất hoại và trong bán kính phải còn ô phá được, nếu không trả `InvalidTarget` để bên điều phối không trừ Energy. `DigService` (Gameplay, được `ActionDispatcher` gọi) điều phối Dig: kiểm tra goblin còn sống, quyền lượt, `aimDegrees` nằm trong tầm góc ngắm và đủ Energy, lấy vị trí và hướng mặt từ Movement, rồi trừ phí và khoét trong cùng một operation. Hướng mặt đổi theo `MoveInput` khác 0 được chấp nhận gần nhất, kể cả khi bị tường chặn; mặc định quay phải. Trận không có terrain thì Dig trả `ActionNotAllowed`.
+`PlanDig` thuần kiểm tra: đoạn từ điểm đào tới tâm đào không được đi qua ô bất hoại và trong bán kính phải còn ô phá được, nếu không trả `InvalidTarget` để bên điều phối không trừ Energy. `DigService` (Gameplay) thực hiện một lần đào cho `WeaponService`, chủ của vật phẩm có `ItemEffect.Dig`: kiểm tra goblin còn sống, quyền lượt và đủ Energy, lấy vị trí từ Movement, rồi trừ phí và khoét trong cùng một operation. Góc và hướng mặt lấy từ charge hoặc `UseItemCommand` đã được `WeaponService` kiểm tra. Shovel là vật phẩm `Hold`: `WeaponService.Tick`, chạy mỗi bước Act của trận, đào một nhịp mỗi `HoldSliceMs` (200 ms) theo góc mới nhất, phí mỗi nhịp bằng `energyCost` × 0,2. Nhịp `InvalidTarget` không trừ phí và goblin vẫn giữ; thiếu Energy hoặc mất quyền thì charge chuyển Canceled. Trận không có terrain thì vật phẩm Dig trả `ActionNotAllowed`.
 
 `TerrainColliderBuilder` dựng lại collider của các chunk bị ảnh hưởng ở FixedUpdate kế tiếp, chạy sau script khác nên kịp trước bước physics. Trước đó tiến độ là Pending; xong thì Ready với `ColliderRevision` bằng revision hiện tại; lỗi dựng chuyển Faulted. `TerrainChanged` phát khi commit, không chứng minh collider sẵn sàng; Resolution đọc `ReadProgress` trước khi chuyển lượt.
 
@@ -356,7 +356,7 @@ Truy vấn state chi tiết dùng bản đọc Game State khi phù hợp, không
 | Mốc | Xử lý |
 | --- | --- |
 | Bắt đầu | Gắn charge với match, actor, TurnId và vũ khí; trạng thái tồn tại đến terminal state |
-| Thả Space | Xác minh charge, quyền, vũ khí, góc/lực và Energy; commit phí/spawn rồi đánh dấu Fired |
+| Nhấn bắn lần hai | Xác minh charge, quyền, vũ khí, góc/lực và Energy; commit phí/spawn rồi đánh dấu Fired |
 | Hết timer đội | Authority chụp charge/góc/lực hợp lệ tại deadline trước khi đóng Act; nếu đủ điều kiện thì đi cùng đường Fire nội bộ, sau đó Resolve |
 | Release trùng timeout | Dùng khóa (match, actor, turn, chargeId) cho phát bắn; chỉ một chuyển Charging → Fired được commit, dù khác RequestId |
 | Gửi lại sau đổi lượt | Trả kết quả đã lưu, không mở lại charge; request mới hết quyền bị từ chối |

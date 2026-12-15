@@ -62,7 +62,7 @@ Số hữu hạn. Vị trí u, vận tốc u/s; hướng/lực ghi đơn vị th
 | MatchStatus | Waiting, Running, Finished, Faulted |
 | CharacterStatus | Alive, Eliminated; Health về 0 thì loại theo Core Rules 4.2.3 |
 | ActionStatus | Accepted, Rejected; Accepted không có nghĩa impact đã xong |
-| ActionType | Jump, StartCharge, Fire, CancelCharge, Dig, Craft, SelectWeapon, UseAbility, EndTurn, CollectLoot, GoblinToss |
+| ActionType | Jump, StartCharge, Fire, CancelCharge, UseItem, Craft, SelectWeapon, UseAbility, EndTurn, CollectLoot, GoblinToss |
 | TurnPhase | Plan, ActTogether, Resolve, HandOver |
 | MatchOutcome | Winner, Draw; Winner cần winnerTeamId |
 | MatchTerminationReason | TeamEliminated, FinalHealthScore, SimultaneousElimination, TechnicalFailure; mapping cuối cần review |
@@ -135,7 +135,7 @@ EnergyAmount movementCostPerSecond
 
 Chi phí craft, fire và ability đọc từ cấu hình tính năng, không chép thành hai nguồn giá. Đơn vị theo [EnergyAmount](#energyamount).
 
-Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond`, `JumpCost` và `DigCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire đọc giá từ từng `WeaponDefinition`, còn craft/ability nằm ngoài First Playable. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
+Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond` và `JumpCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire và Shovel đọc giá từ từng `WeaponDefinition`, còn craft/ability nằm ngoài First Playable. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
 
 ### MaterialDefinition
 
@@ -157,9 +157,11 @@ EnergyAmount energyCost
 (float, float) shotPowerRange
 int projectilesPerShot
 WeaponCategory category
+ItemUse use
+ItemEffect effect
 ```
 
-Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. Nhóm Basic/Light/Heavy không phải rarity nguyên liệu.
+Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. `use` là Charged (góc và lực), Click (một lần, theo góc) hoặc Hold (liên tục khi giữ); `effect` là Projectile hoặc Dig. Hold chỉ đi với Dig, Charged chỉ đi với Projectile. `projectileDefinitionId` bắt buộc với Projectile và bỏ trống với Dig. Với Hold, `energyCost` là phí mỗi giây giữ. Nhóm Basic/Light/Heavy không phải rarity nguyên liệu.
 
 ### ProjectileDefinition
 
@@ -383,7 +385,7 @@ bool isGrounded
 Facing facing
 ```
 
-`facing` (Right/Left) theo `MoveInput` khác 0 được chấp nhận gần nhất; góc ngắm của Dig/Fire tính theo nó. Dữ liệu nhận diện cú rơi/tiếp đất, lực và làm chậm: schema TBD. Passive physics không bị xóa khi StopInput hoặc đóng lượt.
+`facing` (Right/Left) theo `MoveInput` khác 0 được chấp nhận gần nhất, trừ khi đang có charge: lúc đó hướng mặt giữ theo `facing` của StartCharge/ChargeAimInput/Fire/UseItem. Góc ngắm của các lệnh này tính theo `facing` gửi kèm. Dữ liệu nhận diện cú rơi/tiếp đất, lực và làm chậm: schema TBD. Passive physics không bị xóa khi StopInput hoặc đóng lượt.
 
 ### EnergyState
 
@@ -708,10 +710,10 @@ ActionType type
 | Payload | Nơi nhận | Field riêng Draft / điều kiện |
 | --- | --- | --- |
 | JumpCommand | MOD-06 | Không thêm payload; kiểm tra grounded và quyền |
-| StartChargeCommand | MOD-09 | ChargeId chargeId, WeaponId weaponId, float aimDegrees |
-| FireCommand | MOD-09 | ChargeId chargeId, WeaponId weaponId, float aimDegrees, float power01; góc/lực Client chỉ là ý định/preview, authority xác minh theo charge |
+| StartChargeCommand | MOD-09 | ChargeId chargeId, WeaponId weaponId, float aimDegrees, Facing facing; dùng cho vật phẩm Charged và Hold |
+| FireCommand | MOD-09 | ChargeId chargeId, WeaponId weaponId, float aimDegrees, Facing facing, float power01; góc/lực Client chỉ là ý định/preview, authority xác minh theo charge; chỉ vật phẩm Charged |
 | CancelChargeCommand | MOD-09 | ChargeId chargeId, lý do hủy TBD; chính sách hủy theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle) |
-| DigCommand | MOD-10 qua điều phối | float aimDegrees so với hướng goblin đang quay mặt; authority tự lấy vị trí và hướng mặt, kiểm tra tầm góc ngắm. Client không gửi điểm đào hay hướng mặt |
+| UseItemCommand | MOD-09 | WeaponId weaponId, float aimDegrees, Facing facing; chỉ vật phẩm Click đang chọn. Authority tự lấy vị trí, kiểm tra tầm góc ngắm; Client không gửi điểm tác dụng |
 | CraftCommand | MOD-12 | RecipeId recipeId; không nhận giá do Client khai |
 | SelectWeaponCommand | MOD-09 | WeaponId weaponId; đối chiếu Inventory |
 | UseAbilityCommand | MOD-13 | AbilityId abilityId; mục tiêu/ngắm và tạo/thu deployment TBD theo kỹ năng |
@@ -740,6 +742,7 @@ TurnId turnId
 ChargeId chargeId
 InputSequence inputSequence
 float aimDegrees
+Facing facing
 ```
 
 Ý định góc trong miền cấu hình; authority giữ mẫu hợp lệ mới nhất, không nhận power tùy ý để quyết định auto-fire. Thời điểm cutoff, nhịp gửi và độ trễ cần prototype.

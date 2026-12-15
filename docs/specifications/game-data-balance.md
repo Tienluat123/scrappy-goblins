@@ -297,7 +297,7 @@ Phím và quyền tương tác theo 4.4.4–4.4.7. Vị trí vật lý cụ th�
 | Movement | 5 Energy/giây di chuyển chủ động hợp lệ | Đề xuất |
 | Air Control | 5 Energy/giây chủ động chỉnh hướng | Đề xuất, không tính thêm một khoản Movement cho cùng phần điều khiển |
 | Jump | 8 Energy/lần | Đề xuất |
-| Dig | 10 Energy/lần | Đề xuất |
+| Shovel (Dig) | 10 Energy/giây giữ, trừ theo nhịp đào 0,2 giây | Đề xuất |
 | Craft | Theo từng [Recipe](#466-crafting-recipes) | Baseline prototype; không có phí craft cộng thêm |
 | Fire | Theo Energy/phát của vũ khí | Chưa cộng thêm phí bắn chung |
 | Active Ability | Theo cấu hình từng kỹ năng | Số đề xuất ở 4.6.3, chưa duyệt |
