@@ -140,8 +140,12 @@ namespace ScrappyGoblins.Core.Match
                 if (_turn.Phase == TurnPhase.ActTogether)
                 {
                     if (_gameplay.Clock.NowMs >= _turn.ActionDeadlineMs) CloseAct(atDeadline: true);
-                    else if (!_turn.HasActingActor || !TeamAlive(TeamId.TeamA) || !TeamAlive(TeamId.TeamB))
-                        CloseAct(atDeadline: false);
+                    else
+                    {
+                        _weapons.Tick(new AuthorityContext(_gameplay.MatchId, $"hold-{_turn.TurnId}"));
+                        if (!_turn.HasActingActor || !TeamAlive(TeamId.TeamA) || !TeamAlive(TeamId.TeamB))
+                            CloseAct(atDeadline: false);
+                    }
                 }
                 else if (_turn.Phase == TurnPhase.Resolve)
                 {

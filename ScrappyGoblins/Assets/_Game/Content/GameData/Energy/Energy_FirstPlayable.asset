@@ -15,4 +15,3 @@ MonoBehaviour:
   _maxEnergy: 100
   _movementCostPerSecond: 5
   _jumpCost: 8
-  _digCost: 10

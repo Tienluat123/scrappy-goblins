@@ -28,7 +28,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         private static FireCommand Fire(uint requestId, uint turnId = 1, float power = 0.5f) =>
-            new FireCommand(Match, 1, turnId, requestId, "charge-1", "basic-cannon", 45f, power);
+            new FireCommand(Match, 1, turnId, requestId, "charge-1", "basic-cannon", 45f, Facing.Right, power);
 
         private CommandResult Route(GameplayCommand command, CommandContext? caller = null)
         {
@@ -227,11 +227,11 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void MoveInput_DropsOlderSamplesAndRestartsOnANewTurn()
         {
-            Assert.IsTrue(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 5, 1f)));
-            Assert.IsFalse(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 5, -1f)), "duplicate");
-            Assert.IsFalse(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 4, -1f)), "older");
-            Assert.IsTrue(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 2, 1, 0f)), "new turn");
-            Assert.IsFalse(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 2, 2, 9, 1f)), "other actor");
+            Assert.IsTrue(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 5, 1f, Facing.Right)));
+            Assert.IsFalse(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 5, -1f, Facing.Left)), "duplicate");
+            Assert.IsFalse(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 4, -1f, Facing.Left)), "older");
+            Assert.IsTrue(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 2, 1, 0f, Facing.Right)), "new turn");
+            Assert.IsFalse(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 2, 2, 9, 1f, Facing.Right)), "other actor");
 
             Assert.AreEqual(2, _dispatcher.MoveCount);
             Assert.AreEqual(0f, _dispatcher.LastAxis);
@@ -240,9 +240,9 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void ChargeAim_SequenceRestartsForANewCharge()
         {
-            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 3, 10f)));
-            Assert.IsFalse(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 2, 20f)));
-            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c2", 1, 30f)));
+            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 3, 10f, Facing.Right)));
+            Assert.IsFalse(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 2, 20f, Facing.Right)));
+            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c2", 1, 30f, Facing.Right)));
 
             Assert.AreEqual(2, _dispatcher.AimCount);
         }
@@ -250,14 +250,14 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void ReleaseActor_StopsMovementAndLetsTheNextControllerStartItsSequence()
         {
-            Assert.IsTrue(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 50, 1f)));
+            Assert.IsTrue(_gateway.RouteMoveInput(Caller, new MoveInput(Match, 1, 1, 50, 1f, Facing.Right)));
             Route(new JumpCommand(Match, 1, 1, 1));
 
             _gateway.ReleaseActor(1, "left");
             var next = new CommandContext(Match, 1, 1, 2);
 
             Assert.AreEqual(new ulong[] { 1 }, _dispatcher.StoppedActors.ToArray());
-            Assert.IsTrue(_gateway.RouteMoveInput(next, new MoveInput(Match, 1, 1, 1, 1f)));
+            Assert.IsTrue(_gateway.RouteMoveInput(next, new MoveInput(Match, 1, 1, 1, 1f, Facing.Right)));
             Assert.AreEqual(1, _gateway.CachedResultCount(1), "results are kept for the whole match");
         }
 

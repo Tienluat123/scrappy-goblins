@@ -131,7 +131,7 @@ namespace ScrappyGoblins.Tests.EditMode
         public void StaleSequenceDoesNotReplaceNewerIntent()
         {
             Move(1);
-            var stale = new MoveInput(MatchId, Actor, 1, _sequence - 1, -1);
+            var stale = new MoveInput(MatchId, Actor, 1, _sequence - 1, -1, Facing.Left);
             Assert.That(_movement.SetInput(For(Caller), stale).Error, Is.EqualTo(ActionError.RequestConflict));
             Run(10, refresh: 1);
             Assert.That(Body.linearVelocity.x, Is.GreaterThan(0));
@@ -141,9 +141,9 @@ namespace ScrappyGoblins.Tests.EditMode
         public void OlderControlAssignmentCannotTakeInputBack()
         {
             var current = new CommandContext(MatchId, 1, Actor, 2);
-            Assert.That(_movement.SetInput(For(current), new MoveInput(MatchId, Actor, 1, 1, 1)).IsSuccess);
+            Assert.That(_movement.SetInput(For(current), new MoveInput(MatchId, Actor, 1, 1, 1, Facing.Right)).IsSuccess);
 
-            var stale = _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, 100, -1));
+            var stale = _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, 100, -1, Facing.Left));
 
             Assert.That(stale.Error, Is.EqualTo(ActionError.Unauthorized));
         }
@@ -153,7 +153,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             _sequence = 50;
             Move(1);
-            var nextTurn = _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 2, 1, 1));
+            var nextTurn = _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 2, 1, 1, Facing.Right));
             Assert.That(nextTurn.IsSuccess);
         }
 
@@ -519,11 +519,14 @@ namespace ScrappyGoblins.Tests.EditMode
         private Rigidbody2D Body => _motor.Body;
         private double EnergyLeft => _energy.Read(Actor).CurrentEnergy.Value;
 
-        private OperationResult<uint> Move(float axis)
-            => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, ++_sequence, axis));
+        /// <summary>Walks while pointing the way it walks, unless told where the player points.</summary>
+        private OperationResult<uint> Move(float axis, Facing? pointing = null)
+            => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, 1, ++_sequence, axis,
+                pointing ?? (axis < 0 ? Facing.Left : Facing.Right)));
 
         private OperationResult<uint> Input(uint turnId, uint sequence, float axis)
-            => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, turnId, sequence, axis));
+            => _movement.SetInput(For(Caller), new MoveInput(MatchId, Actor, turnId, sequence, axis,
+                axis < 0 ? Facing.Left : Facing.Right));
 
         /// <summary>Calls the owner directly, then commits like the dispatcher would.</summary>
         private OperationResult<MovementState> Jump()
@@ -549,6 +552,19 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             for (int i = 0; i < 10; i++) Physics2D.Simulate(Dt);
             _movement.Step(_motor, Dt);
+        }
+
+        [Test]
+        public void TheGoblinFacesWhereThePlayerPointsWhicheverWayItWalks()
+        {
+            Assert.IsTrue(Move(-1, Facing.Right).IsSuccess);
+            Assert.AreEqual(Facing.Right, _movement.Read(Actor).Facing, "walking left while pointing right");
+            Assert.IsTrue(Move(0, Facing.Left).IsSuccess);
+            Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing, "standing still and pointing left");
+
+            _authorization.Reject = ActionError.ActionNotAllowed;
+            Assert.IsTrue(Move(0, Facing.Right).IsSuccess, "a stop is always accepted");
+            Assert.AreEqual(Facing.Left, _movement.Read(Actor).Facing, "but a goblin that may not act does not turn");
         }
 
         [Test]

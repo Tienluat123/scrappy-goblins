@@ -69,11 +69,11 @@ namespace ScrappyGoblins.Bootstrap
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles);
-                var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, data.Physics,
-                    data.Weapons, data.Projectiles);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
                     : null;
+                var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, data.Physics,
+                    data.Weapons, data.Projectiles, dig);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -99,7 +99,7 @@ namespace ScrappyGoblins.Bootstrap
 
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random ?? new System.Random());
-                Dispatcher = new ActionDispatcher(gameplay, movement, dig, weapons, Match);
+                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match);
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain);

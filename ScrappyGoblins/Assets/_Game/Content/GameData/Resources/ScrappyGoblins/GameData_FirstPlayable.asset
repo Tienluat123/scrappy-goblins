@@ -23,3 +23,4 @@ MonoBehaviour:
   _weapons:
   - {fileID: 11400000, guid: 0e133132875f481fb6cb47549273a4f3, type: 2}
   - {fileID: 11400000, guid: 5c3ec51b776b45a4b6cd2dca670afb19, type: 2}
+  - {fileID: 11400000, guid: 49e58f71c3ca4b828b3b3939433ed006, type: 2}

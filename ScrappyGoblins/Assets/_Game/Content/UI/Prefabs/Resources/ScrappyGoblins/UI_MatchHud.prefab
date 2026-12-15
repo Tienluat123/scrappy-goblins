@@ -78,7 +78,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "A/D MOVE    W JUMP    \u2191/\u2193 AIM    SPACE CHARGE / FIRE"
+  m_Text: "A/D MOVE    W JUMP    MOUSE AIM    LMB USE    RMB CANCEL    F LOCK AIM    1-9 ITEM"
 --- !u!1 &742609492165105929
 GameObject:
   m_ObjectHideFlags: 0

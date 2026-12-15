@@ -31,7 +31,10 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _completed;
         private bool _disposed;
         private float _lastMove;
+        private Facing _lastFacing;
         private double _now;
+        private float? _pointWorld;
+        private Facing _bodyFacing;
         private string _chargeId;
         private string _chargeWeapon;
         private double _chargeStarted;
@@ -42,7 +45,13 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _endPending;
         private float _releasePower;
 
+        /// <summary>Aim above the horizontal <see cref="AimFacing"/> points at, within the item's range (4.6.9.1).</summary>
         public float AimDegrees { get; private set; }
+        /// <summary>The side the player points at; the goblin's own facing until the pointer has been seen.</summary>
+        public Facing AimFacing { get; private set; }
+        public float AimWorldDegrees => AimFacing == Facing.Left ? 180 - AimDegrees : AimDegrees;
+        /// <summary>While locked the pointer no longer moves the aim; using items still works.</summary>
+        public bool AimLocked { get; private set; }
         public bool HasCharge => _chargeId != null;
         public MatchReadModel View => _view;
         public event Action<CommandResult> ResultReceived;
@@ -87,8 +96,9 @@ namespace ScrappyGoblins.Presentation.Input
         {
             get
             {
-                if (!HasCharge) return 0;
-                return _data.Physics.ChargePower(_now - _chargeStarted, Weapon()?.ShotPowerRange ?? _data.Physics.ShotPowerRange);
+                WeaponDefinition weapon = Weapon(_chargeWeapon);
+                if (!HasCharge || weapon == null || weapon.Use != ItemUse.Charged) return 0;
+                return _data.Physics.ChargePower(_now - _chargeStarted, weapon.ShotPowerRange);
             }
         }
 
@@ -127,23 +137,73 @@ namespace ScrappyGoblins.Presentation.Input
             if (blocked) { StopMovement(); CancelCharge(); }
         }
 
-        public void Tick(double nowSeconds, float moveAxis, float aimAxis, float deltaSeconds, float aimDegreesPerSecond)
+        /// <summary>
+        /// Where the player points, from the goblin (world units), and the way the goblin itself faces. Ignored
+        /// while the aim is locked.
+        /// </summary>
+        public void PointAt(float dx, float dy, Facing bodyFacing)
+        {
+            _bodyFacing = bodyFacing;
+            if (AimLocked || float.IsNaN(dx) || float.IsNaN(dy) || (dx == 0 && dy == 0)) return;
+            _pointWorld = (float)(Math.Atan2(dy, dx) * 180 / Math.PI);
+        }
+
+        public void ToggleAimLock() => AimLocked = !AimLocked;
+
+        public void Tick(double nowSeconds, float moveAxis)
         {
             if (_disposed) return;
             _now = nowSeconds;
             RetryPending(); // Also recover EndTurn and StartCharge while CanAct is locally blocked.
             if (!CanAct) { StopMovement(); return; }
-            FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
-            AimDegrees = Math.Clamp(AimDegrees + aimAxis * aimDegreesPerSecond * deltaSeconds, range.Min, range.Max);
-            if (moveAxis != _lastMove || moveAxis != 0)
+            UpdateAim();
+            if (moveAxis != _lastMove || moveAxis != 0 || AimFacing != _lastFacing)
             {
                 _context.Actions.TrySubmitMoveInput(new MoveInput(_identity.MatchId, _identity.ActorId,
-                    _turnId, _identity.NextInputSequence(), Math.Clamp(moveAxis, -1, 1)));
+                    _turnId, _identity.NextInputSequence(), Math.Clamp(moveAxis, -1, 1), AimFacing));
                 _lastMove = moveAxis;
+                _lastFacing = AimFacing;
             }
             if (HasCharge && _startAccepted && !_terminalSent)
                 _context.Actions.TrySubmitChargeAim(new ChargeAimInput(_identity.MatchId, _identity.ActorId,
-                    _turnId, _chargeId, _identity.NextInputSequence(), AimDegrees));
+                    _turnId, _chargeId, _identity.NextInputSequence(), AimDegrees, AimFacing));
+        }
+
+        /// <summary>
+        /// The goblin faces the side the player points at, walking or not; the aim is the pointer's angle from
+        /// that side, clamped to the item's range (the arm previews the shot it would take from there).
+        /// </summary>
+        private void UpdateAim()
+        {
+            if (!_pointWorld.HasValue) { AimFacing = _bodyFacing; return; }
+            float world = _pointWorld.Value;
+            double x = Math.Cos(world * Math.PI / 180);
+            if (Math.Abs(x) > 1e-4) AimFacing = x < 0 ? Facing.Left : Facing.Right;
+            float relative = AimFacing == Facing.Left ? 180 - world : world;
+            relative = (float)(relative - 360 * Math.Floor((relative + 180) / 360)); // into [-180, 180)
+            FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
+            AimDegrees = Math.Clamp(relative, range.Min, range.Max);
+        }
+
+        /// <summary>
+        /// The primary button, by the selected item's <see cref="ItemUse"/>. Charged: the first press starts aiming,
+        /// the next one fires. Click: each press uses the item. Hold: the press starts using it.
+        /// </summary>
+        public void PressPrimary()
+        {
+            if (HasCharge)
+            {
+                if (Weapon(_chargeWeapon)?.Use == ItemUse.Charged) ReleaseFire();
+                return;
+            }
+            if (Weapon()?.Use == ItemUse.Click) UseItem();
+            else StartCharge();
+        }
+
+        /// <summary>Releasing the primary button stops a held item; it means nothing to the other kinds.</summary>
+        public void ReleasePrimary()
+        {
+            if (HasCharge && Weapon(_chargeWeapon)?.Use == ItemUse.Hold) CancelCharge();
         }
 
         public void Jump()
@@ -151,20 +211,24 @@ namespace ScrappyGoblins.Presentation.Input
             if (CanAct) Send(new JumpCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
         }
 
-        public void Dig()
+        private void UseItem()
         {
-            if (CanAct) Send(new DigCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), AimDegrees));
+            if (!CanAct || Weapon() == null) return;
+            UpdateAim();
+            Send(new UseItemCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), _weaponId,
+                AimDegrees, AimFacing));
         }
 
         public void StartCharge()
         {
             if (!CanAct || HasCharge || Weapon() == null) return;
+            UpdateAim();
             _chargeId = Guid.NewGuid().ToString("N");
             _chargeWeapon = _weaponId;
             _chargeStarted = _now;
             _startAccepted = _releaseWanted = _cancelWanted = _terminalSent = false;
             if (!Send(new StartChargeCommand(_identity.MatchId, _identity.ActorId, _turnId,
-                _identity.NextRequestId(), _chargeId, _chargeWeapon, AimDegrees))) ClearCharge();
+                _identity.NextRequestId(), _chargeId, _chargeWeapon, AimDegrees, AimFacing))) ClearCharge();
         }
 
         public void ReleaseFire()
@@ -209,6 +273,32 @@ namespace ScrappyGoblins.Presentation.Input
             SubmitWeapon(weaponId);
         }
 
+        /// <summary>Number keys: the item in that place of <see cref="OwnedItems"/>, counted from 0.</summary>
+        public void SelectSlot(int index)
+        {
+            IReadOnlyList<WeaponDefinition> items = OwnedItems(_data, _view, _identity.ActorId);
+            if (index >= 0 && index < items.Count && items[index].WeaponId != _weaponId) SelectWeapon(items[index].WeaponId);
+        }
+
+        /// <summary>
+        /// The actor's items in catalog order, as the HUD lists them. Before the inventory arrives every Basic item
+        /// is shown.
+        /// </summary>
+        public static IReadOnlyList<WeaponDefinition> OwnedItems(FirstPlayableGameData data, MatchReadModel view,
+            ulong actorId)
+        {
+            var owned = new List<WeaponDefinition>();
+            InventoryState inventory = view?.OwnInventory;
+            foreach (var weapon in data.Weapons)
+            {
+                bool has = inventory == null && weapon.Category == WeaponCategory.Basic;
+                if (inventory != null && inventory.ActorId == actorId)
+                    foreach (var item in inventory.Weapons) has |= item.WeaponId == weapon.WeaponId;
+                if (has) owned.Add(weapon);
+            }
+            return owned.AsReadOnly();
+        }
+
         public void SelectWeaponFromUi(string weaponId)
         {
             if (CanRequestAction) SubmitWeapon(weaponId);
@@ -220,9 +310,11 @@ namespace ScrappyGoblins.Presentation.Input
             Send(new SelectWeaponCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), weaponId));
         }
 
-        private WeaponDefinition Weapon()
+        private WeaponDefinition Weapon() => Weapon(_weaponId);
+
+        private WeaponDefinition Weapon(string weaponId)
         {
-            foreach (var value in _data.Weapons) if (value.WeaponId == _weaponId) return value;
+            foreach (var value in _data.Weapons) if (value.WeaponId == weaponId) return value;
             return null;
         }
 
@@ -289,7 +381,7 @@ namespace ScrappyGoblins.Presentation.Input
             if (!HasCharge || _terminalSent || _cancelWanted || !CanAct) return;
             _terminalSent = true;
             if (!Send(new FireCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(),
-                _chargeId, _chargeWeapon, AimDegrees, _releasePower))) ClearCharge();
+                _chargeId, _chargeWeapon, AimDegrees, AimFacing, _releasePower))) ClearCharge();
         }
 
         private void SendCancel()
@@ -305,7 +397,7 @@ namespace ScrappyGoblins.Presentation.Input
             if (_lastMove == 0 || !_hasTurn) return;
             _lastMove = 0;
             _context.Actions.TrySubmitMoveInput(new MoveInput(_identity.MatchId, _identity.ActorId,
-                _turnId, _identity.NextInputSequence(), 0));
+                _turnId, _identity.NextInputSequence(), 0, AimFacing));
         }
 
         private void ClearCharge()

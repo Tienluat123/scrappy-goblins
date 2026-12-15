@@ -48,6 +48,7 @@ namespace ScrappyGoblins.Bootstrap
                 if (weapon == null) throw new InvalidOperationException("Missing weapon asset.");
                 WeaponDefinition definition = weapon.CreateSnapshot(physics);
                 weapons.Add(definition);
+                if (definition.ProjectileDefinitionId == null) continue;
                 if (sourceAssets.TryGetValue(definition.ProjectileDefinitionId, out var previous))
                 {
                     if (previous != weapon.Projectile)

@@ -7,9 +7,9 @@ using ScrappyGoblins.Shared;
 namespace ScrappyGoblins.Gameplay.Terrain
 {
     /// <summary>
-    /// Orchestrates Dig (4.3.8): the goblin's authoritative position and facing, Energy and Terrain. Every
-    /// check runs before any change, so an invalid dig neither carves nor costs Energy; a valid one spends
-    /// the Dig cost and carves in the caller's single operation. Terrain itself never touches Energy.
+    /// The dig effect (4.3.8) of an item such as the shovel: the goblin's authoritative position, Energy and
+    /// Terrain. Every check runs before any change, so an invalid dig neither carves nor costs Energy; a valid one
+    /// spends <c>cost</c> and carves in the caller's single operation. Terrain itself never touches Energy.
     /// </summary>
     public sealed class DigService
     {
@@ -31,30 +31,24 @@ namespace ScrappyGoblins.Gameplay.Terrain
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
         }
 
-        public OperationResult<TerrainProgress> Dig(AuthorityContext authority, DigCommand command)
+        /// <summary>
+        /// Trusted, for the item owner (weapons) once it has authorized the use and checked the item's aim range:
+        /// digs along <paramref name="aimDegrees"/> above the horizontal <paramref name="facing"/> points at.
+        /// </summary>
+        internal OperationResult<TerrainProgress> Dig(AuthorityContext authority, ulong actorId, float aimDegrees,
+            Facing facing, EnergyAmount cost)
         {
-            if (command == null) throw new ArgumentNullException(nameof(command));
-            if (!_context.Owns(authority) || !authority.Caller.HasValue || command.MatchId != _context.MatchId
-                || authority.Caller.Value.ActorId != command.ActorId)
-                return OperationResult<TerrainProgress>.Rejected(ActionError.Unauthorized);
-            if (!_characters.IsAlive(command.ActorId) || !_movement.TryRead(command.ActorId, out MovementState goblin))
+            if (!_context.Owns(authority)) return OperationResult<TerrainProgress>.Rejected(ActionError.Unauthorized);
+            if (!_characters.IsAlive(actorId) || !_movement.TryRead(actorId, out MovementState goblin))
                 return OperationResult<TerrainProgress>.Rejected(ActionError.ActionNotAllowed);
-            OperationResult<TurnState> allowed = _context.Authorization.Check(authority.Caller.Value, command);
-            if (!allowed.IsSuccess)
-                return allowed.Status == OperationStatus.Rejected && allowed.Error.HasValue
-                    ? OperationResult<TerrainProgress>.Rejected(allowed.Error.Value)
-                    : OperationResult<TerrainProgress>.Faulted(allowed.Failure ?? new InternalFailure("authorization-uninitialized"));
-            if (!Aim.InRange(command.AimDegrees, _physics.AimRangeDegrees))
-                return OperationResult<TerrainProgress>.Rejected(ActionError.InvalidArgument);
-
-            EnergyChange cost = EnergyChange.Spend(command.ActorId, _energy.Config.DigCost);
-            ActionError? error = _energy.Validate(cost);
+            EnergyChange spend = EnergyChange.Spend(actorId, cost);
+            ActionError? error = _energy.Validate(spend);
             if (error.HasValue) return OperationResult<TerrainProgress>.Rejected(error.Value);
             OperationResult<TerrainCarve> plan = _terrain.PlanDig(goblin.Position,
-                Aim.WorldDegrees(command.AimDegrees, goblin.Facing), _physics.DigRange, _physics.DigRadius);
+                Aim.WorldDegrees(aimDegrees, facing), _physics.DigRange, _physics.DigRadius);
             if (!plan.IsSuccess) return OperationResult<TerrainProgress>.Rejected(plan.Error.Value);
 
-            _energy.Commit(cost);
+            _energy.Commit(spend);
             return _terrain.Destroy(authority, plan.Value);
         }
     }

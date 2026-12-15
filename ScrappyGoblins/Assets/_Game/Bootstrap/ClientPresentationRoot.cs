@@ -121,7 +121,7 @@ namespace ScrappyGoblins.Bootstrap
             OperationResult<GameStateSnapshot> read = _state.Read();
             if (!read.IsSuccess || read.Value?.Match.MatchId != _matchId) return;
             GameplayInputController controller = Input.Controller;
-            _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimDegrees : (float?)null);
+            _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);

@@ -27,9 +27,11 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | --- | --- | --- |
 | `Move` | A / D | `MoveInput.axis` từ -1 đến 1 |
 | `Jump` | W | `JumpCommand` |
-| `Aim` | Down / Up Arrow | Ý định đổi góc ngắm cục bộ |
-| `Fire` | Space | StartChargeCommand khi giữ, ChargeAimInput khi ngắm, FireCommand khi thả theo lifecycle Draft |
-| `Dig` | F | `DigCommand` |
+| `PointerPosition` | Vị trí chuột | Góc ngắm cục bộ hướng về con trỏ, kẹp trong tầm của vật phẩm |
+| `Use` | Chuột trái | Theo kiểu dùng của vật phẩm: Charged gửi `StartChargeCommand` ở lần nhấn đầu, `FireCommand` ở lần nhấn sau; Click gửi `UseItemCommand`; Hold gửi `StartChargeCommand` khi nhấn và `CancelChargeCommand` khi thả |
+| `Cancel` | Chuột phải | `CancelChargeCommand` cho lần nạp/giữ đang có |
+| `AimLock` | F | Bật/tắt khóa góc cục bộ; khi khóa, góc bỏ qua vị trí con trỏ |
+| `ItemSlot` | 1–9 | `SelectWeaponCommand` cho vật phẩm ở vị trí tương ứng; binding thứ N chọn vật phẩm thứ N |
 | `Ability` | Q | `UseAbilityCommand` |
 | `Backpack` | B | Mở/đóng Backpack |
 | `Crafting` | C | Mở/đóng Crafting Book |
@@ -42,7 +44,7 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
 | Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
 
-UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, charge/fire, chọn vũ khí và EndTurn qua Shared. F gửi `DigCommand` với góc ngắm hiện tại; vị trí và hướng mặt do authority quyết định. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
+UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, ngắm bằng chuột, dùng vật phẩm, chọn vũ khí và EndTurn qua Shared. Controller luôn chọn hướng mặt theo phía con trỏ, gửi kèm `MoveInput` (cả khi đứng yên mà hướng đổi) và các lệnh ngắm; khi khóa góc, hướng mặt giữ nguyên. Phím số chọn vật phẩm theo thứ tự `GameplayInputController.OwnedItems`, cũng là thứ tự HUD hiển thị. Shift+chuột trái vẫn là CameraPan và không kích hoạt `Use`; nhấn chuột trên UI cũng không kích hoạt `Use`. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
 
 `ClientInputIdentity` do session giữ theo match/actor, không tạo lại khi bật component hoặc mở UI. Khi nối lại phải giữ counter hoặc dùng baseline đã xác nhận; ControlRevision mới cần bind lại controller, không reset RequestId/InputSequence. UI không tạo CommandContext có quyền authority.
 
@@ -56,9 +58,9 @@ Nếu mất packet dừng, server dùng timeout của 3.6. Dừng ý định kh�
 
 Góc/thanh lực có thể hiển thị ngay trên Client; giới hạn lấy từ cấu hình được phép đọc. Authority xác minh phát bắn, không tin preview như kết quả chính thức.
 
-Fire hiện là Button gắn Space. Theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle), controller gửi StartCharge, cập nhật góc và release cùng ChargeId; authority tính/xác minh lực. Preview đọc ChargeState/cấu hình, không tự tạo projectile khi timer UI về 0.
+`Use` là Button gắn chuột trái. Với vật phẩm Charged, theo [charge lifecycle](gameplay-contracts.md#charge-lifecycle), lần nhấn đầu gửi StartCharge, controller cập nhật góc theo con trỏ rồi lần nhấn sau gửi Fire cùng ChargeId; authority tính/xác minh lực. Vật phẩm Hold không có thanh lực. Preview đọc ChargeState/cấu hình, không tự tạo projectile khi timer UI về 0.
 
-Input canceled khác release. Hủy nạp khi mất focus, mở modal chặn điều khiển, đổi vũ khí thành công hoặc EndTurn được chấp nhận theo lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
+Input canceled khác lần nhấn bắn. Hủy nạp khi mất focus, mở modal chặn điều khiển, đổi vũ khí thành công hoặc EndTurn được chấp nhận theo lifecycle; auto-fire do timer authority phải được xử lý riêng trước đóng Act. Không tự coi đổi phase là hủy phát bắn đã đủ điều kiện tại deadline.
 
 ### Input của UI
 
@@ -70,7 +72,7 @@ Driver chỉ bật bản clone của map Gameplay, không chiếm map UI của E
 | --- | --- |
 | Enter xác nhận | EndTurn |
 | W điều hướng | Jump |
-| Space kích hoạt nút | Fire |
+| Chuột trái trên nút | Use |
 | Scroll trên panel | CameraZoom |
 
 ## PC-02: Gửi yêu cầu hành động
@@ -440,7 +442,7 @@ Bootstrap chỉ nối mock tường minh trong sandbox/test. Production dùng ad
 
 | Nhóm | Kết quả cần quan sát |
 | --- | --- |
-| Input | Binding khớp asset; UI focus chặn Enter/W/Space/scroll vào gameplay; thả Move/mất focus dừng ý định cũ, không tự tiếp tục |
+| Input | Binding khớp asset; UI focus chặn Enter/W/chuột/scroll vào gameplay; thả Move/mất focus dừng ý định cũ, không tự tiếp tục |
 | Charge và Fire | Release/timeout theo lifecycle, một phát/ChargeId; hủy theo policy đã duyệt, UI timer không tự bắn; authority xác minh lực và canceled không giả thành release |
 | HUD và state | Khởi tạo/mở lại đọc baseline, không mất cập nhật lúc bind; thiếu dữ liệu hiện chưa sẵn sàng, revision cũ không rollback; hai actor không dùng nhầm tài nguyên hoặc bị khóa chung |
 | Yêu cầu UI | Pending chặn double-click đúng thao tác; Rejected không tự sửa kho; Accepted craft chỉ hiển thị giao dịch hoàn chỉnh; phản hồi offline tức thời/chậm/lỗi và callback đến muộn đều ghép đúng actor/request |

@@ -82,6 +82,15 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             _stateChanged?.Invoke();
         }
 
+        /// <summary>One authority step while the turn is open: held items such as the shovel apply.</summary>
+        public void Step()
+        {
+            if (!IsOpen || Weapons == null) return;
+            _log.BeginOperation();
+            Weapons.Tick(new AuthorityContext(_matchId, $"hold-{TurnId}"));
+            _log.Commit();
+        }
+
         /// <summary>The deadline (4.3.3): an active charge fires once at its current power, then input stops.</summary>
         public void Close()
         {
