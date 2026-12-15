@@ -13,8 +13,8 @@ Dedicated Server được build từ commit `develop` `e70752d`; hai client đư
 | Artifact | Vị trí | Cách chạy |
 | --- | --- | --- |
 | Linux Dedicated Server | Azure `40.83.74.173`, release `20261215145150-e70752d-dirty` | Chạy sẵn qua `scrappy-match.service`, xem [runbook Azure](../technical-design/unity/azure-deployment.md) |
-| Windows Client | `builds/ScrappyGoblins-Client-Windows.zip` (build profile `Client_Windows`) | Giải nén, mở `ScrappyGoblins.exe`, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
-| Linux Client | `builds/ScrappyGoblins-Client-Linux.tar.gz` (build profile `Client_Linux`, IL2CPP) | `tar xzf` rồi chạy `./ScrappyGoblins-Linux/ScrappyGoblins.x86_64`, nhập địa chỉ như bản Windows |
+| Windows Client | `builds/ScrappyGoblins-Client-Windows-12f589a.zip` (build profile `Client_Windows`) | Giải nén, mở `ScrappyGoblins.exe`, tại Main Menu nhập `40.83.74.173` và cổng `7777`, bấm Connect |
+| Linux Client | `builds/ScrappyGoblins-Client-Linux-12f589a.tar.gz` (build profile `Client_Linux`, IL2CPP) | `tar xzf` rồi chạy `./ScrappyGoblins-Linux/ScrappyGoblins.x86_64`, nhập địa chỉ như bản Windows |
 
 Thư mục `builds/` bị `.gitignore` loại trừ nên các gói client được chia sẻ trực tiếp cho thành viên, không nằm trong repository.
 
