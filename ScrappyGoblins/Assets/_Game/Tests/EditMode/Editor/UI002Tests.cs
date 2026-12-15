@@ -93,9 +93,10 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public bool AdmitImmediately;
             public bool StartOnline(string address, ushort port)
             { Starts++; Set(MatchSessionMode.OnlineClient, MatchSessionState.Starting); return true; }
-            public bool StartLocal()
+            public MatchFormat LocalFormat;
+            public bool StartLocal(MatchFormat format)
             {
-                Starts++; Set(MatchSessionMode.OfflinePractice, MatchSessionState.Starting);
+                Starts++; LocalFormat = format; Set(MatchSessionMode.OfflinePractice, MatchSessionState.Starting);
                 if (AdmitImmediately) Admit();
                 return true;
             }

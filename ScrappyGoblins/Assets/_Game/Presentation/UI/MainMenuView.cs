@@ -1,4 +1,5 @@
 using System;
+using ScrappyGoblins.Shared;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,16 +12,19 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private InputField _port;
         [SerializeField] private Button _online;
         [SerializeField] private Button _local;
+        [Tooltip("Hot-seat 2v2 on this screen; _local starts the 1v1.")]
+        [SerializeField] private Button _local2v2;
         [SerializeField] private Button _cancel;
         [SerializeField] private Text _status;
         public event Action<string, string> OnlineRequested;
-        public event Action LocalRequested;
+        public event Action<MatchFormat> LocalRequested;
         public event Action CancelRequested;
 
         private void Awake()
         {
             _online.onClick.AddListener(Connect);
             _local.onClick.AddListener(Practice);
+            _local2v2.onClick.AddListener(Practice2v2);
             _cancel.onClick.AddListener(Cancel);
         }
 
@@ -28,17 +32,19 @@ namespace ScrappyGoblins.Presentation.UI
         {
             _status.text = message;
             _status.color = error ? new Color(1, 0.55f, 0.47f) : new Color(0.7f, 0.78f, 0.8f);
-            _online.interactable = _local.interactable = _address.interactable = _port.interactable = !busy;
+            _online.interactable = _local.interactable = _local2v2.interactable = _address.interactable = _port.interactable = !busy;
             _cancel.gameObject.SetActive(busy);
         }
 
         private void Connect() => OnlineRequested?.Invoke(_address.text, _port.text);
-        private void Practice() => LocalRequested?.Invoke();
+        private void Practice() => LocalRequested?.Invoke(MatchFormat.OneVsOne);
+        private void Practice2v2() => LocalRequested?.Invoke(MatchFormat.TwoVsTwo);
         private void Cancel() => CancelRequested?.Invoke();
         private void OnDestroy()
         {
             _online.onClick.RemoveListener(Connect);
             _local.onClick.RemoveListener(Practice);
+            _local2v2.onClick.RemoveListener(Practice2v2);
             _cancel.onClick.RemoveListener(Cancel);
         }
     }

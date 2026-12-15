@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Bootstrap.UI
 {
@@ -13,7 +14,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         SessionAssignment Assignment { get; }
         event Action<MatchSessionSnapshot> Changed;
         bool StartOnline(string address, ushort port);
-        bool StartLocal();
+        bool StartLocal(MatchFormat format);
         bool Stop(string reason);
     }
 
@@ -55,10 +56,11 @@ namespace ScrappyGoblins.Bootstrap.UI
             Begin(MatchSessionMode.OnlineClient, () => _session.StartOnline(address, port));
         }
 
-        public void Practice()
+        /// <summary>Hot-seat Offline Practice: every seat of <paramref name="format"/> shares this screen.</summary>
+        public void Practice(MatchFormat format = MatchFormat.OneVsOne)
         {
             if (_disposed || Busy || _session.Current.IsActive) return;
-            Begin(MatchSessionMode.OfflinePractice, _session.StartLocal);
+            Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format));
         }
 
         private void Begin(MatchSessionMode mode, Func<bool> start)
