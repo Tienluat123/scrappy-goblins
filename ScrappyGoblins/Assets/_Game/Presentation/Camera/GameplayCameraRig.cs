@@ -125,6 +125,15 @@ namespace ScrappyGoblins.Presentation.Camera
             UpdateFraming();
         }
 
+        /// <summary>The world point under a screen pixel (the camera is orthographic), for pointer aiming.</summary>
+        public bool TryScreenToWorld(Vector2 screen, out Vector2 world)
+        {
+            world = default;
+            if (_output == null || !Finite(screen)) return false;
+            world = _output.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 0));
+            return Finite(world);
+        }
+
         public void PanPixels(Vector2 delta)
         {
             if (_output == null || !Finite(delta) || delta == Vector2.zero) return;

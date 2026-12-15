@@ -125,13 +125,31 @@ namespace ScrappyGoblins.Gameplay.Movement
             actor.Axis = input.Axis;
             if (input.Axis != 0)
             {
-                // Turning is part of the accepted intent, even against a wall or without Energy to move.
-                actor.Facing = input.Axis < 0 ? Facing.Left : Facing.Right;
+                // Turning is part of the accepted intent, even against a wall or without Energy to move,
+                // unless the goblin is aiming: then it faces where it aims (HoldFacing).
+                if (!actor.FacingHeld) actor.Facing = input.Axis < 0 ? Facing.Left : Facing.Right;
                 actor.Caller = caller;
                 actor.Input = input;
                 actor.InputAtMs = _context.Clock.NowMs;
             }
             return OperationResult<uint>.Success(input.InputSequence);
+        }
+
+        /// <summary>
+        /// Trusted, for the owner of an aim (weapons): the goblin faces <paramref name="facing"/> and walking no
+        /// longer turns it until <see cref="ReleaseFacing"/>. The caller has already authorized the aim.
+        /// </summary>
+        internal void HoldFacing(ulong actorId, Facing facing)
+        {
+            if (!_actors.TryGetValue(actorId, out Actor actor)) return;
+            actor.Facing = facing;
+            actor.FacingHeld = true;
+        }
+
+        /// <summary>Walking turns the goblin again; it keeps its current facing until then.</summary>
+        internal void ReleaseFacing(ulong actorId)
+        {
+            if (_actors.TryGetValue(actorId, out Actor actor)) actor.FacingHeld = false;
         }
 
         /// <summary>Trusted stop (disconnect, lease, phase close). Keeps velocity, gravity and knockback.</summary>
@@ -389,6 +407,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             /// <summary>Set by a jump or an upward knockback until the goblin stops rising (peak, ceiling or landing).</summary>
             public bool LeavingGround;
             public Facing Facing;
+            public bool FacingHeld;
 
             public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)
             { ActorId = actorId; Motor = motor; Config = config; }

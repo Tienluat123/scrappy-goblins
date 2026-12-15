@@ -142,6 +142,22 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void AimingTurnsTheShooterAndWalkingTurnsItAgainOnlyAfterTheCharge()
+        {
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(new StartChargeCommand(MatchId, Shooter, 1, ++_request,
+                "behind", Slingshot, 30, Facing.Left)).Status);
+            Assert.AreEqual(Facing.Left, _movement.Read(Shooter).Facing, "the goblin faces where it aims");
+            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 1, 1)).IsSuccess);
+            Assert.AreEqual(Facing.Left, _movement.Read(Shooter).Facing, "walking does not turn an aiming goblin");
+
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request,
+                "behind", Slingshot, 30, Facing.Left, 0.5f)).Status);
+            Assert.Less(_projectiles.Read().Single().Velocity.X, 0, "the shot leaves on the aimed side");
+            Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller, new MoveInput(MatchId, Shooter, 1, 2, 1)).IsSuccess);
+            Assert.AreEqual(Facing.Right, _movement.Read(Shooter).Facing, "after the shot, walking turns it again");
+        }
+
+        [Test]
         public void PowerComesFromTheAuthorityClockNotTheClientPreview()
         {
             string charge = StartCharge(Slingshot, 0);
@@ -159,11 +175,11 @@ namespace ScrappyGoblins.Tests.EditMode
         public void AimSamplesMoveTheChargeAndTheReleaseAimIsUsed()
         {
             string charge = StartCharge(Slingshot, 0);
-            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40)).IsSuccess);
+            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40, Facing.Right)).IsSuccess);
             Assert.AreEqual(40, _weapons.ReadCharge(Shooter).LatestAimDegrees);
-            Assert.IsFalse(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 10)).IsSuccess,
+            Assert.IsFalse(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 10, Facing.Right)).IsSuccess,
                 "an older sequence never replaces newer aim");
-            Assert.IsFalse(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, "other", 2, 10)).IsSuccess);
+            Assert.IsFalse(_dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, "other", 2, 10, Facing.Right)).IsSuccess);
 
             Fire(charge, Slingshot, 60);
             Vector2Data velocity = _projectiles.Read().Single().Velocity;
@@ -175,14 +191,14 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             string charge = StartCharge(Slingshot, 0);
             Assert.AreEqual(ActionError.Unauthorized, _dispatcher.SubmitChargeAim(new CommandContext(MatchId, 1, Shooter, 0),
-                new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40)).Error, "an older control assignment");
+                new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40, Facing.Right)).Error, "an older control assignment");
             Assert.AreEqual(ActionError.ActionNotAllowed, _dispatcher.SubmitChargeAim(new CommandContext(MatchId, 1, Shooter, 2),
-                new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40)).Error, "a newer assignment did not start this charge");
+                new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40, Facing.Right)).Error, "a newer assignment did not start this charge");
 
             Assert.IsTrue(_characters.ApplyDamage(Trusted("eliminate"), new DamageRequest(Shooter, 100, Target)).IsSuccess);
             _context.Events.Commit();
             Assert.AreEqual(ActionError.ActionNotAllowed,
-                _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 2, 40)).Error);
+                _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 2, 40, Facing.Right)).Error);
             Assert.AreEqual(0, _weapons.ReadCharge(Shooter).LatestAimDegrees);
         }
 
@@ -191,7 +207,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             _authorization.Fault = new InternalFailure("turn-fault");
             OperationResult<CommandResult> result = _dispatcher.Dispatch(Caller,
-                new StartChargeCommand(MatchId, Shooter, 1, ++_request, "charge-faulted", Slingshot, 0));
+                new StartChargeCommand(MatchId, Shooter, 1, ++_request, "charge-faulted", Slingshot, 0, Facing.Right));
             Assert.AreEqual(OperationStatus.Faulted, result.Status);
             Assert.AreEqual("turn-fault", result.Failure.Code);
             Assert.IsNull(_weapons.ReadCharge(Shooter));
@@ -199,7 +215,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _authorization.Fault = null;
             string charge = StartCharge(Slingshot, 0);
             _authorization.Fault = new InternalFailure("turn-fault");
-            OperationResult<uint> aim = _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40));
+            OperationResult<uint> aim = _dispatcher.SubmitChargeAim(Caller, new ChargeAimInput(MatchId, Shooter, 1, charge, 1, 40, Facing.Right));
             Assert.AreEqual((OperationStatus.Faulted, "turn-fault"), (aim.Status, aim.Failure.Code), "an aim sample keeps the fault too");
             OperationResult<CommandResult> cancel = _dispatcher.Dispatch(Caller, new CancelChargeCommand(MatchId, Shooter, 1, ++_request, charge));
             Assert.AreEqual((OperationStatus.Faulted, "turn-fault"), (cancel.Status, cancel.Failure.Code), "so does a cancel");
@@ -437,10 +453,10 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         private CommandResult StartChargeResult(string weaponId, float aim)
-            => Dispatch(new StartChargeCommand(MatchId, Shooter, 1, ++_request, $"charge-{++_charge}", weaponId, aim));
+            => Dispatch(new StartChargeCommand(MatchId, Shooter, 1, ++_request, $"charge-{++_charge}", weaponId, aim, Facing.Right));
 
         private CommandResult Fire(string charge, string weaponId, float aim, float clientPower = 0.5f)
-            => Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request, charge, weaponId, aim, clientPower));
+            => Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request, charge, weaponId, aim, Facing.Right, clientPower));
 
         private CommandResult Dispatch(GameplayCommand command) => _dispatcher.Dispatch(Caller, command).Value;
 

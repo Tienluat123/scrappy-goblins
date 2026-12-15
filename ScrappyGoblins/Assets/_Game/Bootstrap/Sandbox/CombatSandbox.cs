@@ -16,8 +16,8 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
 {
     /// <summary>
     /// Sandbox_Combat only. Composes weapons, projectiles and combat with the GP-001/GP-003 owners offline
-    /// behind UI-001 input: A/D move, W jump, arrows aim, hold and release Space to fire, F digs. The panel
-    /// picks the weapon and the wind, and closes the turn to show the deadline auto-fire.
+    /// behind UI-001 input: A/D move, W jump, the mouse aims, a click starts aiming and the next one fires (right
+    /// click cancels), F locks the angle. The panel picks the weapon and the wind, and closes the turn to show the deadline auto-fire.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CombatSandbox : MonoBehaviour
@@ -140,7 +140,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             GameplayInputController input = Controller;
             CharacterState shooter = ReadCharacter(ShooterId), target = ReadCharacter(TargetId);
             GUILayout.BeginArea(new Rect(10, 10, 380, 300), GUI.skin.box);
-            GUILayout.Label("A/D move, W jump, arrows aim, hold/release Space fire, F dig");
+            GUILayout.Label("A/D move, W jump, mouse aim: click to aim, click to fire, right click cancel, F lock angle");
             GUILayout.BeginHorizontal();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (GUILayout.Button(weapon.WeaponId)) input?.SelectWeapon(weapon.WeaponId);

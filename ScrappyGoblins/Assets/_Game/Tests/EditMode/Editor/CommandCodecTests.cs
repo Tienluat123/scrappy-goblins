@@ -34,11 +34,12 @@ namespace ScrappyGoblins.Tests.EditMode
                 new SelectWeaponCommand(Match, 3, 2, 13, "basic-cannon"))).WeaponId);
             Assert.AreEqual("c-7", ((CancelChargeCommand)RoundTrip(new CancelChargeCommand(Match, 3, 2, 14, "c-7"))).ChargeId);
 
-            var start = (StartChargeCommand)RoundTrip(new StartChargeCommand(Match, 3, 2, 15, "c-7", "basic-cannon", 33.5f));
+            var start = (StartChargeCommand)RoundTrip(new StartChargeCommand(Match, 3, 2, 15, "c-7", "basic-cannon", 33.5f, Facing.Left));
             Assert.AreEqual("c-7", start.ChargeId);
             Assert.AreEqual(33.5f, start.AimDegrees);
+            Assert.AreEqual(Facing.Left, start.Facing);
 
-            var fire = (FireCommand)RoundTrip(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", -12f, 0.75f));
+            var fire = (FireCommand)RoundTrip(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", -12f, Facing.Right, 0.75f));
             Assert.AreEqual("basic-cannon", fire.WeaponId);
             Assert.AreEqual(-12f, fire.AimDegrees);
             Assert.AreEqual(0.75f, fire.Power01);
@@ -51,7 +52,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             Assert.IsTrue(CommandCodec.TryDecodeInput(CommandCodec.EncodeMoveInput(new MoveInput(Match, 3, 2, 40, -0.5f)),
                 out MoveInput? move, out ChargeAimInput? noAim, out string moveError), moveError);
-            Assert.IsTrue(CommandCodec.TryDecodeInput(CommandCodec.EncodeChargeAimInput(new ChargeAimInput(Match, 3, 2, "c-7", 41, 80f)),
+            Assert.IsTrue(CommandCodec.TryDecodeInput(CommandCodec.EncodeChargeAimInput(new ChargeAimInput(Match, 3, 2, "c-7", 41, 80f, Facing.Left)),
                 out MoveInput? noMove, out ChargeAimInput? aim, out string aimError), aimError);
 
             Assert.IsNull(noAim);
@@ -60,6 +61,16 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(-0.5f, move.Value.Axis);
             Assert.AreEqual("c-7", aim.Value.ChargeId);
             Assert.AreEqual(80f, aim.Value.AimDegrees);
+            Assert.AreEqual(Facing.Left, aim.Value.Facing);
+        }
+
+        [Test]
+        public void UndefinedFacingIsMalformed()
+        {
+            byte[] payload = CommandCodec.EncodeChargeAimInput(new ChargeAimInput(Match, 3, 2, "c-7", 41, 80f, Facing.Left));
+            payload[payload.Length - 1] = 7;
+            Assert.IsFalse(CommandCodec.TryDecodeInput(payload, out _, out _, out string error));
+            StringAssert.Contains("Malformed", error);
         }
 
         [Test]
@@ -183,9 +194,9 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void Fingerprint_IsStableForEqualContentAndDiffersOtherwise()
         {
-            byte[] a = CommandCodec.Fingerprint(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", 10f, 0.5f));
-            byte[] b = CommandCodec.Fingerprint(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", 10f, 0.5f));
-            byte[] c = CommandCodec.Fingerprint(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", 10f, 0.6f));
+            byte[] a = CommandCodec.Fingerprint(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", 10f, Facing.Right, 0.5f));
+            byte[] b = CommandCodec.Fingerprint(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", 10f, Facing.Right, 0.5f));
+            byte[] c = CommandCodec.Fingerprint(new FireCommand(Match, 3, 2, 16, "c-7", "basic-cannon", 10f, Facing.Right, 0.6f));
 
             Assert.AreEqual(32, a.Length);
             CollectionAssert.AreEqual(a, b);

@@ -32,6 +32,8 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _disposed;
         private float _lastMove;
         private double _now;
+        private float? _pointWorld;
+        private Facing _bodyFacing;
         private string _chargeId;
         private string _chargeWeapon;
         private double _chargeStarted;
@@ -42,7 +44,13 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _endPending;
         private float _releasePower;
 
+        /// <summary>Aim above the horizontal <see cref="AimFacing"/> points at, within the item's range (4.6.9.1).</summary>
         public float AimDegrees { get; private set; }
+        /// <summary>The goblin's own facing, except while aiming: then the side the player points at.</summary>
+        public Facing AimFacing { get; private set; }
+        public float AimWorldDegrees => AimFacing == Facing.Left ? 180 - AimDegrees : AimDegrees;
+        /// <summary>While locked the pointer no longer moves the aim; using items still works.</summary>
+        public bool AimLocked { get; private set; }
         public bool HasCharge => _chargeId != null;
         public MatchReadModel View => _view;
         public event Action<CommandResult> ResultReceived;
@@ -127,14 +135,26 @@ namespace ScrappyGoblins.Presentation.Input
             if (blocked) { StopMovement(); CancelCharge(); }
         }
 
-        public void Tick(double nowSeconds, float moveAxis, float aimAxis, float deltaSeconds, float aimDegreesPerSecond)
+        /// <summary>
+        /// Where the player points, from the goblin (world units), and the way the goblin itself faces. Ignored
+        /// while the aim is locked.
+        /// </summary>
+        public void PointAt(float dx, float dy, Facing bodyFacing)
+        {
+            _bodyFacing = bodyFacing;
+            if (AimLocked || float.IsNaN(dx) || float.IsNaN(dy) || (dx == 0 && dy == 0)) return;
+            _pointWorld = (float)(Math.Atan2(dy, dx) * 180 / Math.PI);
+        }
+
+        public void ToggleAimLock() => AimLocked = !AimLocked;
+
+        public void Tick(double nowSeconds, float moveAxis)
         {
             if (_disposed) return;
             _now = nowSeconds;
             RetryPending(); // Also recover EndTurn and StartCharge while CanAct is locally blocked.
             if (!CanAct) { StopMovement(); return; }
-            FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
-            AimDegrees = Math.Clamp(AimDegrees + aimAxis * aimDegreesPerSecond * deltaSeconds, range.Min, range.Max);
+            UpdateAim(HasCharge);
             if (moveAxis != _lastMove || moveAxis != 0)
             {
                 _context.Actions.TrySubmitMoveInput(new MoveInput(_identity.MatchId, _identity.ActorId,
@@ -143,7 +163,31 @@ namespace ScrappyGoblins.Presentation.Input
             }
             if (HasCharge && _startAccepted && !_terminalSent)
                 _context.Actions.TrySubmitChargeAim(new ChargeAimInput(_identity.MatchId, _identity.ActorId,
-                    _turnId, _chargeId, _identity.NextInputSequence(), AimDegrees));
+                    _turnId, _chargeId, _identity.NextInputSequence(), AimDegrees, AimFacing));
+        }
+
+        /// <summary>
+        /// Aiming turns the goblin to the side the player points at; otherwise the aim stays on the side the
+        /// goblin faces, clamped to the item's range (the arm previews the shot it would take from there).
+        /// </summary>
+        private void UpdateAim(bool aiming)
+        {
+            if (!_pointWorld.HasValue) { AimFacing = _bodyFacing; return; }
+            float world = _pointWorld.Value;
+            double x = Math.Cos(world * Math.PI / 180);
+            if (!aiming) AimFacing = _bodyFacing;
+            else if (Math.Abs(x) > 1e-4) AimFacing = x < 0 ? Facing.Left : Facing.Right;
+            float relative = AimFacing == Facing.Left ? 180 - world : world;
+            relative = (float)(relative - 360 * Math.Floor((relative + 180) / 360)); // into [-180, 180)
+            FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
+            AimDegrees = Math.Clamp(relative, range.Min, range.Max);
+        }
+
+        /// <summary>The primary button: the first press starts aiming, the next one fires.</summary>
+        public void PressPrimary()
+        {
+            if (HasCharge) ReleaseFire();
+            else StartCharge();
         }
 
         public void Jump()
@@ -159,12 +203,13 @@ namespace ScrappyGoblins.Presentation.Input
         public void StartCharge()
         {
             if (!CanAct || HasCharge || Weapon() == null) return;
+            UpdateAim(aiming: true);
             _chargeId = Guid.NewGuid().ToString("N");
             _chargeWeapon = _weaponId;
             _chargeStarted = _now;
             _startAccepted = _releaseWanted = _cancelWanted = _terminalSent = false;
             if (!Send(new StartChargeCommand(_identity.MatchId, _identity.ActorId, _turnId,
-                _identity.NextRequestId(), _chargeId, _chargeWeapon, AimDegrees))) ClearCharge();
+                _identity.NextRequestId(), _chargeId, _chargeWeapon, AimDegrees, AimFacing))) ClearCharge();
         }
 
         public void ReleaseFire()
@@ -289,7 +334,7 @@ namespace ScrappyGoblins.Presentation.Input
             if (!HasCharge || _terminalSent || _cancelWanted || !CanAct) return;
             _terminalSent = true;
             if (!Send(new FireCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(),
-                _chargeId, _chargeWeapon, AimDegrees, _releasePower))) ClearCharge();
+                _chargeId, _chargeWeapon, AimDegrees, AimFacing, _releasePower))) ClearCharge();
         }
 
         private void SendCancel()

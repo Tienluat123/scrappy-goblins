@@ -28,7 +28,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         private static FireCommand Fire(uint requestId, uint turnId = 1, float power = 0.5f) =>
-            new FireCommand(Match, 1, turnId, requestId, "charge-1", "basic-cannon", 45f, power);
+            new FireCommand(Match, 1, turnId, requestId, "charge-1", "basic-cannon", 45f, Facing.Right, power);
 
         private CommandResult Route(GameplayCommand command, CommandContext? caller = null)
         {
@@ -240,9 +240,9 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void ChargeAim_SequenceRestartsForANewCharge()
         {
-            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 3, 10f)));
-            Assert.IsFalse(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 2, 20f)));
-            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c2", 1, 30f)));
+            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 3, 10f, Facing.Right)));
+            Assert.IsFalse(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c1", 2, 20f, Facing.Right)));
+            Assert.IsTrue(_gateway.RouteChargeAim(Caller, new ChargeAimInput(Match, 1, 1, "c2", 1, 30f, Facing.Right)));
 
             Assert.AreEqual(2, _dispatcher.AimCount);
         }

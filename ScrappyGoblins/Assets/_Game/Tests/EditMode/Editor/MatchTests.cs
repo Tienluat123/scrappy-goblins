@@ -258,7 +258,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Start();
             ulong actor = Team(_turn.ActiveTeam).Single();
             Assert.AreEqual(ActionStatus.Accepted, Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request,
-                "charge", Slingshot, 60)).Status);
+                "charge", Slingshot, 60, Facing.Right)).Status);
             _clock.NowMs = _turn.ActionDeadlineMs.Value;
             _match.Tick();
 
@@ -267,7 +267,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(1, _projectiles.ActiveCount);
             Assert.AreEqual(ResolutionStatus.Pending, _match.Resolution.Status);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new FireCommand(MatchId, actor, 1, ++_request,
-                "charge", Slingshot, 60, 1)).Error, "a late release does nothing");
+                "charge", Slingshot, 60, Facing.Right, 1)).Error, "a late release does nothing");
 
             RunUntil(() => _turn.TurnId == 2);
             Assert.AreEqual(0, _projectiles.ActiveCount, "hand over only after the projectile ended");
@@ -280,20 +280,20 @@ namespace ScrappyGoblins.Tests.EditMode
             Build(MatchFormat.OneVsOne);
             Start();
             ulong actor = Team(_turn.ActiveTeam).Single();
-            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60, Facing.Right));
             _clock.NowMs = _turn.ActionDeadlineMs.Value - 1;
-            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 1, 40)).IsSuccess,
+            Assert.IsTrue(_dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 1, 40, Facing.Right)).IsSuccess,
                 "the last millisecond still counts");
 
             _clock.NowMs += 1;
             Assert.AreEqual(TurnPhase.ActTogether, _turn.Phase, "no Tick has run yet");
             Assert.AreEqual(ActionError.ActionNotAllowed,
-                _dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 2, 10)).Error);
+                _dispatcher.SubmitChargeAim(Caller(actor), new ChargeAimInput(MatchId, actor, 1, "charge", 2, 10, Facing.Right)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed,
                 _dispatcher.SubmitMoveInput(Caller(actor), new MoveInput(MatchId, actor, 1, 1, 1)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new JumpCommand(MatchId, actor, 1, ++_request)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new FireCommand(MatchId, actor, 1, ++_request,
-                "charge", Slingshot, 10, 1)).Error);
+                "charge", Slingshot, 10, Facing.Right, 1)).Error);
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new EndTurnCommand(MatchId, actor, 1, ++_request)).Error,
                 "a late EndTurn cannot cancel the deadline shot");
             Assert.AreEqual(ActionError.ActionNotAllowed, Dispatch(actor, new CancelChargeCommand(MatchId, actor, 1, ++_request, "charge")).Error,
@@ -315,7 +315,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Build(MatchFormat.OneVsOne);
             Start();
             ulong actor = Team(_turn.ActiveTeam).Single();
-            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60, Facing.Right));
             _clock.NowMs = _turn.ActionDeadlineMs.Value - 1;
 
             Assert.AreEqual(ActionStatus.Accepted, Dispatch(actor, new CancelChargeCommand(MatchId, actor, 1, ++_request, "charge")).Status);
@@ -334,7 +334,7 @@ namespace ScrappyGoblins.Tests.EditMode
             ulong actor = Team(_turn.ActiveTeam).Single();
             long deadline = _turn.ActionDeadlineMs.Value;
             _clock.NowMs = deadline - 1500;
-            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60, Facing.Right));
 
             _clock.NowMs = deadline + 750; // power has fallen to half by now
             _match.Tick();
@@ -349,7 +349,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Build(MatchFormat.OneVsOne);
             Start();
             ulong actor = Team(_turn.ActiveTeam).Single();
-            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 30));
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 30, Facing.Right));
             Assert.AreEqual(ActionStatus.Accepted, Dispatch(actor, new EndTurnCommand(MatchId, actor, 1, ++_request)).Status);
 
             Assert.AreEqual(ChargeStatus.Canceled, _weapons.ReadCharge(actor).Status);
@@ -363,8 +363,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Build(MatchFormat.OneVsOne);
             Start();
             ulong actor = Team(_turn.ActiveTeam).Single();
-            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60));
-            Dispatch(actor, new FireCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60, 1));
+            Dispatch(actor, new StartChargeCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60, Facing.Right));
+            Dispatch(actor, new FireCommand(MatchId, actor, 1, ++_request, "charge", Slingshot, 60, Facing.Right, 1));
             Dispatch(actor, new EndTurnCommand(MatchId, actor, 1, ++_request));
             _clock.NowMs += ResolveMs - 1;
             _match.Tick();

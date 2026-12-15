@@ -12,8 +12,6 @@ namespace ScrappyGoblins.Presentation.Input
     public sealed class GameplayInputDriver : MonoBehaviour
     {
         [SerializeField] private InputActionAsset _actionsAsset;
-        [Tooltip("Local input sensitivity, not weapon balance.")]
-        [SerializeField, Min(0)] private float _aimDegreesPerSecond = 90;
         private InputActionAsset _actions;
         private InputActionMap _map;
         private PresentationContext _context;
@@ -45,8 +43,9 @@ namespace ScrappyGoblins.Presentation.Input
             // Clone Gameplay only: never disable or replace the EventSystem's UI action map.
             _actions = Instantiate(_actionsAsset);
             _map = _actions.FindActionMap("Gameplay", true);
-            foreach (string name in new[] { "Move", "Jump", "Aim", "Fire", "Dig", "EndTurn", "Pause",
-                "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview", "PointerDelta" }) _map.FindAction(name, true);
+            foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "EndTurn", "Pause",
+                "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview",
+                "PointerPosition", "PointerDelta" }) _map.FindAction(name, true);
             _map.Enable();
             _waitingForNeutral = _wasBlocked = true;
             _focused = Application.isFocused;
@@ -77,20 +76,22 @@ namespace ScrappyGoblins.Presentation.Input
                     Controller.SetBlocked(_waitingForNeutral);
                 }
                 _wasBlocked = blocked;
-                Controller.Tick(nowSeconds, Read("Move"), Read("Aim"), Mathf.Max(0, deltaSeconds), _aimDegreesPerSecond);
+                bool pointerOverUi = system != null && system.IsPointerOverGameObject();
+                PointAtCursor();
+                Controller.Tick(nowSeconds, Read("Move"));
                 if (!blocked && !_waitingForNeutral)
                 {
                     if (Pressed("Jump")) Controller.Jump();
-                    if (Pressed("Fire")) Controller.StartCharge();
-                    if (GetAction("Fire").WasReleasedThisFrame()) Controller.ReleaseFire();
-                    if (Pressed("Dig")) Controller.Dig();
+                    // A click on a HUD button or a Shift-drag pan is not a shot.
+                    if (Pressed("Use") && !pointerOverUi && !GetAction("CameraPan").IsPressed()) Controller.PressPrimary();
+                    if (Pressed("Cancel")) Controller.CancelCharge();
+                    if (Pressed("AimLock")) Controller.ToggleAimLock();
                     if (Pressed("EndTurn")) Controller.EndTurn();
                     if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
                     if (Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }
                     if (Pressed("Ability")) AbilityRequested?.Invoke(); // Later feature; no ability payload invented.
                 }
                 if (Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
-                bool pointerOverUi = system != null && system.IsPointerOverGameObject();
                 if (_camera != null && !_uiBlocked && !uiFocused && _focused)
                 {
                     if (Controller.CanAct && Mathf.Abs(Read("Move")) > 0.001f) _camera.ResetFollow();
@@ -112,9 +113,21 @@ namespace ScrappyGoblins.Presentation.Input
             }
         }
 
-        private bool IsNeutral() => Mathf.Abs(Read("Move")) < 0.001f && Mathf.Abs(Read("Aim")) < 0.001f
-            && !GetAction("Jump").IsPressed() && !GetAction("Fire").IsPressed() && !GetAction("EndTurn").IsPressed()
-            && !GetAction("Dig").IsPressed() && !GetAction("Backpack").IsPressed() && !GetAction("Crafting").IsPressed();
+        private bool IsNeutral() => Mathf.Abs(Read("Move")) < 0.001f
+            && !GetAction("Jump").IsPressed() && !GetAction("Use").IsPressed() && !GetAction("EndTurn").IsPressed()
+            && !GetAction("Cancel").IsPressed() && !GetAction("Backpack").IsPressed() && !GetAction("Crafting").IsPressed();
+
+        /// <summary>Aims from the controlled goblin towards the world point under the pointer.</summary>
+        private void PointAtCursor()
+        {
+            if (_camera == null || !_camera.TryScreenToWorld(GetAction("PointerPosition").ReadValue<Vector2>(), out Vector2 cursor))
+                return;
+            var read = _context.State.Read();
+            if (!read.IsSuccess || read.Value == null || read.Value.Match.MatchId != _identity.MatchId) return;
+            foreach (var m in read.Value.Movement)
+                if (m.ActorId == _identity.ActorId)
+                    Controller.PointAt(cursor.x - m.Position.X, cursor.y - m.Position.Y, m.Facing);
+        }
 
         private void BlockNow()
         {

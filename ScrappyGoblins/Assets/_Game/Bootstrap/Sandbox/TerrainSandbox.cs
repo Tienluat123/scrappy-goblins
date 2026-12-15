@@ -13,8 +13,8 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
 {
     /// <summary>
     /// Sandbox_Terrain only. Composes the real terrain owner, colliders and view with the GP-001 services
-    /// offline behind UI-001 input: A/D move and turn, arrows aim, F digs through the dispatcher for Energy.
-    /// Left click stands in for an explosion (GP-002) with the Scrap Bomb's destruction radius.
+    /// offline behind UI-001 input: A/D move and turn, the mouse aims; Ctrl+click blasts.
+    /// Ctrl+click stands in for an explosion (GP-002) with the Scrap Bomb's destruction radius.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class TerrainSandbox : MonoBehaviour
@@ -99,7 +99,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         {
             if (Terrain == null) return;
             Event current = Event.current;
-            if (current.type == EventType.MouseDown && current.button == 0)
+            if (current.type == EventType.MouseDown && current.button == 0 && current.control)
             {
                 Vector2 pointer = _camera.ScreenToWorldPoint(new Vector3(current.mousePosition.x,
                     Screen.height - current.mousePosition.y, -_camera.transform.position.z));
@@ -110,7 +110,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             TerrainProgress progress = Terrain.ReadProgress();
             MovementState motion = ReadMovement();
             GUILayout.BeginArea(new Rect(10, 10, 360, 160), GUI.skin.box);
-            GUILayout.Label("A/D move, W jump, arrows aim, F dig; left click blasts");
+            GUILayout.Label("A/D move, W jump, mouse aim; Ctrl+click blasts");
             GUILayout.Label($"Energy {ReadEnergy().CurrentEnergy.Value:0.0}  facing {motion.Facing}  aim {_client?.Input?.Controller?.AimDegrees ?? 0:0}°");
             GUILayout.Label($"Terrain revision {Terrain.Revision}  colliders {progress.ColliderRevision?.ToString() ?? "-"}  {progress.Status}");
             GUILayout.Label($"Last {_last}");

@@ -71,6 +71,12 @@ namespace ScrappyGoblins.Shared
             return value;
         }
 
+        internal static Facing Defined(Facing value, string name)
+        {
+            if (value != Facing.Right && value != Facing.Left) throw new ArgumentOutOfRangeException(name);
+            return value;
+        }
+
         internal static IReadOnlyList<T> Copy<T>(IEnumerable<T> values)
         {
             return new List<T>(values ?? Array.Empty<T>()).AsReadOnly();

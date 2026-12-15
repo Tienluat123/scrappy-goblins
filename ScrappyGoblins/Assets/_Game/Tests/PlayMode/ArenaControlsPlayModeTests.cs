@@ -64,20 +64,15 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             Assert.Greater(top, ground + 0.2f, "W jumps.");
             for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate();
 
-            // Arrows: local aim only.
-            float aim = _root.Input.Controller.AimDegrees;
-            Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(0.3f); Release(_keyboard.upArrowKey);
-            yield return null;
-            Assert.Greater(_root.Input.Controller.AimDegrees, aim, "Up arrow raises the aim.");
-            Press(_keyboard.downArrowKey); yield return new WaitForSecondsRealtime(2f); Release(_keyboard.downArrowKey);
-            yield return null;
-            Assert.Less(_root.Input.Controller.AimDegrees, 0, "Down arrow aims into the ground.");
-
-            // F: DigCommand with the current aim carves terrain and costs Energy.
-            energy = Energy(seat);
+            // The pointer aims (locally); F locks the angle until pressed again.
+            yield return PointAt(body, new Vector2(direction * 2, 2));
+            Assert.AreEqual(45, _root.Input.Controller.AimDegrees, 3, "The aim follows the pointer.");
             Press(_keyboard.fKey); yield return null; Release(_keyboard.fKey);
-            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
-            Assert.Less(Energy(seat), energy, "F digs into the ground.");
+            yield return PointAt(body, new Vector2(direction * 2, -2));
+            Assert.AreEqual(45, _root.Input.Controller.AimDegrees, 3, "F locks the angle.");
+            Press(_keyboard.fKey); yield return null; Release(_keyboard.fKey);
+            yield return PointAt(body, new Vector2(direction * 2, -2));
+            Assert.AreEqual(-45, _root.Input.Controller.AimDegrees, 3, "F again unlocks it.");
 
             // Mouse wheel and the HUD buttons zoom; V shows the whole arena; Shift+drag pans; R follows again.
             Set(_mouse.position, new Vector2(camera.pixelWidth * 0.5f, camera.pixelHeight * 0.6f));
@@ -107,10 +102,19 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return null;
             Assert.IsFalse(_root.CameraRig.IsFreeLook, "R returns to following the goblin.");
 
-            // Space: hold to charge, release to fire. The camera frames the live projectile until it lands.
-            Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(1.5f); Release(_keyboard.upArrowKey);
+            // Right click cancels an aim for free; a click starts aiming and the next click fires. The camera
+            // frames the live projectile until it lands.
+            yield return PointAt(body, new Vector2(direction * 2, 2));
             energy = Energy(seat);
-            Press(_keyboard.spaceKey); yield return new WaitForSecondsRealtime(0.4f); Release(_keyboard.spaceKey);
+            yield return Click(_mouse.leftButton);
+            Assert.IsTrue(_root.Input.Controller.HasCharge, "A click starts aiming.");
+            yield return Click(_mouse.rightButton);
+            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_root.Input.Controller.HasCharge, "Right click cancels.");
+            Assert.AreEqual(energy, Energy(seat), "A cancelled aim costs nothing.");
+            yield return Click(_mouse.leftButton);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Click(_mouse.leftButton);
             int seen = 0, framed = 0;
             for (int i = 0; i < 300 && (seen == 0 || _arena.Match.Projectiles.ActiveCount > 0); i++)
             {
@@ -122,7 +126,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                     if (view.x > 0 && view.x < 1 && view.y > 0 && view.y < 1) framed++;
                 }
             }
-            Assert.Greater(seen, 0, $"Space fires a real projectile ({FeedbackText()}).");
+            Assert.Greater(seen, 0, $"The second click fires a real projectile ({FeedbackText()}).");
             Assert.Less(Energy(seat), energy, "Firing spends Energy.");
             Assert.Greater(framed, seen / 2, $"The camera keeps the flying projectile on screen ({framed}/{seen} frames).");
 
@@ -159,8 +163,11 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 Assert.IsTrue(_root.Input.Controller.CanAct, "The active seat can act.");
                 _root.Input.Controller.SelectWeapon(weaponId);
                 for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
-                Press(_keyboard.upArrowKey); yield return new WaitForSecondsRealtime(0.8f); Release(_keyboard.upArrowKey);
-                Press(_keyboard.spaceKey); yield return new WaitForSecondsRealtime(0.4f); Release(_keyboard.spaceKey);
+                Rigidbody2D goblin = seat.Goblin.GetComponent<Rigidbody2D>();
+                yield return PointAt(goblin, new Vector2(goblin.position.x < 0 ? 2 : -2, 2));
+                yield return Click(_mouse.leftButton);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return Click(_mouse.leftButton);
                 for (int i = 0; i < 60 && _arena.Match.Projectiles.ActiveCount == 0; i++) yield return null;
 
                 Assert.AreEqual(1, _arena.Match.Projectiles.ActiveCount, $"{weaponId} fires ({FeedbackText()}).");
@@ -175,6 +182,19 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 for (int i = 0; i < 900 && _arena.Client.Controlled == seat; i++) yield return new WaitForFixedUpdate();
                 Assert.AreNotSame(seat, _arena.Client.Controlled, "The turn passes to the other team.");
             }
+        }
+
+        /// <summary>Puts the pointer at a world offset from the goblin, then lets the input read it.</summary>
+        private IEnumerator PointAt(Rigidbody2D goblin, Vector2 offset)
+        {
+            Set(_mouse.position, (Vector2)Camera.main.WorldToScreenPoint(goblin.position + offset));
+            yield return null;
+            yield return null;
+        }
+
+        private IEnumerator Click(UnityEngine.InputSystem.Controls.ButtonControl button)
+        {
+            Press(button); yield return null; Release(button); yield return null;
         }
 
         private IEnumerator EnterArena()

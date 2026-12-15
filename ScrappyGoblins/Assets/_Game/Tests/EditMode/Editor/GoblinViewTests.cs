@@ -35,8 +35,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(30, aim.localEulerAngles.z, 0.01f);
             Assert.IsFalse(Aim(b).gameObject.activeSelf, "only the controlled goblin shows its aim");
 
+            presenter.Refresh(Snapshot(Facing.Left, Facing.Left, CharacterStatus.Alive), 1, 150);
+            Assert.AreEqual(150, aim.localEulerAngles.z, 0.01f, "the arm points along the local world aim");
             presenter.Refresh(Snapshot(Facing.Left, Facing.Left, CharacterStatus.Eliminated), 1, 30);
-            Assert.AreEqual(150, aim.localEulerAngles.z, 0.01f, "aim is measured from the facing side");
             presenter.Refresh(Snapshot(Facing.Left, Facing.Left, CharacterStatus.Eliminated), 2, 10);
             Assert.Less(Body(b).color.a, 1, "an eliminated goblin is dimmed");
             Assert.IsFalse(Aim(b).gameObject.activeSelf, "an eliminated goblin shows no aim");

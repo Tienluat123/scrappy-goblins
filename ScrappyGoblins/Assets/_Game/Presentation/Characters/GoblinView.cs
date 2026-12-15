@@ -24,8 +24,8 @@ namespace ScrappyGoblins.Presentation.Characters
 
         public void Bind(ulong actorId) => ActorId = actorId;
 
-        /// <param name="aimDegrees">Aim above the facing horizontal (4.6.9.1), or null to hide the arm.</param>
-        public void Show(TeamId team, Facing facing, bool eliminated, float? aimDegrees)
+        /// <param name="aimWorldDegrees">Where the arm points (world 0° is +x, counter-clockwise), or null to hide it.</param>
+        public void Show(TeamId team, Facing facing, bool eliminated, float? aimWorldDegrees)
         {
             if (_body != null)
             {
@@ -40,11 +40,10 @@ namespace ScrappyGoblins.Presentation.Characters
                 _visual.localScale = scale;
             }
             if (_aimPivot == null) return;
-            bool aiming = aimDegrees.HasValue && !eliminated;
+            bool aiming = aimWorldDegrees.HasValue && !eliminated;
             if (_aimPivot.gameObject.activeSelf != aiming) _aimPivot.gameObject.SetActive(aiming);
             if (!aiming) return;
-            float world = facing == Facing.Left ? 180 - aimDegrees.Value : aimDegrees.Value;
-            _aimPivot.localRotation = Quaternion.Euler(0, 0, world);
+            _aimPivot.localRotation = Quaternion.Euler(0, 0, aimWorldDegrees.Value);
         }
     }
 }
