@@ -46,6 +46,7 @@ class Band {
   shaker(step, gain = 1) { this.put(this.sound('shaker', () => filter(noise(0.05, t => decay(t, 0.05, 0.004, 5), 8), 'high', 6000, 0.8)), step, gain * (0.8 + this.rnd() * 0.4), -0.35); }
   clank(step, gain = 1, freq = 830) { this.put(this.sound(`c${freq}`, () => metal(0.3, freq, 0.7, 9)), step, gain, 0.45); }
   tom(step, gain = 1, freq = 110) { this.put(this.sound(`m${freq}`, () => addOsc(tone(0.26), { freq: t => glide(freq * 1.6, freq, t / 0.08), level: t => decay(t, 0.25, 0.002, 4.5) })), step, gain, -0.2); }
+  wave(step, gain, pan) { this.put(this.sound('wave', () => filter(noise(4, t => Math.sin(Math.PI * Math.min(1, t / 4)) ** 2, 21), 'low', t => 350 + 1500 * Math.sin(Math.PI * t / 4) ** 2, 0.7)), step, gain, pan); }
   shout(step, gain) { this.put(this.sound('hey', () => voice(0.22, t => 230 - t * 200, [[0, 'e'], [0.22, 'i']], t => decay(t, 0.22, 0.015, 2.2), 12, 0.3)), step, gain, 0.2); }
 
   /** "1 . 3 - 5" style line, one token per eighth: a degree, "." to hold, "-" to rest. */
@@ -84,6 +85,7 @@ function backing(band, song, { busy = 1 } = {}) {
 function battle(song) {
   const bars = 32, base = new Band({ ...song, bars }), hot = new Band({ ...song, bars, seed: 2 });
   backing(base, song, { busy: 2 });
+  if (song.waves) for (let b = 0; b < bars; b += 4) base.wave(b * 8, 0.5, b % 8 ? 0.5 : -0.5);
   FORM.forEach((part, p) => {
     base.melody(song[part], p * 8, (d, s, n) => p === 1 ? (base.banjo(base.hz(d, 1), s, 0.75, 0.25), base.banjo(base.hz(d, 2), s, 0.3, 0.25)) : base.kazoo(base.hz(d, 1), s, n, 0.3, 0.1));
     song.chords[part].forEach((chord, b) => {
@@ -103,12 +105,12 @@ const THEMES = {
   Battle: { bpm: 132, root: 62, scale: 'dorian', seed: 11, chords: { A: [1, 1, 7, 7, 1, 3, 7, 1], B: [6, 3, 6, 7, 4, 3, 4, 5] },
     A: '1 - 1 3 4 . 5 . | 5 4 3 1 - 0 1 . | 4 - 4 5 4 . 2 . | 0 . 2 . 4 . - . | 1 - 1 3 4 . 5 . | 8 . 7 5 4 . 5 . | 4 2 4 5 2 . 0 . | 0 2 1 . . . - .',
     B: '6 . . 5 6 . 8 . | 7 . 5 . 3 . 5 . | 6 . . 5 6 . 8 . | 9 . 7 8 9 . . . | 8 . . 6 8 . 6 . | 7 . 5 . 3 . 5 . | 6 . 4 . 8 . 6 . | 5 . . . 5 4 3 2' },
-  Battle_Mine: { bpm: 118, root: 57, scale: 'phrygian', seed: 12, chords: { A: [1, 1, 2, 1, 1, 4, 2, 1], B: [4, 1, 4, 1, 6, 6, 2, 5] },
+  Battle_Volcano: { bpm: 118, root: 57, scale: 'phrygian', seed: 12, chords: { A: [1, 1, 2, 1, 1, 4, 2, 1], B: [4, 1, 4, 1, 6, 6, 2, 5] },
     A: '1 . . 2 3 . 2 1 | 3 . 5 . 3 . - . | 4 . 3 2 4 . 6 . | 5 . 3 . 1 . - . | 1 . . 2 3 . 2 1 | 4 . 6 . 8 . 6 . | 6 5 4 2 4 . 2 . | 1 . . . - 1 2 3',
     B: '8 . 6 . 4 . 6 . | 5 . . 3 5 . . . | 8 . 6 . 9 . 8 . | 8 . 7 6 5 . . . | 6 . 8 . 10 . 8 . | 8 . 6 . 3 . 6 . | 6 . 4 . 2 . 4 . | 5 . . 4 3 2 1 0' },
-  Battle_Skyline: { bpm: 144, root: 64, scale: 'minor', seed: 13, chords: { A: [1, 6, 3, 7, 1, 6, 4, 5], B: [6, 7, 1, 1, 6, 7, 3, 5] },
-    A: '5 . 5 4 3 . 1 . | 3 . 1 . 6 . 5 . | 5 . 5 6 7 . 5 . | 4 . 2 . 7 . - . | 5 . 5 4 3 . 1 . | 8 . 6 . 3 . 6 . | 6 . 8 . 6 4 6 . | 5 . . . - 2 4 5',
-    B: '8 . . 8 10 . 8 . | 9 . . 7 9 . . . | 10 . 8 . 5 . 8 . | 8 . . . - 5 7 8 | 8 . . 8 10 . 8 . | 9 . . 7 11 . 9 . | 10 . 7 . 5 . 7 . | 9 . 7 . 5 4 2 0' },
+  Battle_Sea: { bpm: 116, root: 60, scale: 'minor', swing: 0.3, waves: true, seed: 15, chords: { A: [1, 1, 4, 1, 6, 3, 7, 1], B: [3, 7, 6, 3, 4, 1, 7, 5] },
+    A: '1 . 3 5 . 3 1 . | 5 . 8 . 7 5 3 . | 4 . 6 8 . 6 4 . | 5 . 3 . 1 . - . | 6 . 8 . 6 5 3 . | 5 . 7 . 5 3 5 . | 4 . 2 0 . 2 4 . | 3 2 1 . . . - .',
+    B: '7 . . 5 10 . 7 . | 9 . 7 . 4 . 7 . | 8 . . 6 10 . 8 . | 7 . 5 . 3 . - . | 8 . 6 . 4 . 6 . | 5 . 3 . 5 . 8 . | 7 . 9 . 7 . 4 . | 5 . . . 4 3 2 0' },
 };
 
 const MENU = { bpm: 100, root: 55, scale: 'mixolydian', swing: 0.3, seed: 14, chords: { A: [1, 1, 4, 1, 1, 6, 5, 1], B: [4, 1, 4, 5, 4, 1, 2, 5] },
