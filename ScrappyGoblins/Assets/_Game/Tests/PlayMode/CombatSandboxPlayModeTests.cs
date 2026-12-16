@@ -60,7 +60,7 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
             _sandbox.Controller.SelectWeapon(FirstPlayableIds.ScrapBomb);
             yield return null;
             Assert.AreEqual(FirstPlayableIds.ScrapBomb, _sandbox.Weapons.ReadSelection(ShooterId).SelectedWeaponId);
-            yield return PointAt(new Vector2(0.05f, -2)); // straight down clamps to the −85° limit
+            yield return PointAt(new Vector2(0.03f, -1)); // straight down clamps to the −85° limit; close, so the HUD is not under it
             yield return ClickTwice();
             yield return UntilLanded();
             Assert.AreEqual(70, Energy, 1e-6, "Scrap Bomb costs 30 Energy");

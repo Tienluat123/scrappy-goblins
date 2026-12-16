@@ -44,9 +44,9 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsTrue(FindButton(menu.gameObject, "ConnectButton").interactable);
 
             FindButton(menu.gameObject, "PracticeButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
-            Assert.AreEqual("Arena_Prototype", SceneManager.GetActiveScene().name);
+            Assert.AreEqual("Arena_Desert", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionMode.OfflinePractice, MatchSessionManager.Instance.Current.Mode);
             Assert.IsNotNull(MatchSessionManager.Instance.LocalAssignment);
             // INT-001 local path: the arena builds the offline match for the session's seat and replaces the waiting HUD.
@@ -166,7 +166,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match);
@@ -203,7 +203,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
 
             LocalSeat loser = installer.Match.Seats[0];
             var body = loser.Goblin.GetComponent<Rigidbody2D>();
-            body.position = new Vector2(-15.5f, -8.8f);
+            body.position = new Vector2(-47.2f, -13.2f);
             body.linearVelocity = new Vector2(0, -5);
             for (int i = 0; i < 300 && root.Hud.ShownResult == null; i++) yield return new WaitForFixedUpdate();
             yield return null;

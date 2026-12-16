@@ -108,7 +108,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
 
             Press(_keyboard.vKey); yield return null; Release(_keyboard.vKey);
             yield return null;
-            Assert.Less(Vector2.Distance(_root.CameraRig.FocusPosition, new Rect(-16, -9, 32, 18).center), 0.5f,
+            Assert.Less(Vector2.Distance(_root.CameraRig.FocusPosition, new Rect(-48, -13.5f, 96, 27).center), 0.5f,
                 "V frames the whole arena.");
             Press(_keyboard.rKey); yield return null; Release(_keyboard.rKey);
             yield return null;
@@ -229,7 +229,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return null;
             foreach (var button in Object.FindFirstObjectByType<MainMenuView>().GetComponentsInChildren<Button>(true))
                 if (button.name == "PracticeButton") button.onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
             _arena = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(_arena?.Match, "START LOCAL must build the local match.");

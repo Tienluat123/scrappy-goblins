@@ -8,6 +8,7 @@
     "ScrappyGoblins.Online",
     "ScrappyGoblins.Presentation",
     "ScrappyGoblins.Bootstrap",
+    "ScrappyGoblins.Bootstrap.Editor",
     "Unity.Netcode.Runtime",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",

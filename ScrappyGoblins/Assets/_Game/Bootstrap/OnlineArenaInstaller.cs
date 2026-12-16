@@ -123,7 +123,8 @@ namespace ScrappyGoblins.Bootstrap
                 _arenaBounds,
                 this,
                 _colliders,
-                weaponProjectiles: _weaponProjectiles);
+                weaponProjectiles: _weaponProjectiles,
+                blastScale: _terrain != null ? _terrain.BlastScale : 1);
         }
 
         private void HandleCompositionCreated(MatchComposition composition)
@@ -168,9 +169,9 @@ namespace ScrappyGoblins.Bootstrap
             if (_terrain != null && terrainId != _terrain.TerrainId) return;
             if (_boundTerrainMask == mask) return;
             _boundTerrainMask = mask;
-            if (_view != null && _terrain != null && _terrain.Shape != null)
+            if (_view != null && _terrain != null && _terrain.Colors != null)
             {
-                _view.Bind(mask, _terrain.Shape);
+                _view.Bind(mask, _terrain.Colors);
             }
             if (_colliders != null)
             {

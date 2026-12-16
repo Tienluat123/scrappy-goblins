@@ -1,10 +1,10 @@
 # Base Scenes và Sandbox Scenes
 
-Cấu hình 6 base scene và 5 sandbox trong `ScrappyGoblins/`, dùng Unity **6000.3.30f1 LTS**. Các scene nền tảng chứa UI và đối tượng mẫu.
+Cấu hình 7 base scene và 5 sandbox trong `ScrappyGoblins/`, dùng Unity **6000.3.30f1 LTS**. Các scene nền tảng chứa UI và đối tượng mẫu.
 
 ## Phân công và cách mở scene
 
-Cả 11 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
+Cả 12 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
 
 | Đường dẫn scene | Mục đích | Phụ trách |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Cả 11 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
 | Menus/MainMenu.unity | Menu chính mẫu | Luật |
 | Menus/Lobby.unity | Giao diện lobby mẫu | Luật, phối hợp với Khôi về mạng |
 | Arenas/Arena_Prototype.unity | Arena chung để tích hợp hệ thống đã được review | Luật phụ trách tích hợp, cả nhóm đóng góp |
+| Arenas/Arena_Desert.unity | Màn 1, Sa mạc; menu và Dedicated Server đang dùng màn này | Luật |
 | Menus/Results.unity | Giao diện kết quả mẫu | Luật |
 | Sandbox/Sandbox_Movement.unity | Thử movement, vật lý, pickup và bổ sung Energy/input sau này | Khoa |
 | Sandbox/Sandbox_Combat.unity | Thử vật lý đạn, sau đó bổ sung ngắm và sát thương | Khoa |
@@ -79,6 +80,22 @@ Terrain dùng tag Terrain, Physics Layer và Sorting Layer Terrain, màu #927C60
 
 KillBoundary_Bottom ở (0,-9,0), dùng layer Boundary và BoxCollider2D dạng trigger kích thước 100×1, mở rộng qua hai bên địa hình mẫu. Chưa có handler xử lý chết hoặc dọn đối tượng. Trigger có giới hạn này chưa phải luật hoàn chỉnh cho mọi trường hợp đi quá xa bản đồ.
 
+## Dựng và kiểm tra một màn
+
+Mỗi màn là một scene trong `Scenes/Arenas/`, tên scene trùng `Arena ID` của hai installer trên `[Gameplay]`. Hình do [scripts/levels](../../../scripts/levels/README.md) vẽ ra.
+
+`TerrainAuthoring` trên terrain của màn nhận:
+
+- `Shape`: hình dùng cho luật. 1 pixel là một ô đất (16 px/u), trong suốt là không khí, đúng màu RGB (48,44,56) là đất bất hoại, màu khác là đất phá được.
+- `Colors`: hình người chơi thấy, kích thước là bội số nguyên của `Shape` và phải bật Read/Write. Đổi hình này không đổi luật.
+- `Blast Scale`: độ mềm của đất, nhân bán kính phá đất của vụ nổ. Sa mạc dùng 1,4.
+
+Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp càng xa. `SkyDrift` cho mây và mặt trời trôi dần, chỉ để nhìn. Lớp cát lún nằm ở Sorting Layer Foreground, che chân đất và vực.
+
+`ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
+
+Sau khi sửa màn, chạy **Scrappy Goblins > Validate Open Arena**. Công cụ kiểm tra tham chiếu, đất bất hoại, biên, điểm xuất phát, điểm loot, độ công bằng giữa hai đội và lịch sự kiện. Test `MapValidatorTests` chạy cùng kiểm tra đó cho màn Sa mạc.
+
 ## Sandbox Scenes
 
 | Sandbox | Nội dung hiện có | Phần chưa triển khai |
@@ -99,7 +116,7 @@ CollectTrigger loại mọi layer trừ Player, giới hạn Contact Capture và
 
 ## Danh sách scene trong bản build
 
-Global Scene List là danh sách chung cho Client, cả sáu scene đều bật:
+Global Scene List là danh sách chung cho Client, cả bảy scene đều bật:
 
 | Index | Scene |
 | --- | --- |
@@ -108,9 +125,10 @@ Global Scene List là danh sách chung cho Client, cả sáu scene đều bật:
 | 2 | Login |
 | 3 | Lobby |
 | 4 | Arena_Prototype |
-| 5 | Results |
+| 5 | Arena_Desert |
+| 6 | Results |
 
-Từ M02-TEST-002, MainMenu đứng ở index 0 vì Bootstrap chưa có script nạp scene tiếp theo nên bản build client dừng ở màn hình trống; khi Bootstrap có luồng Bootstrap → Login → MainMenu thì đưa Bootstrap trở lại index 0. Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Prototype ở index 0. Server_Linux khởi động qua `DedicatedServerBootstrap` (NET-002, xem [dedicated-server-setup.md](dedicated-server-setup.md)) mà không sửa scene arena.
+Từ M02-TEST-002, MainMenu đứng ở index 0 vì Bootstrap chưa có script nạp scene tiếp theo nên bản build client dừng ở màn hình trống; khi Bootstrap có luồng Bootstrap → Login → MainMenu thì đưa Bootstrap trở lại index 0. Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Desert ở index 0. Server_Linux khởi động qua `DedicatedServerBootstrap` (NET-002, xem [dedicated-server-setup.md](dedicated-server-setup.md)) mà không sửa scene arena.
 
 Giữ Player Settings override và backend đã chọn: Client Windows/macOS dùng Mono, Client Linux dùng IL2CPP, Server Linux dùng Mono. Năm sandbox không nằm trong danh sách build của cả bốn profile. SampleScene vẫn là asset template ngoài `_Game/Scenes` nhưng đã bỏ khỏi các danh sách build, URP asset của template giữ nguyên.
 

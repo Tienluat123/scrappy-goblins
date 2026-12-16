@@ -542,9 +542,21 @@ Sạt lở làm sụp một phần địa hình, tồn tại riêng với boss l
 
 Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:** báo trước vùng nguy hiểm để người chơi kịp đổi vị trí; chưa tự gán thời gian báo trước như Meteor Rain.
 
-### 4.5.12 Kế hoạch xuất hiện sự kiện
+### 4.5.12 Concept màn và lịch sự kiện
 
-Các đợt nguy hiểm xuất hiện lần lượt, tăng áp lực từ mốc Late-game Pressure. Lịch cụ thể là **Provisional** tại [Environmental Events](game-data-balance.md#4610-environmental-events); không bắt buộc mọi sự kiện xuất hiện trong mỗi trận. Gió và Supply Crate giữ tần suất riêng; mọi cảnh báo phải đủ thời gian đã quy định.
+| | Màn 1: Sa mạc | Màn 2: Biển | Màn 3: Núi lửa |
+| --- | --- | --- | --- |
+| Concept | Bãi phế liệu bị cát vùi | Nghĩa địa tàu đắm | Hang ổ của rồng robot |
+| Địa hình | Ba khối đất tách rời và các đảo bay, nối bằng dầm thép không phá được; có núi rỗng, mỏm nhô, đá hình nấm, chân ngập cát lún | Các đảo rời, giữa là nước | Dốc, nhiều tầng, có hang |
+| Đất | Cát tơi, vụ nổ khoét hố rộng hơn | Bình thường | Đá cứng, vụ nổ khoét hố hẹp hơn |
+| Boss | Boss nhỏ | Không có | Boss lớn |
+| Sự kiện riêng | Sụt cát (sạt lở), bão cát | Thủy triều | Đá lửa rơi (Meteor Rain) |
+
+Địa hình không cần đối xứng. Hai bên có cùng số điểm đồ và quãng đường tới đồ gần bằng nhau, xem [4.6.4](game-data-balance.md#464-material-data). Độ cứng của đất chỉ đổi hố do vụ nổ, không đổi cách đào hay damage.
+
+Power Ring có ở cả ba màn. Mỗi màn có lịch cố định, các đợt nguy hiểm xuất hiện lần lượt và tăng áp lực từ mốc Late-game Pressure. Số round và thông số là **Provisional** tại [Environmental Events](game-data-balance.md#4610-environmental-events). Gió và Supply Crate giữ tần suất riêng.
+
+**Bão cát** làm gió mạnh lên, không gây damage nên không cần báo trước. **Thủy triều** dâng mực nước theo từng bậc và báo trước một round; nước là vực dâng lên, goblin rơi vào bị loại theo 4.2.3. Nước không bao giờ ngập hết chỗ đứng của một đội.
 
 ### 4.5.13 Resolve và kết quả trận
 

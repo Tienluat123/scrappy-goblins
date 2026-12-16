@@ -10,7 +10,7 @@ Cập nhật ngày 12/12/2026 tại [task #13](https://github.com/Tienluat123/sc
 
 Tài liệu này thiết lập baseline **Headless Dedicated Match Server** cho `ScrappyGoblins/` trên nền Unity 6.3 LTS, tiếp nối [môi trường mạng NET-001](networking-environment.md) và kiến trúc [DES-001](../architecture/architecture.md). Bước `NET-002` cung cấp điểm khởi chạy server không giao diện đồ họa, cơ chế đọc và kiểm tra nghiêm ngặt cấu hình lắng nghe, kiểm tra sẵn sàng (`readiness check`), quy trình đóng gói bản build `Server_Linux` và log vòng đời rõ ràng cho cả trường hợp khởi chạy thành công, dừng bình thường lẫn lỗi cấu hình. Phần đồng bộ gameplay, cấp phát tự động từ phòng chờ và luồng trận hoàn chỉnh thuộc cột mốc `M-02`.
 
-Để tránh xung đột trên scene dùng chung `Assets/_Game/Scenes/Arenas/Arena_Prototype.unity` (scene duy nhất trong `Server_Linux.asset`), `DedicatedServerBootstrap` tại `Assets/_Game/Online/MatchServer/` kích hoạt qua `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` **chỉ khi** bản build được biên dịch với `StandaloneBuildSubtarget.Server` (`UNITY_SERVER`) hoặc tiến trình được truyền rõ cờ `-dedicatedServer` (hoặc `SG_DEDICATED_SERVER=1`). `-netMode server` / `SG_NET_MODE=server` không kích hoạt bootstrap vì `NetworkSandboxController` của NET-001 đã tự khởi động server từ các cờ này trên cùng `NetworkManager`. Nếu scene đang mở có `NetworkSandboxController` (như `Sandbox_Network`), bootstrap ghi `[NET-002][WARN]` và bỏ qua, kể cả khi có `-dedicatedServer` hoặc `SG_DEDICATED_SERVER=1`. Khi build target/profile đang chọn trong Editor là client (Windows, macOS, Linux Player), bấm Play ở bất kỳ scene nào cũng không sinh bootstrap hay chiếm cổng mạng. Ngược lại, khi profile đang chọn là `Server_Linux`, Editor biên dịch với `UNITY_SERVER` nên bấm Play ở scene không có `NetworkSandboxController` (như `Arena_Prototype`, `Bootstrap`) sẽ khởi động server và bind UDP `7777`; truyền `-disableDedicatedServerBootstrap` hoặc đổi về profile client nếu không muốn điều này.
+Để tránh xung đột trên scene dùng chung `Assets/_Game/Scenes/Arenas/Arena_Desert.unity` (scene duy nhất trong `Server_Linux.asset`), `DedicatedServerBootstrap` tại `Assets/_Game/Online/MatchServer/` kích hoạt qua `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]` **chỉ khi** bản build được biên dịch với `StandaloneBuildSubtarget.Server` (`UNITY_SERVER`) hoặc tiến trình được truyền rõ cờ `-dedicatedServer` (hoặc `SG_DEDICATED_SERVER=1`). `-netMode server` / `SG_NET_MODE=server` không kích hoạt bootstrap vì `NetworkSandboxController` của NET-001 đã tự khởi động server từ các cờ này trên cùng `NetworkManager`. Nếu scene đang mở có `NetworkSandboxController` (như `Sandbox_Network`), bootstrap ghi `[NET-002][WARN]` và bỏ qua, kể cả khi có `-dedicatedServer` hoặc `SG_DEDICATED_SERVER=1`. Khi build target/profile đang chọn trong Editor là client (Windows, macOS, Linux Player), bấm Play ở bất kỳ scene nào cũng không sinh bootstrap hay chiếm cổng mạng. Ngược lại, khi profile đang chọn là `Server_Linux`, Editor biên dịch với `UNITY_SERVER` nên bấm Play ở scene không có `NetworkSandboxController` (như `Arena_Prototype`, `Bootstrap`) sẽ khởi động server và bind UDP `7777`; truyền `-disableDedicatedServerBootstrap` hoặc đổi về profile client nếu không muốn điều này.
 
 ## Quan hệ giữa Client, Dedicated Server và Nakama
 
@@ -44,7 +44,7 @@ Thứ tự ưu tiên cấu hình từ cao xuống thấp là: **Tham số dòng 
 
 ## Hướng dẫn Build Dedicated Server
 
-`DedicatedServerBuildRunner` đọc trực tiếp danh sách scene được bật từ `Assets/_Game/Settings/BuildProfiles/Server_Linux.asset` (`Arena_Prototype.unity`) và xuất bản build vào thư mục `builds/server/linux-x64/` (đã được `.gitignore` loại trừ). Thành viên cần cài module **Linux Dedicated Server Build Support** trong Unity Hub.
+`DedicatedServerBuildRunner` đọc trực tiếp danh sách scene được bật từ `Assets/_Game/Settings/BuildProfiles/Server_Linux.asset` (`Arena_Desert.unity`) và xuất bản build vào thư mục `builds/server/linux-x64/` (đã được `.gitignore` loại trừ). Thành viên cần cài module **Linux Dedicated Server Build Support** trong Unity Hub.
 
 ### Cách 1: Build từ menu trong Unity Editor
 
@@ -112,7 +112,7 @@ Sau khi gọi `NetworkManager.StartServer()`, `DedicatedServerBootstrap` thực 
 
 | Giai đoạn | Dấu hiệu log trên stdout / logFile | Mã thoát |
 | --- | --- | --- |
-| Bắt đầu khởi tạo | `[NET-002][INFO] Dedicated server bootstrap starting (unity=..., scene='Arena_Prototype', batchMode=True, headlessGraphics=True).` | — |
+| Bắt đầu khởi tạo | `[NET-002][INFO] Dedicated server bootstrap starting (unity=..., scene='Arena_Desert', batchMode=True, headlessGraphics=True).` | — |
 | Sẵn sàng nhận kết nối | `[NET-002][READY] Dedicated server ready — endpoint=udp://0.0.0.0:7777 protocol='SG-NET-001' tickRate=30Hz maxClients=4 matchId='local-match' format=TwoVsTwo source=CommandLine.` | — |
 | Dừng bình thường (`SIGINT`/`SIGTERM`/`docker stop`) | `[NET-002][INFO] Graceful shutdown initiated...` → `[NET-002][STOPPED] Dedicated server shut down cleanly (uptime=...).` | `0` |
 | Lỗi cấu hình hoặc kẹt cổng UDP | `[NET-002][FATAL] Configuration failure: ...` hoặc `[NET-002][FATAL] Transport failed to bind udp://...` (không phát `[READY]`) | `1` |
