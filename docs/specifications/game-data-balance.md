@@ -439,10 +439,10 @@ Mỗi màn có lịch sự kiện cố định theo [concept của màn](core-ga
 | 6 | Báo vùng sụt cát | Báo nước dâng | Báo vùng đá lửa rơi |
 | 7 | Sụt cát; Power Ring đổi chỗ | Nước dâng; Power Ring đổi chỗ | Đá lửa rơi; Power Ring đổi chỗ |
 | 8 | Bão cát | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
-| 9 | Bão cát | Nước dâng, báo lần tiếp theo | Chiêu đã báo tác động, báo chiêu tiếp |
-| 10 | Bão cát | Nước dâng | Chiêu đã báo ở round 9 tác động |
+| 9 | Bão cát | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
+| 10 | Bão cát | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
 
-Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa TBD, nhỏ hơn 1. Giá trị là Provisional.
+Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa 0,7. Giá trị là Provisional.
 
 Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải đợt gây damage môi trường, được tồn tại cùng một đợt nguy hiểm. Không bốc lịch lại khi chuyển lượt/kết nối lại. Boss không chọn Sneak đang Vanish; cảnh báo đã xuất hiện trước Vanish vẫn ở vị trí cũ công khai, không bám vị trí mới hoặc chọn lại mục tiêu ẩn.
 
@@ -509,8 +509,8 @@ Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ p
 | --- | --- |
 | Gió trong bão cát | Cường độ lớn nhất của miền giá trị gió, hướng vẫn chọn một lần mỗi round |
 | Damage của bão cát | Không có |
-| Mỗi lần nước dâng | TBD, chốt khi dựng màn Biển |
-| Đất luôn cao hơn nước | Mỗi đội còn chỗ đứng cho đủ số goblin ở mức nước cuối cùng |
+| Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Giá trị nằm trong `Tide Heights` của `ArenaLayout` |
+| Đất luôn cao hơn nước | Ở mức nước cuối cùng, mỗi nửa màn còn ít nhất 10 u bề ngang đất khô và không điểm xuất phát nào bị ngập |
 
 ## 4.6.11 Balance & Priority
 

@@ -1,0 +1,177 @@
+fileFormatVersion: 2
+guid: 5fad5855c8c344323af6a95a9bc9b51a
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4956161038184467136
+    second: TerrainShape_Sea_0
+  - first:
+      213: 6057205671351812761
+    second: TerrainShape_Sea_1
+  - first:
+      213: 4169035307068515953
+    second: TerrainShape_Sea_2
+  - first:
+      213: 8356565013049492009
+    second: TerrainShape_Sea_3
+  - first:
+      213: -155084796772540403
+    second: TerrainShape_Sea_4
+  - first:
+      213: -3410898431677923489
+    second: TerrainShape_Sea_5
+  - first:
+      213: 6676035016803710475
+    second: TerrainShape_Sea_6
+  - first:
+      213: -1144390852384226657
+    second: TerrainShape_Sea_7
+  - first:
+      213: 8502160439713945302
+    second: TerrainShape_Sea_8
+  - first:
+      213: 7004697597235346483
+    second: TerrainShape_Sea_9
+  - first:
+      213: 5824023819374298750
+    second: TerrainShape_Sea_10
+  - first:
+      213: 655453678425427211
+    second: TerrainShape_Sea_11
+  - first:
+      213: -7017226896371317659
+    second: TerrainShape_Sea_12
+  - first:
+      213: 8177842415901080701
+    second: TerrainShape_Sea_13
+  - first:
+      213: -472717218808283744
+    second: TerrainShape_Sea_14
+  - first:
+      213: -3623613268547715117
+    second: TerrainShape_Sea_15
+  - first:
+      213: 8085106576299750637
+    second: TerrainShape_Sea_16
+  - first:
+      213: -8469835300859015804
+    second: TerrainShape_Sea_17
+  - first:
+      213: 1500772092159374131
+    second: TerrainShape_Sea_18
+  - first:
+      213: -6024922286504378079
+    second: TerrainShape_Sea_19
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 1
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 0
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 0
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
