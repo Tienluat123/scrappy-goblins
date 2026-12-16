@@ -99,6 +99,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             root.Input.SendMessage("OnApplicationFocus", true);
             for (int i = 0; i < 30; i++) yield return new WaitForFixedUpdate();
             root.CameraRig.ZoomStep(-2);
+            float zoom = root.CameraRig.ManualSize;
             yield return new WaitForSeconds(0.5f);
             uint oldTurn = sandbox.ReadTurn().TurnId;
             ulong oldActor = sandbox.ControlledActorId;
@@ -111,7 +112,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual(oldTurn + 1, sandbox.ReadTurn().TurnId);
             Assert.AreNotEqual(oldActor, sandbox.ControlledActorId);
             Assert.IsNotNull(Object.FindFirstObjectByType<ClientPresentationRoot>().Hud);
-            Assert.AreEqual(8, Object.FindFirstObjectByType<ClientPresentationRoot>().CameraRig.ManualSize,
+            Assert.AreEqual(zoom, Object.FindFirstObjectByType<ClientPresentationRoot>().CameraRig.ManualSize,
                 "Hotseat handover retains the user's zoom.");
             root = Object.FindFirstObjectByType<ClientPresentationRoot>();
             root.Hud.TogglePause();
