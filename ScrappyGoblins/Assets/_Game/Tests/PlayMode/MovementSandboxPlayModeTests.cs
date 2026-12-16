@@ -50,7 +50,7 @@ namespace ScrappyGoblins.Tests.PlayMode.GP001
             yield return Fixed(15);
             double afterMove = Energy;
             Assert.That(_body.position.x - startX, Is.GreaterThan(0.5f));
-            Assert.That(afterMove, Is.LessThan(100).And.GreaterThan(95), "about 5 Energy per second of movement");
+            Assert.That(afterMove, Is.LessThan(100).And.GreaterThan(90), "about 9 Energy per second of movement");
             Assert.That(_body.linearVelocity.x, Is.EqualTo(0).Within(0.05f), "release stops controlled movement");
 
             float groundY = _body.position.y;

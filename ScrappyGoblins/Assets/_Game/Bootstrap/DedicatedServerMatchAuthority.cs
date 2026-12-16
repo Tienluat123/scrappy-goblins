@@ -45,7 +45,8 @@ namespace ScrappyGoblins.Bootstrap
             TerrainColliderBuilder colliders = null,
             string defaultCharacterId = FirstPlayableIds.Tinkerer,
             System.Random random = null,
-            IReadOnlyList<ProjectileBody> weaponProjectiles = null)
+            IReadOnlyList<ProjectileBody> weaponProjectiles = null,
+            float blastScale = 1)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -61,7 +62,7 @@ namespace ScrappyGoblins.Bootstrap
                 var energy = new EnergyService(gameplay, data.Energy);
                 var movement = new MovementService(gameplay, characters, energy, data.Physics);
 
-                Terrain = terrainMask != null ? new TerrainService(gameplay, terrainId, terrainMask) : null;
+                Terrain = terrainMask != null ? new TerrainService(gameplay, terrainId, terrainMask, blastScale) : null;
                 if (Terrain != null && colliders != null)
                 {
                     colliders.Bind(terrainMask, Terrain.MarkCollidersBuilt, Terrain.MarkCollidersFaulted);

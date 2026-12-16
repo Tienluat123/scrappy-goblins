@@ -36,7 +36,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton2v2").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match, "LOCAL 2V2 must build the local match.");
@@ -80,7 +80,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
 
             // A goblin that falls during its team's turn is skipped: the surviving teammate takes the keyboard.
             var body = lead.Goblin.GetComponent<Rigidbody2D>();
-            body.position = new Vector2(body.position.x < 0 ? -15.5f : 15.5f, -8.8f);
+            body.position = new Vector2(body.position.x < 0 ? -47.2f : 47.2f, -13.2f);
             body.linearVelocity = new Vector2(0, -5);
             LocalSeat survivor = Teammate(match, lead);
             for (int i = 0; i < 300 && client.Controlled != survivor; i++) yield return new WaitForFixedUpdate();

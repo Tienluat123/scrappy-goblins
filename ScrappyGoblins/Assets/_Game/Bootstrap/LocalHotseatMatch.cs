@@ -91,9 +91,9 @@ namespace ScrappyGoblins.Bootstrap
             var movement = new MovementService(Gameplay, Characters, Energy, data.Physics);
 
             TerrainMask mask = parts.Terrain.CreateMask();
-            var terrain = new TerrainService(Gameplay, parts.Terrain.TerrainId, mask);
+            var terrain = new TerrainService(Gameplay, parts.Terrain.TerrainId, mask, parts.Terrain.BlastScale);
             parts.Colliders.Bind(mask, terrain.MarkCollidersBuilt, terrain.MarkCollidersFaulted);
-            parts.View.Bind(mask, parts.Terrain.Shape);
+            parts.View.Bind(mask, parts.Terrain.Colors);
             var combat = new CombatService(Gameplay, Characters, movement, data.Physics, terrain);
             Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
                 parts.WeaponProjectiles);

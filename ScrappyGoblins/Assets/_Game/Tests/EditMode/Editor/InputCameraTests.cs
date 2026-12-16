@@ -372,7 +372,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 rig.Bind(output.GetComponent<Camera>(), new Rect(-30, -20, 60, 40));
                 rig.SetFollowPosition(new Vector2(2, 0));
                 rig.SetResolvePositions(true, new[] { new Vector2(8, 0) });
-                Assert.AreEqual(6, rig.VirtualCamera.Lens.OrthographicSize, "A single shot must not force a close-up.");
+                Assert.AreEqual(rig.ManualSize, rig.VirtualCamera.Lens.OrthographicSize, "A single shot must not force a close-up.");
                 Assert.AreEqual(new Vector2(8, 0), rig.FocusPosition);
                 rig.PanPixels(new Vector2(1, 0));
                 Vector2 dragged = rig.FocusPosition;
@@ -402,12 +402,12 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 Assert.GreaterOrEqual(size * 2, 18);
                 Assert.AreEqual(Vector2.zero, rig.FocusPosition);
                 rig.ResetFollow();
-                Assert.AreEqual(6, rig.VirtualCamera.Lens.OrthographicSize);
+                Assert.AreEqual(rig.ManualSize, rig.VirtualCamera.Lens.OrthographicSize);
                 Assert.AreEqual(new Vector2(2, 0), rig.FocusPosition);
                 rig.ShowOverview(); rig.ZoomStep(-1);
                 camera.aspect = 2;
                 rig.UpdateFraming();
-                Assert.LessOrEqual(rig.VirtualCamera.Lens.OrthographicSize, 12,
+                Assert.LessOrEqual(rig.VirtualCamera.Lens.OrthographicSize, 14,
                     "A wider Game View must refresh the manual zoom limit.");
             }
             finally { Object.DestroyImmediate(host); Object.DestroyImmediate(output); }
@@ -461,7 +461,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 Assert.IsNotNull(camera.GetComponent<CinemachineBrain>());
                 rig.Zoom(100000); Assert.AreEqual(3, rig.VirtualCamera.Lens.OrthographicSize);
                 rig.PanPixels(new Vector2(100000, 100000));
-                Assert.That(rig.FocusPosition.x, Is.InRange(-27, 27));
+                Assert.That(rig.FocusPosition.x, Is.InRange(-32, 32), "The view may pass the arena edge by 5 units.");
                 rig.SetResolvePositions(true, new[] { new Vector2(-10, 0), new Vector2(10, 0) });
                 Assert.AreEqual(11, rig.VirtualCamera.Lens.OrthographicSize);
                 Assert.AreEqual(Vector2.zero, rig.FocusPosition);

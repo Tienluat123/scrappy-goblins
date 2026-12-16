@@ -26,7 +26,7 @@ Bootstrap tải `Resources/ScrappyGoblins/GameData_FirstPlayable.asset` qua `Fir
 | Goblins per Player | 1 | Đã chốt |
 | Character Count | 4 loại | Đã chốt |
 | Starting Team | Chọn ngẫu nhiên một lần bởi nơi có quyền xử lý | Đã chốt |
-| Late-game Pressure | Từ round 8 | Đã chốt; lịch sự kiện cụ thể còn chờ duyệt |
+| Late-game Pressure | Từ round 8 | Đã chốt; lịch sự kiện theo màn ở 4.6.10.1 |
 | Resolution Timeout | 15 giây | Mốc thử đã chốt ở 4.1 |
 | Disconnect Detection | 10 giây mất liên lạc | Mốc thử đã chốt ở 4.1 |
 | Ready Timeout | 60 giây | Đề xuất: quá hạn thì hủy khởi tạo, về menu, không tính thắng thua |
@@ -132,7 +132,7 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 | Energy Crystal | Gói nguyên liệu bổ sung của rương/boss và đồ rơi, giữ tỷ lệ từng giai đoạn |
 | Ancient Core | Không sinh trong trận của bộ 12 vũ khí, chưa có công thức sử dụng |
 
-Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, phân bố đối xứng tại các điểm hợp lệ của arena. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
+Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
 Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure theo baseline đã chọn tại 4.6.3.4.
 
@@ -294,8 +294,8 @@ Phím và quyền tương tác theo 4.4.4–4.4.7. Vị trí vật lý cụ th�
 
 | Hành động | Chi phí | Trạng thái |
 | --- | --- | --- |
-| Movement | 5 Energy/giây di chuyển chủ động hợp lệ | Đề xuất |
-| Air Control | 5 Energy/giây chủ động chỉnh hướng | Đề xuất, không tính thêm một khoản Movement cho cùng phần điều khiển |
+| Movement | 9 Energy/giây di chuyển chủ động hợp lệ, đủ Energy đi khoảng 33 u, một phần ba màn Sa mạc rộng 96 u | Đề xuất |
+| Air Control | 9 Energy/giây chủ động chỉnh hướng | Đề xuất, không tính thêm một khoản Movement cho cùng phần điều khiển |
 | Jump | 8 Energy/lần | Đề xuất |
 | Shovel (Dig) | 10 Energy/giây giữ, trừ theo nhịp đào 0,2 giây | Đề xuất |
 | Craft | Theo từng [Recipe](#466-crafting-recipes) | Baseline prototype; không có phí craft cộng thêm |
@@ -426,24 +426,25 @@ Terrain giữ mask, phiên bản và collider, không tự phục hồi đất. 
 
 ## 4.6.10 Environmental Events
 
-### 4.6.10.1 Lịch đề xuất trong 10 round
+### 4.6.10.1 Lịch theo màn trong 10 round
 
-Đề xuất dùng **hai ô sự kiện dài hai round** ở giữa trận. Chọn ngẫu nhiên hai loại khác nhau trong boss nhỏ, Meteor Rain, sạt lở; có 6 thứ tự, chọn đều khi tạo trận. Chưa coi lịch này là đã duyệt ở 4.5.
+Mỗi màn có lịch sự kiện cố định theo [concept của màn](core-gameplay-rules.md#4512-concept-màn-và-lịch-sự-kiện). Số round là Provisional, chỉnh sau khi chơi thử.
 
-| Round | Lịch đề xuất | Mục đích |
-| --- | --- | --- |
-| 1 | Gold Chest và Supply Crate | Tranh vị trí, chưa có sự kiện nguy hiểm lớn |
-| 2 | Supply Crate | Chuẩn bị tài nguyên |
-| 3 | Power Ring xuất hiện | Khuyến khích tận dụng đường bắn |
-| 4 | Bắt đầu ô A: sinh boss nhỏ hoặc cảnh báo thiên thạch/sạt lở | Cho hai đội thời gian chuẩn bị |
-| 5 | Ô A tác động/kết thúc | Xử lý riêng một đợt nguy hiểm |
-| 6 | Bắt đầu ô B với loại khác ô A | Đổi tình huống giữa trận |
-| 7 | Ô B tác động/kết thúc; thay vị trí Power Ring | Kết thúc sự kiện giữa trận trước boss lớn |
-| 8 | Boss lớn xuất hiện, báo vùng chiêu đầu | Áp lực cuối trận đã chốt từ round 8 |
-| 9 | Chiêu boss đã báo ở round 8 tác động, báo chiêu tiếp | Buộc đổi chỗ trước lượt nguy hiểm sau |
-| 10 | Chiêu boss đã báo ở round 9 tác động | Không tạo lịch yêu cầu round 11 |
+| Round | Sa mạc | Biển | Núi lửa |
+| --- | --- | --- | --- |
+| 1–2 | Loot | Loot | Loot |
+| 3 | Power Ring | Power Ring | Power Ring |
+| 4 | Boss nhỏ xuất hiện | Báo nước dâng | Báo vùng đá lửa rơi |
+| 5 | Boss nhỏ tấn công, tự nổ nếu còn sống | Nước dâng | Đá lửa rơi |
+| 6 | Báo vùng sụt cát | Báo nước dâng | Báo vùng đá lửa rơi |
+| 7 | Sụt cát; Power Ring đổi chỗ | Nước dâng; Power Ring đổi chỗ | Đá lửa rơi; Power Ring đổi chỗ |
+| 8 | Bão cát | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
+| 9 | Bão cát | Nước dâng, báo lần tiếp theo | Chiêu đã báo tác động, báo chiêu tiếp |
+| 10 | Bão cát | Nước dâng | Chiêu đã báo ở round 9 tác động |
 
-Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải đợt gây damage môi trường, được tồn tại cùng một đợt nguy hiểm. Không bốc lịch lại khi chuyển lượt/kết nối lại. Boss không chọn Sneak đang Vanish; cảnh báo đã xuất hiện trước Vanish vẫn ở vị trí cũ công khai, không bám vị trí mới hoặc chọn lại mục tiêu ẩn.
+Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa TBD, nhỏ hơn 1. Giá trị là Provisional.
+
+Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải đợt gây damage môi trường, được tồn tại cùng một đợt nguy hiểm. Không bốc lịch lại khi chuyển lượt/kết nối lại. Boss không chọn Sneak đang Vanish; cảnh báo đã xuất hiện trước Vanish vẫn ở vị trí cũ công khai, không bám vị trí mới hoặc chọn lại mục tiêu ẩn.
 
 ### 4.6.10.2 Boss nhỏ
 
@@ -480,7 +481,7 @@ Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải �
 
 | Tham số | Đề xuất |
 | --- | --- |
-| Vùng tác động | Một mảng rìa của vùng đất có thể phá, chiều ngang tối đa 20% phần arena đi lại được; không phá đất bất hoại |
+| Vùng tác động | Vùng rìa của đất có thể phá; tổng chiều ngang các vùng trong một lần sụp tối đa 20% phần arena đi lại được; không phá đất bất hoại |
 | Cảnh báo | Hiển thị vùng sụp từ đầu round thứ nhất trong ô, sụp đầu Act round thứ hai |
 | Damage | Không cộng damage sạt lở riêng; goblin chịu rơi, Fall Damage hoặc bị loại do vực |
 | Tồn tại | Đất đã sụp không phục hồi, collider phải dựng đúng trước khi xác nhận xử lý xong |
@@ -500,7 +501,16 @@ Gió và Supply Crate vẫn cập nhật mỗi round. Power Ring không phải �
 
 Boss/turret không bắt đầu đòn mới trong Resolve, theo luật đã chốt ở 4.5.13. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
 
-Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; Meteor/sạt lở phải xử lý xong trước ô tiếp theo. Không sinh đợt nguy hiểm mới nếu đợt trước chưa hoàn tất. Lịch này giữ riêng boss lớn và sạt lở, không đưa mọi sự kiện vào cùng một trận.
+Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; Meteor, sạt lở và nước dâng phải xử lý xong trước ô tiếp theo. Không sinh đợt nguy hiểm mới nếu đợt trước chưa hoàn tất.
+
+### 4.6.10.8 Bão cát và thủy triều
+
+| Tham số | Đề xuất |
+| --- | --- |
+| Gió trong bão cát | Cường độ lớn nhất của miền giá trị gió, hướng vẫn chọn một lần mỗi round |
+| Damage của bão cát | Không có |
+| Mỗi lần nước dâng | TBD, chốt khi dựng màn Biển |
+| Đất luôn cao hơn nước | Mỗi đội còn chỗ đứng cho đủ số goblin ở mức nước cuối cùng |
 
 ## 4.6.11 Balance & Priority
 

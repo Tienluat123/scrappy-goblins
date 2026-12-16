@@ -36,7 +36,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             {
                 c.Practice(); c.Practice();
                 Assert.AreEqual(1, session.Starts);
-                CollectionAssert.AreEqual(new[] { "Arena_Prototype" }, scenes);
+                CollectionAssert.AreEqual(new[] { "Arena_Desert" }, scenes);
                 c.Leave();
                 Assert.IsFalse(c.Busy); Assert.AreEqual("MainMenu", scenes[1]);
             }
@@ -67,7 +67,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             {
                 c.Connect("127.0.0.1", "7777"); session.Admit();
                 session.Set(MatchSessionMode.OnlineClient, MatchSessionState.Failed);
-                CollectionAssert.AreEqual(new[] { "Arena_Prototype", "MainMenu" }, scenes);
+                CollectionAssert.AreEqual(new[] { "Arena_Desert", "MainMenu" }, scenes);
                 Assert.IsTrue(c.IsError); Assert.IsFalse(c.Busy);
             }
         }

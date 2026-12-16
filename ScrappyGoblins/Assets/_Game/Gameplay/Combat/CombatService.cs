@@ -104,7 +104,7 @@ namespace ScrappyGoblins.Gameplay.Combat
                     _movement.ApplyKnockback(authority, new KnockbackRequest(hit.ActorId, Data(hit.Impulse)));
             // Cover was decided above, before the blast removes any of it (4.3.6).
             if (_terrain != null && projectile.TerrainDestructionRadius > 0)
-                _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius));
+                _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius * _terrain.BlastScale));
             return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
         }
 

@@ -10,10 +10,12 @@ namespace ScrappyGoblins.Presentation.Camera
     public sealed class GameplayCameraRig : MonoBehaviour
     {
         [SerializeField, Min(0.1f)] private float _minimumSize = 3;
-        [SerializeField, Min(0.1f)] private float _maximumSize = 12;
-        [SerializeField, Min(0.1f)] private float _initialSize = 6;
+        [SerializeField, Min(0.1f)] private float _maximumSize = 14;
+        [SerializeField, Min(0.1f)] private float _initialSize = 9.5f;
         [SerializeField, Min(0)] private float _zoomSensitivity = 0.01f;
         [SerializeField, Min(0)] private float _resolvePadding = 1;
+        [Tooltip("How far the view may pass the arena edge, so a goblin near it is not hidden under the HUD.")]
+        [SerializeField, Min(0)] private float _edgeMargin = 5;
         [SerializeField, Min(0.01f)] private float _zoomDamping = 0.18f;
         [SerializeField, Min(0)] private float _impactHoldSeconds = 0.65f;
         private UnityEngine.Camera _output;
@@ -202,9 +204,9 @@ namespace ScrappyGoblins.Presentation.Camera
         {
             float halfWidth = size * Mathf.Max(0.01f, _output.aspect);
             value.x = _bounds.width <= halfWidth * 2 ? _bounds.center.x
-                : Mathf.Clamp(value.x, _bounds.xMin + halfWidth, _bounds.xMax - halfWidth);
+                : Mathf.Clamp(value.x, _bounds.xMin - _edgeMargin + halfWidth, _bounds.xMax + _edgeMargin - halfWidth);
             value.y = _bounds.height <= size * 2 ? _bounds.center.y
-                : Mathf.Clamp(value.y, _bounds.yMin + size, _bounds.yMax - size);
+                : Mathf.Clamp(value.y, _bounds.yMin - _edgeMargin + size, _bounds.yMax + _edgeMargin - size);
             return value;
         }
 

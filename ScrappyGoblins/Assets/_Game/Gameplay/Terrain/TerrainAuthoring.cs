@@ -14,13 +14,19 @@ namespace ScrappyGoblins.Gameplay.Terrain
     {
         [SerializeField] private string _terrainId = "terrain";
         [SerializeField] private Texture2D _shape;
+        [Tooltip("What the player sees, at a whole multiple of the shape's size. Empty: the shape's own colours.")]
+        [SerializeField] private Texture2D _colors;
         [SerializeField, Min(1)] private float _pixelsPerUnit = 16;
+        [Tooltip("How much wider explosions dig here: above 1 for soft ground such as sand, below 1 for hard rock.")]
+        [SerializeField, Range(0.25f, 2)] private float _blastScale = 1;
         [Tooltip("Exact RGB of indestructible pixels; alpha is ignored.")]
         [SerializeField] private Color32 _bedrockColor = new Color32(48, 44, 56, 255);
         [SerializeField, Range(1, 255)] private byte _alphaThreshold = 128;
 
         public string TerrainId => _terrainId;
         public Texture2D Shape => _shape;
+        public Texture2D Colors => _colors != null ? _colors : _shape;
+        public float BlastScale => _blastScale;
         public float PixelsPerUnit => _pixelsPerUnit;
 
         public TerrainMask CreateMask()

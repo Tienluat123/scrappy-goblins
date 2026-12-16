@@ -23,8 +23,8 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
-    m_path: Assets/_Game/Scenes/Arenas/Arena_Prototype.unity
-    m_guid: 6d35a04e84f444e9788178e1030127b7
+    m_path: Assets/_Game/Scenes/Arenas/Arena_Desert.unity
+    m_guid: ca61d074feffb4dba8e043792629aadf
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Energy_FirstPlayable
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Energy.EnergySettings
   _maxEnergy: 100
-  _movementCostPerSecond: 5
+  _movementCostPerSecond: 9
   _jumpCost: 8
