@@ -14,7 +14,7 @@ const fits = (x, y) => [[0, 5, WIDE, TALL], [3, 1, WIDE - 3, 5], [5, 0, WIDE - 5
   return sum[hi * (W + 1) + r] - sum[lo * (W + 1) + r] - sum[hi * (W + 1) + l] + sum[lo * (W + 1) + l] === 0;
 });
 const seen = new Uint8Array(W * H), queue = [];
-const land = (x, y) => { while (y > 0 && fits(x, y - 1)) y--; if (y > 8 && x >= 0 && x < W && !seen[y * W + x]) { seen[y * W + x] = 1; queue.push([x, y]); } };
+const land = (x, y) => { while (y > 0 && fits(x, y - 1)) { y--; } if (y > 8 && x >= 0 && x < W && !seen[y * W + x]) { seen[y * W + x] = 1; queue.push([x, y]); } };
 land(Math.round((+startX + 48) * 16) - 6, Math.round((+startY + 13.5) * 16) - 9);
 while (queue.length) {
   const [x, y] = queue.pop();
