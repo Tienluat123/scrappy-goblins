@@ -482,7 +482,7 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 | Tham số | Đề xuất |
 | --- | --- |
 | Số thiên thạch | Round 4–5 mỗi round 2 viên, round 6–7 mỗi round 3 viên; mỗi viên 25 HP, bán kính damage 1,2 u |
-| Vị trí | Các vùng cùng đợt không chồng lên nhau; mỗi nửa màn có ít nhất một vùng. Mỗi goblin chịu damage tối đa một viên mỗi đợt |
+| Vị trí | Các vùng cùng đợt không chồng lên nhau; mỗi nửa màn có ít nhất một vùng. Server đếm theo đợt: mỗi goblin chịu damage tối đa một lần mỗi đợt |
 | Phá đất / lực | Bán kính 0,6 u, xung lực 3 N·s |
 | Cảnh báo | Vùng rơi cố định trước một round theo luật đã chốt |
 | Thời điểm rơi | Đầu Act của lượt đầu trong round sau round báo; không nhắm lại sau cảnh báo |
@@ -518,10 +518,11 @@ Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ p
 | Tham số | Đề xuất |
 | --- | --- |
 | Gió trong bão cát | 4 u/s², hướng vẫn chọn một lần mỗi round |
-| Tốc độ đi bộ theo độ mạnh của gió (chỉ ở Sa mạc) | Dưới 1 u/s²: 100%; từ 1 đến 2 u/s²: 95%; trên 2 đến 3 u/s²: 90%; 4 u/s²: 75%. Áp dụng cho cả hai hướng đi; nhảy giữ nguyên. Energy vẫn tính theo thời gian đi |
+| Tốc độ đi bộ theo độ mạnh của gió (chỉ ở Sa mạc) | Dưới 1 u/s²: 100%; từ 1 đến 2 u/s²: 95%; trên 2 đến 3 u/s²: 90%; 4 u/s²: 75%. Áp dụng cho cả hai hướng đi, chỉ khi goblin đứng trên đất; nhảy và điều khiển trên không giữ nguyên. Energy vẫn tính theo thời gian đi |
 | Damage theo độ mạnh của gió (chỉ ở Sa mạc) | Đến 2 u/s²: 0; trên 2 đến 3 u/s²: 5 HP; 4 u/s²: 10 HP. Tính khi lượt của đội mình kết thúc, cho goblin sống không núp gió |
-| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu |
-| Damage của nước | 15 HP mỗi khi một lượt đội kết thúc, cho goblin sống có chân dưới mặt nước |
+| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu. Goblin (cả hai đội) và đạn không tính là vật chắn |
+| Damage của nước | 15 HP khi lượt của đội mình kết thúc, cho goblin sống có chân dưới mặt nước |
+| Thời điểm trừ máu do gió và nước | Đầu Resolve của lượt đội mình, một lần mỗi lượt, trước khi xét kết quả trận; tính cả lượt cuối của round 10 |
 | Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Giá trị nằm trong `Tide Heights` của `ArenaLayout` |
 | Đất luôn cao hơn nước | Ở mức nước cuối cùng, mỗi nửa màn còn ít nhất 10 u bề ngang đất khô và không điểm xuất phát nào bị ngập |
 
