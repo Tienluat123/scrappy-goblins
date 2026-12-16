@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Input;
@@ -28,6 +29,7 @@ namespace ScrappyGoblins.Bootstrap
         public MatchHudView Hud { get; private set; }
         public GameplayFeedbackView Feedback { get; private set; }
         private GameplayFeedbackPresenter _feedback;
+        private MatchAudioPresenter _audio;
         private GoblinViewPresenter _goblins;
         private IGameStateReader _state;
         private ulong _actorId;
@@ -81,6 +83,10 @@ namespace ScrappyGoblins.Bootstrap
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
+                AudioManager audio = AudioManager.Ensure();
+                if (audio != null)
+                    root._audio = new MatchAudioPresenter(composition.Presentation, identity.MatchId,
+                        sharedScreen ? 0 : identity.ActorId, audio.Library, audio);
                 if (root.Hud.IsModal) root.SetUiBlocked(true); // A result already on screen keeps gameplay input off.
                 Installed?.Invoke(root);
                 return root;
@@ -117,9 +123,11 @@ namespace ScrappyGoblins.Bootstrap
 
         private void LateUpdate()
         {
-            if (_goblins == null || _state == null || Input?.Controller == null) return;
+            if (_state == null) return;
             OperationResult<GameStateSnapshot> read = _state.Read();
             if (!read.IsSuccess || read.Value?.Match.MatchId != _matchId) return;
+            _audio?.Refresh(read.Value);
+            if (_goblins == null || Input?.Controller == null) return;
             GameplayInputController controller = Input.Controller;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
         }
@@ -138,6 +146,7 @@ namespace ScrappyGoblins.Bootstrap
             try
             {
                 _feedback?.Dispose(); _feedback = null;
+                _audio?.Dispose(); _audio = null;
                 _goblins = null; _state = null;
                 if (Feedback != null)
                 {

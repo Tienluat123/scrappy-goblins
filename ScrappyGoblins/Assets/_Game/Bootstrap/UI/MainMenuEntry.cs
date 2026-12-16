@@ -1,3 +1,4 @@
+using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.UI;
 using UnityEngine;
 
@@ -14,6 +15,8 @@ namespace ScrappyGoblins.Bootstrap.UI
 #else
             _flow = ClientMenuFlow.EnsureInstance();
             _flow.Attach(_view);
+            AudioManager audio = AudioManager.Ensure();
+            if (audio != null) audio.PlayMenuMusic();
 #endif
         }
         private void OnDestroy() { if (_flow != null) _flow.Detach(_view); }
