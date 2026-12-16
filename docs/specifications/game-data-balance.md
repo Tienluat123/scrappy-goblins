@@ -435,8 +435,8 @@ Thời tiết chạy nền suốt trận:
 | Mức | Sa mạc: gió cát | Biển: mưa bão, nước dâng | Núi lửa: dung nham rơi |
 | --- | --- | --- | --- |
 | Nhẹ, round 1–3 | Gió −2 đến +2 u/s², cát bay thưa | Mưa nhỏ, nước đứng yên | Tro bay, đất rung nhẹ; round 3 báo chỗ rơi đầu tiên |
-| Vừa, round 4–7 | Gió −3 đến +3 u/s², cát bay dày | Mưa to, nước dâng ở round 5 và 7 | Mỗi round rơi 1 viên, báo trước một round |
-| Mạnh, round 8–10 | Bão cát: gió luôn mạnh 4 u/s², trái hoặc phải; trời cam, cảnh xa mờ | Sấm chớp, nước dâng lần cuối ở round 9 | Ngừng rơi khi rồng xuất hiện; tro dày |
+| Vừa, round 4–7 | Gió −3 đến +3 u/s², cát bay dày; gió trên 2 làm goblin đi chậm hơn | Mưa to, nước dâng ở round 5 và 7 | Round 4–5 rơi 2 viên, round 6–7 rơi 3 viên mỗi round, báo trước một round |
+| Mạnh, round 8–10 | Bão cát: gió luôn mạnh 4 u/s², trái hoặc phải; goblin đi chậm nhất và mất máu nhẹ nếu không núp gió; trời cam, cảnh xa mờ | Sấm chớp, nước dâng lần cuối ở round 9 | Ngừng rơi khi rồng xuất hiện; tro dày |
 
 Boss và sự kiện theo round:
 
@@ -446,7 +446,7 @@ Boss và sự kiện theo round:
 | 4 | Boss nhỏ xuất hiện | Báo nước dâng | — |
 | 5 | Boss nhỏ tấn công, tự nổ nếu còn sống | Nước dâng | — |
 | 6 | Báo vùng sụt cát | Báo nước dâng | — |
-| 7 | Sụt cát; Power Ring đổi chỗ | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
+| 7 | Sụt cát; Power Ring đổi chỗ; báo bão cát | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
 | 8 | — | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
 | 9 | — | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
 | 10 | — | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
@@ -481,7 +481,8 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số | Đề xuất |
 | --- | --- |
-| Số thiên thạch | Round 4–7, mỗi round 1 viên 25 HP, bán kính damage 1,2 u |
+| Số thiên thạch | Round 4–5 mỗi round 2 viên, round 6–7 mỗi round 3 viên; mỗi viên 25 HP, bán kính damage 1,2 u |
+| Vị trí | Các vùng cùng đợt không chồng lên nhau; mỗi nửa màn có ít nhất một vùng. Mỗi goblin chịu damage tối đa một viên mỗi đợt |
 | Phá đất / lực | Bán kính 0,6 u, xung lực 3 N·s |
 | Cảnh báo | Vùng rơi cố định trước một round theo luật đã chốt |
 | Thời điểm rơi | Đầu Act của lượt đầu trong round sau round báo; không nhắm lại sau cảnh báo |
@@ -517,7 +518,9 @@ Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ p
 | Tham số | Đề xuất |
 | --- | --- |
 | Gió trong bão cát | 4 u/s², hướng vẫn chọn một lần mỗi round |
-| Damage của bão cát | Không có |
+| Tốc độ đi bộ theo độ mạnh của gió | Đến 2 u/s²: 100%; trên 2 đến 3 u/s²: 90%; 4 u/s²: 75%. Áp dụng cho cả hai hướng đi; nhảy giữ nguyên. Energy vẫn tính theo thời gian đi |
+| Damage của bão cát | 10 HP khi lượt của đội mình kết thúc, cho goblin sống không núp gió; tối đa 30 HP từ round 8 đến round 10 |
+| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu |
 | Damage của nước | 15 HP mỗi khi một lượt đội kết thúc, cho goblin sống có chân dưới mặt nước |
 | Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Giá trị nằm trong `Tide Heights` của `ArenaLayout` |
 | Đất luôn cao hơn nước | Ở mức nước cuối cùng, mỗi nửa màn còn ít nhất 10 u bề ngang đất khô và không điểm xuất phát nào bị ngập |

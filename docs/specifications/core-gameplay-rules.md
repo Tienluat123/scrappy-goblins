@@ -557,11 +557,11 @@ Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:**
 
 Mỗi màn có **một thời tiết riêng, có từ round 1 và mạnh dần** qua ba mức: nhẹ, vừa, mạnh. Boss và sự kiện riêng xuất hiện theo lịch cố định trên nền thời tiết đó; Power Ring có ở cả ba màn. Số round và thông số là **Provisional** tại [Environmental Events](game-data-balance.md#4610-environmental-events). Gió và Supply Crate giữ tần suất riêng.
 
-**Gió cát** chỉ tăng cường độ gió, không gây damage nên không cần báo trước. Mưa, sấm chớp, tro và rung màn hình chỉ để nhìn.
+**Gió cát** càng mạnh thì goblin đi bộ càng chậm. Mức cuối là bão cát, báo trước một round: khi lượt của đội mình kết thúc, goblin không núp gió mất một ít máu. Núp gió là đứng sau vật chắn ở phía gió thổi tới hoặc ở trong hầm; gió đổi hướng thì phải tìm chỗ núp khác, và vật chắn bị bắn vỡ thì hết che. Chỉ tính lượt của đội mình để đội nào cũng có một lượt tìm chỗ núp sau khi gió đổi. Hết máu thì bị loại theo 4.2.3. Mưa, sấm chớp, tro và rung màn hình chỉ để nhìn.
 
 **Nước dâng** lên theo từng bậc và báo trước một round bằng vạch mực nước sắp tới. Goblin đứng trong nước vẫn đi, nhảy và bắn bình thường nhưng mất máu mỗi khi một lượt đội kết thúc, kể cả lượt của đối phương; lên chỗ khô thì thôi mất. Hết máu thì bị loại theo 4.2.3. Khoảng nước sâu giữa các rạn không có đất để đứng: goblin chìm tới vực và bị loại như ở các màn khác. Nước không bao giờ ngập hết chỗ đứng của một đội.
 
-**Dung nham rơi** dùng luật Meteor Rain và ngừng khi rồng xuất hiện, để hai mối nguy không chồng lên nhau.
+**Dung nham rơi** dùng luật Meteor Rain, số viên mỗi round tăng dần và ngừng khi rồng xuất hiện, để hai mối nguy không chồng lên nhau.
 
 ### 4.5.13 Resolve và kết quả trận
 
