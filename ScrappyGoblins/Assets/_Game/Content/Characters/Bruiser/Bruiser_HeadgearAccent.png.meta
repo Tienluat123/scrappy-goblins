@@ -1,0 +1,1703 @@
+fileFormatVersion: 2
+guid: 37985d5ca98e84eca8b34d6d57289ca6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5021579766262369950
+    second: Bruiser_HeadgearAccent_0
+  - first:
+      213: -4700739440021057330
+    second: Bruiser_HeadgearAccent_1
+  - first:
+      213: 5374448021364903993
+    second: Bruiser_HeadgearAccent_2
+  - first:
+      213: -5177444582830602197
+    second: Bruiser_HeadgearAccent_3
+  - first:
+      213: 7359489745601330662
+    second: Bruiser_HeadgearAccent_4
+  - first:
+      213: -7228470667422713959
+    second: Bruiser_HeadgearAccent_5
+  - first:
+      213: 3816994944844768912
+    second: Bruiser_HeadgearAccent_6
+  - first:
+      213: -4935906391680691113
+    second: Bruiser_HeadgearAccent_7
+  - first:
+      213: -3810256597379769071
+    second: Bruiser_HeadgearAccent_8
+  - first:
+      213: -1183267092356156204
+    second: Bruiser_HeadgearAccent_9
+  - first:
+      213: 2336789758380894045
+    second: Bruiser_HeadgearAccent_10
+  - first:
+      213: -1819665716035639801
+    second: Bruiser_HeadgearAccent_11
+  - first:
+      213: 3707588958869316647
+    second: Bruiser_HeadgearAccent_12
+  - first:
+      213: -8954174665754317932
+    second: Bruiser_HeadgearAccent_13
+  - first:
+      213: -5564224743043535351
+    second: Bruiser_HeadgearAccent_14
+  - first:
+      213: 8110864687988260161
+    second: Bruiser_HeadgearAccent_15
+  - first:
+      213: 174642473724594377
+    second: Bruiser_HeadgearAccent_16
+  - first:
+      213: 2630444975224508971
+    second: Bruiser_HeadgearAccent_17
+  - first:
+      213: 1035669633504977276
+    second: Bruiser_HeadgearAccent_18
+  - first:
+      213: -54647023955560568
+    second: Bruiser_HeadgearAccent_19
+  - first:
+      213: 926957113755619709
+    second: Bruiser_HeadgearAccent_20
+  - first:
+      213: -4324064655303283212
+    second: Bruiser_HeadgearAccent_21
+  - first:
+      213: 7542943855353674394
+    second: Bruiser_HeadgearAccent_22
+  - first:
+      213: -2232891153424071869
+    second: Bruiser_HeadgearAccent_23
+  - first:
+      213: -8765507147013415612
+    second: Bruiser_HeadgearAccent_24
+  - first:
+      213: -8389811503443125805
+    second: Bruiser_HeadgearAccent_25
+  - first:
+      213: -7458670162887693788
+    second: Bruiser_HeadgearAccent_26
+  - first:
+      213: -1670726987662992200
+    second: Bruiser_HeadgearAccent_27
+  - first:
+      213: -1289059886966313612
+    second: Bruiser_HeadgearAccent_28
+  - first:
+      213: -4900629761724458757
+    second: Bruiser_HeadgearAccent_29
+  - first:
+      213: -8556223166190157611
+    second: Bruiser_HeadgearAccent_30
+  - first:
+      213: -5638763550216887073
+    second: Bruiser_HeadgearAccent_31
+  - first:
+      213: -4917386853769381058
+    second: Bruiser_HeadgearAccent_32
+  - first:
+      213: 4328140425760251594
+    second: Bruiser_HeadgearAccent_33
+  - first:
+      213: 7687000373031202271
+    second: Bruiser_HeadgearAccent_34
+  - first:
+      213: 1692320126027965471
+    second: Bruiser_HeadgearAccent_35
+  - first:
+      213: -4301346891601749197
+    second: Bruiser_HeadgearAccent_36
+  - first:
+      213: -6442246239830115062
+    second: Bruiser_HeadgearAccent_37
+  - first:
+      213: -8060011262206775378
+    second: Bruiser_HeadgearAccent_38
+  - first:
+      213: 2631171145630331829
+    second: Bruiser_HeadgearAccent_39
+  - first:
+      213: -2427819008907131030
+    second: Bruiser_HeadgearAccent_40
+  - first:
+      213: 5363248415713973564
+    second: Bruiser_HeadgearAccent_41
+  - first:
+      213: 2887380556521541093
+    second: Bruiser_HeadgearAccent_42
+  - first:
+      213: 7691176923196037086
+    second: Bruiser_HeadgearAccent_43
+  - first:
+      213: 1563137402738520868
+    second: Bruiser_HeadgearAccent_44
+  - first:
+      213: 6587932829314148564
+    second: Bruiser_HeadgearAccent_45
+  - first:
+      213: -4027381685233761009
+    second: Bruiser_HeadgearAccent_46
+  - first:
+      213: -4859330095941641173
+    second: Bruiser_HeadgearAccent_47
+  - first:
+      213: 4370558882662702530
+    second: Bruiser_HeadgearAccent_48
+  - first:
+      213: 2064242048793063268
+    second: Bruiser_HeadgearAccent_49
+  - first:
+      213: -8372539857501868946
+    second: Bruiser_HeadgearAccent_50
+  - first:
+      213: 6106950622595390615
+    second: Bruiser_HeadgearAccent_51
+  - first:
+      213: 1468310622193737946
+    second: Bruiser_HeadgearAccent_52
+  - first:
+      213: -2090895042696847444
+    second: Bruiser_HeadgearAccent_53
+  - first:
+      213: -7653043146398331117
+    second: Bruiser_HeadgearAccent_54
+  - first:
+      213: 2162603100376646646
+    second: Bruiser_HeadgearAccent_55
+  - first:
+      213: 1063332708160445196
+    second: Bruiser_HeadgearAccent_56
+  - first:
+      213: 8836608611763802944
+    second: Bruiser_HeadgearAccent_57
+  - first:
+      213: -1323687996183162128
+    second: Bruiser_HeadgearAccent_58
+  - first:
+      213: 2639013494144620527
+    second: Bruiser_HeadgearAccent_59
+  - first:
+      213: -3703782862412689800
+    second: Bruiser_HeadgearAccent_60
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be859ce64df9c4d8abdf9674de76c869
+      internalID: -1207893012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e44f27947c12e442a8ff51e2b1a5e50f
+      internalID: 2130611600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b63327afcaba34e509a29e9971d7b554
+      internalID: -370020964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d97549f456a3e4202b295dbc9057d686
+      internalID: 75453519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d43be6507450f47c59d47fbf89f20e40
+      internalID: 1378755327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e23b21defb6db47ba9e4bb5dc289833f
+      internalID: 1774275631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e27a1e4b2603b4ff1a528258497dddcc
+      internalID: -641438379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 309a481cbe6564db69e9fd93e67e3761
+      internalID: -91207764
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 038d33fd71bf2451e8dc36fef7b07b1f
+      internalID: 1433832526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7559ea2dc41c4ef99973ee6bce42c20
+      internalID: -1436143492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5757496267c6e410080d511b2062ae9f
+      internalID: 1979244317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a908bf136c834c428a39802097ad58f
+      internalID: -1444912216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6a0958d9c64154bc68651bf31edd7153
+      internalID: -1377712627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb26e5ce22b6c4f07b7a08efdc281b85
+      internalID: 198590587
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5319f192e8cc44e72bd23180be528a45
+      internalID: 2146813926
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c702f14d3fb414857868bdb1086fe275
+      internalID: -954973532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0f2a487ba2a064144a58d44c2b7ec9b2
+      internalID: -1021557300
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 600a197b510c34c0ba95000a9fe8e3a1
+      internalID: -1212114723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Land_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb8b9b8270557482984399e460c4e9d8
+      internalID: 552423003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Land_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0123843a59f644e628367291840d645a
+      internalID: -117127569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d2562c906c604564a2ba06040762e87
+      internalID: -856199394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 416ec63e232734263969a5004528e749
+      internalID: 1387567005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1551bce5644d247c1811ae599cdf4c40
+      internalID: 2042359631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 324b35a51eae34d979f91e76494420cd
+      internalID: 1472814257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c72a1c792569543558581a8fe92c17af
+      internalID: 1710499129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 257f69d9c93f74d66816e5c197fbc6dc
+      internalID: 759553057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Death_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b79dda36b5c3c45c9895110eda714bab
+      internalID: -1217314220
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Death_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4dceb4681c3f343eba7e6858020af057
+      internalID: -963414718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Death_03
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1090337b32b35442aad28962a06d9843
+      internalID: -1679652538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Death_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 32729cdc6b50c4177adb257e429eb16a
+      internalID: -878373514
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Death_05
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 525ed14e9705d493cb820afb61450e3a
+      internalID: 1222302626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Death_06
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2cbea0688ee964eeca0cbd3a63c5a138
+      internalID: 106425560
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49bad7056d40a46cba0dc58b232e9f51
+      internalID: -1372014273
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82e2baddac1d2430dbc55aa5e173c74a
+      internalID: -1457722459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1d3c3a81e3b304acc880c20b9deb1e0c
+      internalID: -1304703466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 683c836ae60754721b22372046d7b8b6
+      internalID: -559396423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66d8589b86507448ab31e38bc661acfb
+      internalID: -1685866552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc389028d79984216a3c297688bfcfae
+      internalID: -784476620
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fbb8f261e68104823a90a2414398f940
+      internalID: -1861801498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fd850be2629b34ee688a000cdf944a3f
+      internalID: -628167050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10284de732d134e609d3b58e57e66cc5
+      internalID: -1818725125
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f2ef3d4edec8d4264b7df7a7bfd11cd5
+      internalID: 166897377
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09d3e40c0a926414097a5d26cee6fdca
+      internalID: -1900193588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d220f8f5061094a5bbc3cb825341dcf1
+      internalID: -1392039453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9c9a2019b2ec43a8832c6fd04a134ed
+      internalID: -270656542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bf5949dd5327a41ab81b3d80dc3d8b7f
+      internalID: -1547754440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f2dfbc0c835534d13858117e623e1b04
+      internalID: -867019190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a340c1e2063cb49e7a3e5b335f6fccf3
+      internalID: -1568191972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5d8fbfecf74054ce48d72a8ee2c48fb8
+      internalID: 492265860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4b6bf542afda84d149b213745593f859
+      internalID: -527049217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a2f3fdc91da0493b8665a9b3de4d910
+      internalID: -1900889457
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c6585a19d0a74f428b902c354083c26
+      internalID: -818608886
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d03c5caa001ae44778de9f59d5963806
+      internalID: -1011691849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79649329f58df47aeba886901ced8faa
+      internalID: -1179169197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1bf1185ba7d6242f1bac0aaa4f7fe8e1
+      internalID: 1427590038
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a9f7ae39b022c4a06bf19cad5d66c9b7
+      internalID: -780947006
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4c62fe3c423224e3c85b4f81cadccfc1
+      internalID: 441461184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b469d789de48341b6a56de1ce64c3107
+      internalID: -109741694
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab437b37ea02b4c0eb82cd5819f1f9fd
+      internalID: 395718907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae2c54a6f3d8745b78e933e7c4a029f6
+      internalID: 1214479210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserHeadgearAccent_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 218c8be651ed0453a94649c62e6d6d09
+      internalID: 702521271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: d6a3a36fb7fc94cdeb4ae7d9210d26bf
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      BruiserHeadgearAccent_Ability_01: -628167050
+      BruiserHeadgearAccent_Ability_02: -1818725125
+      BruiserHeadgearAccent_Ability_03: 166897377
+      BruiserHeadgearAccent_Ability_04: -1900193588
+      BruiserHeadgearAccent_Aim_01: -856199394
+      BruiserHeadgearAccent_Craft_01: -1685866552
+      BruiserHeadgearAccent_Craft_02: -784476620
+      BruiserHeadgearAccent_Craft_03: -1861801498
+      BruiserHeadgearAccent_Death_01: -1217314220
+      BruiserHeadgearAccent_Death_02: -963414718
+      BruiserHeadgearAccent_Death_03: -1679652538
+      BruiserHeadgearAccent_Death_04: -878373514
+      BruiserHeadgearAccent_Death_05: 1222302626
+      BruiserHeadgearAccent_Death_06: 106425560
+      BruiserHeadgearAccent_Defeat_01: -109741694
+      BruiserHeadgearAccent_Defeat_02: 395718907
+      BruiserHeadgearAccent_Defeat_03: 1214479210
+      BruiserHeadgearAccent_Defeat_04: 702521271
+      BruiserHeadgearAccent_Dig_01: -1372014273
+      BruiserHeadgearAccent_Dig_02: -1457722459
+      BruiserHeadgearAccent_Dig_03: -1304703466
+      BruiserHeadgearAccent_Dig_04: -559396423
+      BruiserHeadgearAccent_Fall_01: -1021557300
+      BruiserHeadgearAccent_Fall_02: -1212114723
+      BruiserHeadgearAccent_Fire_01: 1387567005
+      BruiserHeadgearAccent_Fire_02: 2042359631
+      BruiserHeadgearAccent_Fire_03: 1472814257
+      BruiserHeadgearAccent_Hit_01: 1710499129
+      BruiserHeadgearAccent_Hit_02: 759553057
+      BruiserHeadgearAccent_Idle_01: -1207893012
+      BruiserHeadgearAccent_Idle_02: 2130611600
+      BruiserHeadgearAccent_Idle_03: -370020964
+      BruiserHeadgearAccent_Idle_04: 75453519
+      BruiserHeadgearAccent_Idle_05: 1378755327
+      BruiserHeadgearAccent_Idle_06: 1774275631
+      BruiserHeadgearAccent_Jump_01: 2146813926
+      BruiserHeadgearAccent_Jump_02: -954973532
+      BruiserHeadgearAccent_Land_01: 552423003
+      BruiserHeadgearAccent_Land_02: -117127569
+      BruiserHeadgearAccent_PickUp_01: -1392039453
+      BruiserHeadgearAccent_PickUp_02: -270656542
+      BruiserHeadgearAccent_PickUp_03: -1547754440
+      BruiserHeadgearAccent_PickUp_04: -867019190
+      BruiserHeadgearAccent_Throw_01: -1568191972
+      BruiserHeadgearAccent_Throw_02: 492265860
+      BruiserHeadgearAccent_Throw_03: -527049217
+      BruiserHeadgearAccent_Throw_04: -1900889457
+      BruiserHeadgearAccent_Victory_01: -818608886
+      BruiserHeadgearAccent_Victory_02: -1011691849
+      BruiserHeadgearAccent_Victory_03: -1179169197
+      BruiserHeadgearAccent_Victory_04: 1427590038
+      BruiserHeadgearAccent_Victory_05: -780947006
+      BruiserHeadgearAccent_Victory_06: 441461184
+      BruiserHeadgearAccent_Walk_01: -641438379
+      BruiserHeadgearAccent_Walk_02: -91207764
+      BruiserHeadgearAccent_Walk_03: 1433832526
+      BruiserHeadgearAccent_Walk_04: -1436143492
+      BruiserHeadgearAccent_Walk_05: 1979244317
+      BruiserHeadgearAccent_Walk_06: -1444912216
+      BruiserHeadgearAccent_Walk_07: -1377712627
+      BruiserHeadgearAccent_Walk_08: 198590587
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

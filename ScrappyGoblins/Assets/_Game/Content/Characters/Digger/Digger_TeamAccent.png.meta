@@ -1,0 +1,1805 @@
+fileFormatVersion: 2
+guid: 0c8bff2cf851740f0ac28a9dd33102f2
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -484831878128599594
+    second: Digger_TeamAccent_0
+  - first:
+      213: -6475820656970325901
+    second: Digger_TeamAccent_1
+  - first:
+      213: -5774329465097154501
+    second: Digger_TeamAccent_2
+  - first:
+      213: 7198723739498404810
+    second: Digger_TeamAccent_3
+  - first:
+      213: 3242680591926128054
+    second: Digger_TeamAccent_4
+  - first:
+      213: -8305705307518553459
+    second: Digger_TeamAccent_5
+  - first:
+      213: 94442139657848706
+    second: Digger_TeamAccent_6
+  - first:
+      213: 1425085547741152391
+    second: Digger_TeamAccent_7
+  - first:
+      213: 5480439991771995356
+    second: Digger_TeamAccent_8
+  - first:
+      213: 4963812014424542400
+    second: Digger_TeamAccent_9
+  - first:
+      213: -5480076736027224105
+    second: Digger_TeamAccent_10
+  - first:
+      213: 3534004271970639809
+    second: Digger_TeamAccent_11
+  - first:
+      213: -2572175287041390192
+    second: Digger_TeamAccent_12
+  - first:
+      213: 142904009692255309
+    second: Digger_TeamAccent_13
+  - first:
+      213: 4499684175010794873
+    second: Digger_TeamAccent_14
+  - first:
+      213: 7181812393577696638
+    second: Digger_TeamAccent_15
+  - first:
+      213: -3696458653415890836
+    second: Digger_TeamAccent_16
+  - first:
+      213: -1971106174765814157
+    second: Digger_TeamAccent_17
+  - first:
+      213: 827615828141995501
+    second: Digger_TeamAccent_18
+  - first:
+      213: -8476506815151898585
+    second: Digger_TeamAccent_19
+  - first:
+      213: -8011887443290223072
+    second: Digger_TeamAccent_20
+  - first:
+      213: 9058792484843443736
+    second: Digger_TeamAccent_21
+  - first:
+      213: -327242304339146082
+    second: Digger_TeamAccent_22
+  - first:
+      213: -4366396776255012141
+    second: Digger_TeamAccent_23
+  - first:
+      213: -5859072549176395533
+    second: Digger_TeamAccent_24
+  - first:
+      213: 7382565902085212326
+    second: Digger_TeamAccent_25
+  - first:
+      213: 5999665915844288195
+    second: Digger_TeamAccent_26
+  - first:
+      213: -1321056058335655153
+    second: Digger_TeamAccent_27
+  - first:
+      213: -4726481558755796322
+    second: Digger_TeamAccent_28
+  - first:
+      213: -6514805904482321082
+    second: Digger_TeamAccent_29
+  - first:
+      213: -7704325028646090725
+    second: Digger_TeamAccent_30
+  - first:
+      213: 183145757545518706
+    second: Digger_TeamAccent_31
+  - first:
+      213: 7563841598950757560
+    second: Digger_TeamAccent_32
+  - first:
+      213: -2177907762204734510
+    second: Digger_TeamAccent_33
+  - first:
+      213: 7606880870356232705
+    second: Digger_TeamAccent_34
+  - first:
+      213: 3960826552462040319
+    second: Digger_TeamAccent_35
+  - first:
+      213: -1524542552062950977
+    second: Digger_TeamAccent_36
+  - first:
+      213: -5527365988807762741
+    second: Digger_TeamAccent_37
+  - first:
+      213: 9218533029998528401
+    second: Digger_TeamAccent_38
+  - first:
+      213: -7395169492014926942
+    second: Digger_TeamAccent_39
+  - first:
+      213: -4853175299182763475
+    second: Digger_TeamAccent_40
+  - first:
+      213: -8891582641603133269
+    second: Digger_TeamAccent_41
+  - first:
+      213: 6601439161489342889
+    second: Digger_TeamAccent_42
+  - first:
+      213: -26805001771163202
+    second: Digger_TeamAccent_43
+  - first:
+      213: 7301282151813952069
+    second: Digger_TeamAccent_44
+  - first:
+      213: 3633833925180262750
+    second: Digger_TeamAccent_45
+  - first:
+      213: -7844250903819424242
+    second: Digger_TeamAccent_46
+  - first:
+      213: 6054409808871174398
+    second: Digger_TeamAccent_47
+  - first:
+      213: 125731657543856450
+    second: Digger_TeamAccent_48
+  - first:
+      213: 1194610864766242385
+    second: Digger_TeamAccent_49
+  - first:
+      213: -3102642375430743436
+    second: Digger_TeamAccent_50
+  - first:
+      213: -6250235251268564567
+    second: Digger_TeamAccent_51
+  - first:
+      213: 9037631047680646756
+    second: Digger_TeamAccent_52
+  - first:
+      213: -1211153398722057645
+    second: Digger_TeamAccent_53
+  - first:
+      213: 3972585994175197064
+    second: Digger_TeamAccent_54
+  - first:
+      213: 793420725321963010
+    second: Digger_TeamAccent_55
+  - first:
+      213: 3390620084648283117
+    second: Digger_TeamAccent_56
+  - first:
+      213: 6705696824662286262
+    second: Digger_TeamAccent_57
+  - first:
+      213: -3563981462788231979
+    second: Digger_TeamAccent_58
+  - first:
+      213: 3549864991576063828
+    second: Digger_TeamAccent_59
+  - first:
+      213: 8438202347323112519
+    second: Digger_TeamAccent_60
+  - first:
+      213: 1351927832454994322
+    second: Digger_TeamAccent_61
+  - first:
+      213: 5320399276364319439
+    second: Digger_TeamAccent_62
+  - first:
+      213: -6829164844431158351
+    second: Digger_TeamAccent_63
+  - first:
+      213: -4141504764533080252
+    second: Digger_TeamAccent_64
+  - first:
+      213: -2018299111445253158
+    second: Digger_TeamAccent_65
+  - first:
+      213: 817759272434877989
+    second: Digger_TeamAccent_66
+  - first:
+      213: -6241374053147854068
+    second: Digger_TeamAccent_67
+  - first:
+      213: -2871749343077375044
+    second: Digger_TeamAccent_68
+  - first:
+      213: 8304868994488870163
+    second: Digger_TeamAccent_69
+  - first:
+      213: 2106074177040095587
+    second: Digger_TeamAccent_70
+  - first:
+      213: 9109618706896141198
+    second: Digger_TeamAccent_71
+  - first:
+      213: 8050017330269237558
+    second: Digger_TeamAccent_72
+  - first:
+      213: -8608592328685557915
+    second: Digger_TeamAccent_73
+  - first:
+      213: 2592821191218802125
+    second: Digger_TeamAccent_74
+  - first:
+      213: 4045145400259765508
+    second: Digger_TeamAccent_75
+  - first:
+      213: -2298769506604720759
+    second: Digger_TeamAccent_76
+  - first:
+      213: -6471768943165192771
+    second: Digger_TeamAccent_77
+  - first:
+      213: 1958408144674116823
+    second: Digger_TeamAccent_78
+  - first:
+      213: -2270576217340690089
+    second: Digger_TeamAccent_79
+  - first:
+      213: 1518887692121053051
+    second: Digger_TeamAccent_80
+  - first:
+      213: -134968391549040129
+    second: Digger_TeamAccent_81
+  - first:
+      213: 2527774614430921931
+    second: Digger_TeamAccent_82
+  - first:
+      213: 1420952484378984076
+    second: Digger_TeamAccent_83
+  - first:
+      213: -8259283184229254448
+    second: Digger_TeamAccent_84
+  - first:
+      213: -1220003600525972938
+    second: Digger_TeamAccent_85
+  - first:
+      213: -4513998890629560719
+    second: Digger_TeamAccent_86
+  - first:
+      213: -7150834569534203698
+    second: Digger_TeamAccent_87
+  - first:
+      213: -2845447834504052895
+    second: Digger_TeamAccent_88
+  - first:
+      213: -8677952639247444986
+    second: Digger_TeamAccent_89
+  - first:
+      213: 2290326544926580166
+    second: Digger_TeamAccent_90
+  - first:
+      213: 6072312998335345544
+    second: Digger_TeamAccent_91
+  - first:
+      213: 6121748995541725185
+    second: Digger_TeamAccent_92
+  - first:
+      213: -3943946012378183448
+    second: Digger_TeamAccent_93
+  - first:
+      213: 1562027144259120809
+    second: Digger_TeamAccent_94
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: DiggerAccent_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ed62f5cc707b4101b5710a1b4a01a5a
+      internalID: -599942659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2a4640ea2ceb84bda9d6e6e1ff80a347
+      internalID: -235250715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c58ccff2ccac54fa2be910166b53a19d
+      internalID: 550490268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7f09e76dfa2447cc86a8e313a177277
+      internalID: 1749432468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9d32651bf3a4f4a7ab32cf9e9b2f14f6
+      internalID: -304866671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6518a7db5d9084458b6e1616cf9b14ce
+      internalID: 525687991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb51a2fd9cb304828ab74a70adab11e4
+      internalID: 922289092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1f2c8860cb734aaab647dcb24bdd1d3
+      internalID: -1918338804
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b2e3b3fc238e44ce9d0500b1814512a
+      internalID: 1273847854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 341a3fbbd1ef049c69a43f654ee6bb73
+      internalID: 570455088
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ae2b10947f554b7b9309d2f5a2043d2
+      internalID: -1882230612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a6f5be263337c45b1b036f2e2c1534ae
+      internalID: 1970372862
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f01c49d8e41aa4372bc667e8199e666a
+      internalID: 2033319118
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 61245d5938d0348e78a503086a2b2e1d
+      internalID: 1939560768
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5c4806f163d3e43a58b1068888d09859
+      internalID: 2027875710
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8d53d6649af8d402ab78e246acbb80bd
+      internalID: 515696049
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f9dadaefd3579429683be51f03fa7f76
+      internalID: -1404082400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60c22e785019544d8b54d7bc03cc2613
+      internalID: -1042901957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Land_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ee8a93b34bdec4ccc97a8282d9bb992b
+      internalID: 1450427123
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Land_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2868dbb7d131f4f91861d17a9a298676
+      internalID: 247192507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f41860d360b3a411cad9986e340c593e
+      internalID: -1649489206
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 225f88d64893b47049ba3d1d1d9843e3
+      internalID: 1735214811
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 129d5cc3bd96f42488d75a88a476c069
+      internalID: 577888052
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: db7b10579267543e090e25fbf6954371
+      internalID: -1800164849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2969452171679468393128e8ccd3e39d
+      internalID: -2094361842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb797d9e03a4442068aa1a51150a190e
+      internalID: -1513386391
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Death_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15fa7b8a56e2e4cf198c58c1330036e9
+      internalID: 558773190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Death_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e495b3aaa8da34ab79ab217862816722
+      internalID: 1784753593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Death_03
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a07b548ead14a42e796164fb7cc74928
+      internalID: 776688484
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Death_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d8032bfc3ac18445f81dcbe780bc0a61
+      internalID: -1721930975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Death_05
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6cb41cad3140489987f0375a56b8243
+      internalID: 767508020
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Death_06
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 178dd133d53014b998d580a633b10e4a
+      internalID: 146295014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0beb1e57710b43fa90173fd34b7a115
+      internalID: 1487894255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 04d47f125a9ea40f5a3a5dc0a4146f78
+      internalID: -1247951106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6adcfae3b727c43afbd4d1a58920971e
+      internalID: -1547347250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0c5ade3dd08e54f20b85c8fdef3e4689
+      internalID: -68301061
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ede1f0c8da6b641f990dd8855435c244
+      internalID: -699940293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07ab2046d4a964610a6b269b20bbab2b
+      internalID: 900910631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 340b2e85bc41b49cfb7a3a185c2cad9b
+      internalID: 1823614434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8d37f5c1bc5842f5941c1775357fc58
+      internalID: -643705754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1605025e6eee246ba8d10c344d548c62
+      internalID: -1998699499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64ce1815b4af540008bc4f7c40db8484
+      internalID: 2023599241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b468f21825034abfb9eaaa3d915930e
+      internalID: -136535101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5c11c128d9524863b39738aabc01423
+      internalID: 1646384562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: db7d145df2f5448f7b7f54e14678f44a
+      internalID: -1638318703
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 32038577544a0416b92b25b80e851ec4
+      internalID: 921859053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb6890000709d4b26827a7757b5fbc81
+      internalID: -844279626
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec0ece0f58d3642acbdc4a10149b9afe
+      internalID: 521806254
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: efb13a185c66e41538f399b6c0d04421
+      internalID: -1704694792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5016cd6679fd54536a2b26c0fc74feb5
+      internalID: 783780183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5e2689c534c94c3f9f9cdb066676588
+      internalID: -527623553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 187c54d863a9e40cd8cfd928385ea245
+      internalID: 364259017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01136fc741ca543b5a2758e1ea1a08cf
+      internalID: -1471411661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 566cea9fa8ad84e0ca597cb34d935396
+      internalID: -930249101
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2cf3658d5e2d342f4a3c56e0aa7811e5
+      internalID: 1277615873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a733a4b2253ae4aacb42f344c3fadccf
+      internalID: -608263536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 26221c7fa3bf44353a039cb0f3cafa16
+      internalID: -1057524552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f26b5c81efad94cdb84fde3d8f7bd3d0
+      internalID: 950557490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2254ca196ba054411ad269c8a1138e1d
+      internalID: -692512893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e0885a5e34b124b10bd43dec75e456ec
+      internalID: -1582418278
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: DiggerAccent_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77d5bcb7b5f774a9ba0dbd3c246b02da
+      internalID: 1817859389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 6ff063232f70542ea97236dd96bdb3a0
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      DiggerAccent_Ability_01: -643705754
+      DiggerAccent_Ability_02: -1998699499
+      DiggerAccent_Ability_03: 2023599241
+      DiggerAccent_Ability_04: -136535101
+      DiggerAccent_Aim_01: -1649489206
+      DiggerAccent_Craft_01: -699940293
+      DiggerAccent_Craft_02: 900910631
+      DiggerAccent_Craft_03: 1823614434
+      DiggerAccent_Death_01: 558773190
+      DiggerAccent_Death_02: 1784753593
+      DiggerAccent_Death_03: 776688484
+      DiggerAccent_Death_04: -1721930975
+      DiggerAccent_Death_05: 767508020
+      DiggerAccent_Death_06: 146295014
+      DiggerAccent_Defeat_01: 950557490
+      DiggerAccent_Defeat_02: -692512893
+      DiggerAccent_Defeat_03: -1582418278
+      DiggerAccent_Defeat_04: 1817859389
+      DiggerAccent_Dig_01: 1487894255
+      DiggerAccent_Dig_02: -1247951106
+      DiggerAccent_Dig_03: -1547347250
+      DiggerAccent_Dig_04: -68301061
+      DiggerAccent_Fall_01: -1404082400
+      DiggerAccent_Fall_02: -1042901957
+      DiggerAccent_Fire_01: 1735214811
+      DiggerAccent_Fire_02: 577888052
+      DiggerAccent_Fire_03: -1800164849
+      DiggerAccent_Hit_01: -2094361842
+      DiggerAccent_Hit_02: -1513386391
+      DiggerAccent_Idle_01: -599942659
+      DiggerAccent_Idle_02: -235250715
+      DiggerAccent_Idle_03: 550490268
+      DiggerAccent_Idle_04: 1749432468
+      DiggerAccent_Idle_05: -304866671
+      DiggerAccent_Idle_06: 525687991
+      DiggerAccent_Jump_01: 2027875710
+      DiggerAccent_Jump_02: 515696049
+      DiggerAccent_Land_01: 1450427123
+      DiggerAccent_Land_02: 247192507
+      DiggerAccent_PickUp_01: 1646384562
+      DiggerAccent_PickUp_02: -1638318703
+      DiggerAccent_PickUp_03: 921859053
+      DiggerAccent_PickUp_04: -844279626
+      DiggerAccent_Throw_01: 521806254
+      DiggerAccent_Throw_02: -1704694792
+      DiggerAccent_Throw_03: 783780183
+      DiggerAccent_Throw_04: -527623553
+      DiggerAccent_Victory_01: 364259017
+      DiggerAccent_Victory_02: -1471411661
+      DiggerAccent_Victory_03: -930249101
+      DiggerAccent_Victory_04: 1277615873
+      DiggerAccent_Victory_05: -608263536
+      DiggerAccent_Victory_06: -1057524552
+      DiggerAccent_Walk_01: 922289092
+      DiggerAccent_Walk_02: -1918338804
+      DiggerAccent_Walk_03: 1273847854
+      DiggerAccent_Walk_04: 570455088
+      DiggerAccent_Walk_05: -1882230612
+      DiggerAccent_Walk_06: 1970372862
+      DiggerAccent_Walk_07: 2033319118
+      DiggerAccent_Walk_08: 1939560768
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,127 @@
+import { Pen, group, r } from './lib.mjs';
+
+// Two scrap machines, so they never read as goblins: the small one walks, the large one flies. Frame lists: Idle 6 (48 for the dragon), Attack 6, Hit 2, Death 6.
+const p = new Pen();
+const wave = (i, n, phase = 0) => Math.sin(((i / n) + phase) * Math.PI * 2);
+const STEEL = '#8d8f99', LIGHT = '#b9bcc6', DARK = '#5f616b', RUST = '#b5623a', RUST_DARK = '#8a4427', GLOW = '#ffb02e', RED = '#e0443a';
+
+const burst = (x, y, s, color = '#ffd23f') => {
+  let d = '';
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? s * 0.55 : s; d += `${i ? 'L' : 'M'}${r(x + Math.cos(a) * q)},${r(y + Math.sin(a) * q)} `; }
+  return p.path(`${d}Z`, color);
+};
+const puff = (x, y, s) => p.ellipse(x, y, s, s * 0.85, '#b8b2ad', 2.2) + p.ellipse(x - s * 0.25, y - s * 0.25, s * 0.4, s * 0.3, '#dcd8d3', 0);
+
+/** Walking barrel bomb: one eye, a fuse and a hatch that spits. 128x128, feet on (64, 125). */
+function smallBoss(q) {
+  const s = { y: 0, rot: 0, squash: 1, feet: [0, 0], eye: 1, hatch: 0, glow: 0.4, fuse: 1, fall: 0, ...q };
+  const leg = (x, lift) => p.tube(`M${x},-26 L${x + (x < 0 ? -5 : 5)},-14 L${x},${-5 - lift}`, DARK, 5) + p.path(`M${x - 8},${-lift} L${x - 5},${-7 - lift} L${x + 7},${-7 - lift} L${x + 10},${-lift} Z`, STEEL, 2.4);
+  const eye = s.eye === 0 ? p.line('M5,-4 L19,6 M19,-4 L5,6', undefined, 3)
+    : p.ellipse(12, 0, 11, 11 * s.eye, '#fff3b8') + p.ellipse(15, 0.5, 4.6, 5.4 * s.eye, RED, 0) + p.ellipse(16, 0, 2, 2.6 * s.eye, '#2a1f2b', 0) + p.line('M0,-13 L22,-9', undefined, 4);
+  const body = p.tube('M-26,-18 L-43,-26 M-26,17 L-44,25 M26,-18 L42,-27 M26,17 L43,25', DARK, 3.6, 2) + p.path('M-27,-27 Q0,-33 27,-27 Q33,0 27,27 Q0,33 -27,27 Q-33,0 -27,-27 Z', RUST, 3) + p.path('M-22,-23 Q-14,-26 -10,-26 Q-15,0 -10,27 L-21,24 Q-27,0 -22,-23 Z', '#d0835a', 0)
+    + p.path('M-29.6,-17 Q0,-11 29.6,-17 L30.4,-10 Q0,-4 -30.4,-10 Z', STEEL, 2.2) + p.path('M-30.4,12 Q0,18 30.4,12 L29.4,19 Q0,25 -29.4,19 Z', STEEL, 2.2)
+    + eye + (s.hatch ? p.path(`M4,9 Q18,${9 - s.hatch} 28,9 Q26,${12 + s.hatch * 9} 16,${12 + s.hatch * 9} Q6,${12 + s.hatch * 9} 4,9 Z`, '#3a2620') + p.ellipse(17, 12 + s.hatch * 3, 3 + s.hatch * 3.4, 1.5 + s.hatch * 2.2, GLOW, 0) : p.line('M6,13 L11,10.5 L15,13.5 L20,10.5 L25,13', undefined, 2.6))
+    + p.ellipse(-15, 0, 6.4, 6.4, '#3a2620', 2.2) + p.ellipse(-15, 0, 4, 4, s.glow > 0.7 ? '#fff1a0' : s.glow > 0.35 ? GLOW : '#8a4427', 0)
+    + p.path('M-8,-29 L-6,-37 L6,-37 L8,-29 Z', STEEL) + p.line('M0,-37 Q1,-45 9,-45', undefined, 6) + p.line('M0,-37 Q1,-45 9,-45', '#d8c9a3', 2.6) + (s.fuse ? burst(11, -46, 5 + s.fuse * 2.4) : '');
+  return group(leg(-13, s.feet[0]) + leg(13, s.feet[1]) + group(body, `translate(0,${r(-47 + s.y)}) rotate(${r(s.rot)}) scale(${r(2 - s.squash)},${r(s.squash)})`), `translate(64,${125 + s.fall})`);
+}
+
+const smallDeath = i => {
+  if (i < 2) return smallBoss({ rot: -8 - i * 8, y: 3 + i * 5, eye: 0, fuse: 0, glow: 0, feet: [0, i * 4] }) + (i ? puff(94, 44, 8) : burst(94, 60, 11));
+  const t = i - 2; // barrel splits: lid and hoop roll off, the shell settles
+  const shell = p.path('M-28,0 L-26,-27 L-16,-20 L-8,-31 L1,-19 L10,-29 L18,-18 L27,-25 L28,0 Q0,7 -28,0 Z', RUST, 3) + p.path('M-29,-13 Q0,-7 29,-13 L29,-6 Q0,0 -29,-6 Z', STEEL, 2.2) + p.line('M2,-24 L10,-32', undefined, 2.4);
+  const lid = group(p.ellipse(0, 0, 15, 5, STEEL) + p.rect(-5, -9, 10, 6, DARK, 1, 2.2), `translate(${[14, 27, 36, 38][t]},${[-46, -34, -12, -5][t]}) rotate(${[20, 70, 130, 176][t]})`);
+  return group(shell + lid + group(p.ellipse(0, 0, 8, 8, '#fff3b8') + p.ellipse(1.5, 1, 3, 3, RED, 0), `translate(${[-22, -33, -40, -41][t]},${[-40, -27, -9, -8][t]})`), 'translate(64,122)')
+    + [puff(46, 74 - t * 8, 11 - t * 2), puff(78, 66 - t * 9, 13 - t * 2.4), t < 2 ? puff(62, 52 - t * 8, 8) : ''].join('');
+};
+
+/** Flying junk dragon: boiler chest, hose neck, patched tin wings. 256x256, hovering around the cell centre. */
+function largeBoss(q) {
+  // wing is the angle of the arm bone: 245 is fully raised, 180 level, 140 the end of the downstroke.
+  const s = { x: 0, y: 0, rot: 0, wing: 200, head: [76, -50], headRot: 0, jaw: 4, eye: GLOW, core: 0.5, tail: 0, claw: 0, turn: 0, ...q }; // turn: 0 profile, 1 facing the viewer
+  const at = ([x, y], deg, len) => [x + Math.cos(deg * Math.PI / 180) * len, y + Math.sin(deg * Math.PI / 180) * len];
+  const xy = ([x, y]) => `${r(x)},${r(y)}`;
+  const wing = (root, deg, near) => {
+    const wrist = at(root, deg, 46), tips = [12, -16, -46].map((turn, i) => at(wrist, deg + turn, [64, 62, 52][i])), rear = [root[0] - 34, root[1] + 20];
+    const dip = (m, n) => { const mid = [(m[0] + n[0]) / 2, (m[1] + n[1]) / 2]; return [mid[0] + (wrist[0] - mid[0]) * 0.34, mid[1] + (wrist[1] - mid[1]) * 0.34]; };
+    const skin = near ? '#c9573c' : '#8f3b2d', bone = near ? LIGHT : DARK;
+    const patch = [0, 1].map(k => wrist[k] * 0.5 + (tips[1][k] + tips[2][k]) * 0.25);
+    return p.path(`M${xy(root)} L${xy(wrist)} L${xy(tips[0])} Q${xy(dip(tips[0], tips[1]))} ${xy(tips[1])} Q${xy(dip(tips[1], tips[2]))} ${xy(tips[2])} Q${xy(dip(tips[2], rear))} ${xy(rear)} Z`, skin, 3.2)
+      + (near ? group(p.rect(-9, -8, 18, 16, '#4f78a0', 2, 2.4) + p.line('M-12,-4 L-7,-4 M-12,3 L-7,3 M7,-4 L12,-4 M7,3 L12,3', '#fff4d6', 2), `translate(${xy(patch)}) rotate(${r(deg)}) scale(0.7)`) : '')
+      + tips.slice(1).map(t => p.tube(`M${xy(wrist)} L${xy(t)}`, bone, 3.4, 2)).join('') + p.tube(`M${xy(root)} L${xy(wrist)} L${xy(tips[0])}`, bone, 6.5, 2.8)
+      + p.ellipse(wrist[0], wrist[1], 7, 7, near ? RUST : RUST_DARK, 2.8) + p.ellipse(wrist[0], wrist[1], 2.4, 2.4, DARK, 0);
+  };
+  // Overlapping plates along a curve; used for neck and tail.
+  const plates = (p0, p1, p2, n, from, to, color) => Array.from({ length: n }, (_, i) => {
+    const t = i / (n - 1), u = 1 - t, x = u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], y = u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1], size = from + (to - from) * t;
+    const turn = Math.atan2(2 * u * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]), 2 * u * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0])) * 180 / Math.PI;
+    return group((color ? p.path(`M${r(-size * 0.4)},${r(-size * 0.8)} L0,${r(-size * 1.55)} L${r(size * 0.45)},${r(-size * 0.8)} Z`, RUST, 2.4) : '') + p.ellipse(0, 0, size * 0.82, size, i % 2 ? STEEL : LIGHT, 2.8), `translate(${r(x)},${r(y)}) rotate(${r(color ? turn : turn + 180)})`);
+  }).join('');
+  const tailTip = [-95, 52 + s.tail];
+  const tail = group(p.path('M4,-9 L-24,-13 L-17,0 L-24,13 L4,9 Z', RUST, 3), `translate(${xy(tailTip)}) rotate(${r(-18 + s.tail * 0.9)})`) + plates(tailTip, [-72, 62 + s.tail * 0.5], [-30, 22], 9, 6.5, 17, true);
+  const neck = plates([30, 2], [66, 8], [s.head[0] - 10, s.head[1] + 8], 7, 18, 12.5, true);
+  const claw = (x, y, near) => group(p.tube('M0,0 L-7,15 L4,25', near ? LIGHT : DARK, 7, 2.8) + p.path('M-4,23 L-3,36 L3,29 L8,37 L11,28 L18,31 L12,20 Z', near ? STEEL : DARK, 2.6), `translate(${x},${y}) rotate(${r(48 + s.claw)})`); // trailing, so it reads as flying
+  const chest = p.path('M-44,10 Q-40,-24 0,-27 Q40,-27 46,2 Q44,38 4,42 Q-36,40 -44,10 Z', RUST, 3.6) + p.path('M-36,4 Q-30,-17 -6,-21 Q-24,-6 -22,28 Q-36,22 -36,4 Z', '#d0835a', 0)
+    + p.path('M-12,-26 L16,-27 L12,-14 L-10,-13 Z', STEEL, 2.8) + [[-6, -20], [10, -21]].map(([x, y]) => p.ellipse(x, y, 2, 2, DARK, 0)).join('')
+    + p.ellipse(14, 12, 19, 19, DARK, 3.2) + p.ellipse(14, 12, 13, 13, s.core > 0.75 ? '#fff1a0' : s.core > 0.3 ? GLOW : '#4a2c22', 2.4) + p.line('M8,1 L8,23 M14,0 L14,24 M20,1 L20,23', undefined, 2.8);
+  const headArt = p.path('M-14,-12 L-38,-27 L-18,-1 Z', LIGHT, 3) + p.path('M-6,-16 L-22,-40 L6,-18 Z', LIGHT, 3)
+    + group(p.path('M-12,5 L34,3 L36,9 Q14,18 -10,14 Z', DARK, 3) + p.path('M8,5 l3,-7 l4,7 Z M19,4.5 l3,-7 l4,7 Z M29,4 l2.6,-6 l3,6 Z', '#fff4d6', 1.8), `rotate(${r(s.jaw)} -10 6)`)
+    + p.path('M-18,-14 Q0,-22 14,-13 L36,-8 Q42,-4 39,4 L-14,8 Q-24,-2 -18,-14 Z', STEEL, 3.2) + p.path('M-10,-13 Q0,-17 10,-12 L4,-7 L-12,-6 Z', LIGHT, 0)
+    + p.path('M3,4.6 l3,8 l4,-8.4 Z M15,4 l3,8 l4,-8.4 Z M28,3.6 l3,8 l4,-8.4 Z', '#fff4d6', 1.8) + p.ellipse(34, -3.5, 2.2, 1.8, '#2a1f2b', 0)
+    + p.path('M0,-9 L15,-6 L11,1 L1,-1 Z', s.eye, 2.6) + p.line('M-3,-12 L17,-7', undefined, 3.4) + p.ellipse(-11, 1, 3, 3, RUST, 2);
+  const both = art => art + group(art, 'scale(-1,1)');
+  const front = both(p.path('M-9,-13 L-31,-39 L-19,-6 Z', LIGHT, 3) + p.path('M-18,-4 L-35,-9 L-17,7 Z', STEEL, 2.8))
+    + group(p.path('M-12,9 L12,9 L9,24 Q0,29 -9,24 Z', DARK, 3) + both(p.path('M-9,17 l2.4,-7 l3.4,7 Z', '#fff4d6', 1.6)), `translate(0,${r(s.jaw * 0.45)})`)
+    + p.path('M-21,-11 Q0,-23 21,-11 L17,5 L13,15 Q0,21 -13,15 L-17,5 Z', STEEL, 3.2) + p.path('M-5,-16 L5,-16 L3,2 L-3,2 Z', LIGHT, 0)
+    + both(p.path('M-17,-8 L-5,-2 L-6,4 L-15,1 Z', s.eye, 2.6) + p.line('M-19,-11 L-4,-4', undefined, 3.4) + p.ellipse(-5, 10, 2.2, 1.8, '#2a1f2b', 0) + p.path('M-11,15 l2.6,8 l3.6,-6.6 Z', '#fff4d6', 1.6));
+  const face = s.turn === 1 ? front : s.turn ? group(headArt, `translate(${r(-8 * s.turn)},0) scale(${r(1 - s.turn * 0.7)},1)`) : headArt;
+  return group(wing([4, -18], s.wing + 14, false) + claw(22, 34, false) + claw(-18, 34, false) + tail + neck + chest + claw(8, 37, true) + claw(-30, 31, true)
+    + wing([-8, -16], s.wing, true) + group(face, `translate(${xy(s.head)}) rotate(${r(s.headRot)})`), `translate(${r(128 + s.x)},${r(134 + s.y)}) rotate(${r(s.rot)})`);
+}
+
+const flame = (x, y, size, rot) => group(p.path('M0,-5 Q16,-16 34,-11 Q30,-5 46,-2 Q32,3 37,12 Q17,15 0,6 Z', '#ff8a2b', 2.8) + p.path('M2,-2 Q14,-8 26,-5 Q24,0 30,3 Q14,8 2,3 Z', '#ffe27a', 0), `translate(${x},${y}) rotate(${rot}) scale(${size})`);
+
+// It breaks up in the air: the gameplay object has no ground under it when the boss dies.
+const largeDeath = i => {
+  if (i < 2) return largeBoss({ wing: 225 - i * 70, rot: -10 + i * 24, y: i * 8, head: [74, -54 + i * 22], headRot: -24 + i * 50, jaw: 20, eye: i ? '#5a3a2c' : '#ffffff', core: i ? 0 : 1, claw: 20, tail: -14 }) + burst(i ? 96 : 158, i ? 120 : 148, 22) + puff(i ? 160 : 92, i ? 84 : 96, 14);
+  const t = i - 2, spread = [0.55, 0.85, 1.05, 1.15][t], fall = [0, 6, 18, 32][t], size = [1, 0.95, 0.8, 0.6][t];
+  const piece = (x, y, turn, art) => group(art, `translate(${r(128 + x * spread)},${r(128 + y * spread + fall)}) rotate(${turn * (t + 1)}) scale(${size})`);
+  const plate = p.path('M-20,-12 L14,-17 L22,6 L-8,16 Z', RUST, 3), tin = p.path('M-26,-8 L22,-18 L10,2 L18,16 L-10,8 Z', '#c9573c', 3), cog = p.path('M-16,-6 L-6,-16 L8,-15 L17,-4 L13,11 L-2,17 L-15,9 Z', STEEL, 3) + p.ellipse(0, 0, 5.5, 5.5, DARK, 2.4);
+  const skull = p.path('M-18,-14 Q0,-22 14,-13 L36,-8 Q42,-4 39,4 L-14,8 Q-24,-2 -18,-14 Z', STEEL, 3.2) + p.path('M0,-9 L15,-6 L11,1 L1,-1 Z', '#4a2c22', 2.6);
+  return (t === 0 ? burst(128, 128, 78, '#ff8a2b') + burst(128, 128, 52, '#ffe27a') : t === 1 ? burst(128, 128, 50, '#ff8a2b') : '')
+    + [[-40, -20], [38, -30], [10, 34], [-20, 40], [50, 22]].map(([x, y], k) => (t < 3 || k < 2 ? puff(128 + x * (0.7 + t * 0.25), 128 + y * (0.7 + t * 0.25) - t * 6, 25 - t * 6) : '')).join('')
+    + piece(-72, -34, -24, tin) + piece(64, 40, 18, plate) + piece(-50, 52, 30, cog) + piece(20, 66, -16, plate) + piece(66, -46, 14, skull);
+};
+
+const smallAttack = [{ y: 4, squash: 0.94, glow: 0.8 }, { y: 7, squash: 0.88, rot: -6, glow: 1, eye: 0.6 }, { y: -4, squash: 1.07, rot: 8, hatch: 1, glow: 1, eye: 1.1 }, { y: -2, squash: 1.04, rot: 5, hatch: 0.8, glow: 0.8 }, { y: 1, rot: 2, hatch: 0.4, glow: 0.5 }, { y: 0, glow: 0.4 }];
+const largeAttack = [
+  { wing: 222, head: [66, -60], headRot: -14, core: 0.8, y: -4 }, { wing: 229, head: [54, -66], headRot: -26, core: 1, jaw: 10, eye: '#fff1a0', y: -8, rot: -6, claw: -10 }, { wing: 170, head: [80, -34], headRot: 24, core: 1, jaw: 30, eye: '#fff1a0', y: 4, rot: 4, claw: 16 },
+  { wing: 148, head: [82, -30], headRot: 28, core: 0.8, jaw: 32, eye: '#fff1a0', y: 2, rot: 5, claw: 16 }, { wing: 185, head: [80, -38], headRot: 16, core: 0.5, jaw: 16 }, { wing: 215, head: [77, -47], headRot: 5, y: -1 }];
+
+const clips = (idle, attack, hit, death, idleFrames = 6) => ({ Idle: { loop: true, frames: idleFrames, draw: idle }, Attack: { frames: 6, draw: attack }, Hit: { frames: 2, draw: hit }, Death: { frames: 6, draw: death } });
+
+// Three wing beats of 0.8 s: cruise, turn to the viewer and roar, turn back and snort smoke.
+// Timed in tenths of a second and drawn at 20 FPS, because this clip is large and always on screen.
+const TURN = [0, 0, 0, 0, 0, 0, 0, 0, 0.45, 1, 1, 1, 1, 1, 1, 0.45, 0, 0, 0, 0, 0, 0, 0, 0];
+const ROAR = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 26, 30, 26, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const between = (list, i) => { const k = Math.floor(i), t = i - k; return list[k] * (1 - t) + list[(k + 1) % list.length] * t; };
+const largeIdle = frame => {
+  const i = frame / 2, beat = wave(i, 8, 0.25), turn = between(TURN, i), roar = between(ROAR, i), slow = wave(i, 24);
+  const head = [76 - 8 * turn + 3 * slow, -48 + 5 * wave(i, 8, 0.1) - 4 * turn], y = 5 * wave(i, 8, 0.2);
+  const smoke = i >= 18 && i < 22 ? puff(r(234 + (i - 18) * 3), r(98 - (i - 18) * 6), 4 + (i - 18) * 1.6) : '';
+  return largeBoss({ wing: 192 + 40 * beat, y, rot: 2.5 * wave(i, 24, 0.1) - roar * 0.1, head: head.map(r), headRot: turn === 1 ? 4 * wave(i, 8) : 5 * slow, turn, jaw: 4 + roar,
+    eye: Math.floor(i) === 5 || Math.floor(i) === 22 ? '#8a4427' : roar > 10 ? '#fff1a0' : GLOW, core: roar > 10 ? 1 : 0.5 + 0.35 * Math.max(0, beat), tail: r(13 * wave(i, 12, -0.2)), claw: r(9 * wave(i, 8, -0.1)) }) + smoke;
+};
+
+export const BOSSES = {
+  SmallBoss: { size: 128, columns: 5, clips: clips(
+    i => smallBoss({ y: 1.5 + 1.5 * wave(i, 6), rot: 2 * wave(i, 6, 0.25), glow: i % 3 === 0 ? 0.8 : 0.4, fuse: i % 2 ? 1 : 0.4, feet: [Math.max(0, 3 * wave(i, 6)), Math.max(0, -3 * wave(i, 6))], eye: i === 4 ? 0.25 : 1 }),
+    i => smallBoss(smallAttack[i]) + (i === 2 ? burst(99, 90, 12) : i === 3 ? puff(102, 88, 8) : ''),
+    i => smallBoss({ rot: -12 + i * 6, y: 2, eye: 0, glow: 0.2, feet: [0, 5 - i * 5] }) + (i ? '' : burst(98, 66, 11, '#fff3b8')),
+    smallDeath) },
+  LargeBoss: { size: 256, columns: 8, clips: clips(
+    largeIdle,
+    i => largeBoss(largeAttack[i]) + (i === 2 ? flame(212, 134, 0.75, 46) : i === 3 ? flame(208, 142, 1.05, 50) : i === 4 ? puff(232, 128, 9) : ''),
+    i => largeBoss({ wing: 226 - i * 20, rot: -10 + i * 5, head: [68, -58 + i * 5], headRot: -24 + i * 12, jaw: 20 - i * 8, eye: i ? GLOW : '#ffffff', core: 0.2, claw: 18, x: -5 + i * 3 }) + (i ? '' : burst(168, 150, 20, '#fff3b8')),
+    largeDeath, 48) },
+};
