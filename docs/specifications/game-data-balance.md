@@ -347,7 +347,7 @@ Hai Scrap Bomb có tổng Base Damage lý thuyết 60 nếu đều trúng, chưa
 | Shot Power | 0–100% trên UI, 0–1 trong yêu cầu bắn | Miền đã chốt |
 | Charge Up / Down | 1,5 giây mỗi chiều; chu kỳ 3 giây | Đề xuất, giữ dao động lên/xuống |
 | Aim Angle | −85° đến +85° so với hướng ngang đang quay mặt | Đề xuất |
-| Wind Acceleration | Chọn đều một số trong −2 đến +2 u/s² khi bắt đầu round | Miền/cách chọn đề xuất; tần suất một lần/round đã chốt |
+| Wind Acceleration | Chọn đều một số trong −2 đến +2 u/s² khi bắt đầu round; Sa mạc tăng dần theo 4.6.10.1 | Miền/cách chọn đề xuất; tần suất một lần/round đã chốt |
 | Self Damage / Friendly Fire | Hệ số 1,0 cho cả hai | Hệ số đề xuất; có hai loại damage này đã chốt |
 | Projectile Cleanup | Zone dưới map xóa đạn không gây nổ; lifetime và giới hạn mô phỏng là dọn dự phòng theo 4.3.5 | Đã chốt vị trí dưới map; tọa độ/kích thước zone và biên mô phỏng do arena cấu hình khi prototype |
 
@@ -430,17 +430,26 @@ Terrain giữ mask, phiên bản và collider, không tự phục hồi đất. 
 
 Mỗi màn có lịch sự kiện cố định theo [concept của màn](core-gameplay-rules.md#4512-concept-màn-và-lịch-sự-kiện). Số round là Provisional, chỉnh sau khi chơi thử.
 
+Thời tiết chạy nền suốt trận:
+
+| Mức | Sa mạc: gió cát | Biển: mưa bão, nước dâng | Núi lửa: dung nham rơi |
+| --- | --- | --- | --- |
+| Nhẹ, round 1–3 | Gió −2 đến +2 u/s², cát bay thưa | Mưa nhỏ, nước đứng yên | Tro bay, đất rung nhẹ; round 3 báo chỗ rơi đầu tiên |
+| Vừa, round 4–7 | Gió −3 đến +3 u/s², cát bay dày | Mưa to, nước dâng ở round 5 và 7 | Mỗi round rơi 1 viên, báo trước một round |
+| Mạnh, round 8–10 | Bão cát: gió luôn mạnh 4 u/s², trái hoặc phải; trời cam, cảnh xa mờ | Sấm chớp, nước dâng lần cuối ở round 9 | Ngừng rơi khi rồng xuất hiện; tro dày |
+
+Boss và sự kiện theo round:
+
 | Round | Sa mạc | Biển | Núi lửa |
 | --- | --- | --- | --- |
-| 1–2 | Loot | Loot | Loot |
 | 3 | Power Ring | Power Ring | Power Ring |
-| 4 | Boss nhỏ xuất hiện | Báo nước dâng | Báo vùng đá lửa rơi |
-| 5 | Boss nhỏ tấn công, tự nổ nếu còn sống | Nước dâng | Đá lửa rơi |
-| 6 | Báo vùng sụt cát | Báo nước dâng | Báo vùng đá lửa rơi |
-| 7 | Sụt cát; Power Ring đổi chỗ | Nước dâng; Power Ring đổi chỗ | Đá lửa rơi; Power Ring đổi chỗ |
-| 8 | Bão cát | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
-| 9 | Bão cát | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
-| 10 | Bão cát | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
+| 4 | Boss nhỏ xuất hiện | Báo nước dâng | — |
+| 5 | Boss nhỏ tấn công, tự nổ nếu còn sống | Nước dâng | — |
+| 6 | Báo vùng sụt cát | Báo nước dâng | — |
+| 7 | Sụt cát; Power Ring đổi chỗ | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
+| 8 | — | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
+| 9 | — | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
+| 10 | — | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
 
 Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa 0,7. Giá trị là Provisional.
 
@@ -472,10 +481,10 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số | Đề xuất |
 | --- | --- |
-| Số thiên thạch | 3, mỗi viên 25 HP, bán kính damage 1,2 u |
+| Số thiên thạch | Round 4–7, mỗi round 1 viên 25 HP, bán kính damage 1,2 u |
 | Phá đất / lực | Bán kính 0,6 u, xung lực 3 N·s |
 | Cảnh báo | Vùng rơi cố định trước một round theo luật đã chốt |
-| Thời điểm rơi | Đầu Act của lượt đầu round thứ hai trong ô sự kiện; không nhắm lại sau cảnh báo |
+| Thời điểm rơi | Đầu Act của lượt đầu trong round sau round báo; không nhắm lại sau cảnh báo |
 
 ### 4.6.10.5 Sạt lở
 
@@ -501,14 +510,15 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 Boss/turret không bắt đầu đòn mới trong Resolve, theo luật đã chốt ở 4.5.13. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
 
-Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; Meteor, sạt lở và nước dâng phải xử lý xong trước ô tiếp theo. Không sinh đợt nguy hiểm mới nếu đợt trước chưa hoàn tất.
+Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
 
 ### 4.6.10.8 Bão cát và thủy triều
 
 | Tham số | Đề xuất |
 | --- | --- |
-| Gió trong bão cát | Cường độ lớn nhất của miền giá trị gió, hướng vẫn chọn một lần mỗi round |
+| Gió trong bão cát | 4 u/s², hướng vẫn chọn một lần mỗi round |
 | Damage của bão cát | Không có |
+| Damage của nước | 15 HP mỗi khi một lượt đội kết thúc, cho goblin sống có chân dưới mặt nước |
 | Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Giá trị nằm trong `Tide Heights` của `ArenaLayout` |
 | Đất luôn cao hơn nước | Ở mức nước cuối cùng, mỗi nửa màn còn ít nhất 10 u bề ngang đất khô và không điểm xuất phát nào bị ngập |
 

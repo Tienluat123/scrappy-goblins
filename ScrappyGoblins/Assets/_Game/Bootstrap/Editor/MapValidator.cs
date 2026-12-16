@@ -237,7 +237,7 @@ namespace ScrappyGoblins.Bootstrap.Editor
                 problems.Add($"The landslide zones cover more than {MaxLandslideShare:P0} of the walkable width.");
         }
 
-        /// <summary>The tide kills, so it must rise step by step and leave both halves, and every start, enough dry ground.</summary>
+        /// <summary>Standing in the tide costs Health, so it must rise step by step and leave both halves, and every start, enough dry ground.</summary>
         private static void CheckTide(Map map, ArenaLayout layout, Transform[] spawns, List<string> problems)
         {
             int tides = layout.Events.Count(planned => planned.Kind == ArenaEventKind.Tide);

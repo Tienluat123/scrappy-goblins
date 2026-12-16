@@ -550,13 +550,18 @@ Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:**
 | Địa hình | Ba khối núi nhiều đỉnh, trong lòng có hầm rẽ nhánh, chân ngập cát lún. Bàn tay, đầu và lồng ngực của một robot khổng lồ bị chôn nối các khối và không phá được; có bốn đảo bay nhỏ | Ba rạn san hô nhiều đỉnh, trong lòng có hầm rẽ nhánh; giữa là nước. Con tàu gãy đôi và xúc tu bạch tuộc nối các rạn; xúc tu và sống tàu không phá được | Khối núi lớn nhiều đỉnh với ba tầng ống dung nham, đối diện là dãy núi thấp hơn; nối bằng cầu xương rồng không phá được, phía trên có đảo đá treo xích |
 | Đất | Cát tơi, vụ nổ khoét hố rộng hơn | Bình thường | Đá cứng, vụ nổ khoét hố hẹp hơn |
 | Boss | Boss nhỏ | Không có | Boss lớn |
-| Sự kiện riêng | Sụt cát (sạt lở), bão cát | Thủy triều | Đá lửa rơi (Meteor Rain) |
+| Thời tiết suốt trận | Gió cát, cuối trận thành bão cát | Mưa bão, nước dâng | Dung nham phun và rơi (Meteor Rain) |
+| Sự kiện riêng | Sụt cát (sạt lở) | Không có | Không có |
 
 Địa hình không cần đối xứng. Hai bên có cùng số điểm đồ và quãng đường tới đồ gần bằng nhau, xem [4.6.4](game-data-balance.md#464-material-data). Độ cứng của đất chỉ đổi hố do vụ nổ, không đổi cách đào hay damage.
 
-Power Ring có ở cả ba màn. Mỗi màn có lịch cố định, các đợt nguy hiểm xuất hiện lần lượt và tăng áp lực từ mốc Late-game Pressure. Số round và thông số là **Provisional** tại [Environmental Events](game-data-balance.md#4610-environmental-events). Gió và Supply Crate giữ tần suất riêng.
+Mỗi màn có **một thời tiết riêng, có từ round 1 và mạnh dần** qua ba mức: nhẹ, vừa, mạnh. Boss và sự kiện riêng xuất hiện theo lịch cố định trên nền thời tiết đó; Power Ring có ở cả ba màn. Số round và thông số là **Provisional** tại [Environmental Events](game-data-balance.md#4610-environmental-events). Gió và Supply Crate giữ tần suất riêng.
 
-**Bão cát** làm gió mạnh lên, không gây damage nên không cần báo trước. **Thủy triều** dâng mực nước theo từng bậc và báo trước một round; nước là vực dâng lên, goblin rơi vào bị loại theo 4.2.3. Nước không bao giờ ngập hết chỗ đứng của một đội.
+**Gió cát** chỉ tăng cường độ gió, không gây damage nên không cần báo trước. Mưa, sấm chớp, tro và rung màn hình chỉ để nhìn.
+
+**Nước dâng** lên theo từng bậc và báo trước một round bằng vạch mực nước sắp tới. Goblin đứng trong nước vẫn đi, nhảy và bắn bình thường nhưng mất máu mỗi khi một lượt đội kết thúc, kể cả lượt của đối phương; lên chỗ khô thì thôi mất. Hết máu thì bị loại theo 4.2.3. Khoảng nước sâu giữa các rạn không có đất để đứng: goblin chìm tới vực và bị loại như ở các màn khác. Nước không bao giờ ngập hết chỗ đứng của một đội.
+
+**Dung nham rơi** dùng luật Meteor Rain và ngừng khi rồng xuất hiện, để hai mối nguy không chồng lên nhau.
 
 ### 4.5.13 Resolve và kết quả trận
 
