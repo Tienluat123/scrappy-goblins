@@ -1,6 +1,6 @@
 # Danh sách asset và tiêu chuẩn sản xuất
 
-**ART-001**, bước 4.7, phiên bản `0.5.0`, cập nhật 16/12/2026
+**ART-001**, bước 4.7, phiên bản `0.6.0`, cập nhật 17/12/2026
 
 Luật điều phối, cả nhóm đóng góp. **Draft** về kế hoạch sản xuất và hình ảnh; chuẩn kỹ thuật dùng cho prototype, cần nghiệm thu qua bộ asset mẫu.
 
@@ -22,7 +22,8 @@ Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệ
 | Sound Effects | 19 |
 | Visual Effects | 17 |
 | Music & Jingles | 4 |
-| Sổ chi tiết | 256 đầu ra/vai trò, không phải 254 hình hoặc file phải sản xuất độc lập |
+| Shop Cosmetics | 9: 3 skin, 3 mũ, 3 bia mộ; thêm thẻ của 4 nhân vật và icon Coins |
+| Sổ chi tiết | 305 đầu ra/vai trò, không phải 305 hình hoặc file phải sản xuất độc lập |
 
 Ý tưởng hình ảnh không bổ sung gameplay.
 
@@ -63,6 +64,9 @@ Các mô tả nhận diện là **đề xuất concept**, không đổi collider
 | Material/world icon | 64 × 64 px | Dùng cùng một Sprite asset PPU 64 cho vật phẩm và icon, không xuất thêm PNG UI |
 | Weapon/ability icon | 64 × 64 px | Mốc thử |
 | Character portrait | 256 × 256 px | Mốc thử |
+| Mũ, bia mộ của shop | 96 × 96 px, PPU 64 | Mốc thử |
+| Icon món shop, Coins | 128 × 128 px | Mốc thử |
+| Thẻ nhân vật | 256 × 320 px, có bản khoá | Mốc thử |
 | HUD/menu | Scale With Screen Size, tham chiếu 1920 × 1080, Match Width/Height 0,5 | Chuẩn kỹ thuật bản đầu |
 | Terrain texture | Theo mask và cách vẽ của Terrain System | Cần prototype xác nhận kích thước, không tự khóa |
 | Background | Theo vùng camera và arena sau khi xác nhận framing | Không lấy 1920 × 1080 làm kích thước cả map |
@@ -107,11 +111,11 @@ Mỗi nhân vật gồm sáu atlas cùng cách cắt. Clip đổi sprite của c
 | `TeamAccent` | `*_TeamAccent.png` | Phụ kiện màu trắng, nhuộm màu đội |
 | `Headgear` | `*_Headgear.png` | Đồ đội đầu mặc định |
 | `Headgear/TeamAccent` | `*_HeadgearAccent.png` | Phần màu đội trên đồ đội đầu |
-| `HatAnchor` | Không có | Đỉnh đầu trần, riêng Sneak là đỉnh mũ trùm; clip đặt vị trí và góc theo từng frame |
+| `HatAnchor` | Không có | Chỗ đội mũ, gần đỉnh đầu; clip đặt vị trí và góc theo từng frame |
 | `WeaponGrip` | Không có | Bàn tay cầm; clip đặt vị trí và góc cầm theo từng frame |
 | `FrontArm` | `*_FrontArm.png` | Tay trước, nằm trên vũ khí |
 
-Thứ tự vẽ từ dưới lên theo bảng; `Back` nằm dưới thân nên cần `Order in Layer` thấp hơn. Vũ khí là object con của `WeaponGrip`, đổi vũ khí chỉ thay object này. Animator ghi đè góc của `WeaponGrip` ở mỗi frame, nên góc ngắm đặt trên object con. Khi trang bị mũ của shop, tắt object `Headgear` và đặt sprite mũ dưới `HatAnchor`, pivot ở giữa vành mũ. Hình mặc định đã đúng tỷ lệ ở Scale 1, không kéo giãn như placeholder. Clip boss chỉ có lớp thân. Nguồn vẽ, cách xuất lại và mốc điểm cầm ở [scripts/art](../../scripts/art/README.md).
+Thứ tự vẽ từ dưới lên theo bảng; `Back` nằm dưới thân nên cần `Order in Layer` thấp hơn. Vũ khí là object con của `WeaponGrip`, đổi vũ khí chỉ thay object này. Animator ghi đè góc của `WeaponGrip` ở mỗi frame, nên góc ngắm đặt trên object con. Khi trang bị mũ của shop, tắt object `Headgear` và đặt sprite mũ dưới `HatAnchor` theo [4.7.3.5](#4735-đồ-shop). Hình mặc định đã đúng tỷ lệ ở Scale 1, không kéo giãn như placeholder. Clip boss chỉ có lớp thân. Nguồn vẽ, cách xuất lại và mốc điểm cầm ở [scripts/art](../../scripts/art/README.md).
 
 **Không vẽ vũ khí cố định vào sprite nhân vật.** Mọi goblin dùng được cùng hệ vũ khí, hình vũ khí phải độc lập để thay và xoay góc ngắm. Animation/VFX phản ánh state đã xác nhận, không tự quyết định trừ máu, chi phí hoặc tạo đạn.
 
@@ -151,6 +155,24 @@ Icon dùng lại sprite gameplay: gán trực tiếp cùng Sprite asset vào UI 
 | Game configuration | .asset | `Weapon_ScrapBomb.asset`, do bước triển khai tạo |
 
 Tên file tiếng Anh, không dấu cách hoặc ký tự tiếng Việt. Chốt nguồn SFX WAV PCM 44,1 kHz/16-bit mono; BGM xuất OGG 44,1 kHz stereo. Âm thanh cần cắt khoảng im lặng thừa, không rè; track loop không có điểm nối gây giật.
+
+### 4.7.3.5 Đồ shop
+
+Đồ trang trí chỉ đổi hình, theo [luật gameplay](../specifications/core-gameplay-rules.md). Tên file theo mã món trong catalog: `skin-rust` là `Rust`, `hat-crown` là `Crown`, `grave-wood` là `Wood`.
+
+| Món | Cách gắn |
+| --- | --- |
+| Skin | Mỗi lớp của nhân vật có một atlas thay thế `Skins/{Hero}_{Skin}_{Lớp}.png`, cùng kích thước và thứ tự ô với atlas gốc. Giữ nguyên clip |
+| Mũ | Tắt object `Headgear`, đặt sprite `Hat_*` dưới `HatAnchor` tại vị trí 0. Scale của `HatAnchor`: Bruiser 1; Tinkerer 0,92; Sneak 1,08; Digger 1,1. Sneak không có đồ đội đầu riêng nên mũ nằm trên mũ trùm |
+| Bia mộ | Đặt tại điểm chân của nhân vật, cùng pivot giữa đáy |
+
+Atlas của skin không cắt sẵn từng frame. Sau khi Animator đổi sprite (`LateUpdate`), lấy `rect` của sprite gốc để tạo sprite trên atlas của skin và lưu lại dùng cho các lần sau:
+
+```csharp
+Sprite.Create(skinSheet.texture, frame.rect, new Vector2(0.5f, 0f), 64f, 0, SpriteMeshType.FullRect);
+```
+
+Sneak không có `Headgear` và `HeadgearAccent` trong skin; hai lớp này của Sneak luôn trống nên giữ atlas gốc. Chỉ nạp atlas của skin đang dùng, không gắn sẵn cả ba skin vào prefab. Atlas của skin nén chất lượng cao để giảm bộ nhớ, khác với mức None của sprite nhỏ.
 
 ## 4.7.4 Yêu cầu hình ảnh theo nhóm
 
@@ -259,6 +281,7 @@ Các mốc là đề xuất sản xuất; deadline chung giữ 23/12/2026. P0 d�
 | AC-WPN | Đúng loại vũ khí, điểm cầm/ra đạn rõ khi xoay/flip, world sprite và icon đọc được |
 | AC-MAT | Nhận đúng MaterialId, màu và hình phân biệt trong kho lẫn thế giới |
 | AC-LOOT | Nhận đúng loại rương/đồ rơi, phân biệt nguyên vẹn/đã mở/bị phá khi cần |
+| AC-SHOP | Nhận ra món khi đeo trên cả bốn nhân vật, không che mắt, không rời khỏi đầu hoặc chân qua 16 clip, không đổi vùng va chạm |
 | AC-ARENA | Đọc rõ vùng đi được/đất bất hoại; texture phù hợp mask/collider đã được kiểm chứng |
 | AC-FX | Đúng thời điểm/vùng tác động đã xác nhận, không che HUD; không giả định hiệu ứng mới thành luật |
 | AC-UI | Cùng font/button/panel style, đọc rõ khi đổi tỷ lệ Game View, có focus bàn phím; icon trạng thái phân biệt ngoài màu sắc |

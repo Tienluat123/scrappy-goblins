@@ -100,13 +100,19 @@ let clips = 0;
 export class Layer {
   outline = [];
   art = [];
+  look = null;
 
   static placed(matrix, markup) {
     return matrix ? `<g transform="matrix(${matrix.map(v => Math.round(v * 1e4) / 1e4).join(' ')})">${markup}</g>` : markup;
   }
 
-  /** lx, ly: how far the light tone is pushed off the shape; whatever it uncovers is shadow. */
-  add(d, color, { T, lx = -6, ly = -7, seam = true, flat = false, outlined = true, outlineOn = this } = {}) {
+  /** lx, ly: how far the light tone is pushed off the shape; whatever it uncovers is shadow. part names what a shop skin may replace. */
+  add(d, color, options = {}) {
+    if (this.look?.replaces(this, options.part, d, color, options)) return;
+    this.shape(d, this.look?.color(color, this) ?? color, options);
+  }
+
+  shape(d, color, { T, lx = -6, ly = -7, seam = true, flat = false, outlined = true, outlineOn = this }) {
     if (outlined) outlineOn.outline.push(Layer.placed(T, `<path d="${d}"/>`));
     this.art.push(mode => {
       const [light, dark, bounce, edge] = tones(color, mode),
@@ -122,7 +128,9 @@ export class Layer {
   }
 
   /** Ready-made markup on top: rivets, eyes, stitches. */
-  mark(markup, T) {
+  mark(source, T, part) {
+    if (this.look?.replacesMark(this, part)) return;
+    const markup = this.look?.markup(source, this) ?? source;
     this.art.push(mode => Layer.placed(T, mode === 'accent' ? markup.replace(/#[0-9a-f]{6}/g, '#000000') : markup));
   }
 
@@ -164,26 +172,30 @@ const BASE = {
   fb: [6, 4],
 };
 
-/** Puts a pose on a hero's joints. Returns drawing helpers for each part, and the four layers with their anchors. */
-export function rig(pose, R) {
+/** Puts a pose on a hero's joints. look is the shop skin, if any (skins.mjs). Returns drawing helpers for each part, and the four layers with their anchors. */
+export function rig(pose, R, look) {
   const p = { ...BASE, ...R, ...pose },
     L = { back: new Layer(), body: new Layer(), gear: new Layer(), arm: new Layer() };
   const W = chain(move(p.x, 0), scale(0.88, 0.88, 128, 249), move(0, p.drop), turn(p.roll, 118, 232)),
     U = chain(W, move(0, p.y), turn(p.lean, ...R.hip), scale(2 - p.sq, p.sq, 128, 222)),
     H = chain(U, move(p.hx, p.hy), turn(p.hr - p.lean * 0.5, ...R.neck));
+  for (const layer of Object.values(L)) layer.look = look;
+  look?.wear(p, L, U, H);
   const at = q => on(W, q),
     in_ =
       (l, M) =>
       (d, c, o = {}) =>
         L[l].add(d, c, { ...o, T: o.T ? chain(M, o.T) : M }),
-    mk = (l, M) => (s, T) => L[l].mark(s, T ? chain(M, T) : M);
+    mk = (l, M) => (s, T, part) => L[l].mark(s, T ? chain(M, T) : M, part);
 
-  const leg = (hip, f, boot, w, c, bc) => {
+  const leg = (hip, f, sole, w, c, bc) => {
     const ft = [f[0], 249 + f[1]],
       h = on(U, hip),
       a = at([ft[0] - 4, ft[1] - 12]);
-    L.body.add(limb(h, a, [3 + Math.max(0, -f[1] * 0.35), 0], w).d, c, { lx: -4, ly: -4 });
-    L.body.add(boot, bc, { T: chain(W, move(...ft), turn(f[2])), lx: -4, ly: -5 });
+    const l = limb(h, a, [3 + Math.max(0, -f[1] * 0.35), 0], w);
+    L.body.add(l.d, c, { lx: -4, ly: -4 });
+    look?.limb(L.body, l, 'leg');
+    L.body.add(boot(...sole), bc, { part: 'boot', sole, T: chain(W, move(...ft), turn(f[2])), lx: -4, ly: -5 });
   };
   const far = (sh, w, c, hand) => {
     const a = on(U, sh),
@@ -195,6 +207,7 @@ export function rig(pose, R) {
         w,
       );
     L.body.add(l.d, c, { lx: -3, ly: -4 });
+    look?.limb(L.body, l, 'arm');
     hand(chain(W, move(...p.far)));
   };
   // The near arm is its own layer in front of the weapon. Its outline belongs to the body, so it never frames the weapon.
@@ -205,9 +218,10 @@ export function rig(pose, R) {
       o = { outlineOn: L.body };
     L.arm.add(l.d, c, { ...o, lx: -5, ly: -4 });
     if (cuff) L.arm.add(l.band(0.68, 0.84, 1.5), cuff, { ...o, lx: -3, ly: -3 });
+    look?.limb(L.arm, l, 'arm', o);
     const F = chain(W, move(...p.near), turn(p.nrot), scale(r / 24, r / 24, 0, 0));
-    L.arm.add('M-27,-4 C-27,-20 -12,-25 4,-24 C22,-23 30,-12 29,3 C28,18 14,24 -3,23 C-19,22 -28,12 -27,-4 Z', hc, { ...o, T: F, lx: -5, ly: -6 });
-    L.arm.mark(line('M-11,5 l0,12 M3,6 l0,13 M15,4 l0,11', mix(hc, INK, 0.6), 5), F);
+    L.arm.add('M-27,-4 C-27,-20 -12,-25 4,-24 C22,-23 30,-12 29,3 C28,18 14,24 -3,23 C-19,22 -28,12 -27,-4 Z', hc, { ...o, part: 'hand', T: F, lx: -5, ly: -6 });
+    L.arm.mark(line('M-11,5 l0,12 M3,6 l0,13 M15,4 l0,11', mix(hc, INK, 0.6), 5), F, 'hand');
   };
   const eye = (x, y, q, ball = () => '') =>
     (
@@ -238,7 +252,10 @@ export function rig(pose, R) {
     gm: mk('gear', H),
     e1: (x, y) => turn(-p.ear, x, y),
     e2: (x, y) => turn(p.ear, x, y),
-    out: () => ({ ...L, hat: anchor(...on(H, R.hat), Math.atan2(H[1], H[0]) / DEG), grip: anchor(at(p.near)[0], at(p.near)[1] + (p.gy ?? 0), p.grip ?? -14) }),
+    out: () => {
+      look?.finish();
+      return { ...L, hat: anchor(...on(H, R.hat), Math.atan2(H[1], H[0]) / DEG), grip: anchor(at(p.near)[0], at(p.near)[1] + (p.gy ?? 0), p.grip ?? -14) };
+    },
   };
 }
 export const boot = (a, b, h = -13) => `M${-a},0 L${-a + 1},${h + 2} C${-a + 8},${h - 6} 2,${h - 6} 8,${h} C${b - 4},${h + 1} ${b},${h / 2} ${b - 1},0 Z`;
