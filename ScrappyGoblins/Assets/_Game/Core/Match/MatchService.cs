@@ -119,6 +119,8 @@ namespace ScrappyGoblins.Core.Match
             if (authority.MatchId != _gameplay.MatchId) return OperationResult<MatchState>.Rejected(ActionError.Unauthorized);
             if (Status != MatchStatus.Waiting) return OperationResult<MatchState>.Rejected(ActionError.ActionNotAllowed);
             if (setup.MatchId != _gameplay.MatchId || checkpoint.MatchId != _gameplay.MatchId
+                || !string.Equals(checkpoint.ArenaId, setup.ArenaId, StringComparison.Ordinal)
+                || (_terrain != null && !string.Equals(checkpoint.TerrainId, _terrain.TerrainId, StringComparison.Ordinal))
                 || !ValidRoster(setup, requireAlive: false))
                 return OperationResult<MatchState>.Rejected(ActionError.InvalidArgument);
 

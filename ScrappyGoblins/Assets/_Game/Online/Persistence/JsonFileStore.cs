@@ -7,7 +7,8 @@ using UnityEngine;
 namespace ScrappyGoblins.Online.Persistence
 {
     /// <summary>
-    /// Atomic JSON file reader/writer with corrupt-file quarantine (.corrupt backup) and zero-throw load.
+    /// Atomic JSON file reader/writer with corrupt-file quarantine (.corrupt backup) and
+    /// transient I/O error separation (never quarantines a temporarily locked file).
     /// </summary>
     internal static class JsonFileStore
     {
@@ -24,14 +25,33 @@ namespace ScrappyGoblins.Online.Persistence
                 return new PersistenceLoadResult<TDto>(null, SaveLoadStatus.NotFound);
             }
 
+            string json;
             try
             {
-                string json = File.ReadAllText(path, Utf8NoBom);
-                if (string.IsNullOrWhiteSpace(json))
-                {
-                    return QuarantineCorrupt<TDto>(path, $"{label} save file was empty and was reset to defaults.");
-                }
+                json = File.ReadAllText(path, Utf8NoBom);
+            }
+            catch (IOException ex)
+            {
+                return new PersistenceLoadResult<TDto>(
+                    null,
+                    SaveLoadStatus.IoError,
+                    $"{label} save file could not be accessed right now ({ex.GetType().Name}).");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return new PersistenceLoadResult<TDto>(
+                    null,
+                    SaveLoadStatus.IoError,
+                    $"{label} save file access was denied ({ex.GetType().Name}).");
+            }
 
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                return QuarantineCorrupt<TDto>(path, $"{label} save file was empty and was reset to defaults.");
+            }
+
+            try
+            {
                 TDto dto = JsonUtility.FromJson<TDto>(json);
                 if (dto == null || !validator(dto))
                 {
@@ -44,7 +64,7 @@ namespace ScrappyGoblins.Online.Persistence
             {
                 return QuarantineCorrupt<TDto>(
                     path,
-                    $"{label} save file could not be read ({ex.GetType().Name}) and was reset to defaults.");
+                    $"{label} save file was corrupt ({ex.GetType().Name}) and was reset to defaults.");
             }
         }
 

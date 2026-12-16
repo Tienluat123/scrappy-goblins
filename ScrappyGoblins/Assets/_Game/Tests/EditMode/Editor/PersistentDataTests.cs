@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Core;
 using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Core.Turn;
@@ -13,6 +14,7 @@ using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Online.Persistence;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -49,11 +51,13 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void Settings_SaveAndReloadAcrossRestart()
+        public void Settings_SaveAndReloadAcrossRestart_AndMissingLoadDoesNotWrite()
         {
             var service1 = new PersistentDataService(_tempDir);
             PersistenceLoadResult<PlayerSettingsData> initial = service1.LoadSettings();
             Assert.AreEqual(SaveLoadStatus.CreatedDefault, initial.Status);
+            Assert.IsFalse(File.Exists(Path.Combine(_tempDir, PersistentDataService.SettingsFileName)),
+                "Loading missing settings should return defaults without writing to disk.");
 
             PlayerSettingsData updated = initial.Value;
             updated.MasterVolume = 0.65f;
@@ -90,12 +94,13 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void TutorialProgressAndOneTimeReward_PersistAcrossRestart()
+        public void TutorialProgressAndOfflineCompletionFlag_PersistAcrossRestart()
         {
             var service1 = new PersistentDataService(_tempDir);
             PersistenceLoadResult<TutorialProgressData> initial = service1.LoadTutorialProgress();
             Assert.AreEqual(SaveLoadStatus.CreatedDefault, initial.Status);
             Assert.AreEqual(0, initial.Value.CurrentStage);
+            Assert.IsFalse(initial.Value.PendingOnlineRewardClaim);
 
             service1.SaveTutorialProgress(new TutorialProgressData { CurrentStage = 3, Completed = false, RewardClaimed = false });
 
@@ -104,67 +109,38 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(SaveLoadStatus.Loaded, mid.Status);
             Assert.AreEqual(3, mid.Value.CurrentStage);
 
-            int firstReward = service2.GrantTutorialReward();
-            int duplicateReward = service2.GrantTutorialReward();
-            Assert.AreEqual(EconomyConfig.Default.TutorialReward, firstReward);
-            Assert.AreEqual(0, duplicateReward);
+            service2.MarkTutorialCompletedOffline();
 
             var service3 = new PersistentDataService(_tempDir);
-            Assert.AreEqual(EconomyConfig.Default.StartingCoins + EconomyConfig.Default.TutorialReward,
-                service3.LoadProfile().Value.Coins);
-            Assert.IsTrue(service3.LoadProfile().Value.TutorialRewardClaimed);
-            Assert.AreEqual(0, service3.GrantTutorialReward());
+            TutorialProgressData completed = service3.LoadTutorialProgress().Value;
+            Assert.IsTrue(completed.Completed);
+            Assert.AreEqual(TutorialProgressData.MaxStage, completed.CurrentStage);
+            Assert.IsTrue(completed.PendingOnlineRewardClaim);
+            Assert.IsFalse(completed.RewardClaimed);
         }
 
         [Test]
-        public void LocalWalletShopAndOfflineMatchRewards_PersistAndEnforceRules()
+        public void CachedProfile_DefaultsWithoutCoinsAndPersistsNakamaSyncMirror()
         {
             var service1 = new PersistentDataService(_tempDir);
             LocalProfileData start = service1.LoadProfile().Value;
-            Assert.AreEqual(300, start.Coins);
+            Assert.AreEqual(0, start.Coins);
             Assert.IsTrue(start.OwnsHero(FirstPlayableIds.Tinkerer));
             Assert.IsTrue(start.OwnsHero(FirstPlayableIds.Bruiser));
             Assert.IsFalse(start.OwnsHero(FirstPlayableIds.Sneak));
 
-            Assert.IsTrue(service1.TryPurchaseHero(FirstPlayableIds.Sneak, out string err), err);
-            Assert.AreEqual(0, service1.LoadProfile().Value.Coins);
-            Assert.IsFalse(service1.TryPurchaseHero(FirstPlayableIds.Sneak, out _));
-            Assert.IsFalse(service1.TryPurchaseHero(FirstPlayableIds.Digger, out _));
-
-            // Win=100, Draw=60, Loss=40, TechnicalFailure=0, Abandoned=0, idempotent per MatchId.
-            var p1 = new PlayerState(1, null, TeamId.TeamA, 1);
-            var p2 = new PlayerState(2, null, TeamId.TeamB, 2);
-            var scores = new[] { new TeamHealthScore(TeamId.TeamA, 80, 100), new TeamHealthScore(TeamId.TeamB, 0, 100) };
-
-            var win = new MatchResult("m-win", MatchOutcome.Winner, TeamId.TeamA, MatchTerminationReason.TeamEliminated, new[] { p1, p2 }, scores);
-            Assert.AreEqual(100, service1.GrantOfflineMatchReward(win, TeamId.TeamA));
-            Assert.AreEqual(0, service1.GrantOfflineMatchReward(win, TeamId.TeamA)); // Idempotent
-
-            var draw = new MatchResult("m-draw", MatchOutcome.Draw, null, MatchTerminationReason.FinalHealthScore, new[] { p1, p2 }, scores);
-            Assert.AreEqual(60, service1.GrantOfflineMatchReward(draw, TeamId.TeamA));
-
-            var loss = new MatchResult("m-loss", MatchOutcome.Winner, TeamId.TeamB, MatchTerminationReason.TeamEliminated, new[] { p1, p2 }, scores);
-            Assert.AreEqual(40, service1.GrantOfflineMatchReward(loss, TeamId.TeamA));
-
-            var abandoned = new MatchResult("m-aband", MatchOutcome.Winner, TeamId.TeamB, MatchTerminationReason.TeamEliminated, new[] { p1, p2 }, scores);
-            Assert.AreEqual(0, service1.GrantOfflineMatchReward(abandoned, TeamId.TeamA, abandoned: true));
-
-            var faulted = new MatchResult("m-fault", null, null, MatchTerminationReason.TechnicalFailure, new[] { p1, p2 }, scores);
-            Assert.AreEqual(0, service1.GrantOfflineMatchReward(faulted, TeamId.TeamA));
-
-            Assert.AreEqual(200, service1.LoadProfile().Value.Coins);
-
-            // Buy and equip skin (150) + gravestone (50) -> 0 Coins left.
-            Assert.IsFalse(service1.TryEquipCosmetic(CosmeticSlot.Skin, "skin-gold", out _));
-            Assert.IsTrue(service1.TryPurchaseCosmetic("skin-gold", out err), err);
-            Assert.IsTrue(service1.TryPurchaseCosmetic("grave-wood", out err), err);
-            Assert.IsTrue(service1.TryEquipCosmetic(CosmeticSlot.Skin, "skin-gold", out err), err);
-            Assert.IsTrue(service1.TryEquipCosmetic(CosmeticSlot.Gravestone, "grave-wood", out err), err);
-            Assert.IsFalse(service1.TryEquipCosmetic(CosmeticSlot.Hat, "skin-gold", out _));
+            var synced = new LocalProfileData(
+                450,
+                new[] { FirstPlayableIds.Tinkerer, FirstPlayableIds.Bruiser, FirstPlayableIds.Sneak },
+                new[] { "skin-gold", "grave-wood" },
+                "skin-gold",
+                string.Empty,
+                "grave-wood");
+            service1.SaveCachedProfile(synced);
 
             var service2 = new PersistentDataService(_tempDir);
             LocalProfileData reloaded = service2.LoadProfile().Value;
-            Assert.AreEqual(0, reloaded.Coins);
+            Assert.AreEqual(450, reloaded.Coins);
             Assert.IsTrue(reloaded.OwnsHero(FirstPlayableIds.Sneak));
             Assert.IsTrue(reloaded.OwnsCosmetic("skin-gold"));
             Assert.IsTrue(reloaded.OwnsCosmetic("grave-wood"));
@@ -191,10 +167,10 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(SaveLoadStatus.ResetFromCorrupt, tutorial.Status);
             Assert.AreEqual(0, tutorial.Value.CurrentStage);
 
-            File.WriteAllText(Path.Combine(_tempDir, PersistentDataService.ProfileFileName), "{\"schemaVersion\":1,\"coins\":-50,\"ownedHeroes\":[\"tinkerer\",\"bruiser\"],\"ownedCosmetics\":[],\"rewardedMatchIds\":[]}");
+            File.WriteAllText(Path.Combine(_tempDir, PersistentDataService.ProfileFileName), "{\"schemaVersion\":1,\"coins\":-50,\"ownedHeroes\":[\"tinkerer\",\"bruiser\"],\"ownedCosmetics\":[]}");
             PersistenceLoadResult<LocalProfileData> profile = service.LoadProfile();
             Assert.AreEqual(SaveLoadStatus.ResetFromCorrupt, profile.Status);
-            Assert.AreEqual(EconomyConfig.Default.StartingCoins, profile.Value.Coins);
+            Assert.AreEqual(0, profile.Value.Coins);
 
             File.WriteAllText(Path.Combine(_tempDir, PersistentDataService.OfflineCheckpointFileName), "{\"schemaVersion\":1,\"matchId\":\"\"}");
             PersistenceLoadResult<MatchCheckpointData> checkpoint = service.LoadOfflineCheckpoint();
@@ -206,7 +182,29 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void OfflineCheckpoint_EditModeRoundTrip_RestoresTerrainHealthPositionsTurnAndWind()
+        public void LockedSaveFile_ReturnsIoErrorWithoutQuarantiningOrOverwriting()
+        {
+            var service = new PersistentDataService(_tempDir);
+            PlayerSettingsData saved = PlayerSettingsData.CreateDefault();
+            saved.MasterVolume = 0.42f;
+            service.SaveSettings(saved);
+
+            string settingsPath = Path.Combine(_tempDir, PersistentDataService.SettingsFileName);
+            using (var locked = new FileStream(settingsPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                PersistenceLoadResult<PlayerSettingsData> result = service.LoadSettings();
+                Assert.AreEqual(SaveLoadStatus.IoError, result.Status);
+                Assert.IsTrue(result.HadNotice);
+                Assert.IsFalse(File.Exists(settingsPath + ".corrupt"), "Locked file must not be quarantined as corrupt.");
+            }
+
+            PersistenceLoadResult<PlayerSettingsData> afterUnlock = service.LoadSettings();
+            Assert.AreEqual(SaveLoadStatus.Loaded, afterUnlock.Status);
+            Assert.AreEqual(0.42f, afterUnlock.Value.MasterVolume, 0.0001f);
+        }
+
+        [Test]
+        public void OfflineCheckpoint_EditModeRoundTrip_RestoresAndRejectsLevelMismatch()
         {
             var service1 = new PersistentDataService(_tempDir);
             MatchCheckpointData saved;
@@ -250,7 +248,25 @@ namespace ScrappyGoblins.Tests.EditMode
                 service1.SaveOfflineCheckpoint(saved);
             }
 
-            // 2. Load with a fresh PersistentDataService and restore into a brand-new rig.
+            // 2. Mismatched arena or terrain must be rejected before restoring.
+            var wrongArena = new MatchCheckpointData(
+                saved.MatchId, "arena-other", saved.Format, saved.CharacterId, saved.RoundNumber,
+                saved.TurnInRound, saved.TurnId, saved.ActiveTeam, saved.Wind, saved.TerrainId,
+                saved.TerrainCarves, saved.Goblins);
+            MatchRig mismatchRig = BuildRig("offline-cp-1");
+            OperationResult<MatchState> wrongArenaResult = mismatchRig.Match.StartFromCheckpoint(
+                new AuthorityContext("offline-cp-1", "resume-wrong-arena"), mismatchRig.Setup, wrongArena);
+            Assert.AreEqual(ActionError.InvalidArgument, wrongArenaResult.Error);
+
+            var wrongTerrain = new MatchCheckpointData(
+                saved.MatchId, saved.ArenaId, saved.Format, saved.CharacterId, saved.RoundNumber,
+                saved.TurnInRound, saved.TurnId, saved.ActiveTeam, saved.Wind, "terrain-other",
+                saved.TerrainCarves, saved.Goblins);
+            OperationResult<MatchState> wrongTerrainResult = mismatchRig.Match.StartFromCheckpoint(
+                new AuthorityContext("offline-cp-1", "resume-wrong-terrain"), mismatchRig.Setup, wrongTerrain);
+            Assert.AreEqual(ActionError.InvalidArgument, wrongTerrainResult.Error);
+
+            // 3. Load with a fresh PersistentDataService and restore into a brand-new rig.
             var service2 = new PersistentDataService(_tempDir);
             PersistenceLoadResult<MatchCheckpointData> loaded = service2.LoadOfflineCheckpoint();
             Assert.AreEqual(SaveLoadStatus.Loaded, loaded.Status);
@@ -283,6 +299,49 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(g.Position.Y, mv.Position.Y, 0.001f);
                 Assert.AreEqual(g.Facing, mv.Facing);
                 Assert.AreEqual(g.SelectedWeaponId, restored.Weapons.ReadSelection(g.ActorId).SelectedWeaponId);
+            }
+        }
+
+        [Test]
+        public void MenuSessionController_DisplaysPersistenceNoticeAndResumesCheckpointArena()
+        {
+            var service = new PersistentDataService(_tempDir);
+            File.WriteAllText(Path.Combine(_tempDir, PersistentDataService.SettingsFileName), "{corrupt");
+
+            var session = new FakeMenuSession();
+            string navigatedScene = null;
+            using (var controller = new MenuSessionController(session, scene => navigatedScene = scene, service))
+            {
+                service.LoadSettings();
+                Assert.IsTrue(controller.IsError);
+                StringAssert.Contains("reset", controller.Message);
+
+                var cp = new MatchCheckpointData(
+                    "cp-menu-1",
+                    "Arena_Desert",
+                    MatchFormat.OneVsOne,
+                    FirstPlayableIds.Tinkerer,
+                    2,
+                    1,
+                    3,
+                    TeamId.TeamA,
+                    new WindState(2, new Vector2Data(0.5f, 0f)),
+                    "main",
+                    Array.Empty<TerrainCarve>(),
+                    new[]
+                    {
+                        new GoblinCheckpointData(1, TeamId.TeamA, 1, FirstPlayableIds.Tinkerer, 100, 100,
+                            CharacterStatus.Alive, new Vector2Data(-2, 2), Facing.Right, true, 100, 3,
+                            new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>()),
+                        new GoblinCheckpointData(2, TeamId.TeamB, 2, FirstPlayableIds.Tinkerer, 100, 100,
+                            CharacterStatus.Alive, new Vector2Data(2, 2), Facing.Left, true, 100, 2,
+                            new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>())
+                    });
+                service.SaveOfflineCheckpoint(cp);
+
+                controller.ResumeOffline();
+                Assert.AreEqual("Arena_Desert", navigatedScene);
+                Assert.AreEqual("cp-menu-1", session.ResumedCheckpoint.MatchId);
             }
         }
 
@@ -360,6 +419,33 @@ namespace ScrappyGoblins.Tests.EditMode
                 Roster = roster,
                 Setup = setup
             };
+        }
+
+        private sealed class FakeMenuSession : IMenuSession
+        {
+            public MatchSessionSnapshot Current { get; private set; } =
+                new MatchSessionSnapshot(MatchSessionMode.None, MatchSessionState.Idle, "");
+            public SessionAssignment Assignment { get; private set; }
+            public MatchCheckpointData ResumedCheckpoint { get; private set; }
+            public event Action<MatchSessionSnapshot> Changed;
+
+            public bool StartOnline(string address, ushort port) => false;
+            public bool StartLocal(MatchFormat format) => false;
+            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint)
+            {
+                ResumedCheckpoint = checkpoint;
+                Assignment = new SessionAssignment(checkpoint.MatchId, checkpoint.Format, 1, TeamId.TeamA, 1, 1, 0);
+                Current = new MatchSessionSnapshot(MatchSessionMode.OfflinePractice, MatchSessionState.Running, "resumed");
+                Changed?.Invoke(Current);
+                return true;
+            }
+            public bool Stop(string reason)
+            {
+                Assignment = null;
+                Current = new MatchSessionSnapshot(MatchSessionMode.None, MatchSessionState.Idle, reason);
+                Changed?.Invoke(Current);
+                return true;
+            }
         }
 
         private sealed class MatchRig

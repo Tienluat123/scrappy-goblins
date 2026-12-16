@@ -62,8 +62,7 @@ namespace ScrappyGoblins.Bootstrap
                 root.Input = instance.GetComponent<GameplayInputDriver>();
                 if (root.CameraRig == null || root.Input == null) throw new InvalidOperationException("Client prefab ports are missing.");
                 root.CameraRig.Bind(output, arenaViewBounds);
-                string bindingOverrides = PersistentDataHost.Current?.LoadSettings().Value?.InputBindingOverridesJson;
-                root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig, bindingOverrides);
+                root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig, ReadBindingOverrides());
                 var hudPrefab = Resources.Load<GameObject>(HudResourcePath);
                 if (hudPrefab == null) throw new InvalidOperationException("Missing Resources/" + HudResourcePath + ".prefab.");
                 root.Hud = Instantiate(hudPrefab, root.transform).GetComponent<MatchHudView>();
@@ -107,8 +106,7 @@ namespace ScrappyGoblins.Bootstrap
             Input.PauseRequested -= Hud.TogglePause;
             _state = composition.Presentation.State;
             _actorId = identity.ActorId;
-            string bindingOverrides = PersistentDataHost.Current?.LoadSettings().Value?.InputBindingOverridesJson;
-            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig, bindingOverrides);
+            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig, ReadBindingOverrides());
             Input.PauseRequested += Hud.TogglePause;
             Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
             if (Hud.IsModal) SetUiBlocked(true);
@@ -173,6 +171,19 @@ namespace ScrappyGoblins.Bootstrap
                 _releasing = false;
             }
         }
+        private static string ReadBindingOverrides()
+        {
+            try
+            {
+                return PersistentDataHost.Current?.LoadSettings().Value?.InputBindingOverridesJson;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[BE-004] Could not load input binding overrides: {ex.Message}");
+                return null;
+            }
+        }
+
         private void OnDestroy() => Release();
     }
 }

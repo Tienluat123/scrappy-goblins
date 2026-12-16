@@ -99,10 +99,18 @@ namespace ScrappyGoblins.Bootstrap
                 goblin.name = $"Goblin_{player.TeamId}_{player.ActorId}";
                 seats.Add(new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1));
             }
+            if (checkpoint != null && !string.Equals(checkpoint.ArenaId, _arenaId, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException($"Checkpoint arena '{checkpoint.ArenaId}' does not match '{_arenaId}'.");
+            }
+
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
             string characterId = checkpoint != null ? checkpoint.CharacterId : _characterId;
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
                 new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, characterId);
+            // Subscribe before Start/StartFromCheckpoint so Round 1's first TurnStartedEvent saves immediately.
+            Match.Gameplay.Events.EventReceived += OnMatchEvent;
+            _eventsBound = true;
             // Install before Start: round 1's TurnStarted is raised inside Match.Start.
             Client = new HotseatClient(Match, _camera != null ? _camera : Camera.main, _arenaBounds);
 
@@ -114,9 +122,6 @@ namespace ScrappyGoblins.Bootstrap
             {
                 Match.Start("offline-practice-start");
             }
-
-            Match.Gameplay.Events.EventReceived += OnMatchEvent;
-            _eventsBound = true;
         }
 
         public bool SaveCheckpointNow()
@@ -126,8 +131,16 @@ namespace ScrappyGoblins.Bootstrap
                 return false;
             }
 
-            PersistentDataHost.Current?.SaveOfflineCheckpoint(Match.CaptureCheckpoint());
-            return true;
+            try
+            {
+                PersistentDataHost.Current?.SaveOfflineCheckpoint(Match.CaptureCheckpoint());
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[BE-004] Could not save offline checkpoint: {ex.Message}", this);
+                return false;
+            }
         }
 
         private void OnMatchEvent(ConfirmedGameplayEvent value)
@@ -137,23 +150,32 @@ namespace ScrappyGoblins.Bootstrap
             IPersistentDataService persistence = PersistentDataHost.Current;
             if (persistence == null) return;
 
-            if (value is TurnStartedEvent && _sessionMode == MatchSessionMode.OfflinePractice
-                && Match.Status == MatchStatus.Running)
+            try
             {
-                persistence.SaveOfflineCheckpoint(Match.CaptureCheckpoint());
+                if (value is TurnStartedEvent && _sessionMode == MatchSessionMode.OfflinePractice
+                    && Match.Status == MatchStatus.Running)
+                {
+                    persistence.SaveOfflineCheckpoint(Match.CaptureCheckpoint());
+                }
+                else if (value is MatchEndedEvent ended)
+                {
+                    bool technicalFailure = ended.Result.TerminationReason == MatchTerminationReason.TechnicalFailure;
+                    if (_sessionMode == MatchSessionMode.OfflinePractice)
+                    {
+                        if (!technicalFailure)
+                        {
+                            persistence.ClearOfflineCheckpoint();
+                        }
+                    }
+                    else if (_sessionMode == MatchSessionMode.Tutorial && !technicalFailure)
+                    {
+                        persistence.MarkTutorialCompletedOffline();
+                    }
+                }
             }
-            else if (value is MatchEndedEvent ended)
+            catch (Exception ex)
             {
-                if (_sessionMode == MatchSessionMode.OfflinePractice)
-                {
-                    persistence.ClearOfflineCheckpoint();
-                    persistence.GrantOfflineMatchReward(ended.Result, _ownTeam);
-                }
-                else if (_sessionMode == MatchSessionMode.Tutorial
-                    && ended.Result.TerminationReason != MatchTerminationReason.TechnicalFailure)
-                {
-                    persistence.GrantTutorialReward();
-                }
+                Debug.LogWarning($"[BE-004] Persistence update ignored during match event: {ex.Message}", this);
             }
         }
 

@@ -8,7 +8,8 @@ namespace ScrappyGoblins.Shared
         Loaded,
         CreatedDefault,
         ResetFromCorrupt,
-        NotFound
+        NotFound,
+        IoError
     }
 
     public readonly struct PersistenceLoadResult<T>
@@ -182,10 +183,15 @@ namespace ScrappyGoblins.Shared
         public int CurrentStage { get; set; }
         public bool Completed { get; set; }
         public bool RewardClaimed { get; set; }
+        public bool PendingOnlineRewardClaim { get; set; }
 
         public static TutorialProgressData CreateDefault() => new TutorialProgressData();
     }
 
+    /// <summary>
+    /// Local read/cache mirror of Nakama-owned wallet, hero ownership, and equipped cosmetics (§4.7.1–4.7.3).
+    /// Mutated only when syncing from Nakama (BE-005).
+    /// </summary>
     public sealed class LocalProfileData
     {
         public int Coins { get; }
@@ -194,8 +200,6 @@ namespace ScrappyGoblins.Shared
         public string EquippedSkinId { get; }
         public string EquippedHatId { get; }
         public string EquippedGravestoneId { get; }
-        public IReadOnlyList<string> RewardedMatchIds { get; }
-        public bool TutorialRewardClaimed { get; }
 
         public LocalProfileData(
             int coins,
@@ -203,9 +207,7 @@ namespace ScrappyGoblins.Shared
             IEnumerable<string> ownedCosmetics,
             string equippedSkinId,
             string equippedHatId,
-            string equippedGravestoneId,
-            IEnumerable<string> rewardedMatchIds,
-            bool tutorialRewardClaimed)
+            string equippedGravestoneId)
         {
             if (coins < 0) throw new ArgumentOutOfRangeException(nameof(coins));
             Coins = coins;
@@ -214,8 +216,6 @@ namespace ScrappyGoblins.Shared
             EquippedSkinId = equippedSkinId ?? string.Empty;
             EquippedHatId = equippedHatId ?? string.Empty;
             EquippedGravestoneId = equippedGravestoneId ?? string.Empty;
-            RewardedMatchIds = ContractGuard.Copy(rewardedMatchIds);
-            TutorialRewardClaimed = tutorialRewardClaimed;
         }
 
         public bool OwnsHero(string heroId) => ContainsId(OwnedHeroes, heroId);

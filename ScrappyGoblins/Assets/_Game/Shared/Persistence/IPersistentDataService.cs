@@ -4,7 +4,7 @@ namespace ScrappyGoblins.Shared
 {
     /// <summary>
     /// MOD-22 Persistent Data contract for local settings, tutorial checkpoints,
-    /// offline turn checkpoints, and local wallet/hero/cosmetic ownership.
+    /// offline turn checkpoints, and local cache of Nakama-synced profile/ownership.
     /// </summary>
     public interface IPersistentDataService
     {
@@ -18,13 +18,10 @@ namespace ScrappyGoblins.Shared
 
         PersistenceLoadResult<TutorialProgressData> LoadTutorialProgress();
         void SaveTutorialProgress(TutorialProgressData progress);
+        void MarkTutorialCompletedOffline();
 
         PersistenceLoadResult<LocalProfileData> LoadProfile();
-        bool TryPurchaseHero(string heroId, out string error);
-        bool TryPurchaseCosmetic(string cosmeticId, out string error);
-        bool TryEquipCosmetic(CosmeticSlot slot, string cosmeticId, out string error);
-        int GrantOfflineMatchReward(MatchResult result, TeamId localTeam, bool abandoned = false);
-        int GrantTutorialReward();
+        void SaveCachedProfile(LocalProfileData profile);
 
         bool HasOfflineCheckpoint();
         PersistenceLoadResult<MatchCheckpointData> LoadOfflineCheckpoint();

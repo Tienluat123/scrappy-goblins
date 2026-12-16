@@ -207,6 +207,10 @@ namespace ScrappyGoblins.Bootstrap
         public void StartFromCheckpoint(string reason, MatchCheckpointData checkpoint)
         {
             if (checkpoint == null) throw new ArgumentNullException(nameof(checkpoint));
+            if (!string.Equals(checkpoint.ArenaId, ArenaId, StringComparison.Ordinal))
+                throw new InvalidOperationException($"Checkpoint arena '{checkpoint.ArenaId}' does not match '{ArenaId}'.");
+            if (!string.Equals(checkpoint.TerrainId, Terrain.TerrainId, StringComparison.Ordinal))
+                throw new InvalidOperationException($"Checkpoint terrain '{checkpoint.TerrainId}' does not match '{Terrain.TerrainId}'.");
 
             Terrain.RestoreCarves(checkpoint.TerrainCarves);
             foreach (GoblinCheckpointData g in checkpoint.Goblins)

@@ -8,7 +8,7 @@ namespace ScrappyGoblins.Online.Persistence
 {
     /// <summary>
     /// MOD-22 Persistent Data: local JSON storage for settings, tutorial progress, offline turn checkpoints,
-    /// and local wallet/hero/cosmetic ownership.
+    /// and local cache of Nakama-synced profile/ownership.
     /// </summary>
     public sealed class PersistentDataService : IPersistentDataService
     {
@@ -50,10 +50,15 @@ namespace ScrappyGoblins.Online.Persistence
             }
 
             PlayerSettingsData defaults = PlayerSettingsData.CreateDefault();
-            JsonFileStore.Save(SettingsPath, ToDto(defaults));
+            if (loaded.Status == SaveLoadStatus.IoError)
+            {
+                PublishNotice(loaded.Notice);
+                return new PersistenceLoadResult<PlayerSettingsData>(defaults, SaveLoadStatus.IoError, loaded.Notice);
+            }
 
             if (loaded.Status == SaveLoadStatus.ResetFromCorrupt)
             {
+                TrySaveQuietly(SettingsPath, ToDto(defaults));
                 PublishNotice(loaded.Notice);
                 return new PersistenceLoadResult<PlayerSettingsData>(defaults, SaveLoadStatus.ResetFromCorrupt, loaded.Notice);
             }
@@ -87,10 +92,15 @@ namespace ScrappyGoblins.Online.Persistence
             }
 
             TutorialProgressData defaults = TutorialProgressData.CreateDefault();
-            JsonFileStore.Save(TutorialPath, ToDto(defaults));
+            if (loaded.Status == SaveLoadStatus.IoError)
+            {
+                PublishNotice(loaded.Notice);
+                return new PersistenceLoadResult<TutorialProgressData>(defaults, SaveLoadStatus.IoError, loaded.Notice);
+            }
 
             if (loaded.Status == SaveLoadStatus.ResetFromCorrupt)
             {
+                TrySaveQuietly(TutorialPath, ToDto(defaults));
                 PublishNotice(loaded.Notice);
                 return new PersistenceLoadResult<TutorialProgressData>(defaults, SaveLoadStatus.ResetFromCorrupt, loaded.Notice);
             }
@@ -106,6 +116,18 @@ namespace ScrappyGoblins.Online.Persistence
             JsonFileStore.Save(TutorialPath, dto);
         }
 
+        public void MarkTutorialCompletedOffline()
+        {
+            TutorialProgressData tutorial = LoadTutorialProgress().Value;
+            tutorial.CurrentStage = TutorialProgressData.MaxStage;
+            tutorial.Completed = true;
+            if (!tutorial.RewardClaimed)
+            {
+                tutorial.PendingOnlineRewardClaim = true;
+            }
+            SaveTutorialProgress(tutorial);
+        }
+
         public PersistenceLoadResult<LocalProfileData> LoadProfile()
         {
             PersistenceLoadResult<ProfileDto> loaded = JsonFileStore.Load<ProfileDto>(
@@ -116,11 +138,16 @@ namespace ScrappyGoblins.Online.Persistence
                 return new PersistenceLoadResult<LocalProfileData>(FromDto(loaded.Value), SaveLoadStatus.Loaded);
             }
 
-            LocalProfileData defaults = CreateDefaultProfile();
-            JsonFileStore.Save(ProfilePath, ToDto(defaults));
+            LocalProfileData defaults = CreateDefaultCachedProfile();
+            if (loaded.Status == SaveLoadStatus.IoError)
+            {
+                PublishNotice(loaded.Notice);
+                return new PersistenceLoadResult<LocalProfileData>(defaults, SaveLoadStatus.IoError, loaded.Notice);
+            }
 
             if (loaded.Status == SaveLoadStatus.ResetFromCorrupt)
             {
+                TrySaveQuietly(ProfilePath, ToDto(defaults));
                 PublishNotice(loaded.Notice);
                 return new PersistenceLoadResult<LocalProfileData>(defaults, SaveLoadStatus.ResetFromCorrupt, loaded.Notice);
             }
@@ -128,194 +155,12 @@ namespace ScrappyGoblins.Online.Persistence
             return new PersistenceLoadResult<LocalProfileData>(defaults, SaveLoadStatus.CreatedDefault);
         }
 
-        public bool TryPurchaseHero(string heroId, out string error)
+        public void SaveCachedProfile(LocalProfileData profile)
         {
-            if (!_economy.TryGetItem(heroId, out ShopCatalogItem item) || item.Kind != ShopItemKind.Hero)
-            {
-                error = $"Unknown hero '{heroId}'.";
-                return false;
-            }
-
-            LocalProfileData profile = LoadProfile().Value;
-            if (profile.OwnsHero(item.ItemId))
-            {
-                error = $"Hero '{item.ItemId}' is already owned.";
-                return false;
-            }
-
-            if (profile.Coins < item.Price)
-            {
-                error = $"Insufficient Coins ({profile.Coins}/{item.Price}).";
-                return false;
-            }
-
-            var heroes = new List<string>(profile.OwnedHeroes) { item.ItemId };
-            var updated = new LocalProfileData(
-                profile.Coins - item.Price,
-                heroes,
-                profile.OwnedCosmetics,
-                profile.EquippedSkinId,
-                profile.EquippedHatId,
-                profile.EquippedGravestoneId,
-                profile.RewardedMatchIds,
-                profile.TutorialRewardClaimed);
-            JsonFileStore.Save(ProfilePath, ToDto(updated));
-            error = string.Empty;
-            return true;
-        }
-
-        public bool TryPurchaseCosmetic(string cosmeticId, out string error)
-        {
-            if (!_economy.TryGetItem(cosmeticId, out ShopCatalogItem item) || item.Kind != ShopItemKind.Cosmetic)
-            {
-                error = $"Unknown cosmetic '{cosmeticId}'.";
-                return false;
-            }
-
-            LocalProfileData profile = LoadProfile().Value;
-            if (profile.OwnsCosmetic(item.ItemId))
-            {
-                error = $"Cosmetic '{item.ItemId}' is already owned.";
-                return false;
-            }
-
-            if (profile.Coins < item.Price)
-            {
-                error = $"Insufficient Coins ({profile.Coins}/{item.Price}).";
-                return false;
-            }
-
-            var cosmetics = new List<string>(profile.OwnedCosmetics) { item.ItemId };
-            var updated = new LocalProfileData(
-                profile.Coins - item.Price,
-                profile.OwnedHeroes,
-                cosmetics,
-                profile.EquippedSkinId,
-                profile.EquippedHatId,
-                profile.EquippedGravestoneId,
-                profile.RewardedMatchIds,
-                profile.TutorialRewardClaimed);
-            JsonFileStore.Save(ProfilePath, ToDto(updated));
-            error = string.Empty;
-            return true;
-        }
-
-        public bool TryEquipCosmetic(CosmeticSlot slot, string cosmeticId, out string error)
-        {
-            LocalProfileData profile = LoadProfile().Value;
-            string targetId = string.IsNullOrWhiteSpace(cosmeticId) ? string.Empty : cosmeticId;
-
-            if (!string.IsNullOrEmpty(targetId))
-            {
-                if (!_economy.TryGetItem(targetId, out ShopCatalogItem item)
-                    || item.Kind != ShopItemKind.Cosmetic
-                    || item.Slot != slot)
-                {
-                    error = $"Cosmetic '{targetId}' is not valid for slot {slot}.";
-                    return false;
-                }
-
-                if (!profile.OwnsCosmetic(targetId))
-                {
-                    error = $"Cosmetic '{targetId}' is not owned.";
-                    return false;
-                }
-            }
-
-            string skin = slot == CosmeticSlot.Skin ? targetId : profile.EquippedSkinId;
-            string hat = slot == CosmeticSlot.Hat ? targetId : profile.EquippedHatId;
-            string grave = slot == CosmeticSlot.Gravestone ? targetId : profile.EquippedGravestoneId;
-
-            var updated = new LocalProfileData(
-                profile.Coins,
-                profile.OwnedHeroes,
-                profile.OwnedCosmetics,
-                skin,
-                hat,
-                grave,
-                profile.RewardedMatchIds,
-                profile.TutorialRewardClaimed);
-            JsonFileStore.Save(ProfilePath, ToDto(updated));
-            error = string.Empty;
-            return true;
-        }
-
-        public int GrantOfflineMatchReward(MatchResult result, TeamId localTeam, bool abandoned = false)
-        {
-            if (result == null || abandoned || result.TerminationReason == MatchTerminationReason.TechnicalFailure)
-            {
-                return 0;
-            }
-
-            if (localTeam != TeamId.TeamA && localTeam != TeamId.TeamB)
-            {
-                return 0;
-            }
-
-            LocalProfileData profile = LoadProfile().Value;
-            for (int i = 0; i < profile.RewardedMatchIds.Count; i++)
-            {
-                if (string.Equals(profile.RewardedMatchIds[i], result.MatchId, StringComparison.Ordinal))
-                {
-                    return 0;
-                }
-            }
-
-            int reward;
-            if (result.Outcome == MatchOutcome.Draw)
-            {
-                reward = _economy.DrawReward;
-            }
-            else if (result.Outcome == MatchOutcome.Winner)
-            {
-                reward = result.WinnerTeamId == localTeam ? _economy.WinReward : _economy.LossReward;
-            }
-            else
-            {
-                return 0;
-            }
-
-            var rewardedIds = new List<string>(profile.RewardedMatchIds) { result.MatchId };
-            var updated = new LocalProfileData(
-                profile.Coins + reward,
-                profile.OwnedHeroes,
-                profile.OwnedCosmetics,
-                profile.EquippedSkinId,
-                profile.EquippedHatId,
-                profile.EquippedGravestoneId,
-                rewardedIds,
-                profile.TutorialRewardClaimed);
-            JsonFileStore.Save(ProfilePath, ToDto(updated));
-            return reward;
-        }
-
-        public int GrantTutorialReward()
-        {
-            LocalProfileData profile = LoadProfile().Value;
-            if (profile.TutorialRewardClaimed)
-            {
-                return 0;
-            }
-
-            int reward = _economy.TutorialReward;
-            var updatedProfile = new LocalProfileData(
-                profile.Coins + reward,
-                profile.OwnedHeroes,
-                profile.OwnedCosmetics,
-                profile.EquippedSkinId,
-                profile.EquippedHatId,
-                profile.EquippedGravestoneId,
-                profile.RewardedMatchIds,
-                tutorialRewardClaimed: true);
-            JsonFileStore.Save(ProfilePath, ToDto(updatedProfile));
-
-            TutorialProgressData tutorial = LoadTutorialProgress().Value;
-            tutorial.RewardClaimed = true;
-            tutorial.Completed = true;
-            tutorial.CurrentStage = TutorialProgressData.MaxStage;
-            SaveTutorialProgress(tutorial);
-
-            return reward;
+            if (profile == null) throw new ArgumentNullException(nameof(profile));
+            ProfileDto dto = ToDto(profile);
+            if (!ValidateProfile(dto)) throw new ArgumentException("Profile contains invalid values.", nameof(profile));
+            JsonFileStore.Save(ProfilePath, dto);
         }
 
         public bool HasOfflineCheckpoint() => File.Exists(OfflineCheckpointPath);
@@ -328,6 +173,12 @@ namespace ScrappyGoblins.Online.Persistence
             if (loaded.Status == SaveLoadStatus.Loaded)
             {
                 return new PersistenceLoadResult<MatchCheckpointData>(FromDto(loaded.Value), SaveLoadStatus.Loaded);
+            }
+
+            if (loaded.Status == SaveLoadStatus.IoError)
+            {
+                PublishNotice(loaded.Notice);
+                return new PersistenceLoadResult<MatchCheckpointData>(null, SaveLoadStatus.IoError, loaded.Notice);
             }
 
             if (loaded.Status == SaveLoadStatus.ResetFromCorrupt)
@@ -359,15 +210,25 @@ namespace ScrappyGoblins.Online.Persistence
             }
         }
 
-        private LocalProfileData CreateDefaultProfile() => new LocalProfileData(
-            _economy.StartingCoins,
+        private static void TrySaveQuietly<TDto>(string path, TDto dto) where TDto : class
+        {
+            try
+            {
+                JsonFileStore.Save(path, dto);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[BE-004] Could not rewrite default save file '{path}': {ex.Message}");
+            }
+        }
+
+        private LocalProfileData CreateDefaultCachedProfile() => new LocalProfileData(
+            0,
             _economy.DefaultOwnedHeroes,
             Array.Empty<string>(),
             string.Empty,
             string.Empty,
-            string.Empty,
-            Array.Empty<string>(),
-            tutorialRewardClaimed: false);
+            string.Empty);
 
         private static bool ValidateSettings(SettingsDto dto)
         {
@@ -392,7 +253,7 @@ namespace ScrappyGoblins.Online.Persistence
         private bool ValidateProfile(ProfileDto dto)
         {
             if (dto == null || dto.schemaVersion != CurrentSchemaVersion) return false;
-            if (dto.coins < 0 || dto.ownedHeroes == null || dto.ownedCosmetics == null || dto.rewardedMatchIds == null)
+            if (dto.coins < 0 || dto.ownedHeroes == null || dto.ownedCosmetics == null)
             {
                 return false;
             }
@@ -512,7 +373,8 @@ namespace ScrappyGoblins.Online.Persistence
         {
             CurrentStage = dto.currentStage,
             Completed = dto.completed,
-            RewardClaimed = dto.rewardClaimed
+            RewardClaimed = dto.rewardClaimed,
+            PendingOnlineRewardClaim = dto.pendingOnlineRewardClaim
         };
 
         private static TutorialDto ToDto(TutorialProgressData data) => new TutorialDto
@@ -520,7 +382,8 @@ namespace ScrappyGoblins.Online.Persistence
             schemaVersion = CurrentSchemaVersion,
             currentStage = data.CurrentStage,
             completed = data.Completed,
-            rewardClaimed = data.RewardClaimed
+            rewardClaimed = data.RewardClaimed,
+            pendingOnlineRewardClaim = data.PendingOnlineRewardClaim
         };
 
         private static LocalProfileData FromDto(ProfileDto dto) => new LocalProfileData(
@@ -529,9 +392,7 @@ namespace ScrappyGoblins.Online.Persistence
             dto.ownedCosmetics,
             dto.equippedSkinId,
             dto.equippedHatId,
-            dto.equippedGravestoneId,
-            dto.rewardedMatchIds,
-            dto.tutorialRewardClaimed);
+            dto.equippedGravestoneId);
 
         private static ProfileDto ToDto(LocalProfileData data) => new ProfileDto
         {
@@ -541,9 +402,7 @@ namespace ScrappyGoblins.Online.Persistence
             ownedCosmetics = new List<string>(data.OwnedCosmetics),
             equippedSkinId = data.EquippedSkinId ?? string.Empty,
             equippedHatId = data.EquippedHatId ?? string.Empty,
-            equippedGravestoneId = data.EquippedGravestoneId ?? string.Empty,
-            rewardedMatchIds = new List<string>(data.RewardedMatchIds),
-            tutorialRewardClaimed = data.TutorialRewardClaimed
+            equippedGravestoneId = data.EquippedGravestoneId ?? string.Empty
         };
 
         private static MatchCheckpointData FromDto(CheckpointDto dto)
@@ -685,6 +544,7 @@ namespace ScrappyGoblins.Online.Persistence
             public int currentStage;
             public bool completed;
             public bool rewardClaimed;
+            public bool pendingOnlineRewardClaim;
         }
 
         [Serializable]
@@ -697,8 +557,6 @@ namespace ScrappyGoblins.Online.Persistence
             public string equippedSkinId;
             public string equippedHatId;
             public string equippedGravestoneId;
-            public List<string> rewardedMatchIds;
-            public bool tutorialRewardClaimed;
         }
 
         [Serializable]

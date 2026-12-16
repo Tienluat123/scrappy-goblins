@@ -39,11 +39,18 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            foreach (var root in Object.FindObjectsByType<ClientPresentationRoot>(FindObjectsSortMode.None))
+            {
+                root.Release();
+                Object.Destroy(root.gameObject);
+            }
+            foreach (var installer in Object.FindObjectsByType<OfflineArenaInstaller>(FindObjectsSortMode.None))
+                installer.Release();
             foreach (var flow in Object.FindObjectsByType<ClientMenuFlow>(FindObjectsSortMode.None))
                 Object.Destroy(flow.gameObject);
             foreach (var session in Object.FindObjectsByType<MatchSessionManager>(FindObjectsSortMode.None))
                 Object.Destroy(session.gameObject);
-            PersistentDataHost.ResetForTests();
+            PlayModePersistenceFixture.ResetToFreshTempDir();
             yield return null;
 
             if (Directory.Exists(_tempDir))
@@ -65,6 +72,7 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
 
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match);
+            Assert.IsTrue(PersistentDataHost.Current.HasOfflineCheckpoint(), "Round 1 turn 1 must auto-save a checkpoint.");
             LocalHotseatMatch match = installer.Match;
             for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate();
 
@@ -185,6 +193,7 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
             driver2.Unbind();
             Object.Destroy(go2);
             Object.Destroy(camGo);
+            yield return null;
         }
 
         private static PresentationContext CreateDummyPresentationContext(string matchId)
