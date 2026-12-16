@@ -1,10 +1,11 @@
 using ScrappyGoblins.Presentation.Audio;
+using ScrappyGoblins.Presentation.Settings;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace ScrappyGoblins.Presentation.UI
 {
-    /// <summary>One volume row; UI-007 can reuse it in the full Options screen.</summary>
+    /// <summary>One volume row, in the match menu and in Options.</summary>
     public sealed class VolumeSliderView : MonoBehaviour
     {
         [SerializeField] private VolumeKind _kind;
@@ -22,6 +23,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             _slider.onValueChanged.RemoveListener(Set);
             AudioVolumes.Changed -= Render;
+            GameSettings.Save();
         }
 
         private void Set(float value) => AudioVolumes.Set(_kind, value);

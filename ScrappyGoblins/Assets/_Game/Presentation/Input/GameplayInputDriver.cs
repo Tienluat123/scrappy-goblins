@@ -53,9 +53,17 @@ namespace ScrappyGoblins.Presentation.Input
 #endif
         }
 
+        /// <summary>The key that starts an action now, for hints on the HUD.</summary>
+        public string KeyName(string actionName) => _map == null ? string.Empty : KeyBindings.NameOf(_map.FindAction(actionName, true).bindings[0]);
+
         public bool ApplyBindingOverrides(string overridesJson)
         {
-            if (_actions == null || string.IsNullOrEmpty(overridesJson)) return false;
+            if (_actions == null) return false;
+            if (string.IsNullOrEmpty(overridesJson))
+            {
+                _actions.RemoveAllBindingOverrides(); // The player went back to the default keys.
+                return true;
+            }
             try
             {
                 _actions.LoadBindingOverridesFromJson(overridesJson);
