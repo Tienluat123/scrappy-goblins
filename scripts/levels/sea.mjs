@@ -1,6 +1,6 @@
 // Level 2, Sea: a giant kraken holds a ship that it broke in two. Three coral reefs with many peaks stand in the water,
 // hollow with branching tunnels. The tide floods the low ones. Bow, stern and tentacles are the ways between the reefs.
-import { area, band, fills, line, n, path, place, pt, random, sample, smooth, svg, terraces } from './lib.mjs';
+import { area, band, fills, line, n, path, place, pt, random, sample, svg, terraces } from './lib.mjs';
 
 export const VIEW = [-48, 13.5, 96, 27]; // left, top, width, height in world units: the arena bounds
 export const BEDROCK = 'rgb(48,44,56)';
