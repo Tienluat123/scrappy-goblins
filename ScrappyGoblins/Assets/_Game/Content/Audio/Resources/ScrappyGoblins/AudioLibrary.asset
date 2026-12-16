@@ -1,0 +1,175 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 248698d64e7ef4a53a0eda4a7deac363, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Audio.AudioLibrary
+  _sounds:
+  - Id: 1
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 6626b50b5f1434ead9d405e0bea7eb40, type: 3}
+    Volume: 0.3
+    PitchJitter: 0.12
+    MinInterval: 0.12
+  - Id: 2
+    Channel: 0
+    Clip: {fileID: 8300000, guid: d122192a21de14534ae5db8a7e8659e5, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.06
+    MinInterval: 0.05
+  - Id: 3
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 11c037ced04804a618654ee6489653d3, type: 3}
+    Volume: 0.55
+    PitchJitter: 0.08
+    MinInterval: 0.08
+  - Id: 10
+    Channel: 0
+    Clip: {fileID: 8300000, guid: f0ea92636d5f041119de7efd81f21201, type: 3}
+    Volume: 0.9
+    PitchJitter: 0.05
+    MinInterval: 0.03
+  - Id: 11
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 5b8e2542d39f248feae5839a6ece7643, type: 3}
+    Volume: 0.75
+    PitchJitter: 0.04
+    MinInterval: 0.03
+  - Id: 12
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 4339977740b0a426faa2b23c7a62424a, type: 3}
+    Volume: 0.75
+    PitchJitter: 0.05
+    MinInterval: 0.03
+  - Id: 20
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 57fb10d5686134e529f27c75257f407b, type: 3}
+    Volume: 0.85
+    PitchJitter: 0.07
+    MinInterval: 0.04
+  - Id: 21
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 5e2a74346d5f94b4a8d4920921adafca, type: 3}
+    Volume: 1
+    PitchJitter: 0.05
+    MinInterval: 0.06
+  - Id: 22
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 4be2a16f67ecf4c378e5f1d88b34ee17, type: 3}
+    Volume: 0.7
+    PitchJitter: 0.08
+    MinInterval: 0.03
+  - Id: 23
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 47c503cd51f374a7689b4378781568ab, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.08
+    MinInterval: 0.05
+  - Id: 24
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 9e4d74d754dc941dd989890cbe2a4d78, type: 3}
+    Volume: 0.65
+    PitchJitter: 0
+    MinInterval: 0.1
+  - Id: 25
+    Channel: 0
+    Clip: {fileID: 8300000, guid: e959bd99ef90e4247b6338b609c05ade, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.15
+    MinInterval: 0.13
+  - Id: 30
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 5f0e27acf3d4745fbb7dc9d31c3a39f6, type: 3}
+    Volume: 0.6
+    PitchJitter: 0.02
+    MinInterval: 0.04
+  - Id: 31
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 9d71cc70fcd3142fcb3dd14c662e8042, type: 3}
+    Volume: 0.8
+    PitchJitter: 0
+    MinInterval: 0.1
+  - Id: 32
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 3d204516283e0462f93d420892f0c13f, type: 3}
+    Volume: 0.75
+    PitchJitter: 0
+    MinInterval: 0.1
+  - Id: 33
+    Channel: 0
+    Clip: {fileID: 8300000, guid: ab153a902c57545f8a76605c91499a4a, type: 3}
+    Volume: 0.7
+    PitchJitter: 0
+    MinInterval: 0.05
+  - Id: 40
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 59c20962da4f54e72972a2c5bde4aba2, type: 3}
+    Volume: 0.5
+    PitchJitter: 0.02
+    MinInterval: 0.03
+  - Id: 41
+    Channel: 0
+    Clip: {fileID: 8300000, guid: e5c0b0e6417f64430b6cc5bbd4d10396, type: 3}
+    Volume: 0.65
+    PitchJitter: 0
+    MinInterval: 0.3
+  - Id: 42
+    Channel: 0
+    Clip: {fileID: 8300000, guid: 8c10451f56afb4081ba433889518d307, type: 3}
+    Volume: 0.4
+    PitchJitter: 0
+    MinInterval: 0.8
+  - Id: 50
+    Channel: 1
+    Clip: {fileID: 8300000, guid: eea3e4583c2d44e099ad065e4613d879, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.06
+    MinInterval: 0.05
+  - Id: 51
+    Channel: 1
+    Clip: {fileID: 8300000, guid: 0e0217d24a6c44eff827e61965f696fa, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.06
+    MinInterval: 0.05
+  - Id: 52
+    Channel: 1
+    Clip: {fileID: 8300000, guid: da2bfd703b6904a53b221a06cec0eda2, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.06
+    MinInterval: 0.05
+  - Id: 53
+    Channel: 1
+    Clip: {fileID: 8300000, guid: efcea16baad244972af0c79f14a21afd, type: 3}
+    Volume: 0.8
+    PitchJitter: 0.06
+    MinInterval: 0.05
+  _weapons:
+  - WeaponId: scrap-bomb
+    Fire: 11
+    Explosion: 20
+  _voices:
+  - CharacterId: bruiser
+    Pitch: 0.78
+  - CharacterId: tinkerer
+    Pitch: 1.1
+  - CharacterId: sneak
+    Pitch: 1.22
+  - CharacterId: digger
+    Pitch: 0.94
+  _menuMusic: {fileID: 8300000, guid: 4ff2f236a1a9a4df8be0da4043bb3c9c, type: 3}
+  _victory: {fileID: 8300000, guid: 464426e68513c48c1bc0092acefa584e, type: 3}
+  _defeat: {fileID: 8300000, guid: 8eb98635bad874c529cd9362d83371f3, type: 3}
+  _arenas:
+  - ArenaId: Arena_Prototype
+    Base: {fileID: 8300000, guid: 6e850e2d399f642268135bebca15292f, type: 3}
+    Intense: {fileID: 8300000, guid: af242eca0c67a45e7b175fab3d4fe6cd, type: 3}
+  _musicVolume: 0.6
+  _intenseFromRound: 8
