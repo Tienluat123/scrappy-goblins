@@ -17,6 +17,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private MatchHudView _waiting;
         private string _desiredScene;
         private Coroutine _loadRoutine;
+        private int _level; // Kept while matches run, so the menu comes back to the level last played.
         public static ClientMenuFlow EnsureInstance()
         {
 #if UNITY_SERVER
@@ -49,7 +50,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.OnlineRequested += Connect;
             _menu.LocalRequested += Practice;
             _menu.CancelRequested += ReturnToMenu;
-            _menu.ShowLevels(MenuSessionController.ArenaNames);
+            _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
 
@@ -61,7 +62,11 @@ namespace ScrappyGoblins.Bootstrap.UI
         }
 
         private void Connect(string address, string port) => _controller.Connect(address, port);
-        private void Practice(MatchFormat format, int level) => _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
+        private void Practice(MatchFormat format, int level)
+        {
+            _level = level;
+            _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
+        }
         private void Render()
         {
             if (_menu != null) _menu.Render(_controller.Message, _controller.Busy, _controller.IsError);

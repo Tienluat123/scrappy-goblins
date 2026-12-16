@@ -559,7 +559,7 @@ Mỗi màn có **một thời tiết riêng, có từ round 1 và mạnh dần**
 
 **Gió cát** càng mạnh thì goblin đi bộ càng chậm và mất máu càng nhiều; gió nhẹ chỉ làm chậm một chút, không mất máu. Máu chỉ trừ khi lượt của đội mình kết thúc, cho goblin không núp gió. HUD báo gió từ đầu round; mức cuối là bão cát, báo trước một round. Núp gió là đứng sau vật chắn ở phía gió thổi tới hoặc ở trong hầm; gió đổi hướng thì phải tìm chỗ núp khác, và vật chắn bị bắn vỡ thì hết che. Goblin khác và đạn không che được gió. HUD cho biết goblin đang được che hay không. Chỉ tính lượt của đội mình để đội nào cũng có một lượt tìm chỗ núp sau khi gió đổi. Hết máu thì bị loại theo 4.2.3. Mưa, sấm chớp, tro và rung màn hình chỉ để nhìn.
 
-**Nước dâng** lên theo từng bậc và báo trước một round bằng vạch mực nước sắp tới. Goblin đứng trong nước vẫn đi, nhảy và bắn bình thường nhưng mất máu khi lượt của đội mình kết thúc, giống gió cát; lên chỗ khô trước lúc đó thì không mất. Hết máu thì bị loại theo 4.2.3. Khoảng nước sâu giữa các rạn không có đất để đứng: goblin chìm tới vực và bị loại như ở các màn khác. Nước không bao giờ ngập hết chỗ đứng của một đội.
+**Nước dâng** lên theo từng bậc và báo trước một round bằng vạch mực nước sắp tới; nước dâng ở đầu round và chỉ gây mất máu từ lần dâng đầu tiên. Goblin đứng trong nước vẫn đi, nhảy và bắn bình thường nhưng mất máu khi lượt của đội mình kết thúc, giống gió cát; lên chỗ khô trước lúc đó thì không mất. Hết máu thì bị loại theo 4.2.3. Khoảng nước sâu giữa các rạn không có đất để đứng: goblin chìm tới vực và bị loại như ở các màn khác. Nước không bao giờ ngập hết chỗ đứng của một đội.
 
 **Dung nham rơi** dùng luật Meteor Rain, số viên mỗi round tăng dần và ngừng khi rồng xuất hiện, để hai mối nguy không chồng lên nhau.
 

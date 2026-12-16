@@ -47,7 +47,7 @@ namespace ScrappyGoblins.Tests.EditMode.LVL002
             Open("Arena_Volcano");
             IReadOnlyList<ArenaEvent> events = Find<ArenaLayout>().Events;
             ArenaEvent rocks = events.Single(planned => planned.Kind == ArenaEventKind.MeteorRain);
-            Assert.AreEqual((3, 4, 7), (rocks.WarningRound, rocks.FirstRound, rocks.LastRound), "One rock every round until the dragon comes.");
+            Assert.AreEqual((3, 4, 7), (rocks.WarningRound, rocks.FirstRound, rocks.LastRound), "Rocks fall every round until the dragon comes.");
             Assert.AreEqual(8, events.Single(planned => planned.Kind == ArenaEventKind.LargeBoss).FirstRound);
             Assert.Less(Find<TerrainAuthoring>().BlastScale, 1);
         }

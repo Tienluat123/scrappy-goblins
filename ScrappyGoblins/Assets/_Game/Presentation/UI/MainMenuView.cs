@@ -35,11 +35,12 @@ namespace ScrappyGoblins.Presentation.UI
             _cancel.onClick.AddListener(Cancel);
         }
 
-        public void ShowLevels(string[] names)
+        public void ShowLevels(string[] names, int chosen = 0)
         {
-            _levels = names;
-            _chosen = 0;
-            ShowLevel();
+            _levels = names ?? Array.Empty<string>();
+            _chosen = chosen >= 0 && chosen < _levels.Length ? chosen : 0;
+            _level.gameObject.SetActive(_levels.Length > 0);
+            if (_levels.Length > 0) ShowLevel();
         }
 
         private void NextLevel()
