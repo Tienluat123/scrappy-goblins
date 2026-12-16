@@ -20,6 +20,7 @@ namespace ScrappyGoblins.Shared
         Unauthorized,
         BackendUnavailable,
         ProfileUpdateFailed,
+        Cancelled,
         UnexpectedError
     }
 

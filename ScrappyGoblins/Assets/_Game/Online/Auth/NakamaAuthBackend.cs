@@ -47,7 +47,7 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex)
             {
-                throw TranslateException(ex);
+                throw TranslateException(ex, cancellationToken);
             }
         }
 
@@ -69,19 +69,29 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex)
             {
-                throw TranslateException(ex);
+                throw TranslateException(ex, cancellationToken);
             }
         }
 
         public NakamaSessionData RestoreSession(string authToken, string refreshToken)
+            => TryRestoreSdkSession(authToken, refreshToken);
+
+        public static NakamaSessionData TryRestoreSdkSession(string authToken, string refreshToken)
         {
             if (string.IsNullOrWhiteSpace(authToken) || string.IsNullOrWhiteSpace(refreshToken))
             {
                 return null;
             }
 
-            ISession session = Session.Restore(authToken, refreshToken);
-            return session != null ? ToSessionData(session) : null;
+            try
+            {
+                ISession session = Session.Restore(authToken, refreshToken);
+                return session != null ? ToSessionData(session) : null;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         public async Task<NakamaSessionData> RefreshSessionAsync(
@@ -100,7 +110,7 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex)
             {
-                throw TranslateException(ex);
+                throw TranslateException(ex, cancellationToken);
             }
         }
 
@@ -116,7 +126,7 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex)
             {
-                throw TranslateException(ex);
+                throw TranslateException(ex, cancellationToken);
             }
         }
 
@@ -136,7 +146,7 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex)
             {
-                throw TranslateException(ex);
+                throw TranslateException(ex, cancellationToken);
             }
         }
 
@@ -161,7 +171,7 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex)
             {
-                throw TranslateException(ex);
+                throw TranslateException(ex, cancellationToken);
             }
         }
 
@@ -183,11 +193,16 @@ namespace ScrappyGoblins.Online.Auth
                 DateTimeOffset.FromUnixTimeSeconds(session.RefreshExpireTime).UtcDateTime);
         }
 
-        private static NakamaBackendException TranslateException(Exception ex)
+        private static NakamaBackendException TranslateException(Exception ex, CancellationToken cancellationToken)
         {
             if (ex is NakamaBackendException backendEx)
             {
                 return backendEx;
+            }
+
+            if (ex is OperationCanceledException && cancellationToken.IsCancellationRequested)
+            {
+                return new NakamaBackendException(0, false, "Operation was cancelled.", ex, isCancelled: true);
             }
 
             if (ex is ApiResponseException apiEx)
@@ -201,7 +216,7 @@ namespace ScrappyGoblins.Online.Auth
                 return new NakamaBackendException(0, true, ex.Message, ex);
             }
 
-            return new NakamaBackendException(0, true, ex.Message, ex);
+            return new NakamaBackendException(0, false, ex.Message, ex);
         }
     }
 }

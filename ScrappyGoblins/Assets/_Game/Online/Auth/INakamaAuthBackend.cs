@@ -54,12 +54,14 @@ namespace ScrappyGoblins.Online.Auth
     {
         public long StatusCode { get; }
         public bool IsNetworkError { get; }
+        public bool IsCancelled { get; }
 
-        public NakamaBackendException(long statusCode, bool isNetworkError, string message, Exception inner = null)
+        public NakamaBackendException(long statusCode, bool isNetworkError, string message, Exception inner = null, bool isCancelled = false)
             : base(message, inner)
         {
             StatusCode = statusCode;
             IsNetworkError = isNetworkError;
+            IsCancelled = isCancelled;
         }
     }
 

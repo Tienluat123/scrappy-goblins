@@ -7,6 +7,7 @@ namespace ScrappyGoblins.Online.Auth
 {
     /// <summary>
     /// Atomic JSON persistence for local session tokens and guest device ID.
+    /// Separates transient I/O errors from actual file corruption so DeviceId is never lost on a lock.
     /// Never logs token values.
     /// </summary>
     public sealed class FileAuthTokenStore : IAuthTokenStore
@@ -27,34 +28,65 @@ namespace ScrappyGoblins.Online.Auth
 
         public StoredAuthTokens Load()
         {
+            TryLoad(out StoredAuthTokens tokens, out _);
+            return tokens;
+        }
+
+        public bool TryLoad(out StoredAuthTokens tokens, out bool isIoError)
+        {
+            isIoError = false;
             if (!File.Exists(_filePath))
             {
-                return new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                tokens = new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                return true;
+            }
+
+            string json;
+            try
+            {
+                json = File.ReadAllText(_filePath, Utf8NoBom);
+            }
+            catch (IOException ex)
+            {
+                Debug.LogWarning($"[BE-002] Auth token store temporarily inaccessible ({ex.GetType().Name}).");
+                isIoError = true;
+                tokens = new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                return false;
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                Debug.LogWarning($"[BE-002] Auth token store access denied ({ex.GetType().Name}).");
+                isIoError = true;
+                tokens = new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                ResetCorrupt();
+                tokens = new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                return false;
             }
 
             try
             {
-                string json = File.ReadAllText(_filePath, Utf8NoBom);
-                if (string.IsNullOrWhiteSpace(json))
-                {
-                    ResetCorrupt();
-                    return new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
-                }
-
                 TokenDto dto = JsonUtility.FromJson<TokenDto>(json);
                 if (dto == null || dto.schemaVersion != CurrentSchemaVersion)
                 {
                     ResetCorrupt();
-                    return new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                    tokens = new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                    return false;
                 }
 
-                return new StoredAuthTokens(dto.authToken, dto.refreshToken, dto.deviceId, dto.isGuest);
+                tokens = new StoredAuthTokens(dto.authToken, dto.refreshToken, dto.deviceId, dto.isGuest);
+                return true;
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[BE-002] Auth token store reset after read failure ({ex.GetType().Name}).");
+                Debug.LogWarning($"[BE-002] Auth token store reset after corrupt JSON ({ex.GetType().Name}).");
                 ResetCorrupt();
-                return new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                tokens = new StoredAuthTokens(string.Empty, string.Empty, string.Empty, false);
+                return false;
             }
         }
 
@@ -91,13 +123,20 @@ namespace ScrappyGoblins.Online.Auth
 
         public void ClearSessionTokens()
         {
-            StoredAuthTokens current = Load();
+            if (!TryLoad(out StoredAuthTokens current, out bool isIoError) && isIoError)
+            {
+                return;
+            }
             Save(new StoredAuthTokens(string.Empty, string.Empty, current.DeviceId, false));
         }
 
         public string GetOrCreateDeviceId()
         {
-            StoredAuthTokens current = Load();
+            if (!TryLoad(out StoredAuthTokens current, out bool isIoError) && isIoError)
+            {
+                throw new IOException("Auth session store is temporarily inaccessible.");
+            }
+
             if (!string.IsNullOrWhiteSpace(current.DeviceId))
             {
                 return current.DeviceId;

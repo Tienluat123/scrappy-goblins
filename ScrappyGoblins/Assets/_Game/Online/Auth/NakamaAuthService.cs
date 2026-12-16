@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using ScrappyGoblins.Shared;
@@ -73,6 +74,10 @@ namespace ScrappyGoblins.Online.Auth
                 }
             }
 
+            AuthStateSnapshot previousState = CurrentState;
+            NakamaSessionData previousSession = _activeSession;
+            bool previousIsGuest = _isGuestSession;
+
             SetState(AuthStatus.Authenticating, null, "Creating account...");
             try
             {
@@ -83,22 +88,46 @@ namespace ScrappyGoblins.Online.Auth
                 if (!session.Created)
                 {
                     await TryLogoutQuietlyAsync(session, cancellationToken);
-                    SetState(AuthStatus.SignedOut, null, "Account already exists.");
+                    RestorePreviousState(previousState, previousSession, previousIsGuest);
                     return AuthResult.Failure(
                         AuthErrorCode.AccountAlreadyExists,
                         $"An account named '{normalizedUser}' already exists. Sign in instead.");
                 }
 
+                // Account is now created: persist tokens immediately so post-creation profile glitches never orphan it.
+                SaveSessionTokens(session, isGuest: false);
+
                 if (!string.IsNullOrEmpty(normalizedDisplayName))
                 {
-                    await _backend.UpdateDisplayNameAsync(session, normalizedDisplayName, cancellationToken);
+                    try
+                    {
+                        await _backend.UpdateDisplayNameAsync(session, normalizedDisplayName, cancellationToken);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[BE-002] Display name update after registration failed ({ex.GetType().Name}).");
+                    }
                 }
 
-                return await CompleteAuthenticationAsync(session, isGuest: false, cancellationToken);
+                try
+                {
+                    return await CompleteAuthenticationAsync(session, isGuest: false, cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[BE-002] Account fetch after registration failed ({ex.GetType().Name}); using session profile.");
+                    string fallbackUsername = !string.IsNullOrWhiteSpace(session.Username) ? session.Username : normalizedUser;
+                    string fallbackDisplay = normalizedDisplayName ?? fallbackUsername;
+                    var fallbackProfile = new PlayerProfile(session.UserId, fallbackUsername, fallbackDisplay, isGuest: false);
+                    _activeSession = session;
+                    _isGuestSession = false;
+                    SetState(AuthStatus.Authenticated, fallbackProfile, $"Signed in as {fallbackProfile.DisplayName}.");
+                    return AuthResult.Success(fallbackProfile, "Account created; profile sync will retry.");
+                }
             }
             catch (NakamaBackendException ex)
             {
-                return HandleAuthFailure(ex, "Registration failed");
+                return HandleAuthFailure(ex, "Registration failed", isRegistration: true, previousState, previousSession, previousIsGuest);
             }
         }
 
@@ -117,6 +146,10 @@ namespace ScrappyGoblins.Online.Auth
                 return AuthResult.Failure(AuthErrorCode.InvalidInput, passwordError);
             }
 
+            AuthStateSnapshot previousState = CurrentState;
+            NakamaSessionData previousSession = _activeSession;
+            bool previousIsGuest = _isGuestSession;
+
             SetState(AuthStatus.Authenticating, null, "Signing in...");
             try
             {
@@ -128,12 +161,16 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (NakamaBackendException ex)
             {
-                return HandleAuthFailure(ex, "Sign-in failed");
+                return HandleAuthFailure(ex, "Sign-in failed", isRegistration: false, previousState, previousSession, previousIsGuest);
             }
         }
 
         public async Task<AuthResult> SignInAsGuestAsync(CancellationToken cancellationToken = default)
         {
+            AuthStateSnapshot previousState = CurrentState;
+            NakamaSessionData previousSession = _activeSession;
+            bool previousIsGuest = _isGuestSession;
+
             SetState(AuthStatus.Authenticating, null, "Signing in as guest...");
             try
             {
@@ -143,7 +180,14 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (NakamaBackendException ex)
             {
-                return HandleAuthFailure(ex, "Guest sign-in failed");
+                return HandleAuthFailure(ex, "Guest sign-in failed", isRegistration: false, previousState, previousSession, previousIsGuest);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                RestorePreviousState(previousState, previousSession, previousIsGuest);
+                return AuthResult.Failure(
+                    AuthErrorCode.UnexpectedError,
+                    $"Guest sign-in failed: local token storage is inaccessible ({ex.GetType().Name}).");
             }
         }
 
@@ -156,7 +200,16 @@ namespace ScrappyGoblins.Online.Auth
                 return AuthResult.Failure(AuthErrorCode.SessionExpired, "No saved session found.");
             }
 
-            NakamaSessionData session = _backend.RestoreSession(stored.AuthToken, stored.RefreshToken);
+            NakamaSessionData session;
+            try
+            {
+                session = _backend.RestoreSession(stored.AuthToken, stored.RefreshToken);
+            }
+            catch
+            {
+                session = null;
+            }
+
             if (session == null)
             {
                 _tokenStore.ClearSessionTokens();
@@ -184,6 +237,12 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (NakamaBackendException ex)
             {
+                if (ex.IsCancelled)
+                {
+                    SetState(AuthStatus.SignedOut, null, "Session restore cancelled.");
+                    return AuthResult.Failure(AuthErrorCode.Cancelled, "Session restore was cancelled.");
+                }
+
                 if (!ex.IsNetworkError && (ex.StatusCode == 401 || ex.StatusCode == 403 || ex.StatusCode == 404))
                 {
                     _tokenStore.ClearSessionTokens();
@@ -191,12 +250,18 @@ namespace ScrappyGoblins.Online.Auth
                     return AuthResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
                 }
 
-                // Keep saved tokens on transient network/backend outages so the player can retry later.
-                SetState(AuthStatus.SignedOut, null, "Backend unavailable.");
-                return AuthResult.Failure(
-                    AuthErrorCode.BackendUnavailable,
-                    "Nakama backend is unreachable. You can continue in Offline Practice.",
-                    offlineFallbackAvailable: true);
+                if (ex.IsNetworkError)
+                {
+                    // Keep saved tokens on transient network/backend outages so the player can retry later.
+                    SetState(AuthStatus.SignedOut, null, "Backend unavailable.");
+                    return AuthResult.Failure(
+                        AuthErrorCode.BackendUnavailable,
+                        "Nakama backend is unreachable. You can continue in Offline Practice.",
+                        offlineFallbackAvailable: true);
+                }
+
+                SetState(AuthStatus.SignedOut, null, "Session restore failed.");
+                return AuthResult.Failure(AuthErrorCode.UnexpectedError, $"Session restore failed: {ex.Message}");
             }
         }
 
@@ -214,6 +279,11 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (NakamaBackendException ex)
             {
+                if (ex.IsCancelled)
+                {
+                    return AuthResult.Failure(AuthErrorCode.Cancelled, "Session refresh was cancelled.");
+                }
+
                 if (!ex.IsNetworkError && (ex.StatusCode == 401 || ex.StatusCode == 403))
                 {
                     _activeSession = null;
@@ -222,10 +292,15 @@ namespace ScrappyGoblins.Online.Auth
                     return AuthResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
                 }
 
-                return AuthResult.Failure(
-                    AuthErrorCode.BackendUnavailable,
-                    "Unable to reach Nakama to refresh session. Offline Practice remains available.",
-                    offlineFallbackAvailable: true);
+                if (ex.IsNetworkError)
+                {
+                    return AuthResult.Failure(
+                        AuthErrorCode.BackendUnavailable,
+                        "Unable to reach Nakama to refresh session. Offline Practice remains available.",
+                        offlineFallbackAvailable: true);
+                }
+
+                return AuthResult.Failure(AuthErrorCode.UnexpectedError, $"Session refresh failed: {ex.Message}");
             }
         }
 
@@ -310,6 +385,13 @@ namespace ScrappyGoblins.Online.Auth
             NakamaAccountData account = await _backend.GetAccountAsync(session, cancellationToken);
             var profile = new PlayerProfile(account.UserId, account.Username, account.DisplayName, isGuest);
 
+            SaveSessionTokens(session, isGuest);
+            SetState(AuthStatus.Authenticated, profile, $"Signed in as {profile.DisplayName}.");
+            return AuthResult.Success(profile);
+        }
+
+        private void SaveSessionTokens(NakamaSessionData session, bool isGuest)
+        {
             _activeSession = session;
             _isGuestSession = isGuest;
 
@@ -319,26 +401,42 @@ namespace ScrappyGoblins.Online.Auth
                 session.RefreshToken,
                 current.DeviceId,
                 isGuest));
-
-            SetState(AuthStatus.Authenticated, profile, $"Signed in as {profile.DisplayName}.");
-            return AuthResult.Success(profile);
         }
 
-        private AuthResult HandleAuthFailure(NakamaBackendException ex, string prefix)
+        private void RestorePreviousState(
+            AuthStateSnapshot previousState,
+            NakamaSessionData previousSession,
+            bool previousIsGuest)
         {
-            _activeSession = null;
-            _isGuestSession = false;
+            _activeSession = previousSession;
+            _isGuestSession = previousIsGuest;
+            SetState(previousState.Status, previousState.Profile, previousState.Detail);
+        }
+
+        private AuthResult HandleAuthFailure(
+            NakamaBackendException ex,
+            string prefix,
+            bool isRegistration,
+            AuthStateSnapshot previousState,
+            NakamaSessionData previousSession,
+            bool previousIsGuest)
+        {
+            RestorePreviousState(previousState, previousSession, previousIsGuest);
+
+            if (ex.IsCancelled)
+            {
+                return AuthResult.Failure(AuthErrorCode.Cancelled, "Operation was cancelled.");
+            }
 
             if (ex.IsNetworkError)
             {
-                SetState(AuthStatus.SignedOut, null, "Backend unavailable.");
                 return AuthResult.Failure(
                     AuthErrorCode.BackendUnavailable,
                     $"{prefix}: Nakama server is unavailable. You can continue in Offline Practice.",
                     offlineFallbackAvailable: true);
             }
 
-            AuthErrorCode code = MapAuthErrorCode(ex.StatusCode);
+            AuthErrorCode code = MapAuthErrorCode(ex.StatusCode, isRegistration);
             string message = code switch
             {
                 AuthErrorCode.InvalidCredentials => "Invalid username or password.",
@@ -347,12 +445,16 @@ namespace ScrappyGoblins.Online.Auth
                 _ => $"{prefix} (HTTP {ex.StatusCode}): {ex.Message}"
             };
 
-            SetState(AuthStatus.SignedOut, null, message);
             return AuthResult.Failure(code, message);
         }
 
         private ProfileResult HandleProfileFailure(NakamaBackendException ex, string prefix)
         {
+            if (ex.IsCancelled)
+            {
+                return ProfileResult.Failure(AuthErrorCode.Cancelled, "Operation was cancelled.");
+            }
+
             if (ex.IsNetworkError)
             {
                 return ProfileResult.Failure(
@@ -386,8 +488,13 @@ namespace ScrappyGoblins.Online.Auth
             }
         }
 
-        private static AuthErrorCode MapAuthErrorCode(long statusCode)
+        private static AuthErrorCode MapAuthErrorCode(long statusCode, bool isRegistration)
         {
+            if (isRegistration && (statusCode == 401 || statusCode == 409))
+            {
+                return AuthErrorCode.AccountAlreadyExists;
+            }
+
             switch (statusCode)
             {
                 case 401:

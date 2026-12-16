@@ -42,10 +42,20 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual("Khoi", reg.Profile.DisplayName);
             Assert.IsFalse(reg.Profile.IsGuest);
 
-            // Duplicate registration must fail cleanly.
-            AuthResult dup = auth.RegisterAsync("khoi_dev", "password123").GetAwaiter().GetResult();
-            Assert.IsFalse(dup.IsSuccess);
-            Assert.AreEqual(AuthErrorCode.AccountAlreadyExists, dup.ErrorCode);
+            // Duplicate registration with same or different password must fail with AccountAlreadyExists.
+            AuthResult dupSame = auth.RegisterAsync("khoi_dev", "password123").GetAwaiter().GetResult();
+            Assert.IsFalse(dupSame.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.AccountAlreadyExists, dupSame.ErrorCode);
+
+            AuthResult dupDiff = auth.RegisterAsync("khoi_dev", "otherPassword99").GetAwaiter().GetResult();
+            Assert.IsFalse(dupDiff.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.AccountAlreadyExists, dupDiff.ErrorCode);
+
+            // Failed duplicate registration while signed in must preserve the active session and tokens.
+            Assert.AreEqual(AuthStatus.Authenticated, auth.CurrentState.Status);
+            Assert.AreEqual("Khoi", auth.CurrentProfile.DisplayName);
+            Assert.IsTrue(store.Load().HasSessionTokens);
+            Assert.IsTrue(auth.GetProfileAsync().GetAwaiter().GetResult().IsSuccess);
 
             // Sign out and sign back in.
             auth.SignOutAsync().GetAwaiter().GetResult();
@@ -216,11 +226,70 @@ namespace ScrappyGoblins.Tests.EditMode
 
             var store = new FileAuthTokenStore(_tempDir);
             string deviceId = store.GetOrCreateDeviceId();
-            File.WriteAllText(Path.Combine(_tempDir, FileAuthTokenStore.FileName), "{corrupt-json");
+
+            // Locked file must NOT be quarantined as corrupt or lose DeviceId.
+            string tokenPath = Path.Combine(_tempDir, FileAuthTokenStore.FileName);
+            using (var locked = new FileStream(tokenPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.IsFalse(store.TryLoad(out _, out bool isIoError));
+                Assert.IsTrue(isIoError);
+                Assert.IsFalse(File.Exists(tokenPath + ".corrupt"));
+            }
+            Assert.AreEqual(deviceId, store.Load().DeviceId);
+
+            File.WriteAllText(tokenPath, "{corrupt-json");
             StoredAuthTokens recovered = store.Load();
             Assert.IsFalse(recovered.HasSessionTokens);
-            Assert.IsTrue(File.Exists(Path.Combine(_tempDir, FileAuthTokenStore.FileName + ".corrupt")));
+            Assert.IsTrue(File.Exists(tokenPath + ".corrupt"));
             Assert.IsFalse(string.IsNullOrEmpty(deviceId));
+        }
+
+        [Test]
+        public void DamagedSavedTokens_ClearTokensAndReturnSessionExpiredWithoutThrowing()
+        {
+            Assert.IsNull(NakamaAuthBackend.TryRestoreSdkSession("not-a-jwt", "not-a-jwt"));
+
+            var backend = new FakeNakamaAuthBackend { ThrowOnRestore = true };
+            var store = new FileAuthTokenStore(_tempDir);
+            store.Save(new StoredAuthTokens("not-a-jwt", "not-a-jwt", "dev-1", false));
+
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+            AuthResult result = auth.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsFalse(result.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.SessionExpired, result.ErrorCode);
+            Assert.IsFalse(store.Load().HasSessionTokens);
+            Assert.AreEqual("dev-1", store.Load().DeviceId);
+        }
+
+        [Test]
+        public void CancelledRequest_ReturnsCancelledInsteadOfBackendUnavailable()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            using (var cts = new CancellationTokenSource())
+            {
+                cts.Cancel();
+                AuthResult result = auth.SignInAsync("khoi_dev", "password123", cts.Token).GetAwaiter().GetResult();
+                Assert.IsFalse(result.IsSuccess);
+                Assert.AreEqual(AuthErrorCode.Cancelled, result.ErrorCode);
+                Assert.IsFalse(result.OfflineFallbackAvailable);
+            }
+        }
+
+        [Test]
+        public void PostCreationProfileFailure_StillCompletesRegistrationAndPersistsSession()
+        {
+            var backend = new FakeNakamaAuthBackend { FailDisplayNameAndGetAccountAfterCreate = true };
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            AuthResult result = auth.RegisterAsync("new_goblin", "password123", "NewGoblin").GetAwaiter().GetResult();
+            Assert.IsTrue(result.IsSuccess, result.Message);
+            Assert.AreEqual(AuthStatus.Authenticated, auth.CurrentState.Status);
+            Assert.AreEqual("NewGoblin", result.Profile.DisplayName);
+            Assert.IsTrue(store.Load().HasSessionTokens);
         }
 
         private sealed class FakeNakamaAuthBackend : INakamaAuthBackend
@@ -233,10 +302,14 @@ namespace ScrappyGoblins.Tests.EditMode
 
             public DateTime NowUtc { get; set; } = new DateTime(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc);
             public bool SimulateNetworkOutage { get; set; }
+            public bool ThrowOnRestore { get; set; }
+            public bool FailDisplayNameAndGetAccountAfterCreate { get; set; }
 
             public Task<NakamaSessionData> AuthenticateEmailAsync(
                 string email, string password, string username, bool create, CancellationToken cancellationToken)
             {
+                if (cancellationToken.IsCancellationRequested)
+                    throw new NakamaBackendException(0, false, "Operation was cancelled.", null, isCancelled: true);
                 CheckNetwork();
                 if (_byEmail.TryGetValue(email, out AccountRecord existing))
                 {
@@ -271,6 +344,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
             public NakamaSessionData RestoreSession(string authToken, string refreshToken)
             {
+                if (ThrowOnRestore) throw new IndexOutOfRangeException("Simulated damaged JWT.");
                 if (_sessions.TryGetValue(authToken, out SessionRecord rec) && rec.RefreshToken == refreshToken)
                     return rec.Data;
                 return null;
@@ -297,6 +371,8 @@ namespace ScrappyGoblins.Tests.EditMode
             public Task<NakamaAccountData> GetAccountAsync(NakamaSessionData session, CancellationToken cancellationToken)
             {
                 CheckNetwork();
+                if (FailDisplayNameAndGetAccountAfterCreate)
+                    throw new NakamaBackendException(500, false, "Simulated transient account read failure.");
                 if (!_sessions.TryGetValue(session.AuthToken, out SessionRecord rec) || rec.Revoked)
                     throw new NakamaBackendException(401, false, "Unauthorized.");
                 return Task.FromResult(new NakamaAccountData(rec.Account.UserId, rec.Account.Username, rec.Account.DisplayName));
@@ -305,6 +381,8 @@ namespace ScrappyGoblins.Tests.EditMode
             public Task UpdateDisplayNameAsync(NakamaSessionData session, string displayName, CancellationToken cancellationToken)
             {
                 CheckNetwork();
+                if (FailDisplayNameAndGetAccountAfterCreate)
+                    throw new NakamaBackendException(500, false, "Simulated transient display name failure.");
                 if (!_sessions.TryGetValue(session.AuthToken, out SessionRecord rec) || rec.Revoked)
                     throw new NakamaBackendException(401, false, "Unauthorized.");
                 rec.Account.DisplayName = displayName;
