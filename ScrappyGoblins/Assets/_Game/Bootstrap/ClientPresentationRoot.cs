@@ -27,6 +27,7 @@ namespace ScrappyGoblins.Bootstrap
         public GameplayInputDriver Input { get; private set; }
         public GameplayCameraRig CameraRig { get; private set; }
         public MatchHudView Hud { get; private set; }
+        public ItemsScreen Items { get; private set; }
         public GameplayFeedbackView Feedback { get; private set; }
         private GameplayFeedbackPresenter _feedback;
         private MatchAudioPresenter _audio;
@@ -71,12 +72,20 @@ namespace ScrappyGoblins.Bootstrap
                 if (root.Hud == null) throw new InvalidOperationException("HUD prefab has no MatchHudView.");
                 root.Hud.EnsureEventSystem();
                 root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller, sharedScreen));
-                root.Hud.ModalChanged += root.SetUiBlocked;
+                var itemsPrefab = Resources.Load<GameObject>(ItemsScreen.ResourcePath);
+                if (itemsPrefab == null) throw new InvalidOperationException("Missing Resources/" + ItemsScreen.ResourcePath + ".prefab.");
+                root.Items = Instantiate(itemsPrefab, root.transform).GetComponent<ItemsScreen>();
+                root.Items.Bind(new ItemsPresenter(composition.Presentation, data, identity, root.Input.Controller));
+                root.Items.ShowKeys(root.Input.KeyName("Backpack"), root.Input.KeyName("Crafting"));
+                root.Items.OpenChanged += root.OnItemsOpenChanged;
+                root.Input.BackpackRequested += root.ToggleBackpack;
+                root.Input.CraftingRequested += root.ToggleCrafting;
+                root.Hud.ModalChanged += root.OnHudModalChanged;
                 root.Hud.ExitRequested += root.ReturnToMenu;
                 root.Hud.ZoomRequested += root.CameraRig.ZoomStep;
                 root.Hud.OverviewRequested += root.CameraRig.ShowOverview;
                 root.Hud.FollowRequested += root.CameraRig.ResetFollow;
-                root.Input.PauseRequested += root.Hud.TogglePause;
+                root.Input.PauseRequested += root.TogglePause;
                 var feedback = new GameObject("GameplayFeedback");
                 feedback.transform.SetParent(root.transform, false);
                 root.Feedback = feedback.AddComponent<GameplayFeedbackView>();
@@ -87,7 +96,7 @@ namespace ScrappyGoblins.Bootstrap
                 if (audio != null)
                     root._audio = new MatchAudioPresenter(composition.Presentation, identity.MatchId,
                         sharedScreen ? 0 : identity.ActorId, audio.Library, audio);
-                if (root.Hud.IsModal) root.SetUiBlocked(true); // A result already on screen keeps gameplay input off.
+                if (root.Hud.IsModal) root.OnHudModalChanged(true); // A result already on screen keeps gameplay input off.
                 Installed?.Invoke(root);
                 return root;
             }
@@ -109,12 +118,12 @@ namespace ScrappyGoblins.Bootstrap
             if (composition?.Presentation == null) throw new ArgumentException("Client presentation ports are required.", nameof(composition));
             if (Input == null || Hud == null || _releasing) throw new InvalidOperationException("The root is not installed.");
             if (identity.MatchId != _matchId) throw new ArgumentException("A seat switch stays inside the installed match.", nameof(identity));
-            Input.PauseRequested -= Hud.TogglePause;
+            Items.Close(); // The next player must not see this one's items.
             _state = composition.Presentation.State;
             _actorId = identity.ActorId;
             Input.Bind(composition.Presentation, data, identity, playerId, CameraRig);
-            Input.PauseRequested += Hud.TogglePause;
             Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
+            Items.Bind(new ItemsPresenter(composition.Presentation, data, identity, Input.Controller));
             if (Hud.IsModal) SetUiBlocked(true);
         }
 
@@ -133,6 +142,27 @@ namespace ScrappyGoblins.Bootstrap
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
+
+        private void ToggleBackpack() => ToggleItems(ItemsPage.Backpack);
+        private void ToggleCrafting() => ToggleItems(ItemsPage.Crafting);
+        private void ToggleItems(ItemsPage page) { if (!Hud.IsModal) Items.Toggle(page); }
+
+        /// <summary>Escape closes the Backpack or Crafting Book first; only the next press opens the match menu.</summary>
+        private void TogglePause()
+        {
+            if (Items.IsOpen) Items.Close();
+            else Hud.TogglePause();
+        }
+
+        private void OnItemsOpenChanged(bool open) => SetUiBlocked(open || Hud.IsModal);
+
+        /// <summary>The match menu and the result replace the items window and its buttons.</summary>
+        private void OnHudModalChanged(bool modal)
+        {
+            if (modal) Items.Close();
+            Items.gameObject.SetActive(!modal);
+            SetUiBlocked(modal);
+        }
         private void PlayCue(FeedbackCue cue)
         {
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
@@ -154,10 +184,18 @@ namespace ScrappyGoblins.Bootstrap
                     if (Application.isPlaying) Destroy(Feedback.gameObject); else DestroyImmediate(Feedback.gameObject);
                     Feedback = null;
                 }
+                if (Items != null)
+                {
+                    if (Input != null) { Input.BackpackRequested -= ToggleBackpack; Input.CraftingRequested -= ToggleCrafting; }
+                    Items.OpenChanged -= OnItemsOpenChanged;
+                    Items.Unbind(); Items.gameObject.SetActive(false);
+                    if (Application.isPlaying) Destroy(Items.gameObject); else DestroyImmediate(Items.gameObject);
+                    Items = null;
+                }
                 if (Hud != null)
                 {
-                    if (Input != null) Input.PauseRequested -= Hud.TogglePause;
-                    Hud.ModalChanged -= SetUiBlocked; Hud.ExitRequested -= ReturnToMenu;
+                    if (Input != null) Input.PauseRequested -= TogglePause;
+                    Hud.ModalChanged -= OnHudModalChanged; Hud.ExitRequested -= ReturnToMenu;
                     if (CameraRig != null)
                     {
                         Hud.ZoomRequested -= CameraRig.ZoomStep;

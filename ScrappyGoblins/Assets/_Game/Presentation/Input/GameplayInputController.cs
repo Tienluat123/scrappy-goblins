@@ -55,6 +55,18 @@ namespace ScrappyGoblins.Presentation.Input
         public bool HasCharge => _chargeId != null;
         public MatchReadModel View => _view;
         public event Action<CommandResult> ResultReceived;
+        /// <summary>The recipe ID and the authority's answer to it.</summary>
+        public event Action<string, CommandResult> CraftAnswered;
+        /// <summary>The recipe that still waits for an answer in this turn, or null.</summary>
+        public string PendingCraft
+        {
+            get
+            {
+                foreach (Pending pending in _pending.Values)
+                    if (pending.Command is CraftCommand craft) return craft.RecipeId;
+                return null;
+            }
+        }
 
         public GameplayInputController(PresentationContext context, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId)
@@ -304,6 +316,10 @@ namespace ScrappyGoblins.Presentation.Input
             if (CanRequestAction) SubmitWeapon(weaponId);
         }
 
+        /// <summary>One craft at a time; a repeated click does not send another request.</summary>
+        public bool CraftFromUi(string recipeId) => CanRequestAction && PendingCraft == null
+            && Send(new CraftCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(), recipeId));
+
         private void SubmitWeapon(string weaponId)
         {
             _data.GetWeapon(weaponId); // Unknown IDs must not be emitted by local UI.
@@ -374,6 +390,7 @@ namespace ScrappyGoblins.Presentation.Input
                 else if (pending.Command is SelectWeaponCommand && accepted) ClearCharge();
             }
             ResultReceived?.Invoke(result);
+            if (pending.Command is CraftCommand craft) CraftAnswered?.Invoke(craft.RecipeId, result);
         }
 
         private void SendFire()

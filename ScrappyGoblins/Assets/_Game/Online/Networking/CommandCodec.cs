@@ -108,6 +108,9 @@ namespace ScrappyGoblins.Online.Networking
                         writer.Write(use.AimDegrees);
                         writer.Write((byte)use.Facing);
                         break;
+                    case CraftCommand craft:
+                        writer.Write(craft.RecipeId);
+                        break;
                     default:
                         throw new NotSupportedException($"No wire layout for {command.GetType().Name}.");
                 }
@@ -166,6 +169,9 @@ namespace ScrappyGoblins.Online.Networking
                         case ActionType.UseItem:
                             command = new UseItemCommand(matchId, actorId, turnId, requestId, ReadClientId(reader),
                                 reader.ReadSingle(), (Facing)reader.ReadByte());
+                            break;
+                        case ActionType.Craft:
+                            command = new CraftCommand(matchId, actorId, turnId, requestId, ReadClientId(reader));
                             break;
                         default:
                             error = $"Unsupported command type {type}.";

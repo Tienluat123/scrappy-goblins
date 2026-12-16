@@ -174,6 +174,38 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
         }
 
         [UnityTest]
+        public IEnumerator BackpackAndCraftingKeysOpenOneWindowAndEscapeClosesItBeforeTheMenu()
+        {
+            yield return EnterArena();
+            LocalSeat seat = _arena.Client.Controlled;
+            yield return Tap(_keyboard.bKey);
+            Assert.IsTrue(_root.Items.IsOpen, "B opens the Backpack.");
+            Assert.AreEqual(ItemsPage.Backpack, _root.Items.Page);
+            double energy = Energy(seat);
+            Press(_keyboard.dKey);
+            for (int i = 0; i < 20; i++) yield return new WaitForFixedUpdate();
+            Release(_keyboard.dKey);
+            Assert.AreEqual(energy, Energy(seat), "The open window blocks movement.");
+            yield return Tap(_keyboard.cKey);
+            Assert.AreEqual(ItemsPage.Crafting, _root.Items.Page, "C changes the page.");
+            yield return Tap(_keyboard.cKey);
+            Assert.IsFalse(_root.Items.IsOpen, "The same key closes the window.");
+            yield return Tap(_keyboard.cKey);
+            yield return Tap(_keyboard.escapeKey);
+            Assert.IsFalse(_root.Items.IsOpen, "Escape closes the window first.");
+            Assert.IsFalse(_root.Hud.IsModal);
+            yield return Tap(_keyboard.escapeKey);
+            Assert.IsTrue(_root.Hud.IsModal, "The next Escape opens the match menu.");
+            yield return Tap(_keyboard.bKey);
+            Assert.IsFalse(_root.Items.IsOpen, "The match menu keeps the Backpack closed.");
+        }
+
+        private IEnumerator Tap(UnityEngine.InputSystem.Controls.KeyControl key)
+        {
+            Press(key); yield return null; Release(key); yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator EachWeaponFiresItsOwnProjectileBody()
         {
             yield return EnterArena();
