@@ -547,7 +547,7 @@ Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:**
 | | Màn 1: Sa mạc | Màn 2: Biển | Màn 3: Núi lửa |
 | --- | --- | --- | --- |
 | Concept | Bãi phế liệu bị cát vùi | Nghĩa địa tàu đắm | Hang ổ của rồng robot |
-| Địa hình | Ba khối đất tách rời và các đảo bay, nối bằng dầm thép không phá được; có núi rỗng, mỏm nhô, đá hình nấm, chân ngập cát lún | Các đảo rời, giữa là nước | Dốc, nhiều tầng, có hang |
+| Địa hình | Ba khối núi nhiều đỉnh, trong lòng có hầm rẽ nhánh, chân ngập cát lún. Bàn tay, đầu và lồng ngực của một robot khổng lồ bị chôn nối các khối và không phá được; có bốn đảo bay nhỏ | Các đảo rời, giữa là nước | Dốc, nhiều tầng, có hang |
 | Đất | Cát tơi, vụ nổ khoét hố rộng hơn | Bình thường | Đá cứng, vụ nổ khoét hố hẹp hơn |
 | Boss | Boss nhỏ | Không có | Boss lớn |
 | Sự kiện riêng | Sụt cát (sạt lở), bão cát | Thủy triều | Đá lửa rơi (Meteor Rain) |

@@ -34,3 +34,34 @@ export function smooth(points) {
 }
 export const svg = ([x, top, width, height], ppu, body, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${width * ppu}" height="${height * ppu}" viewBox="${x} ${-top} ${width} ${height}"><defs>${defs}</defs>${body}</svg>`;
 export const render = (text, file) => execFileSync('rsvg-convert', ['--unlimited', '-o', file], { input: text, maxBuffer: 1 << 28 });
+/** Open curve through all knots, for tunnels, tentacles and bones. */
+export function path(knots, parts = 12) {
+  const out = [], at = i => knots[Math.max(0, Math.min(knots.length - 1, i))];
+  for (let i = 0; i < knots.length - 1; i++) for (let k = 0; k < parts; k++) {
+    const t = k / parts, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    out.push([0, 1].map(j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3)));
+  }
+  return [...out, knots.at(-1)];
+}
+/** Outline around a dense path, from half width `from` to `to`; `rough` makes the walls uneven. */
+export function band(points, from, to = from, rough = 0) {
+  const left = [], right = [];
+  points.forEach(([x, y], i) => {
+    const a = points[Math.max(0, i - 1)], b = points[Math.min(points.length - 1, i + 1)], length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = (a[1] - b[1]) / length, ny = (b[0] - a[0]) / length, half = from + (to - from) * i / (points.length - 1);
+    const up = half + rough * (Math.sin(i * 0.5) + 0.6 * Math.sin(i * 1.3 + 1)), down = half + rough * 0.4 * Math.sin(i * 0.4 + 2);
+    left.push([x + nx * up, y + ny * up]); right.push([x - nx * down, y - ny * down]);
+  });
+  const end = points.at(-1), back = points.at(-2), angle = Math.atan2(end[1] - back[1], end[0] - back[0]); // A round tip.
+  const tip = [0.3, 0, -0.3].map(turn => [end[0] + Math.cos(angle + turn * Math.PI) * to, end[1] + Math.sin(angle + turn * Math.PI) * to]);
+  return [...left, ...tip, ...right.reverse()];
+}
+/** Mountain outline from its ledges [from x, to x, height, height at the far end], with the points of its foot around it. */
+export function terraces(ledges, before, after, seed) {
+  const rnd = random(seed), points = [...before];
+  for (const [a, b, y, end = y] of ledges) { const tilt = (rnd() - 0.5) * 0.24; points.push([a, y - 0.12 - tilt], [(a + b) / 2, (y + end) / 2 + 0.1], [b, end - 0.08 + tilt]); }
+  return smooth([...points, ...after]);
+}
+/** Local [along, up] points moved to `at` and turned by `angle` degrees. */
+export const place = (points, [x, y], angle) => { const c = Math.cos(angle * Math.PI / 180), s = Math.sin(angle * Math.PI / 180); return points.map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]); };
+export const fills = (shapes, colour) => shapes.map(points => `<path d="${area(points)}" fill="${colour}"/>`).join('');

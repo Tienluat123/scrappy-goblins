@@ -90,7 +90,7 @@ Mỗi màn là một scene trong `Scenes/Arenas/`, tên scene trùng `Arena ID` 
 - `Colors`: hình người chơi thấy, kích thước là bội số nguyên của `Shape` và phải bật Read/Write. Đổi hình này không đổi luật.
 - `Blast Scale`: độ mềm của đất, nhân bán kính phá đất của vụ nổ. Sa mạc dùng 1,4.
 
-Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp càng xa. `SkyDrift` cho mây và mặt trời trôi dần, chỉ để nhìn. Lớp cát lún nằm ở Sorting Layer Foreground, che chân đất và vực.
+Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp càng xa. `SkyDrift` cho mây và mặt trời trôi dần, chỉ để nhìn. Lớp cát lún nằm ở Sorting Layer Foreground, che chân đất và vực. `Background_Scenery` vẽ vách hang và xương sườn ở phía sau, không va chạm; chỉ phần trong `Shape` là đất.
 
 `ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
 
