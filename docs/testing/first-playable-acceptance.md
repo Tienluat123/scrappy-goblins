@@ -49,3 +49,5 @@ Mỗi thành viên chơi trọn một trận qua server Azure (hai máy, hai m�
 | Khôi | Chưa | Chưa | | |
 
 Trong lúc chơi, theo dõi phía server bằng `ssh scrappy-azure 'sudo journalctl -u scrappy-match -f'` để đối chiếu việc cấp ghế (`NET-003`) và kết thúc trận.
+
+Nếu cả hai người chơi thoát giữa trận khi đang thử nghiệm trên bản build `e50fee0` (trước khi build/deploy bản sửa reset trận khi trống người chơi), chạy `ssh scrappy-azure 'sudo systemctl restart scrappy-match'` để đưa server về trạng thái chờ trận mới.

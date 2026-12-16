@@ -30,6 +30,7 @@ mkdir -p "$ROOT/releases/$RELEASE" /etc/scrappy-goblins
 tar -xzf "$ARCHIVE" -C "$ROOT/releases/$RELEASE"
 chmod +x "$ROOT/releases/$RELEASE/scrappy-goblins-server.x86_64"
 chown -R root:root "$ROOT/releases/$RELEASE"
+PREV_RELEASE="$(readlink -f "$ROOT/current" 2>/dev/null || true)"
 ln -sfn "$ROOT/releases/$RELEASE" "$ROOT/current"
 UNIT=/etc/systemd/system/scrappy-match.service
 # Keep the first pre-existing unit (prototype server in /opt/scrappy) so it can be restored.
@@ -41,14 +42,30 @@ command -v ufw >/dev/null && ufw status | grep -q active && ufw allow 7777/udp >
 systemctl daemon-reload
 systemctl enable scrappy-match.service >/dev/null
 systemctl restart scrappy-match.service
+READY=0
 for _ in $(seq 1 30); do
-  grep -q '"ready"' /run/scrappy-match/health.json 2>/dev/null && break
+  if grep -q '"ready"' /run/scrappy-match/health.json 2>/dev/null; then
+    READY=1
+    break
+  fi
   sleep 1
 done
+if [[ "$READY" -ne 1 ]]; then
+  echo "[deploy] ERROR: scrappy-match did not reach ready state within 30s." >&2
+  systemctl --no-pager --lines=0 status scrappy-match.service | head -5 || true
+  cat /run/scrappy-match/health.json 2>/dev/null || true
+  journalctl -u scrappy-match --no-pager -n 40 || true
+  if [[ -n "$PREV_RELEASE" && -d "$PREV_RELEASE" && "$PREV_RELEASE" != "$ROOT/releases/$RELEASE" ]]; then
+    echo "[deploy] Rolling back current symlink to $PREV_RELEASE." >&2
+    ln -sfn "$PREV_RELEASE" "$ROOT/current"
+    systemctl restart scrappy-match.service || true
+  fi
+  exit 1
+fi
 # Keep the five newest releases.
 ls -1dt "$ROOT"/releases/* | tail -n +6 | xargs -r rm -rf
 systemctl --no-pager --lines=0 status scrappy-match.service | head -5
-cat /run/scrappy-match/health.json 2>/dev/null || { journalctl -u scrappy-match --no-pager -n 40; exit 1; }
+cat /run/scrappy-match/health.json
 journalctl -u scrappy-match --no-pager -n 200 | grep '\[READY\]' | tail -n 1 || true
 REMOTE
 echo "[deploy] Release $RELEASE is live on $HOST (udp/7777)."

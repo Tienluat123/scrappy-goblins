@@ -850,6 +850,88 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void DedicatedServer_WhenAllClientsLeaveMidMatch_ResetsMatchForNextClients()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            var admission = new MatchAdmissionService(roster);
+            var commands = new ServerCommandRouter(admission);
+            var stateSync = new ServerStateSyncRouter(admission);
+            var session = new FakeOnlineSession
+            {
+                ServerAdmission = admission,
+                ServerCommands = commands,
+                ServerStateSync = stateSync
+            };
+
+            var terrainGo = new GameObject("ServerTerrainMidMatch") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(terrainGo);
+            terrainGo.transform.position = new Vector3(-4, -2, 0);
+            var colliders = terrainGo.AddComponent<TerrainColliderBuilder>();
+
+            var spawns = new[] { new Vector2Data(-2, 0.7f), new Vector2Data(2, 0.7f) };
+            var clock = new Clock();
+            int createCount = 0;
+
+            using (var coordinator = new OnlineMatchSessionCoordinator(
+                session, _data, "arena-proto", spawns,
+                setup =>
+                {
+                    createCount++;
+                    var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
+                    var mask = new TerrainMask(32, 8, 0.25f, new Vector2Data(-4, -2), cells);
+                    return new DedicatedServerMatchAuthority(
+                        setup, _data, mask, "main",
+                        (player, pos) =>
+                        {
+                            var go = new GameObject($"Goblin_Mid{createCount}_{player.ActorId}") { layer = LayerMask.NameToLayer("Player") };
+                            go.transform.position = new Vector3(pos.X, pos.Y, 0);
+                            Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+                            rb.freezeRotation = true;
+                            rb.simulated = false;
+                            go.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+                            return go.AddComponent<GoblinMotor>();
+                        },
+                        _projectilePrefab, new Rect(-16, -9, 32, 18), clock, colliders: colliders);
+                }))
+            {
+                // Match 1: admit 2 clients -> starts and remains Running.
+                Assert.IsTrue(roster.TryAdmit(101, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(102, out _, out _));
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+
+                Assert.AreEqual(1, createCount);
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+                Assert.IsTrue(colliders.IsBound);
+
+                // Releasing 1 client mid-match does not reset yet.
+                Assert.IsTrue(roster.Release(101, out _));
+                coordinator.Tick();
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+
+                // Releasing the last client mid-match resets the server for the next pair.
+                Assert.IsTrue(roster.Release(102, out _));
+                coordinator.Tick();
+
+                Assert.IsNull(coordinator.CurrentComposition, "Running match must reset when all clients disconnect mid-match.");
+                Assert.IsFalse(commands.HasDispatcher);
+                Assert.IsFalse(stateSync.HasSource);
+                Assert.IsFalse(colliders.IsBound, "TerrainColliderBuilder must unbind on mid-match reset.");
+
+                // Match 2: reconnect 2 clients -> starts a brand-new Running match.
+                Assert.IsTrue(roster.TryAdmit(201, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(202, out _, out _));
+                coordinator.Tick();
+
+                Assert.AreEqual(2, createCount);
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+                Assert.IsTrue(colliders.IsBound);
+            }
+        }
+
+        [Test]
         public void OnlineClient_DirectProjectileHittingTerrain_FlushesStateDeltaImmediatelyAndDespawnsClientView()
         {
             var goblinPrefab = AssetDatabase.LoadAssetAtPath<GoblinMotor>("Assets/_Game/Content/Characters/Shared/Goblin_Placeholder.prefab");

@@ -102,7 +102,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_disposed) return;
             if (!_startFailed && _composition == null && _boundAdmission != null) TryStartDedicatedServerMatch();
             _serverAuthority?.Step();
-            TryResetFinishedDedicatedServerMatch();
+            TryResetEmptyDedicatedServerMatch();
         }
 
         public void Dispose()
@@ -159,14 +159,13 @@ namespace ScrappyGoblins.Bootstrap
 
         private void HandleServerPlayerReleased(SessionAssignment _)
         {
-            if (!_disposed) TryResetFinishedDedicatedServerMatch();
+            if (!_disposed) TryResetEmptyDedicatedServerMatch();
         }
 
-        private void TryResetFinishedDedicatedServerMatch()
+        private void TryResetEmptyDedicatedServerMatch()
         {
-            if (_disposed || _serverAuthority == null || _boundAdmission == null) return;
+            if (_disposed || _serverAuthority == null || _boundAdmission == null || _boundAdmission.AdmittedCount > 0) return;
             MatchStatus status = _serverAuthority.Match.Status;
-            if ((status != MatchStatus.Finished && status != MatchStatus.Faulted) || _boundAdmission.AdmittedCount > 0) return;
 
             _session.ServerCommands?.DetachDispatcher();
             _session.ServerStateSync?.DetachSource();
@@ -180,7 +179,7 @@ namespace ScrappyGoblins.Bootstrap
             else existing.Dispose();
 
             CompositionReleased?.Invoke();
-            UnityEngine.Debug.Log("[INT-001] Dedicated server match finished and all clients left; ready for the next match.");
+            UnityEngine.Debug.Log($"[INT-001] Dedicated server match cleared (status={status}) after all clients left; ready for the next match.");
         }
 
         private void TryStartDedicatedServerMatch()
