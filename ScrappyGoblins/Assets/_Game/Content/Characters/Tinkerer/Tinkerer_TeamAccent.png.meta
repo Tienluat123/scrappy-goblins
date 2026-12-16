@@ -1,0 +1,1790 @@
+fileFormatVersion: 2
+guid: 034f1fdfda091440b9d45ddaea6501b8
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6756958604275630108
+    second: Tinkerer_TeamAccent_0
+  - first:
+      213: -6061741554833954508
+    second: Tinkerer_TeamAccent_1
+  - first:
+      213: -983642169440979781
+    second: Tinkerer_TeamAccent_2
+  - first:
+      213: -4499222456894315794
+    second: Tinkerer_TeamAccent_3
+  - first:
+      213: -7610509595043301462
+    second: Tinkerer_TeamAccent_4
+  - first:
+      213: 7876279891621626395
+    second: Tinkerer_TeamAccent_5
+  - first:
+      213: -7251985225361909784
+    second: Tinkerer_TeamAccent_6
+  - first:
+      213: -2874564085072325627
+    second: Tinkerer_TeamAccent_7
+  - first:
+      213: -1450319078279332528
+    second: Tinkerer_TeamAccent_8
+  - first:
+      213: -3487318097762730550
+    second: Tinkerer_TeamAccent_9
+  - first:
+      213: -8057972046778476733
+    second: Tinkerer_TeamAccent_10
+  - first:
+      213: 9127391682329765812
+    second: Tinkerer_TeamAccent_11
+  - first:
+      213: -8321522347609070155
+    second: Tinkerer_TeamAccent_12
+  - first:
+      213: 1064131930895237210
+    second: Tinkerer_TeamAccent_13
+  - first:
+      213: 8626436065821141974
+    second: Tinkerer_TeamAccent_14
+  - first:
+      213: 6784282543925512425
+    second: Tinkerer_TeamAccent_15
+  - first:
+      213: -619711242106852924
+    second: Tinkerer_TeamAccent_16
+  - first:
+      213: -9197558524766483564
+    second: Tinkerer_TeamAccent_17
+  - first:
+      213: -1760231109784799974
+    second: Tinkerer_TeamAccent_18
+  - first:
+      213: 5250559596562996644
+    second: Tinkerer_TeamAccent_19
+  - first:
+      213: -682072373121827561
+    second: Tinkerer_TeamAccent_20
+  - first:
+      213: 5941358028071018631
+    second: Tinkerer_TeamAccent_21
+  - first:
+      213: -8820682645123944079
+    second: Tinkerer_TeamAccent_22
+  - first:
+      213: 5305246049661663403
+    second: Tinkerer_TeamAccent_23
+  - first:
+      213: -4839183505108753592
+    second: Tinkerer_TeamAccent_24
+  - first:
+      213: 2369801836166381244
+    second: Tinkerer_TeamAccent_25
+  - first:
+      213: -769895811903566069
+    second: Tinkerer_TeamAccent_26
+  - first:
+      213: 7656140863195053363
+    second: Tinkerer_TeamAccent_27
+  - first:
+      213: 2924281649704540990
+    second: Tinkerer_TeamAccent_28
+  - first:
+      213: 3704377889160788387
+    second: Tinkerer_TeamAccent_29
+  - first:
+      213: -5987397948182234247
+    second: Tinkerer_TeamAccent_30
+  - first:
+      213: 2773199310908085178
+    second: Tinkerer_TeamAccent_31
+  - first:
+      213: -6277048378760132371
+    second: Tinkerer_TeamAccent_32
+  - first:
+      213: 7605824202709232142
+    second: Tinkerer_TeamAccent_33
+  - first:
+      213: 8310344439309752120
+    second: Tinkerer_TeamAccent_34
+  - first:
+      213: 1179523220864213592
+    second: Tinkerer_TeamAccent_35
+  - first:
+      213: 7698859470507723803
+    second: Tinkerer_TeamAccent_36
+  - first:
+      213: -8165619756497199741
+    second: Tinkerer_TeamAccent_37
+  - first:
+      213: -181749838844703751
+    second: Tinkerer_TeamAccent_38
+  - first:
+      213: 6608188070759561393
+    second: Tinkerer_TeamAccent_39
+  - first:
+      213: -8655881572605690245
+    second: Tinkerer_TeamAccent_40
+  - first:
+      213: -6713570506185560923
+    second: Tinkerer_TeamAccent_41
+  - first:
+      213: -9202708443418688106
+    second: Tinkerer_TeamAccent_42
+  - first:
+      213: 828054417840750186
+    second: Tinkerer_TeamAccent_43
+  - first:
+      213: -2861658935575049102
+    second: Tinkerer_TeamAccent_44
+  - first:
+      213: 3746468070817700936
+    second: Tinkerer_TeamAccent_45
+  - first:
+      213: -7542395878113667501
+    second: Tinkerer_TeamAccent_46
+  - first:
+      213: 6151357529381379478
+    second: Tinkerer_TeamAccent_47
+  - first:
+      213: -1662133656633264367
+    second: Tinkerer_TeamAccent_48
+  - first:
+      213: 3254567181262562644
+    second: Tinkerer_TeamAccent_49
+  - first:
+      213: 8900021602591020064
+    second: Tinkerer_TeamAccent_50
+  - first:
+      213: 3121478075762242154
+    second: Tinkerer_TeamAccent_51
+  - first:
+      213: 7622198207926777690
+    second: Tinkerer_TeamAccent_52
+  - first:
+      213: 1491591023189385201
+    second: Tinkerer_TeamAccent_53
+  - first:
+      213: 6709780312792487077
+    second: Tinkerer_TeamAccent_54
+  - first:
+      213: -2725115361543974548
+    second: Tinkerer_TeamAccent_55
+  - first:
+      213: -7909131312122231431
+    second: Tinkerer_TeamAccent_56
+  - first:
+      213: -1080560456307092950
+    second: Tinkerer_TeamAccent_57
+  - first:
+      213: -4401487022981997809
+    second: Tinkerer_TeamAccent_58
+  - first:
+      213: 7303708478126647739
+    second: Tinkerer_TeamAccent_59
+  - first:
+      213: 2799577022844246616
+    second: Tinkerer_TeamAccent_60
+  - first:
+      213: -5177053314643242752
+    second: Tinkerer_TeamAccent_61
+  - first:
+      213: -281998531124786396
+    second: Tinkerer_TeamAccent_62
+  - first:
+      213: -1330020199721486595
+    second: Tinkerer_TeamAccent_63
+  - first:
+      213: 6012163480601180827
+    second: Tinkerer_TeamAccent_64
+  - first:
+      213: 6766652018842106920
+    second: Tinkerer_TeamAccent_65
+  - first:
+      213: -8346284826277354797
+    second: Tinkerer_TeamAccent_66
+  - first:
+      213: 8281705817658140837
+    second: Tinkerer_TeamAccent_67
+  - first:
+      213: -8955575871030839179
+    second: Tinkerer_TeamAccent_68
+  - first:
+      213: -622462927383264289
+    second: Tinkerer_TeamAccent_69
+  - first:
+      213: 5480329053784412520
+    second: Tinkerer_TeamAccent_70
+  - first:
+      213: 1753625252508400756
+    second: Tinkerer_TeamAccent_71
+  - first:
+      213: -2582572463248070043
+    second: Tinkerer_TeamAccent_72
+  - first:
+      213: 1762711384240264547
+    second: Tinkerer_TeamAccent_73
+  - first:
+      213: -939730761814122139
+    second: Tinkerer_TeamAccent_74
+  - first:
+      213: 20162567941616199
+    second: Tinkerer_TeamAccent_75
+  - first:
+      213: 2386423898488792599
+    second: Tinkerer_TeamAccent_76
+  - first:
+      213: -1047639073696781176
+    second: Tinkerer_TeamAccent_77
+  - first:
+      213: 6640050494737997778
+    second: Tinkerer_TeamAccent_78
+  - first:
+      213: 1887189167516702373
+    second: Tinkerer_TeamAccent_79
+  - first:
+      213: -6657266737810404823
+    second: Tinkerer_TeamAccent_80
+  - first:
+      213: 6539125802294900696
+    second: Tinkerer_TeamAccent_81
+  - first:
+      213: -6874475923769625666
+    second: Tinkerer_TeamAccent_82
+  - first:
+      213: -1202297710559056848
+    second: Tinkerer_TeamAccent_83
+  - first:
+      213: -8598462367651891514
+    second: Tinkerer_TeamAccent_84
+  - first:
+      213: 6382450177300027375
+    second: Tinkerer_TeamAccent_85
+  - first:
+      213: -2322915293018399140
+    second: Tinkerer_TeamAccent_86
+  - first:
+      213: -262942210972538138
+    second: Tinkerer_TeamAccent_87
+  - first:
+      213: 3132988296315812305
+    second: Tinkerer_TeamAccent_88
+  - first:
+      213: 7811317101854381662
+    second: Tinkerer_TeamAccent_89
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TinkererAccent_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64b46b6b59cdd4fabba028617ec1ec59
+      internalID: 2014293491
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8956b721a40234abc946c0fcbebc61ab
+      internalID: 1659501877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 19586f80f82a94aba8a15408b84eb14a
+      internalID: 260923563
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7983ef33d08d142c89ea6562c3806427
+      internalID: -743868222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e994c20a9ae4e4ecca84465b1f626401
+      internalID: -2078730510
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4b7378920be0046ef83c0a53f7dc39e6
+      internalID: -135297424
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3520b5762915b49229e701e895b7136f
+      internalID: 1703480718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a5282f280b0594e188c51a91cbe6773d
+      internalID: 2121407542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7517fd5e6237342f7890f8e74c16dc7c
+      internalID: -771416238
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6b1a2328fc6c42a6b203980c6caf3b8
+      internalID: -1593640967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 116427dd7683e4a3eade53351791bbd0
+      internalID: 2147425245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9892029a5e4b0443cb4f46094820333f
+      internalID: 640478072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8559e3cc0cdf048db82b482e37ca6339
+      internalID: -1796226492
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4174cde482d724c29b24fa2c65c45894
+      internalID: 375884567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 197350a44ce524338981ca440f437541
+      internalID: -547919927
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f5fa6b01927c6482ea9cd74c515a0531
+      internalID: -722342407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b9da21b0a5e204e45b40032ae9c807d3
+      internalID: -502235782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2052e09fe2acc42ae82245d656e17259
+      internalID: 1429498695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Land_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7984ac1e2686c440c8525069cc65cf8c
+      internalID: 735132201
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Land_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 355a8429326ae4e0a95a50db5716e7f0
+      internalID: -409342221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77d38c4e3ae0b455cbdc132a9b784c03
+      internalID: 1360086173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09b59d6804281456ab13e8da40c49598
+      internalID: -2114963098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 91902973d7cc64092a28bccf3410d094
+      internalID: -1085733647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ea61b6f836dd435c82d4e6fddcb90d9
+      internalID: 1808000953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0a09f1d21e7444375813757e8e950701
+      internalID: -641150784
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9afc3340453ef4b059317beb00cf6564
+      internalID: -1627609736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Death_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7125a7a18f12c442680c238777940947
+      internalID: -109633910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Death_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41bbe866ff2df486481e74c041f4b357
+      internalID: 2136960747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Death_03
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 36b9d555436fb4bb69d81f0547d8220a
+      internalID: 1719337721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Death_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad28c312d309c45b2986b5766a82992a
+      internalID: 413488027
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Death_05
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 73b212be6f4924ae8b636eb5f938b294
+      internalID: 1806656306
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Death_06
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cd030ad60c9dc4749b6799c825480e7e
+      internalID: 148195923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bdff146cb08c147fe8a41529d342c97f
+      internalID: -2134177601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1420c20d556df419490bb16c2f7e8ac9
+      internalID: 2024557774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cd79697ff1a074afc904dfff7fe51262
+      internalID: 565799544
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bbc6a1f60dbd94f98a8e890baf6347ff
+      internalID: -1379160907
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a671ff5cdc5f04fd29fb22fa380ab28a
+      internalID: -1742980290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1c5ff0003d264dbd9124ce96e9c1a1e
+      internalID: 904513216
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8cdbd7dded1546afa6e7ea801c744e9
+      internalID: -1133177094
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b1a1eb8b5cabf46868785b40ffb416cd
+      internalID: -1589585605
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07e120daca7a8481db39d60147b3d6b7
+      internalID: -182686871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb5bfee0585e947118b16000aa0fab83
+      internalID: -1433001308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 258d7c7063050467f92710f12f795965
+      internalID: 730376997
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 10b97b497f4384df490f61ea57025c7c
+      internalID: 613916187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a38be25c2a9444fe9a1508466d8fa509
+      internalID: -2045581517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a07a58b64718c45288a6cedb57122791
+      internalID: 815434251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 473d77c27051240b8a73c70d543b5ca6
+      internalID: -1673064410
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f1c6a3b9fa26f43a5b02eb8ac945afe5
+      internalID: 449145337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b181baf91c99e4a58b23750d54c5bf5c
+      internalID: -817850269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1796248a636074b62a5c7d5f9f58582f
+      internalID: 1797400496
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb01f0eae08d34bf5bdb47e521948b82
+      internalID: 704880250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 48fb41c4173e7410b9fcef753335d70d
+      internalID: 1004339553
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 58cd2308339094c16bc0a3835e9a9470
+      internalID: 99149481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e7c7105e67209402fa0b5b3820c5ec20
+      internalID: 365354481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3527c83f3b42840fc81dd20c57602e37
+      internalID: -630947795
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37feaf1d0084e42b7b8270329a16c8e4
+      internalID: -1242949627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eab30232276304c849d0097a30732a39
+      internalID: -771869245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f107e87743d30408dacfba7b52d12856
+      internalID: 902782459
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 627fb0f3b482c437c9ad942b8f2fe9e6
+      internalID: -1431201503
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d44f9db1340cd49bbbf55d141ad224c4
+      internalID: -906965532
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererAccent_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d95f11dc9cab1448ebff06a703702171
+      internalID: 1215302342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: d6d3d2ad90f9f44bdb2b3ed9c7452749
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TinkererAccent_Ability_01: -1589585605
+      TinkererAccent_Ability_02: -182686871
+      TinkererAccent_Ability_03: -1433001308
+      TinkererAccent_Ability_04: 730376997
+      TinkererAccent_Aim_01: 1360086173
+      TinkererAccent_Craft_01: -1742980290
+      TinkererAccent_Craft_02: 904513216
+      TinkererAccent_Craft_03: -1133177094
+      TinkererAccent_Death_01: -109633910
+      TinkererAccent_Death_02: 2136960747
+      TinkererAccent_Death_03: 1719337721
+      TinkererAccent_Death_04: 413488027
+      TinkererAccent_Death_05: 1806656306
+      TinkererAccent_Death_06: 148195923
+      TinkererAccent_Defeat_01: 902782459
+      TinkererAccent_Defeat_02: -1431201503
+      TinkererAccent_Defeat_03: -906965532
+      TinkererAccent_Defeat_04: 1215302342
+      TinkererAccent_Dig_01: -2134177601
+      TinkererAccent_Dig_02: 2024557774
+      TinkererAccent_Dig_03: 565799544
+      TinkererAccent_Dig_04: -1379160907
+      TinkererAccent_Fall_01: -502235782
+      TinkererAccent_Fall_02: 1429498695
+      TinkererAccent_Fire_01: -2114963098
+      TinkererAccent_Fire_02: -1085733647
+      TinkererAccent_Fire_03: 1808000953
+      TinkererAccent_Hit_01: -641150784
+      TinkererAccent_Hit_02: -1627609736
+      TinkererAccent_Idle_01: 2014293491
+      TinkererAccent_Idle_02: 1659501877
+      TinkererAccent_Idle_03: 260923563
+      TinkererAccent_Idle_04: -743868222
+      TinkererAccent_Idle_05: -2078730510
+      TinkererAccent_Idle_06: -135297424
+      TinkererAccent_Jump_01: -547919927
+      TinkererAccent_Jump_02: -722342407
+      TinkererAccent_Land_01: 735132201
+      TinkererAccent_Land_02: -409342221
+      TinkererAccent_PickUp_01: 613916187
+      TinkererAccent_PickUp_02: -2045581517
+      TinkererAccent_PickUp_03: 815434251
+      TinkererAccent_PickUp_04: -1673064410
+      TinkererAccent_Throw_01: 449145337
+      TinkererAccent_Throw_02: -817850269
+      TinkererAccent_Throw_03: 1797400496
+      TinkererAccent_Throw_04: 704880250
+      TinkererAccent_Victory_01: 1004339553
+      TinkererAccent_Victory_02: 99149481
+      TinkererAccent_Victory_03: 365354481
+      TinkererAccent_Victory_04: -630947795
+      TinkererAccent_Victory_05: -1242949627
+      TinkererAccent_Victory_06: -771869245
+      TinkererAccent_Walk_01: 1703480718
+      TinkererAccent_Walk_02: 2121407542
+      TinkererAccent_Walk_03: -771416238
+      TinkererAccent_Walk_04: -1593640967
+      TinkererAccent_Walk_05: 2147425245
+      TinkererAccent_Walk_06: 640478072
+      TinkererAccent_Walk_07: -1796226492
+      TinkererAccent_Walk_08: 375884567
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

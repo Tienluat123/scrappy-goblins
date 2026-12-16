@@ -1,0 +1,2138 @@
+fileFormatVersion: 2
+guid: 0778e760e76774c038855ff395704ef7
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6620072457359514454
+    second: Sneak_TeamAccent_0
+  - first:
+      213: 7506532644019565389
+    second: Sneak_TeamAccent_1
+  - first:
+      213: -8774693020054651761
+    second: Sneak_TeamAccent_2
+  - first:
+      213: 2951541487894717093
+    second: Sneak_TeamAccent_3
+  - first:
+      213: -5415638927476770454
+    second: Sneak_TeamAccent_4
+  - first:
+      213: 6564391152248316532
+    second: Sneak_TeamAccent_5
+  - first:
+      213: -3058629904489634545
+    second: Sneak_TeamAccent_6
+  - first:
+      213: -5017362066769279153
+    second: Sneak_TeamAccent_7
+  - first:
+      213: 4738602546527073718
+    second: Sneak_TeamAccent_8
+  - first:
+      213: 1156446953026441761
+    second: Sneak_TeamAccent_9
+  - first:
+      213: -5203179402813092496
+    second: Sneak_TeamAccent_10
+  - first:
+      213: -4067186812588199272
+    second: Sneak_TeamAccent_11
+  - first:
+      213: 2082849756347749902
+    second: Sneak_TeamAccent_12
+  - first:
+      213: -2510728415260177193
+    second: Sneak_TeamAccent_13
+  - first:
+      213: 249338631819633500
+    second: Sneak_TeamAccent_14
+  - first:
+      213: -2691808749880076567
+    second: Sneak_TeamAccent_15
+  - first:
+      213: 4210562168862910186
+    second: Sneak_TeamAccent_16
+  - first:
+      213: -179687140470431776
+    second: Sneak_TeamAccent_17
+  - first:
+      213: 2504450981201939513
+    second: Sneak_TeamAccent_18
+  - first:
+      213: -6617240169042653017
+    second: Sneak_TeamAccent_19
+  - first:
+      213: 6515743672129919111
+    second: Sneak_TeamAccent_20
+  - first:
+      213: 658871196933399000
+    second: Sneak_TeamAccent_21
+  - first:
+      213: 6607565123845542421
+    second: Sneak_TeamAccent_22
+  - first:
+      213: -7464418275369776806
+    second: Sneak_TeamAccent_23
+  - first:
+      213: -2811282695886558570
+    second: Sneak_TeamAccent_24
+  - first:
+      213: 8662411345101017654
+    second: Sneak_TeamAccent_25
+  - first:
+      213: 6940279853385297372
+    second: Sneak_TeamAccent_26
+  - first:
+      213: 1263932013460635661
+    second: Sneak_TeamAccent_27
+  - first:
+      213: 1624903882151923069
+    second: Sneak_TeamAccent_28
+  - first:
+      213: 1214778268394798364
+    second: Sneak_TeamAccent_29
+  - first:
+      213: 8708628078643603424
+    second: Sneak_TeamAccent_30
+  - first:
+      213: 2698200640693055882
+    second: Sneak_TeamAccent_31
+  - first:
+      213: 47014818992656460
+    second: Sneak_TeamAccent_32
+  - first:
+      213: 238499176367541490
+    second: Sneak_TeamAccent_33
+  - first:
+      213: -1711628509443806508
+    second: Sneak_TeamAccent_34
+  - first:
+      213: -2848035683211687184
+    second: Sneak_TeamAccent_35
+  - first:
+      213: -5346769953131087080
+    second: Sneak_TeamAccent_36
+  - first:
+      213: 5689400652553444935
+    second: Sneak_TeamAccent_37
+  - first:
+      213: -5005160079766961235
+    second: Sneak_TeamAccent_38
+  - first:
+      213: 4264828729513773823
+    second: Sneak_TeamAccent_39
+  - first:
+      213: -8426347496320149173
+    second: Sneak_TeamAccent_40
+  - first:
+      213: 1489247671543799222
+    second: Sneak_TeamAccent_41
+  - first:
+      213: -5478238102493296191
+    second: Sneak_TeamAccent_42
+  - first:
+      213: -3362175465072833266
+    second: Sneak_TeamAccent_43
+  - first:
+      213: 4315140046665247489
+    second: Sneak_TeamAccent_44
+  - first:
+      213: -4092445029791451280
+    second: Sneak_TeamAccent_45
+  - first:
+      213: -2423708495584761284
+    second: Sneak_TeamAccent_46
+  - first:
+      213: 6019922864943117971
+    second: Sneak_TeamAccent_47
+  - first:
+      213: 3084297624788915542
+    second: Sneak_TeamAccent_48
+  - first:
+      213: 1042164240132671837
+    second: Sneak_TeamAccent_49
+  - first:
+      213: 4947727705588475547
+    second: Sneak_TeamAccent_50
+  - first:
+      213: 1833564316219522091
+    second: Sneak_TeamAccent_51
+  - first:
+      213: 1650377749071116603
+    second: Sneak_TeamAccent_52
+  - first:
+      213: -7102050625351727719
+    second: Sneak_TeamAccent_53
+  - first:
+      213: -8862769756467684529
+    second: Sneak_TeamAccent_54
+  - first:
+      213: -8679955386907556091
+    second: Sneak_TeamAccent_55
+  - first:
+      213: -3969389259876995350
+    second: Sneak_TeamAccent_56
+  - first:
+      213: -6248039989114004362
+    second: Sneak_TeamAccent_57
+  - first:
+      213: -1384593961650714937
+    second: Sneak_TeamAccent_58
+  - first:
+      213: -4369019693551772491
+    second: Sneak_TeamAccent_59
+  - first:
+      213: -7432812320037233018
+    second: Sneak_TeamAccent_60
+  - first:
+      213: 9086404209584180425
+    second: Sneak_TeamAccent_61
+  - first:
+      213: 2017650123100863776
+    second: Sneak_TeamAccent_62
+  - first:
+      213: 4213015580520842244
+    second: Sneak_TeamAccent_63
+  - first:
+      213: -2626285618895138336
+    second: Sneak_TeamAccent_64
+  - first:
+      213: -2126628642136370706
+    second: Sneak_TeamAccent_65
+  - first:
+      213: -4651354257871788972
+    second: Sneak_TeamAccent_66
+  - first:
+      213: -357871397609744190
+    second: Sneak_TeamAccent_67
+  - first:
+      213: 6918059229460444478
+    second: Sneak_TeamAccent_68
+  - first:
+      213: 2327434039266751180
+    second: Sneak_TeamAccent_69
+  - first:
+      213: 4221818207080172303
+    second: Sneak_TeamAccent_70
+  - first:
+      213: -7896040731599775594
+    second: Sneak_TeamAccent_71
+  - first:
+      213: -7776207177646021439
+    second: Sneak_TeamAccent_72
+  - first:
+      213: 195449524336960085
+    second: Sneak_TeamAccent_73
+  - first:
+      213: -2374574748829654164
+    second: Sneak_TeamAccent_74
+  - first:
+      213: -517797922360915026
+    second: Sneak_TeamAccent_75
+  - first:
+      213: -1079787148595250001
+    second: Sneak_TeamAccent_76
+  - first:
+      213: 6845233635425049870
+    second: Sneak_TeamAccent_77
+  - first:
+      213: 8950882824633513576
+    second: Sneak_TeamAccent_78
+  - first:
+      213: -4985457368831945129
+    second: Sneak_TeamAccent_79
+  - first:
+      213: 1740787496948085354
+    second: Sneak_TeamAccent_80
+  - first:
+      213: -2083430115369660165
+    second: Sneak_TeamAccent_81
+  - first:
+      213: -6553012840771013846
+    second: Sneak_TeamAccent_82
+  - first:
+      213: 4651312908358446071
+    second: Sneak_TeamAccent_83
+  - first:
+      213: -1035813629751361099
+    second: Sneak_TeamAccent_84
+  - first:
+      213: 2218419603259721675
+    second: Sneak_TeamAccent_85
+  - first:
+      213: -7089555348482651116
+    second: Sneak_TeamAccent_86
+  - first:
+      213: -6562058536564800516
+    second: Sneak_TeamAccent_87
+  - first:
+      213: -9221357783067344833
+    second: Sneak_TeamAccent_88
+  - first:
+      213: 6734346777763034057
+    second: Sneak_TeamAccent_89
+  - first:
+      213: -1377622057492920635
+    second: Sneak_TeamAccent_90
+  - first:
+      213: 5106210286538115786
+    second: Sneak_TeamAccent_91
+  - first:
+      213: 9130468128621446496
+    second: Sneak_TeamAccent_92
+  - first:
+      213: -9123350611354949342
+    second: Sneak_TeamAccent_93
+  - first:
+      213: -3206467341866441626
+    second: Sneak_TeamAccent_94
+  - first:
+      213: 4468000632103057721
+    second: Sneak_TeamAccent_95
+  - first:
+      213: 8958511842238170959
+    second: Sneak_TeamAccent_96
+  - first:
+      213: -3334672216577308731
+    second: Sneak_TeamAccent_97
+  - first:
+      213: -2328776622753974068
+    second: Sneak_TeamAccent_98
+  - first:
+      213: 2750352825278819068
+    second: Sneak_TeamAccent_99
+  - first:
+      213: 3758383465637967429
+    second: Sneak_TeamAccent_100
+  - first:
+      213: -8670719542454262952
+    second: Sneak_TeamAccent_101
+  - first:
+      213: 3472215218699471835
+    second: Sneak_TeamAccent_102
+  - first:
+      213: -1077855224538650276
+    second: Sneak_TeamAccent_103
+  - first:
+      213: -3746573284927425111
+    second: Sneak_TeamAccent_104
+  - first:
+      213: 6659560221744508300
+    second: Sneak_TeamAccent_105
+  - first:
+      213: 4997361784523924589
+    second: Sneak_TeamAccent_106
+  - first:
+      213: -4705648672990082840
+    second: Sneak_TeamAccent_107
+  - first:
+      213: 1425552893940864343
+    second: Sneak_TeamAccent_108
+  - first:
+      213: -4678547465651778916
+    second: Sneak_TeamAccent_109
+  - first:
+      213: 8196675694444295001
+    second: Sneak_TeamAccent_110
+  - first:
+      213: -4077142234960619423
+    second: Sneak_TeamAccent_111
+  - first:
+      213: -510915015530989770
+    second: Sneak_TeamAccent_112
+  - first:
+      213: -4074400092501742814
+    second: Sneak_TeamAccent_113
+  - first:
+      213: 1253977235922239571
+    second: Sneak_TeamAccent_114
+  - first:
+      213: -4410186617302711659
+    second: Sneak_TeamAccent_115
+  - first:
+      213: 4516945090350902880
+    second: Sneak_TeamAccent_116
+  - first:
+      213: 2704345182270098382
+    second: Sneak_TeamAccent_117
+  - first:
+      213: 1970677898419332379
+    second: Sneak_TeamAccent_118
+  - first:
+      213: 7696616480573475542
+    second: Sneak_TeamAccent_119
+  - first:
+      213: 2327116148931101603
+    second: Sneak_TeamAccent_120
+  - first:
+      213: 7936665403531793051
+    second: Sneak_TeamAccent_121
+  - first:
+      213: -6132143804832434833
+    second: Sneak_TeamAccent_122
+  - first:
+      213: -530380890064168444
+    second: Sneak_TeamAccent_123
+  - first:
+      213: -8507915505463639812
+    second: Sneak_TeamAccent_124
+  - first:
+      213: -9193878317200987509
+    second: Sneak_TeamAccent_125
+  - first:
+      213: -7644303882996284845
+    second: Sneak_TeamAccent_126
+  - first:
+      213: -3091805169501852823
+    second: Sneak_TeamAccent_127
+  - first:
+      213: 170576712587645303
+    second: Sneak_TeamAccent_128
+  - first:
+      213: -1106319040419950370
+    second: Sneak_TeamAccent_129
+  - first:
+      213: 1938541457620492635
+    second: Sneak_TeamAccent_130
+  - first:
+      213: -183781714239096860
+    second: Sneak_TeamAccent_131
+  - first:
+      213: -823688984427060121
+    second: Sneak_TeamAccent_132
+  - first:
+      213: 674956028612985297
+    second: Sneak_TeamAccent_133
+  - first:
+      213: -6704157938101282072
+    second: Sneak_TeamAccent_134
+  - first:
+      213: -405118913906837438
+    second: Sneak_TeamAccent_135
+  - first:
+      213: -4976254824013229109
+    second: Sneak_TeamAccent_136
+  - first:
+      213: -2125544183222339058
+    second: Sneak_TeamAccent_137
+  - first:
+      213: 774828102984382351
+    second: Sneak_TeamAccent_138
+  - first:
+      213: 2675254557147025804
+    second: Sneak_TeamAccent_139
+  - first:
+      213: 5608226715261080597
+    second: Sneak_TeamAccent_140
+  - first:
+      213: -7131959255079582530
+    second: Sneak_TeamAccent_141
+  - first:
+      213: 283445800061197486
+    second: Sneak_TeamAccent_142
+  - first:
+      213: 6811741052100073869
+    second: Sneak_TeamAccent_143
+  - first:
+      213: 2671587262648959777
+    second: Sneak_TeamAccent_144
+  - first:
+      213: 5065557481610274786
+    second: Sneak_TeamAccent_145
+  - first:
+      213: 6884379178339784390
+    second: Sneak_TeamAccent_146
+  - first:
+      213: 1130848435682714087
+    second: Sneak_TeamAccent_147
+  - first:
+      213: -702086176417780617
+    second: Sneak_TeamAccent_148
+  - first:
+      213: 1464453561538075206
+    second: Sneak_TeamAccent_149
+  - first:
+      213: 4167685845386470117
+    second: Sneak_TeamAccent_150
+  - first:
+      213: -4587197293635945858
+    second: Sneak_TeamAccent_151
+  - first:
+      213: 7073041877874443600
+    second: Sneak_TeamAccent_152
+  - first:
+      213: -4162291607457295210
+    second: Sneak_TeamAccent_153
+  - first:
+      213: 1271208580951746934
+    second: Sneak_TeamAccent_154
+  - first:
+      213: 6947580141330931909
+    second: Sneak_TeamAccent_155
+  - first:
+      213: -8629584623214113111
+    second: Sneak_TeamAccent_156
+  - first:
+      213: -7429263759214688057
+    second: Sneak_TeamAccent_157
+  - first:
+      213: 6366701522866662190
+    second: Sneak_TeamAccent_158
+  - first:
+      213: 6970204575292688919
+    second: Sneak_TeamAccent_159
+  - first:
+      213: 6145644734188139603
+    second: Sneak_TeamAccent_160
+  - first:
+      213: -9157790816185312680
+    second: Sneak_TeamAccent_161
+  - first:
+      213: -2459391667766341924
+    second: Sneak_TeamAccent_162
+  - first:
+      213: -7286660061485471173
+    second: Sneak_TeamAccent_163
+  - first:
+      213: -8630909238852629503
+    second: Sneak_TeamAccent_164
+  - first:
+      213: -3047213288381465889
+    second: Sneak_TeamAccent_165
+  - first:
+      213: 3515870892728825363
+    second: Sneak_TeamAccent_166
+  - first:
+      213: 9134719574333126818
+    second: Sneak_TeamAccent_167
+  - first:
+      213: -717946073587005956
+    second: Sneak_TeamAccent_168
+  - first:
+      213: 3873946821965684229
+    second: Sneak_TeamAccent_169
+  - first:
+      213: 3144092506460590435
+    second: Sneak_TeamAccent_170
+  - first:
+      213: 1392337372875788246
+    second: Sneak_TeamAccent_171
+  - first:
+      213: -4989738243109486064
+    second: Sneak_TeamAccent_172
+  - first:
+      213: -6454234713880138434
+    second: Sneak_TeamAccent_173
+  - first:
+      213: -980923340789259393
+    second: Sneak_TeamAccent_174
+  - first:
+      213: -8284670452487004600
+    second: Sneak_TeamAccent_175
+  - first:
+      213: 426440013300486628
+    second: Sneak_TeamAccent_176
+  - first:
+      213: 4807010007273401254
+    second: Sneak_TeamAccent_177
+  - first:
+      213: -5886222177018083874
+    second: Sneak_TeamAccent_178
+  - first:
+      213: -2560776228654016201
+    second: Sneak_TeamAccent_179
+  - first:
+      213: -1690931738238045646
+    second: Sneak_TeamAccent_180
+  - first:
+      213: 5261961527364515174
+    second: Sneak_TeamAccent_181
+  - first:
+      213: -134945298338931955
+    second: Sneak_TeamAccent_182
+  - first:
+      213: 5169374138466633139
+    second: Sneak_TeamAccent_183
+  - first:
+      213: -8537807112522772694
+    second: Sneak_TeamAccent_184
+  - first:
+      213: -359825039685432444
+    second: Sneak_TeamAccent_185
+  - first:
+      213: -3063152734204146995
+    second: Sneak_TeamAccent_186
+  - first:
+      213: -7279841050404078622
+    second: Sneak_TeamAccent_187
+  - first:
+      213: -3168800782650285352
+    second: Sneak_TeamAccent_188
+  - first:
+      213: 3605645065169193776
+    second: Sneak_TeamAccent_189
+  - first:
+      213: 5001208979284766782
+    second: Sneak_TeamAccent_190
+  - first:
+      213: 2561353106129788350
+    second: Sneak_TeamAccent_191
+  - first:
+      213: 1593643625472167614
+    second: Sneak_TeamAccent_192
+  - first:
+      213: 563139461036330060
+    second: Sneak_TeamAccent_193
+  - first:
+      213: 296284514643308589
+    second: Sneak_TeamAccent_194
+  - first:
+      213: 6890612813400277819
+    second: Sneak_TeamAccent_195
+  - first:
+      213: 211734682273255564
+    second: Sneak_TeamAccent_196
+  - first:
+      213: -5664726871623243042
+    second: Sneak_TeamAccent_197
+  - first:
+      213: -898213341507416591
+    second: Sneak_TeamAccent_198
+  - first:
+      213: -1454017505590470590
+    second: Sneak_TeamAccent_199
+  - first:
+      213: 5067478558394236504
+    second: Sneak_TeamAccent_200
+  - first:
+      213: -6698962978046731289
+    second: Sneak_TeamAccent_201
+  - first:
+      213: -3125131210187030823
+    second: Sneak_TeamAccent_202
+  - first:
+      213: -3770659225307516635
+    second: Sneak_TeamAccent_203
+  - first:
+      213: -5600048249461574649
+    second: Sneak_TeamAccent_204
+  - first:
+      213: -629880910160287164
+    second: Sneak_TeamAccent_205
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SneakAccent_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 96767d5a8633b421c98322ae2f8ed599
+      internalID: -807592525
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53fd1de9d4dbd467eb133109ffcf78be
+      internalID: 786190517
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aac8b58d756734266817e2e27f48fc43
+      internalID: -181676676
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03ba5982b01744c78ae58b365a5ed583
+      internalID: 620027406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 80b5a33b502e646c6bc11915a9b3cf04
+      internalID: 1157609897
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1a177c1c47e6c45df8df6a161c5fc468
+      internalID: -564087485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9b7c4c294371e4c1e858d8e93c759ac4
+      internalID: 1555767604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e10daf306605842289880b28fc7afd2b
+      internalID: 1806041687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fa308812f10f74bb3b88065cbb9d31bc
+      internalID: 1497645256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6109e84f95d6e49dcaa122ffb202961b
+      internalID: -1433183520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ba061d04478a42378ed5ff4bf4d837d
+      internalID: -1458657718
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 654f67ce8e2af4e16b708f8837db2723
+      internalID: 2029114779
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef43d8e99bf5f4ac08e1e7336cb7f748
+      internalID: 266819057
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a42e3de29ce224e7ebbce72250b6d959
+      internalID: 270195064
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b2b637f32eb14407d96962f54ce3455e
+      internalID: 1179419552
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4f8a28e62d62416aa8475cfc7e07a69
+      internalID: 2125766468
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: edc182abd093d4f1eaaaf961bf55b757
+      internalID: -1479523818
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d289216ccc044106b9e89611203bed3
+      internalID: -639055975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Land_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 612082b74e0dc41569fccf2f4e0f5194
+      internalID: 1947916080
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Land_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2397962b2e9bb416b8a920e56f866c43
+      internalID: 96794769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 93432840bdca44d998301816643a989c
+      internalID: -1049240923
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3c2cbd1ece98a4a64ac0b4c9720324a7
+      internalID: -504219000
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 238fe7087623e4b1ba66a0933bb1535b
+      internalID: 1987762953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68b2b17e0a87f46a6a53b627e926158d
+      internalID: 1857180142
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 805e6c66de75f49b196319ba2cce6c08
+      internalID: 2030103634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 076720abf428340858590be9028f084d
+      internalID: 1199167070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Death_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 63b69f950289442878246241ac4efbaa
+      internalID: -1000067641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Death_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 488b963eb4eee43118d963090af53558
+      internalID: 2035144938
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Death_03
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 630ac9bc6413b4b7da30ae59fdfc0a32
+      internalID: 357570798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Death_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f166fbb99493541c98b17bfcead63dd0
+      internalID: -296480911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Death_05
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bc07b2182f5d54b419eff0182c9551e1
+      internalID: 932640426
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Death_06
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3002f03eeb784c81841b871f24926ed
+      internalID: -1534743379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa7678f3907944db29d3b469487a10bd
+      internalID: -1137522787
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f988438a694bb46378f27ffdda031c8c
+      internalID: -1991849437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0de79b76acdad448b87c01869cb44733
+      internalID: 1871183372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d53c54bbe34ea4d859967c2245bdd765
+      internalID: 1399888802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 723c68eb33abd414f9420f1b02dbbd2b
+      internalID: -863594389
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc22e00ef3094474cb744ca4b2c5fb10
+      internalID: -1007122604
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 981dc60ca966247768ec3d72a4bed3d7
+      internalID: 1256397611
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3d7182c8c322648e2a54b932b9c8ad65
+      internalID: 701443282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0caa04bf647c4377abd3f77f03d34a5
+      internalID: -59409985
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e59c88539aabd4c1ca4e6575967b6c72
+      internalID: 734428842
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 03b09980a598841deb7b3099d41d130c
+      internalID: -1386230111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 57940c7094dff4a158c728b12d5a2567
+      internalID: -2139566869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef3bba95f8ecb45cb8e166476be2b50f
+      internalID: 1050071408
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f0262b5ba52c44c649203e5454bc6d73
+      internalID: -496559144
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 714465c2421a245f4a23201b4965df36
+      internalID: 835510831
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6789bb9c92c114bb89db357e5838b723
+      internalID: -1600153262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 31f1edd4b3d9b4e32a63bd1d6bc4e4c9
+      internalID: -143136816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b15fea61045bd40018ffced00be115e7
+      internalID: 861247322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 068be103ec17042ee9be9180d776abc0
+      internalID: 1374716501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 53674f4d631af4fc9b849dacda344587
+      internalID: 1122638167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3368d51b0483c48bebbf282c9608382b
+      internalID: -1107267656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bcc0987e6855c4e17a09f8b8f93c85d8
+      internalID: 354781685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7439b421cb3ea45adb36f49a55a06c20
+      internalID: -187823653
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 608e3f03f97114899b56eb40c9e58b7c
+      internalID: -1239214136
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 60029c78dd9ad482d84e1a7f350cd046
+      internalID: -1672718239
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ef7f05e205a649b1a7e6210cecf433d
+      internalID: 739215091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: af309efd0ad9c45a4be8b92d5e8040eb
+      internalID: 836686115
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97ae6f0059076487a848af349bdcaed0
+      internalID: 981115659
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakAccent_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f10fbf52180ea4130aab5695bb10978e
+      internalID: -759418631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 4582edd81fac943d58db39b68fc72724
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SneakAccent_Ability_01: 701443282
+      SneakAccent_Ability_02: -59409985
+      SneakAccent_Ability_03: 734428842
+      SneakAccent_Ability_04: -1386230111
+      SneakAccent_Aim_01: -1049240923
+      SneakAccent_Craft_01: -863594389
+      SneakAccent_Craft_02: -1007122604
+      SneakAccent_Craft_03: 1256397611
+      SneakAccent_Death_01: -1000067641
+      SneakAccent_Death_02: 2035144938
+      SneakAccent_Death_03: 357570798
+      SneakAccent_Death_04: -296480911
+      SneakAccent_Death_05: 932640426
+      SneakAccent_Death_06: -1534743379
+      SneakAccent_Defeat_01: 739215091
+      SneakAccent_Defeat_02: 836686115
+      SneakAccent_Defeat_03: 981115659
+      SneakAccent_Defeat_04: -759418631
+      SneakAccent_Dig_01: -1137522787
+      SneakAccent_Dig_02: -1991849437
+      SneakAccent_Dig_03: 1871183372
+      SneakAccent_Dig_04: 1399888802
+      SneakAccent_Fall_01: -1479523818
+      SneakAccent_Fall_02: -639055975
+      SneakAccent_Fire_01: -504219000
+      SneakAccent_Fire_02: 1987762953
+      SneakAccent_Fire_03: 1857180142
+      SneakAccent_Hit_01: 2030103634
+      SneakAccent_Hit_02: 1199167070
+      SneakAccent_Idle_01: -807592525
+      SneakAccent_Idle_02: 786190517
+      SneakAccent_Idle_03: -181676676
+      SneakAccent_Idle_04: 620027406
+      SneakAccent_Idle_05: 1157609897
+      SneakAccent_Idle_06: -564087485
+      SneakAccent_Jump_01: 1179419552
+      SneakAccent_Jump_02: 2125766468
+      SneakAccent_Land_01: 1947916080
+      SneakAccent_Land_02: 96794769
+      SneakAccent_PickUp_01: -2139566869
+      SneakAccent_PickUp_02: 1050071408
+      SneakAccent_PickUp_03: -496559144
+      SneakAccent_PickUp_04: 835510831
+      SneakAccent_Throw_01: -1600153262
+      SneakAccent_Throw_02: -143136816
+      SneakAccent_Throw_03: 861247322
+      SneakAccent_Throw_04: 1374716501
+      SneakAccent_Victory_01: 1122638167
+      SneakAccent_Victory_02: -1107267656
+      SneakAccent_Victory_03: 354781685
+      SneakAccent_Victory_04: -187823653
+      SneakAccent_Victory_05: -1239214136
+      SneakAccent_Victory_06: -1672718239
+      SneakAccent_Walk_01: 1555767604
+      SneakAccent_Walk_02: 1806041687
+      SneakAccent_Walk_03: 1497645256
+      SneakAccent_Walk_04: -1433183520
+      SneakAccent_Walk_05: -1458657718
+      SneakAccent_Walk_06: 2029114779
+      SneakAccent_Walk_07: 266819057
+      SneakAccent_Walk_08: 270195064
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

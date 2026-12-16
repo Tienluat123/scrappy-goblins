@@ -348,6 +348,10 @@ Với Sneak đang Vanish, đội đối thủ chỉ nhận phản hồi trúng �
 
 Cùng EventId không phát lại hiệu ứng. Mở HUD không phát lại vụ nổ đã hết. Hiệu ứng không tạo damage, loot hoặc thay đổi kết quả.
 
+Âm thanh không có event riêng được suy ra từ snapshot đang vẽ: bước chân, nhảy, tiếp đất và đạn chạm đích không nổ. `TerrainChanged` không trùng vị trí vụ nổ vừa phát là tiếng đào. Lớp nhạc tăng cường bật từ vòng bắt đầu Late-game Pressure (Game Data 4.6.1).
+
+Mixer có bốn mức Master, Music, SFX và Voice. Dedicated server không tạo bộ phát âm thanh. Clip, âm lượng và nhạc theo ArenaId nằm trong asset `AudioLibrary`; arena chưa khai báo dùng nhạc của arena đầu tiên.
+
 UI-003 dùng `GameplayFeedbackPresenter` lọc theo MatchId và chống lặp theo EventId cho DamageApplied, ProjectileExploded và TurnStarted; sau MatchEnded không phát thêm. `GameplayFeedbackView` vẽ vòng nổ, vòng trúng và số damage placeholder; banner đổi lượt nằm trên HUD. `ClientPresentationRoot.Release()` hủy đăng ký và xóa mọi hiệu ứng còn sống nên quay lại menu không để lại hay nhân đôi phản hồi. Lọc phản hồi Sneak/Vanish vẫn thuộc MOD-19 khi có GP-008.
 
 First Playable có thể dùng placeholder. Predicted VFX và cách đối chiếu với xác nhận còn TBD; không mặc định phát lần nữa khi acknowledgement đến.

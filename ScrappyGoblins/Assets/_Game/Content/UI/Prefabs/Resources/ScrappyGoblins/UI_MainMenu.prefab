@@ -470,6 +470,7 @@ GameObject:
   - component: {fileID: 3725686140950477804}
   - component: {fileID: 2113136390503304841}
   - component: {fileID: 8979406628006198052}
+  - component: {fileID: 6883838010329935475}
   m_Layer: 0
   m_Name: PracticeButton2v2
   m_TagString: Untagged
@@ -579,6 +580,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6883838010329935475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1687859541497068712}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab2ac721bef044326bd9591b6e9f6f74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.UI.ButtonClickSound
 --- !u!1 &2089856946107735653
 GameObject:
   m_ObjectHideFlags: 0
@@ -1184,6 +1197,7 @@ GameObject:
   - component: {fileID: 8877511474786640128}
   - component: {fileID: 7637517358547974254}
   - component: {fileID: 7169422733824446003}
+  - component: {fileID: 163223756672955208}
   m_Layer: 0
   m_Name: PracticeButton
   m_TagString: Untagged
@@ -1293,6 +1307,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &163223756672955208
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4761559447467592531}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab2ac721bef044326bd9591b6e9f6f74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.UI.ButtonClickSound
 --- !u!1 &5183736094348018368
 GameObject:
   m_ObjectHideFlags: 0
@@ -1463,6 +1489,7 @@ GameObject:
   - component: {fileID: 5810561739076976331}
   - component: {fileID: 18780864449654457}
   - component: {fileID: 606198474471481196}
+  - component: {fileID: 6686631264294561879}
   m_Layer: 0
   m_Name: ConnectButton
   m_TagString: Untagged
@@ -1572,6 +1599,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &6686631264294561879
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5609867684588447693}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab2ac721bef044326bd9591b6e9f6f74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.UI.ButtonClickSound
 --- !u!1 &6034496293071853648
 GameObject:
   m_ObjectHideFlags: 0
@@ -2126,6 +2165,7 @@ GameObject:
   - component: {fileID: 4490959210245376829}
   - component: {fileID: 3139714751803864274}
   - component: {fileID: 3142251591977311041}
+  - component: {fileID: 4154653336944477634}
   m_Layer: 0
   m_Name: CancelButton
   m_TagString: Untagged
@@ -2235,6 +2275,18 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4154653336944477634
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8367426714467458224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab2ac721bef044326bd9591b6e9f6f74, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.UI.ButtonClickSound
 --- !u!1 &8496622813700142628
 GameObject:
   m_ObjectHideFlags: 0
