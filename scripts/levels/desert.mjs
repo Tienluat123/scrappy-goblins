@@ -27,7 +27,7 @@ const CAVES = [
 /** Floating islands: [x, y, half width, depth]. */
 const ISLANDS = [[-13, 1.7, 1.8, 0.9], [9.6, -0.6, 1.5, 0.9], [13.7, 0.9, 1.6, 0.6], [19.2, 2.3, 2, 1.2]];
 const island = ([x, y, half, depth], i) => smooth([[-1, -0.1], [-0.55, 0.06], [0.1, 0.1], [0.6, 0.02], [1, -0.14], [0.8, -0.55], [0.4, -0.75 - 0.1 * (i % 3)], [0.1 - 0.2 * (i % 2), -1], [-0.35, -0.8], [-0.75, -0.5]].map(([u, v]) => [x + u * half, y + (v > 0.15 ? v : v > -0.2 ? v * 1.4 : v * depth)]));
-const ISLES = ISLANDS.map(island);
+const ISLES = ISLANDS.map((isle, i) => island(isle, i));
 /** Steel, so nobody can cut a team off: [x, y] of both ends on top. This one is the floor of the rib cage. */
 const GIRDERS = [[[10.2, -7.5], [25.6, -7.5]]];
 const SPINE = path([[10, -4.6], [13.4, -2.4], [17.8, -1.5], [22, -1.9], [25.5, -2.98]]);
