@@ -17,7 +17,7 @@ const LANDS = [
 /** Islands on chains: [x, y, half width, depth]. Together they climb from the bone bridge to the top. */
 const ISLANDS = [[20.5, -1.9, 1.3, 0.7], [15.6, -0.5, 1.8, 0.6], [19.9, 0.9, 1.5, 0.9], [24.4, 2.3, 2.2, 1.8], [15.4, 2.3, 1.8, 1.2], [11.2, 3.7, 1.5, 1.2]];
 const island = ([x, y, half, depth], i) => smooth([[-1, -0.1], [-0.5, 0.05], [0.2, 0.08], [1, -0.12], [0.85, -0.45], [0.5, -0.6], [0.35, -0.95], [0.05 - 0.2 * (i % 2), -1.1], [-0.2, -0.7], [-0.5, -0.85], [-0.8, -0.45]].map(([u, v]) => [x + u * half, y + (v > -0.2 ? v : v * depth)]));
-const ROCKS = ISLANDS.map(island);
+const ROCKS = ISLANDS.map((isle, i) => island(isle, i));
 const CAVES = [
   [[-48.6, -5.8], [-43, -5.2], [-38, -6.2], [-32, -5.2], [-26, -6.2], [-20, -5.4], [-14, -6.2], [-8, -5.2], [-2, -5.4], [6.4, -6.9]], // Through the whole massif.
   [[-26.9, 1.9], [-25, -0.4], [-21.6, -1.3], [-17.6, -1.1], [-14.6, 0.3], [-12.2, 1.9]], // Under the main peak, from valley to valley.
