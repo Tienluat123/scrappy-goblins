@@ -14,7 +14,7 @@ const content = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGobl
 function png(path, markup) {
   const file = join(content, path);
   mkdirSync(dirname(file), { recursive: true });
-  execFileSync('rsvg-convert', ['--unlimited', '-o', file], { input: markup, maxBuffer: 1 << 28 });
+  execFileSync('rsvg-convert', ['-o', file], { input: markup, maxBuffer: 1 << 28 });
   console.log(path);
 }
 

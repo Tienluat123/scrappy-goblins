@@ -21,7 +21,7 @@ export const mix = (a, b, t) =>
 
 // 2D transforms as SVG matrices
 const times = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
-export const chain = (...steps) => steps.reduce(times);
+export const chain = (...steps) => steps.reduce((all, step) => times(all, step), [1, 0, 0, 1, 0, 0]);
 export const move = (x, y) => [1, 0, 0, 1, x, y];
 export const turn = (deg, x = 0, y = 0) => chain(move(x, y), [Math.cos(deg * DEG), Math.sin(deg * DEG), -Math.sin(deg * DEG), Math.cos(deg * DEG), 0, 0], move(-x, -y));
 export const scale = (sx, sy, x = 0, y = 0) => chain(move(x, y), [sx, 0, 0, sy, 0, 0], move(-x, -y));
@@ -32,7 +32,8 @@ const on = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f
 // small shapes
 export const oval = (x, y, rx, ry = rx) => `M${round(x - rx)},${round(y)} A${rx},${ry} 0 1 1 ${round(x + rx)},${round(y)} A${rx},${ry} 0 1 1 ${round(x - rx)},${round(y)} Z`;
 export const line = (d, color, width = 3) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-export const rivets = (...spots) => `<g fill="#dfeee4" stroke="#4a5d5c" stroke-width="2">${spots.map(([x, y, q = 3]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`).join('')}</g>`;
+const rivet = ([x, y, q = 3]) => `<circle cx="${x}" cy="${y}" r="${q}"/>`;
+export const rivets = (...spots) => `<g fill="#dfeee4" stroke="#4a5d5c" stroke-width="2">${spots.map(spot => rivet(spot)).join('')}</g>`;
 
 const bezier = (a, c, b, t) => [(1 - t) ** 2 * a[0] + 2 * t * (1 - t) * c[0] + t * t * b[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * c[1] + t * t * b[1]];
 
@@ -97,10 +98,8 @@ function tones(color, mode) {
 let clips = 0;
 /** One sprite layer: flat shapes in two tones, with a single outline around the whole silhouette. */
 export class Layer {
-  constructor() {
-    this.outline = [];
-    this.art = [];
-  }
+  outline = [];
+  art = [];
 
   static placed(matrix, markup) {
     return matrix ? `<g transform="matrix(${matrix.map(v => Math.round(v * 1e4) / 1e4).join(' ')})">${markup}</g>` : markup;
@@ -113,10 +112,11 @@ export class Layer {
       const [light, dark, bounce, edge] = tones(color, mode),
         id = `shape${clips++}`;
       const shadow = flat ? '' : `<path d="${d}" fill="${bounce}"/><path d="${d}" fill="${dark}" transform="translate(-2.2 -2.6)"/>`;
+      const push = flat ? '' : ` transform="translate(${lx} ${ly})"`;
       return Layer.placed(
         T,
         (seam ? `<path d="${d}" fill="none" stroke="${edge}" stroke-width="3" stroke-linejoin="round"/>` : '') +
-          `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${shadow}<path d="${d}" fill="${light}"${flat ? '' : ` transform="translate(${lx} ${ly})"`}/></g>`,
+          `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${shadow}<path d="${d}" fill="${light}"${push}/></g>`,
       );
     });
   }

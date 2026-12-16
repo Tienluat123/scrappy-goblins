@@ -2,6 +2,11 @@
 import { REST } from './heroes.mjs';
 
 const up = v => Math.max(0, v);
+/** Foot angle in a step: steep while the foot is lifted, less while it pushes off. */
+const footAngle = (lifted, pushing, steep, push) => {
+  if (lifted) return steep;
+  return pushing ? push : 0;
+};
 const w = (i, k, f = 0) => Math.sin((i / k + f) * Math.PI * 2);
 const BRUISER_AIM = { lean: 2, hx: 3, near: [184, 182], nb: [-8, 24], nrot: -12, far: [214, 188], fb: [4, 12], brow: 3, eyes: 'open', pk: 3, sho: -10, fa: [112, 0, 0], fb2: [168, 0, 0], grip: 0 };
 const BRUISER = {
@@ -41,8 +46,8 @@ const BRUISER = {
         ear: 8 * w(i, 4, -0.1),
         pk: -4 + 3 * w(i, 4, -0.15),
         pky: 2 * w(i, 4, -0.2),
-        fa: [120 + 30 * s, -15 * up(c), c > 0 ? -12 : s > 0.5 ? -10 : 0],
-        fb2: [160 - 30 * s, -15 * up(-c), c < 0 ? -12 : s < -0.5 ? -10 : 0],
+        fa: [120 + 30 * s, -15 * up(c), footAngle(c > 0, s > 0.5, -12, -10)],
+        fb2: [160 - 30 * s, -15 * up(-c), footAngle(c < 0, s < -0.5, -12, -10)],
         near: [112 - 30 * s, 206 - 4 * Math.abs(s)],
         nb: [-14, 10],
         nrot: -8 * s,
@@ -365,8 +370,8 @@ function clips(c, own) {
           ear: 9 * w(i, 4, -0.1),
           pk: 2.5 * w(i, 4, -0.15),
           sway: c.wl + 6 * w(i, 4, -0.2),
-          fa: [c.mid - 8 + c.st * s, -c.lift * up(k), k > 0 ? -14 : s > 0.5 ? -12 : 0],
-          fb2: [c.mid + 14 - c.st * s, -c.lift * up(-k), k < 0 ? -14 : s < -0.5 ? -12 : 0],
+          fa: [c.mid - 8 + c.st * s, -c.lift * up(k), footAngle(k > 0, s > 0.5, -14, -12)],
+          fb2: [c.mid + 14 - c.st * s, -c.lift * up(-k), footAngle(k < 0, s < -0.5, -14, -12)],
           near: add(c.carry, -c.sw * s, -3 * Math.abs(s)),
           nb: [-12, 8],
           nrot: -8 * s,

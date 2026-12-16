@@ -88,7 +88,7 @@ function bruiser(pose) {
 
 function tinkerer(pose) {
   const r = rig(pose, TR),
-    { p, L, W, U, t, tm, h, hm, g, gm } = r,
+    { p, L, t, tm, h, hm, g, gm } = r,
     S = '#b4c63d',
     S2 = '#d8df6c',
     CO = '#8f5a34',
@@ -151,6 +151,17 @@ function tinkerer(pose) {
   return r.out();
 }
 
+function sneakEyes(r) {
+  if (r.p.eyes === 'open')
+    return (
+      `<path d="M138,104 L162,112 Q158,121 148,120 Q138,118 138,104 Z M196,101 L175,112 Q178,120 185,119 Q194,116 196,101 Z" fill="#ffe86a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+          line('M151,109.5 l2.5,9 M185,108.4 l-2,9', INK, 4)
+    );
+  if (r.p.eyes === 'wide')
+    return `<circle cx="150" cy="111" r="10" fill="#ffe86a" stroke="${INK}" stroke-width="3"/><circle cx="184" cy="109" r="9" fill="#ffe86a" stroke="${INK}" stroke-width="3"/><circle cx="152" cy="112" r="3.4" fill="${INK}"/><circle cx="185" cy="110" r="3.2" fill="${INK}"/>`;
+  return `<g transform="translate(0 -1)">${r.eye(150, 112, 8) + r.eye(184, 110, 7.5)}</g>`.replaceAll(INK, '#ffe86a');
+}
+
 function sneak(pose) {
   const r = rig(pose, SR),
     { p, L, t, tm, h, hm } = r,
@@ -191,14 +202,7 @@ function sneak(pose) {
   const J = move(0, p.jaw * 0.5);
   h('M128,128 L104,138 L98,152 L114,148 L132,140 Z', 'TEAM', { lx: -3, ly: -3, T: turn(p.sway, 128, 134) });
   h('M129,122 C148,130 178,128 196,117 C198,138 180,149 160,149 C142,149 128,140 129,122 Z', 'TEAM', { lx: -5, ly: -5, T: J });
-  hm(
-    p.eyes === 'open'
-      ? `<path d="M138,104 L162,112 Q158,121 148,120 Q138,118 138,104 Z M196,101 L175,112 Q178,120 185,119 Q194,116 196,101 Z" fill="#ffe86a" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
-          line('M151,109.5 l2.5,9 M185,108.4 l-2,9', INK, 4)
-      : p.eyes === 'wide'
-        ? `<circle cx="150" cy="111" r="10" fill="#ffe86a" stroke="${INK}" stroke-width="3"/><circle cx="184" cy="109" r="9" fill="#ffe86a" stroke="${INK}" stroke-width="3"/><circle cx="152" cy="112" r="3.4" fill="${INK}"/><circle cx="185" cy="110" r="3.2" fill="${INK}"/>`
-        : `<g transform="translate(0 -1)">${r.eye(150, 112, 8) + r.eye(184, 110, 7.5)}</g>`.replaceAll(INK, '#ffe86a'),
-  );
+  hm(sneakEyes(r));
   r.near([108, 156], [27, 23, 18], mix(CL, '#8a78b0', 0.18), '#e8d6a8', S, 13);
   return r.out();
 }
