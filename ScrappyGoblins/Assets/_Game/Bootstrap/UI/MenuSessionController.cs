@@ -23,7 +23,7 @@ namespace ScrappyGoblins.Bootstrap.UI
     public sealed class MenuSessionController : IDisposable
     {
         public const string MenuScene = "MainMenu";
-        public const string ArenaScene = "Arena_Prototype";
+        public const string ArenaScene = "Arena_Desert";
         private readonly IMenuSession _session;
         private readonly Action<string> _navigate;
         private readonly IPersistentDataService _persistence;

@@ -6,6 +6,7 @@ using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Bootstrap.Sandbox;
 using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
@@ -37,6 +38,8 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             yield return null;
             var menu = Object.FindFirstObjectByType<MainMenuView>();
             Assert.IsNotNull(menu);
+            AudioManager audio = AudioManager.Ensure();
+            Assert.AreSame(audio.Library.MenuMusic, audio.CurrentMusic);
             foreach (var field in menu.GetComponentsInChildren<InputField>())
                 if (field.name == "ServerAddress") field.text = "not-an-ip";
             FindButton(menu.gameObject, "ConnectButton").onClick.Invoke();
@@ -44,9 +47,9 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsTrue(FindButton(menu.gameObject, "ConnectButton").interactable);
 
             FindButton(menu.gameObject, "PracticeButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
-            Assert.AreEqual("Arena_Prototype", SceneManager.GetActiveScene().name);
+            Assert.AreEqual("Arena_Desert", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionMode.OfflinePractice, MatchSessionManager.Instance.Current.Mode);
             Assert.IsNotNull(MatchSessionManager.Instance.LocalAssignment);
             // INT-001 local path: the arena builds the offline match for the session's seat and replaces the waiting HUD.
@@ -77,12 +80,22 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             float timeScale = Time.timeScale;
             ExecuteEvents.Execute(pause.gameObject, pointer, ExecuteEvents.pointerClickHandler);
             Assert.IsTrue(hud.IsModal);
+            Assert.AreSame(audio.Library.Arena("Arena_Prototype").Base, audio.CurrentMusic);
+            VolumeSliderView[] volumes = hud.GetComponentsInChildren<VolumeSliderView>();
+            Assert.AreEqual(4, volumes.Length, "The pause menu offers all four volumes.");
+            float music = AudioVolumes.Get(VolumeKind.Music);
+            volumes[(int)VolumeKind.Music].GetComponentInChildren<Slider>().value = 0.25f;
+            float changed = AudioVolumes.Get(VolumeKind.Music);
+            AudioVolumes.Set(VolumeKind.Music, music); // Restore before asserting: the setting outlives the test.
+            Assert.AreEqual(0.25f, changed, 1e-4f);
             Assert.AreEqual(timeScale, Time.timeScale, "The menu never pauses authoritative simulation.");
             FindButton(hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
             for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
+            Assert.AreSame(audio.Library.MenuMusic, audio.CurrentMusic);
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioManager>(FindObjectsSortMode.None).Length);
             Assert.IsTrue(installer == null, "Leaving the arena releases the local match with its scene.");
             Assert.IsTrue(FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton").interactable);
         }
@@ -166,7 +179,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Prototype"; i++) yield return null;
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match);
@@ -203,7 +216,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
 
             LocalSeat loser = installer.Match.Seats[0];
             var body = loser.Goblin.GetComponent<Rigidbody2D>();
-            body.position = new Vector2(-15.5f, -8.8f);
+            body.position = new Vector2(-47.2f, -13.2f);
             body.linearVelocity = new Vector2(0, -5);
             for (int i = 0; i < 300 && root.Hud.ShownResult == null; i++) yield return new WaitForFixedUpdate();
             yield return null;

@@ -20,14 +20,18 @@ namespace ScrappyGoblins.Gameplay.Terrain
         public TerrainMask Mask { get; }
         public IReadOnlyList<TerrainCarve> CarveHistory => _carveHistory;
 
+        /// <summary>Softness of the ground: multiplies the radius explosions dig. Digging by hand is not affected.</summary>
+        public float BlastScale { get; }
+
         /// <summary>0 is the authored baseline; each carve that removed at least one cell adds one.</summary>
         public ulong Revision { get; private set; }
 
-        public TerrainService(GameplayContext context, string terrainId, TerrainMask mask)
+        public TerrainService(GameplayContext context, string terrainId, TerrainMask mask, float blastScale = 1)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             TerrainId = string.IsNullOrWhiteSpace(terrainId) ? throw new ArgumentException("Terrain ID is required.", nameof(terrainId)) : terrainId;
             Mask = mask ?? throw new ArgumentNullException(nameof(mask));
+            BlastScale = blastScale > 0 ? blastScale : throw new ArgumentOutOfRangeException(nameof(blastScale));
         }
 
         /// <summary>

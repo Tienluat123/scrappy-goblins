@@ -1,0 +1,14 @@
+{
+  "name": "ScrappyGoblins.Bootstrap.Editor",
+  "rootNamespace": "ScrappyGoblins.Bootstrap.Editor",
+  "references": [
+    "ScrappyGoblins.Shared",
+    "ScrappyGoblins.Gameplay",
+    "ScrappyGoblins.Bootstrap"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "overrideReferences": true,
+  "autoReferenced": true
+}

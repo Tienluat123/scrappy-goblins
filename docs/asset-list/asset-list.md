@@ -1,6 +1,6 @@
 # Danh sách asset và tiêu chuẩn sản xuất
 
-**ART-001**, bước 4.7, phiên bản `0.4.1`, cập nhật 12/12/2026
+**ART-001**, bước 4.7, phiên bản `0.5.0`, cập nhật 16/12/2026
 
 Luật điều phối, cả nhóm đóng góp. **Draft** về kế hoạch sản xuất và hình ảnh; chuẩn kỹ thuật dùng cho prototype, cần nghiệm thu qua bộ asset mẫu.
 
@@ -11,7 +11,7 @@ Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệ
 | Nhóm | Phạm vi |
 | --- | --- |
 | Playable Characters | 4 |
-| Weapons | 12: 2 Basic, 6 Light, 4 Heavy |
+| Weapons | 12: 2 Basic, 6 Light, 4 Heavy; thêm công cụ Shovel |
 | Materials | 7, nguồn thu thập theo Material Data |
 | Character Abilities | 8, một số tác dụng còn Provisional |
 | Boss Types | 2, chi tiết chiêu còn Provisional |
@@ -22,7 +22,7 @@ Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệ
 | Sound Effects | 19 |
 | Visual Effects | 17 |
 | Music & Jingles | 4 |
-| Sổ chi tiết | 254 đầu ra/vai trò, không phải 254 hình hoặc file phải sản xuất độc lập |
+| Sổ chi tiết | 256 đầu ra/vai trò, không phải 254 hình hoặc file phải sản xuất độc lập |
 
 Ý tưởng hình ảnh không bổ sung gameplay.
 
@@ -98,6 +98,18 @@ Loop Idle, Walk, Fall và Victory; Aim giữ pose. Dig chỉ lặp khi có phả
 
 Nguồn vẽ quay phải, flip ngang khi cần. Character Pivot dùng Bottom Center; chân không nhảy vị trí khi đổi pose. Dành điểm gắn vũ khí và điểm ra đạn nhất quán, dùng tên `WeaponGrip` cho điểm cầm và `Muzzle` cho điểm ra đạn. Offset cụ thể theo hình từng vũ khí do Khoa xác nhận khi lắp mẫu.
 
+Mỗi nhân vật gồm bốn atlas cùng cách cắt. Clip đổi sprite của cả bốn `SpriteRenderer` cùng lúc, nên prefab phải đặt đúng tên object con dưới object gắn Animator:
+
+| Object | Atlas | Vai trò |
+| --- | --- | --- |
+| Object gắn Animator | `*_Atlas.png` | Thân và đầu trần |
+| `TeamAccent` | `*_TeamAccent.png` | Phụ kiện màu trắng, nhuộm màu đội |
+| `Headgear` | `*_Headgear.png` | Đồ đội đầu mặc định |
+| `Headgear/TeamAccent` | `*_HeadgearAccent.png` | Phần màu đội trên đồ đội đầu |
+| `HatAnchor` | Không có | Đỉnh đầu trần; clip đặt vị trí và góc theo từng frame |
+
+Thứ tự vẽ từ dưới lên theo bảng. Khi trang bị mũ của shop, tắt object `Headgear` và đặt sprite mũ dưới `HatAnchor`, pivot ở giữa vành mũ. Hình mặc định đã đúng tỷ lệ ở Scale 1, không kéo giãn như placeholder. Clip boss chỉ có lớp thân. Nguồn vẽ, cách xuất lại và mốc điểm cầm ở [scripts/art](../../scripts/art/README.md).
+
 **Không vẽ vũ khí cố định vào sprite nhân vật.** Mọi goblin dùng được cùng hệ vũ khí, hình vũ khí phải độc lập để thay và xoay góc ngắm. Animation/VFX phản ánh state đã xác nhận, không tự quyết định trừ máu, chi phí hoặc tạo đạn.
 
 ### 4.7.3.3 Unity import
@@ -157,6 +169,7 @@ Nhân vật cần sprite set, portrait, Animator và presentation prefab theo ma
 | GlueBomb | Bình kín có dấu keo dính; projectile |
 | RustyRocket | Ống rỉ sét, cánh giữ hướng; projectile |
 | ClusterBomb | Vỏ bom có các cụm nhỏ gắn ngoài, không chốt số bom con bằng art; đạn mẹ/con |
+| Shovel | Cán gỗ, lưỡi thép nhọn; không có projectile |
 | DrillRocket | Mũi khoan xoắn dễ nhận diện; projectile |
 | MagnetBomb | Nam châm và Crystal ở giữa; projectile |
 
@@ -182,7 +195,7 @@ Arena phân biệt đất phá được/bất hoại và mặt platform đi đư
 
 Mỗi kỹ năng có icon riêng và phản hồi vòng đời đã duyệt: tường tạo/thu/bị phá, turret đặt/bắn/bị phá, Drill Rush có vệt khoan. Heavy Body dùng Hit/knockback chung; Magnetic Collector phản hồi nhặt, không vẽ lực hút vật lý. Khi đối thủ gây damage lên Sneak đang Vanish, dùng biến thể dấu ! của Hit feedback (VFX-07), không hiện sprite/Hit animation hoặc thanh máu Sneak. Decoy ưu tiên dùng lại sprite Sneak; quyền hiển thị theo luật Vanish/Decoy ở 4.5. Hidden Treasure dùng phản hồi rơi/nhặt thêm Metal Scrap đã chốt, tái sử dụng ItemCollection; không phụ thuộc con số xác suất để sản xuất icon/VFX.
 
-Boss cần Idle/Attack/Hit/Death, dùng lại Health Bar và hiệu ứng cảnh báo/nổ. Meteor có cảnh báo/impact; Power Ring hiển thị cường hóa projectile; sạt lở dùng bụi/mảnh đất. Vùng cảnh báo, keo/hút và vòng đời hiệu ứng phải khớp profile được duyệt, không tự quyết định collider hoặc lịch sự kiện.
+Boss nhỏ là thùng bom đi bộ, pivot giữa đáy. Boss lớn là rồng robot bay, pivot giữa thân; clip Death vỡ ngay trên không nên không cần mặt đất; riêng clip Idle chạy 20 FPS cho mượt vì hình lớn và luôn hiện. Cả hai là đề xuất concept. Boss cần Idle/Attack/Hit/Death, dùng lại Health Bar và hiệu ứng cảnh báo/nổ. Meteor có cảnh báo/impact; Power Ring hiển thị cường hóa projectile; sạt lở dùng bụi/mảnh đất. Vùng cảnh báo, keo/hút và vòng đời hiệu ứng phải khớp profile được duyệt, không tự quyết định collider hoặc lịch sự kiện.
 
 ### 4.7.4.4 UI, audio và VFX
 

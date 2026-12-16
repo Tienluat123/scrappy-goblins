@@ -1,0 +1,1868 @@
+fileFormatVersion: 2
+guid: 70214fed25aa74ec898262e25eaf0888
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4626041752852249545
+    second: Bruiser_TeamAccent_0
+  - first:
+      213: 1586605326393990140
+    second: Bruiser_TeamAccent_1
+  - first:
+      213: 7846077450524166549
+    second: Bruiser_TeamAccent_2
+  - first:
+      213: 7441161264533861362
+    second: Bruiser_TeamAccent_3
+  - first:
+      213: 4179129221219317495
+    second: Bruiser_TeamAccent_4
+  - first:
+      213: -316109183106397601
+    second: Bruiser_TeamAccent_5
+  - first:
+      213: 8522945813498843229
+    second: Bruiser_TeamAccent_6
+  - first:
+      213: -8407046611895152536
+    second: Bruiser_TeamAccent_7
+  - first:
+      213: -8702488799545708280
+    second: Bruiser_TeamAccent_8
+  - first:
+      213: -5911013208993486169
+    second: Bruiser_TeamAccent_9
+  - first:
+      213: 6320874225931153008
+    second: Bruiser_TeamAccent_10
+  - first:
+      213: 131161434261181459
+    second: Bruiser_TeamAccent_11
+  - first:
+      213: -7183504691868468508
+    second: Bruiser_TeamAccent_12
+  - first:
+      213: 2660880758436902273
+    second: Bruiser_TeamAccent_13
+  - first:
+      213: -1883549760186369293
+    second: Bruiser_TeamAccent_14
+  - first:
+      213: -3141417109708279930
+    second: Bruiser_TeamAccent_15
+  - first:
+      213: 2168106567751071629
+    second: Bruiser_TeamAccent_16
+  - first:
+      213: -5873821872940649659
+    second: Bruiser_TeamAccent_17
+  - first:
+      213: -8809178502768771070
+    second: Bruiser_TeamAccent_18
+  - first:
+      213: 9077665911050922194
+    second: Bruiser_TeamAccent_19
+  - first:
+      213: -1957584389025465572
+    second: Bruiser_TeamAccent_20
+  - first:
+      213: 6865074879975400544
+    second: Bruiser_TeamAccent_21
+  - first:
+      213: -4876916479157530358
+    second: Bruiser_TeamAccent_22
+  - first:
+      213: -6138300169186112949
+    second: Bruiser_TeamAccent_23
+  - first:
+      213: 5630773363344005669
+    second: Bruiser_TeamAccent_24
+  - first:
+      213: 2998835197033416471
+    second: Bruiser_TeamAccent_25
+  - first:
+      213: -7069223502937513851
+    second: Bruiser_TeamAccent_26
+  - first:
+      213: -2181121026291877694
+    second: Bruiser_TeamAccent_27
+  - first:
+      213: -2814696105234201819
+    second: Bruiser_TeamAccent_28
+  - first:
+      213: -5341230252167666212
+    second: Bruiser_TeamAccent_29
+  - first:
+      213: 1245751856919546395
+    second: Bruiser_TeamAccent_30
+  - first:
+      213: 8561398676581061012
+    second: Bruiser_TeamAccent_31
+  - first:
+      213: -2346526861808698722
+    second: Bruiser_TeamAccent_32
+  - first:
+      213: -8026134939735213099
+    second: Bruiser_TeamAccent_33
+  - first:
+      213: -862421227909000691
+    second: Bruiser_TeamAccent_34
+  - first:
+      213: 4316906909863896642
+    second: Bruiser_TeamAccent_35
+  - first:
+      213: 7557147374384069288
+    second: Bruiser_TeamAccent_36
+  - first:
+      213: 4401307801581524125
+    second: Bruiser_TeamAccent_37
+  - first:
+      213: 1374554673064959510
+    second: Bruiser_TeamAccent_38
+  - first:
+      213: 2697632325708422980
+    second: Bruiser_TeamAccent_39
+  - first:
+      213: -691910371451248701
+    second: Bruiser_TeamAccent_40
+  - first:
+      213: -8623074398764517936
+    second: Bruiser_TeamAccent_41
+  - first:
+      213: 2026364884365712018
+    second: Bruiser_TeamAccent_42
+  - first:
+      213: 8803114177518449760
+    second: Bruiser_TeamAccent_43
+  - first:
+      213: 4950060793529080725
+    second: Bruiser_TeamAccent_44
+  - first:
+      213: 7075734849645436448
+    second: Bruiser_TeamAccent_45
+  - first:
+      213: 1508277885411593330
+    second: Bruiser_TeamAccent_46
+  - first:
+      213: 1301030145046433838
+    second: Bruiser_TeamAccent_47
+  - first:
+      213: 5350306126389715507
+    second: Bruiser_TeamAccent_48
+  - first:
+      213: 7629129687354976112
+    second: Bruiser_TeamAccent_49
+  - first:
+      213: -1430011709468402078
+    second: Bruiser_TeamAccent_50
+  - first:
+      213: 2313753002835798070
+    second: Bruiser_TeamAccent_51
+  - first:
+      213: 716832496108241390
+    second: Bruiser_TeamAccent_52
+  - first:
+      213: -2688381292110747888
+    second: Bruiser_TeamAccent_53
+  - first:
+      213: 2405138674223931833
+    second: Bruiser_TeamAccent_54
+  - first:
+      213: 3593845442531205763
+    second: Bruiser_TeamAccent_55
+  - first:
+      213: 5668117740757550058
+    second: Bruiser_TeamAccent_56
+  - first:
+      213: -8101270213807822188
+    second: Bruiser_TeamAccent_57
+  - first:
+      213: -6311419567557051620
+    second: Bruiser_TeamAccent_58
+  - first:
+      213: 3557758051625649900
+    second: Bruiser_TeamAccent_59
+  - first:
+      213: 5744880702424255138
+    second: Bruiser_TeamAccent_60
+  - first:
+      213: -3921375820141675593
+    second: Bruiser_TeamAccent_61
+  - first:
+      213: -5567665992289129129
+    second: Bruiser_TeamAccent_62
+  - first:
+      213: 1763836946801131769
+    second: Bruiser_TeamAccent_63
+  - first:
+      213: -7368636455076715771
+    second: Bruiser_TeamAccent_64
+  - first:
+      213: 376970085381333105
+    second: Bruiser_TeamAccent_65
+  - first:
+      213: -5226790617126444563
+    second: Bruiser_TeamAccent_66
+  - first:
+      213: -1568291063974825636
+    second: Bruiser_TeamAccent_67
+  - first:
+      213: -5621273079518691760
+    second: Bruiser_TeamAccent_68
+  - first:
+      213: 7438885713053257806
+    second: Bruiser_TeamAccent_69
+  - first:
+      213: 5850329745081752782
+    second: Bruiser_TeamAccent_70
+  - first:
+      213: 2684346683149655540
+    second: Bruiser_TeamAccent_71
+  - first:
+      213: -2828789869070094465
+    second: Bruiser_TeamAccent_72
+  - first:
+      213: 2195711321532984510
+    second: Bruiser_TeamAccent_73
+  - first:
+      213: -1540720699049129112
+    second: Bruiser_TeamAccent_74
+  - first:
+      213: -545335712339615448
+    second: Bruiser_TeamAccent_75
+  - first:
+      213: -8807544871847275881
+    second: Bruiser_TeamAccent_76
+  - first:
+      213: 2693817491369858178
+    second: Bruiser_TeamAccent_77
+  - first:
+      213: -3168296209092489837
+    second: Bruiser_TeamAccent_78
+  - first:
+      213: 106837392554793277
+    second: Bruiser_TeamAccent_79
+  - first:
+      213: -3496009395168098894
+    second: Bruiser_TeamAccent_80
+  - first:
+      213: -7945320425492557973
+    second: Bruiser_TeamAccent_81
+  - first:
+      213: 7725415966616336778
+    second: Bruiser_TeamAccent_82
+  - first:
+      213: 9090779082651061156
+    second: Bruiser_TeamAccent_83
+  - first:
+      213: 5478117182209380710
+    second: Bruiser_TeamAccent_84
+  - first:
+      213: -7859806476917154804
+    second: Bruiser_TeamAccent_85
+  - first:
+      213: 6296778911694580206
+    second: Bruiser_TeamAccent_86
+  - first:
+      213: -4338194678215385260
+    second: Bruiser_TeamAccent_87
+  - first:
+      213: -917624749968213467
+    second: Bruiser_TeamAccent_88
+  - first:
+      213: -1892704114637987476
+    second: Bruiser_TeamAccent_89
+  - first:
+      213: -2297122819794014276
+    second: Bruiser_TeamAccent_90
+  - first:
+      213: -8551373587197099143
+    second: Bruiser_TeamAccent_91
+  - first:
+      213: -2857515941073039976
+    second: Bruiser_TeamAccent_92
+  - first:
+      213: -2227668278072325225
+    second: Bruiser_TeamAccent_93
+  - first:
+      213: 7703110308286302261
+    second: Bruiser_TeamAccent_94
+  - first:
+      213: 9215305323840899907
+    second: Bruiser_TeamAccent_95
+  - first:
+      213: 962021039523286310
+    second: Bruiser_TeamAccent_96
+  - first:
+      213: -2890786520631681364
+    second: Bruiser_TeamAccent_97
+  - first:
+      213: -7770719645638694192
+    second: Bruiser_TeamAccent_98
+  - first:
+      213: 83823810987549266
+    second: Bruiser_TeamAccent_99
+  - first:
+      213: -2584901696635292624
+    second: Bruiser_TeamAccent_100
+  - first:
+      213: 3834267652906181172
+    second: Bruiser_TeamAccent_101
+  - first:
+      213: 5622129742626180574
+    second: Bruiser_TeamAccent_102
+  - first:
+      213: 7758886544974145757
+    second: Bruiser_TeamAccent_103
+  - first:
+      213: 8962874012601514801
+    second: Bruiser_TeamAccent_104
+  - first:
+      213: 2763118203355369373
+    second: Bruiser_TeamAccent_105
+  - first:
+      213: -5139657647296852239
+    second: Bruiser_TeamAccent_106
+  - first:
+      213: -4742435009725675743
+    second: Bruiser_TeamAccent_107
+  - first:
+      213: 5635408140408557547
+    second: Bruiser_TeamAccent_108
+  - first:
+      213: 5697555779183399359
+    second: Bruiser_TeamAccent_109
+  - first:
+      213: -7486640513875522708
+    second: Bruiser_TeamAccent_110
+  - first:
+      213: -2784503694154161852
+    second: Bruiser_TeamAccent_111
+  - first:
+      213: 2529962196048467533
+    second: Bruiser_TeamAccent_112
+  - first:
+      213: 833219492164564956
+    second: Bruiser_TeamAccent_113
+  - first:
+      213: -942226943606780534
+    second: Bruiser_TeamAccent_114
+  - first:
+      213: 1888622744308277299
+    second: Bruiser_TeamAccent_115
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: BruiserAccent_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df3e41122b24547c38ae4e3806970647
+      internalID: 1405671836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4443209bae1764e2ea2b63e611bbedaf
+      internalID: -304389991
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b7198d80d4fe74d8288787f758c31921
+      internalID: -200326739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eb9741a7b97c44b2a9e4c9729135edcc
+      internalID: -579372098
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6f8fc0519def4785b36f5fd3b369917
+      internalID: 927570981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7896d61c90af34570983da4abd66cd3b
+      internalID: -1351749207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 54d0ed1e0a6d14b4db231f9c7bceaf6a
+      internalID: 396061031
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 896
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 30a602326c1bf49568b84b62b8559a93
+      internalID: -679134236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec8dde3b7d2264174a42f99aa404ad34
+      internalID: 1063691199
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8504fcc002cc4399a2ab4527fd87267
+      internalID: -1045548170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c115f3c979a94a159037cdf5c61adfa
+      internalID: 1372247654
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 468fa1dd9da2e492fad8fdb57891f58f
+      internalID: -249874935
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6ee8d176ea17b43a78c0733d9353c010
+      internalID: -1756861086
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4acfbe3f3bbed44df9835e7b387697c7
+      internalID: -1315878185
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e9d0c311c554248c986dcda0b582190f
+      internalID: 1014586756
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 768
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 19e567ee3ed6f4731988cf6e6bf395f6
+      internalID: -2011747971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f0d1b93efe60345b4819f5a32a456b26
+      internalID: 192049018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bbdf38193eae44a38aa80ae650876eb3
+      internalID: -157575951
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Land_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f4fb1bf6b7cc645ad9aab7b2e9ff8318
+      internalID: 783801695
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Land_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 384b66b21b9c04be4a168ec9a10b7832
+      internalID: 665294056
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bec02b5af28c04b54a2df6b020caa5b8
+      internalID: -196037994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fe2727cafa9e64deeae31801d3143fef
+      internalID: 173721527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 213c91cec16504e47b1b14a6cf906e1f
+      internalID: -1686933943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 640
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 16de852a522aa420881c7e5ff1ee5931
+      internalID: -1168340801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 479f9505607d240b39f36631f93a8f78
+      internalID: -460206902
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f3323099ee891466285a935485c48cec
+      internalID: -1468051801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Death_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df9defe1a2bcc40aa92be60825b2fbd8
+      internalID: 1273507003
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Death_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6e0f92cf6a13e463298de8aa1fa0e430
+      internalID: 1826799171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Death_03
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e7b3002e737443908d14d40811cab22
+      internalID: -281339458
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Death_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b027a3e0c500f4ba08c136d987b27019
+      internalID: -508700877
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Death_05
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8688dceabaa764a60ad2b2a0f0765a08
+      internalID: 2023830516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Death_06
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 512
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6170568123e4421399097fc48b1e067
+      internalID: -1775571983
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 618615601e60e476a8f61fe386107402
+      internalID: 745392973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c3e32ba868639476d8701b7bcd08ad7d
+      internalID: 2084494623
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a86bcd0fbb1f48beac72bbfadd57ff7
+      internalID: -337252969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d0cef6c22c5564fd78ea49b06c56c7c8
+      internalID: -445994226
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 716cdd393ce7c437680e1e555eadfd79
+      internalID: 633137555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0cd109aaf17c6427f9652d7e9c1f626e
+      internalID: 2138849301
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71892b5d643724be5a79752aba5e49b3
+      internalID: 979681687
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 384
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 935618e87152d4024bacdefdf783f92f
+      internalID: 1674172697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e972301c3b9fd41e98a299fb6e6c4898
+      internalID: 1641977662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6b79c7c2fa254483bc19aa837078cff
+      internalID: -1382070619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 33f7fd03a6487479ea5e53e27aca629d
+      internalID: 410940972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7b4a4a3a15e8749d1ad9ba320fde5cbe
+      internalID: -496325209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bd23ff8a2fd7648ddbbcbe6b05c7ac73
+      internalID: -6926988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e4aa80c99718a46c582cf49d42b2f204
+      internalID: -1872135766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8235bd24962714720b1b16292673784e
+      internalID: 1785045467
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 256
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df45150a6690843ba9223f68631a2cda
+      internalID: -840343901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7aefce938206d45c1b2722aad76ccb99
+      internalID: -886911309
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8bf009ce8acff41b89085050c7ca2d6b
+      internalID: -812005132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82de299f875c54af1b359903afc71977
+      internalID: -1317865097
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7ad6093d6e6d24ba2a196035cc1db43e
+      internalID: -92823341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0ba501dd08974494aa99bd2d6cfaefa6
+      internalID: 432789140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4162b26e870a43e2b7c3a417a512cfc
+      internalID: -2130311980
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8d078dbee5404d3a86c157bf75db962
+      internalID: -803030849
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 128
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05bea3a13069042eaba4d2bd16ed853f
+      internalID: -1981933688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c428c84a44f0d4fe78f95aae3bb76714
+      internalID: -1967112704
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d038f91fbee1e4ffa83b96470699ea02
+      internalID: 625556336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37ee51277379949fda89de1b65fa583b
+      internalID: -1886534337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bb11c180e5d1b4d0bb733a9583256672
+      internalID: 1149943590
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BruiserAccent_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1c9602a0cdabb41edaf5739331b9c24c
+      internalID: -723038813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: fa289b3bed0ab470ea32d41180ba5134
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      BruiserAccent_Ability_01: 1674172697
+      BruiserAccent_Ability_02: 1641977662
+      BruiserAccent_Ability_03: -1382070619
+      BruiserAccent_Ability_04: 410940972
+      BruiserAccent_Aim_01: -196037994
+      BruiserAccent_Craft_01: 633137555
+      BruiserAccent_Craft_02: 2138849301
+      BruiserAccent_Craft_03: 979681687
+      BruiserAccent_Death_01: 1273507003
+      BruiserAccent_Death_02: 1826799171
+      BruiserAccent_Death_03: -281339458
+      BruiserAccent_Death_04: -508700877
+      BruiserAccent_Death_05: 2023830516
+      BruiserAccent_Death_06: -1775571983
+      BruiserAccent_Defeat_01: 625556336
+      BruiserAccent_Defeat_02: -1886534337
+      BruiserAccent_Defeat_03: 1149943590
+      BruiserAccent_Defeat_04: -723038813
+      BruiserAccent_Dig_01: 745392973
+      BruiserAccent_Dig_02: 2084494623
+      BruiserAccent_Dig_03: -337252969
+      BruiserAccent_Dig_04: -445994226
+      BruiserAccent_Fall_01: 192049018
+      BruiserAccent_Fall_02: -157575951
+      BruiserAccent_Fire_01: 173721527
+      BruiserAccent_Fire_02: -1686933943
+      BruiserAccent_Fire_03: -1168340801
+      BruiserAccent_Hit_01: -460206902
+      BruiserAccent_Hit_02: -1468051801
+      BruiserAccent_Idle_01: 1405671836
+      BruiserAccent_Idle_02: -304389991
+      BruiserAccent_Idle_03: -200326739
+      BruiserAccent_Idle_04: -579372098
+      BruiserAccent_Idle_05: 927570981
+      BruiserAccent_Idle_06: -1351749207
+      BruiserAccent_Jump_01: 1014586756
+      BruiserAccent_Jump_02: -2011747971
+      BruiserAccent_Land_01: 783801695
+      BruiserAccent_Land_02: 665294056
+      BruiserAccent_PickUp_01: -496325209
+      BruiserAccent_PickUp_02: -6926988
+      BruiserAccent_PickUp_03: -1872135766
+      BruiserAccent_PickUp_04: 1785045467
+      BruiserAccent_Throw_01: -840343901
+      BruiserAccent_Throw_02: -886911309
+      BruiserAccent_Throw_03: -812005132
+      BruiserAccent_Throw_04: -1317865097
+      BruiserAccent_Victory_01: -92823341
+      BruiserAccent_Victory_02: 432789140
+      BruiserAccent_Victory_03: -2130311980
+      BruiserAccent_Victory_04: -803030849
+      BruiserAccent_Victory_05: -1981933688
+      BruiserAccent_Victory_06: -1967112704
+      BruiserAccent_Walk_01: 396061031
+      BruiserAccent_Walk_02: -679134236
+      BruiserAccent_Walk_03: 1063691199
+      BruiserAccent_Walk_04: -1045548170
+      BruiserAccent_Walk_05: 1372247654
+      BruiserAccent_Walk_06: -249874935
+      BruiserAccent_Walk_07: -1756861086
+      BruiserAccent_Walk_08: -1315878185
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

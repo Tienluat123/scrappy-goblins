@@ -73,7 +73,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Camera.GameplayCameraRig
   _minimumSize: 3
-  _maximumSize: 12
-  _initialSize: 4.5
+  _maximumSize: 18
+  _initialSize: 12
   _zoomSensitivity: 0.01
   _resolvePadding: 1

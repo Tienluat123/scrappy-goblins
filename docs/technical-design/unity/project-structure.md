@@ -50,12 +50,12 @@ Assets/
 │   ├── Online/
 │   │   └── Networking/, MatchServer/, Nakama/
 │   ├── Presentation/
-│   │   └── Input/, UI/, Camera/, Animation/, Audio/, VFX/
+│   │   └── Input/, UI/, Camera/, Environment/, Animation/, Audio/, VFX/
 │   ├── Content/
 │   │   ├── Characters/     Bruiser/, Tinkerer/, Sneak/, Shared/
 │   │   │                  Digger/ (dự kiến)
 │   │   ├── Weapons/        Light/, Heavy/, Tools/
-│   │   ├── Arenas/         Shared/
+│   │   ├── Arenas/         Shared/, Prototype/, Desert/, Sandbox/
 │   │   ├── Items/          Scrap/, SupplyCrate/, GoldChest/
 │   │   │                  Materials/ (dự kiến cho MAT-02–07)
 │   │   ├── Environment/    Boss/, Meteor/, PowerRing/

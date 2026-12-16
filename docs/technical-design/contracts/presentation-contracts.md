@@ -304,7 +304,7 @@ Luật phụ trách MOD-25. Camera nhận target/position được phép theo d�
 
 Camera không đổi vị trí goblin hoặc đồng bộ góc nhìn giữa người chơi. Focus impact/shake chỉ đưa vào khi được duyệt, chưa bổ sung hiệu ứng bắt buộc.
 
-`GameplayCameraRig` dùng Cinemachine và bounds của arena. Trong Act, camera chỉ tự theo đạn của actor đang điều khiển, không bị đạn đồng đội kéo đi. Trong Resolve, camera xem chung các đạn được phép đọc; khi không còn đạn thì dùng Movement của actor có trong VisibleCharacters. Auto framing chỉ zoom ra khi cần, không ép zoom gần hơn mức người chơi chọn. Giữ view cuối của đạn một nhịp ngắn rồi quay lại; pan/zoom hoặc FOLLOW có thể ghi đè. Chuyển zoom có làm mượt; hotseat Sandbox_Match giữ vị trí camera hiện tại và mức zoom khi đổi người điều khiển.
+`GameplayCameraRig` dùng Cinemachine và bounds của arena. Mức zoom lúc vào trận là Size 12 và góc nhìn được vượt mép arena 5 u, để goblin ở gần mép không bị HUD che. Trong Act, camera chỉ tự theo đạn của actor đang điều khiển, không bị đạn đồng đội kéo đi. Trong Resolve, camera xem chung các đạn được phép đọc; khi không còn đạn thì dùng Movement của actor có trong VisibleCharacters. Auto framing chỉ zoom ra khi cần, không ép zoom gần hơn mức người chơi chọn. Giữ view cuối của đạn một nhịp ngắn rồi quay lại; pan/zoom hoặc FOLLOW có thể ghi đè. Chuyển zoom có làm mượt; hotseat Sandbox_Match giữ vị trí camera hiện tại và mức zoom khi đổi người điều khiển.
 
 Overview tính giới hạn zoom từ kích thước arena và tỷ lệ Game View để khung hẹp vẫn xem hết map. Nút camera không nhận selection của EventSystem nên không hủy nạp lực đang giữ; modal vẫn chặn điều khiển camera. Snapshot client phải được MOD-19 lọc trước; camera không tự dò đối tượng ẩn hoặc đổi state gameplay. Chưa thêm shake hoặc focus impact.
 
@@ -347,6 +347,10 @@ MOD-27 do nhóm phụ trách, Luật tích hợp. Nhận event đã xác nhận 
 Với Sneak đang Vanish, đội đối thủ chỉ nhận phản hồi trúng đòn đã được MOD-19 lọc theo Core Rules 4.5.4: hiện dấu ! tại điểm tác động công bố sau khi server xác nhận mất máu. Không hiện sprite, Hit animation, tên, Health hoặc số damage của Sneak. Dấu đứng yên, hết sau thời gian cấu hình và chống lặp theo event; không tự suy đoán trúng đòn từ Client.
 
 Cùng EventId không phát lại hiệu ứng. Mở HUD không phát lại vụ nổ đã hết. Hiệu ứng không tạo damage, loot hoặc thay đổi kết quả.
+
+Âm thanh không có event riêng được suy ra từ snapshot đang vẽ: bước chân, nhảy, tiếp đất và đạn chạm đích không nổ. `TerrainChanged` không trùng vị trí vụ nổ vừa phát là tiếng đào. Lớp nhạc tăng cường bật từ vòng bắt đầu Late-game Pressure (Game Data 4.6.1).
+
+Mixer có bốn mức Master, Music, SFX và Voice. Dedicated server không tạo bộ phát âm thanh. Clip, âm lượng và nhạc theo ArenaId nằm trong asset `AudioLibrary`; arena chưa khai báo dùng nhạc của arena đầu tiên.
 
 UI-003 dùng `GameplayFeedbackPresenter` lọc theo MatchId và chống lặp theo EventId cho DamageApplied, ProjectileExploded và TurnStarted; sau MatchEnded không phát thêm. `GameplayFeedbackView` vẽ vòng nổ, vòng trúng và số damage placeholder; banner đổi lượt nằm trên HUD. `ClientPresentationRoot.Release()` hủy đăng ký và xóa mọi hiệu ứng còn sống nên quay lại menu không để lại hay nhân đôi phản hồi. Lọc phản hồi Sneak/Vanish vẫn thuộc MOD-19 khi có GP-008.
 
