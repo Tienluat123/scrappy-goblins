@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using ScrappyGoblins.Online.Auth;
+using ScrappyGoblins.Shared;
+
+namespace ScrappyGoblins.Tests.EditMode
+{
+    public sealed class NakamaAuthTests
+    {
+        private string _tempDir;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _tempDir = Path.Combine(Path.GetTempPath(), "sg-be002-edit-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_tempDir);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (Directory.Exists(_tempDir))
+            {
+                Directory.Delete(_tempDir, recursive: true);
+            }
+        }
+
+        [Test]
+        public void RegisterSignOutAndSignIn_RoundTripWorksAndRejectsDuplicate()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            AuthResult reg = auth.RegisterAsync("khoi_dev", "password123", "Khoi").GetAwaiter().GetResult();
+            Assert.IsTrue(reg.IsSuccess, reg.Message);
+            Assert.AreEqual(AuthStatus.Authenticated, auth.CurrentState.Status);
+            Assert.AreEqual("Khoi", reg.Profile.DisplayName);
+            Assert.IsFalse(reg.Profile.IsGuest);
+
+            // Duplicate registration must fail cleanly.
+            AuthResult dup = auth.RegisterAsync("khoi_dev", "password123").GetAwaiter().GetResult();
+            Assert.IsFalse(dup.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.AccountAlreadyExists, dup.ErrorCode);
+
+            // Sign out and sign back in.
+            auth.SignOutAsync().GetAwaiter().GetResult();
+            Assert.AreEqual(AuthStatus.SignedOut, auth.CurrentState.Status);
+            Assert.IsFalse(store.Load().HasSessionTokens);
+
+            AuthResult signIn = auth.SignInAsync("khoi_dev", "password123").GetAwaiter().GetResult();
+            Assert.IsTrue(signIn.IsSuccess, signIn.Message);
+            Assert.AreEqual("Khoi", signIn.Profile.DisplayName);
+            Assert.IsTrue(store.Load().HasSessionTokens);
+        }
+
+        [Test]
+        public void ValidationAndBadCredentials_ReturnClearErrors()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            Assert.AreEqual(AuthErrorCode.InvalidInput,
+                auth.RegisterAsync("ab", "password123").GetAwaiter().GetResult().ErrorCode);
+            Assert.AreEqual(AuthErrorCode.InvalidInput,
+                auth.RegisterAsync("bad user!", "password123").GetAwaiter().GetResult().ErrorCode);
+            Assert.AreEqual(AuthErrorCode.InvalidInput,
+                auth.RegisterAsync("validuser", "short").GetAwaiter().GetResult().ErrorCode);
+            Assert.AreEqual(AuthErrorCode.InvalidInput,
+                auth.RegisterAsync("validuser", "password123", "bad\nname").GetAwaiter().GetResult().ErrorCode);
+
+            auth.RegisterAsync("validuser", "password123").GetAwaiter().GetResult();
+            auth.SignOutAsync().GetAwaiter().GetResult();
+
+            AuthResult wrongPass = auth.SignInAsync("validuser", "wrongpassword").GetAwaiter().GetResult();
+            Assert.IsFalse(wrongPass.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.InvalidCredentials, wrongPass.ErrorCode);
+        }
+
+        [Test]
+        public void GuestLogin_PersistsDeviceIdAcrossSignOutAndRestart()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store1 = new FileAuthTokenStore(_tempDir);
+            var auth1 = new NakamaAuthService(backend, store1, () => backend.NowUtc);
+
+            AuthResult guest1 = auth1.SignInAsGuestAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(guest1.IsSuccess, guest1.Message);
+            Assert.IsTrue(guest1.Profile.IsGuest);
+            string deviceId = store1.Load().DeviceId;
+            Assert.IsFalse(string.IsNullOrEmpty(deviceId));
+
+            auth1.SignOutAsync().GetAwaiter().GetResult();
+            Assert.AreEqual(deviceId, store1.Load().DeviceId);
+
+            var store2 = new FileAuthTokenStore(_tempDir);
+            var auth2 = new NakamaAuthService(backend, store2, () => backend.NowUtc);
+            AuthResult guest2 = auth2.SignInAsGuestAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(guest2.IsSuccess);
+            Assert.AreEqual(guest1.Profile.UserId, guest2.Profile.UserId);
+        }
+
+        [Test]
+        public void SessionRestoreAndRefresh_HandleValidExpiredAndRevokedTokens()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth1 = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            Assert.IsTrue(auth1.RegisterAsync("luat_dev", "password123", "Luat").GetAwaiter().GetResult().IsSuccess);
+            string originalAuth = store.Load().AuthToken;
+
+            // 1. Valid token restores directly.
+            var auth2 = new NakamaAuthService(backend, new FileAuthTokenStore(_tempDir), () => backend.NowUtc);
+            AuthResult restored = auth2.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(restored.IsSuccess, restored.Message);
+            Assert.AreEqual("Luat", restored.Profile.DisplayName);
+
+            // 2. Access token expired, refresh token still valid -> refreshes and persists new token.
+            backend.NowUtc = backend.NowUtc.AddHours(3);
+            var auth3 = new NakamaAuthService(backend, new FileAuthTokenStore(_tempDir), () => backend.NowUtc);
+            AuthResult refreshed = auth3.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(refreshed.IsSuccess, refreshed.Message);
+            Assert.AreNotEqual(originalAuth, store.Load().AuthToken);
+
+            // 3. Server revokes token (401) -> clears tokens and returns SessionExpired.
+            backend.RevokeAllTokens();
+            var auth4 = new NakamaAuthService(backend, new FileAuthTokenStore(_tempDir), () => backend.NowUtc);
+            AuthResult revoked = auth4.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsFalse(revoked.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.SessionExpired, revoked.ErrorCode);
+            Assert.IsFalse(store.Load().HasSessionTokens);
+
+            // 4. Refresh token expired -> clears tokens and returns SessionExpired.
+            backend.Unrevoke();
+            Assert.IsTrue(auth4.SignInAsync("luat_dev", "password123").GetAwaiter().GetResult().IsSuccess);
+            backend.NowUtc = backend.NowUtc.AddDays(10);
+            var auth5 = new NakamaAuthService(backend, new FileAuthTokenStore(_tempDir), () => backend.NowUtc);
+            AuthResult expired = auth5.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsFalse(expired.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.SessionExpired, expired.ErrorCode);
+            Assert.IsFalse(store.Load().HasSessionTokens);
+        }
+
+        [Test]
+        public void BackendUnavailable_OffersOfflineFallbackAndPreservesTokens()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            Assert.IsTrue(auth.RegisterAsync("khoa_dev", "password123").GetAwaiter().GetResult().IsSuccess);
+            string savedToken = store.Load().AuthToken;
+
+            backend.SimulateNetworkOutage = true;
+            var restarted = new NakamaAuthService(backend, new FileAuthTokenStore(_tempDir), () => backend.NowUtc);
+            AuthResult restoreOutage = restarted.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsFalse(restoreOutage.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.BackendUnavailable, restoreOutage.ErrorCode);
+            Assert.IsTrue(restoreOutage.OfflineFallbackAvailable);
+            Assert.AreEqual(savedToken, store.Load().AuthToken);
+
+            AuthResult signInOutage = restarted.SignInAsync("khoa_dev", "password123").GetAwaiter().GetResult();
+            Assert.IsFalse(signInOutage.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.BackendUnavailable, signInOutage.ErrorCode);
+            Assert.IsTrue(signInOutage.OfflineFallbackAvailable);
+
+            restarted.EnterOfflineMode();
+            Assert.AreEqual(AuthStatus.Offline, restarted.CurrentState.Status);
+            Assert.IsTrue(restarted.CurrentState.CanPlayOffline);
+        }
+
+        [Test]
+        public void ProfileReadAndWrite_UpdatesDisplayName()
+        {
+            var backend = new FakeNakamaAuthBackend();
+            var store = new FileAuthTokenStore(_tempDir);
+            var auth = new NakamaAuthService(backend, store, () => backend.NowUtc);
+
+            Assert.AreEqual(AuthErrorCode.Unauthorized,
+                auth.UpdateDisplayNameAsync("NewName").GetAwaiter().GetResult().ErrorCode);
+
+            Assert.IsTrue(auth.RegisterAsync("goblin_one", "password123", "OldName").GetAwaiter().GetResult().IsSuccess);
+            ProfileResult updated = auth.UpdateDisplayNameAsync("CaptainScrap").GetAwaiter().GetResult();
+            Assert.IsTrue(updated.IsSuccess, updated.Message);
+            Assert.AreEqual("CaptainScrap", updated.Profile.DisplayName);
+            Assert.AreEqual("CaptainScrap", auth.CurrentProfile.DisplayName);
+
+            ProfileResult fetched = auth.GetProfileAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(fetched.IsSuccess);
+            Assert.AreEqual("CaptainScrap", fetched.Profile.DisplayName);
+        }
+
+        [Test]
+        public void NakamaConfigAndTokenStore_ResolvePrecedenceAndRecoverCorruptFile()
+        {
+            ResolvedNakamaEndpoint defaults = NakamaConfig.Resolve(Array.Empty<string>(), _ => null, allowInsecureHttp: true);
+            Assert.AreEqual("http", defaults.Scheme);
+            Assert.AreEqual("127.0.0.1", defaults.Host);
+            Assert.AreEqual(7350, defaults.Port);
+
+            ResolvedNakamaEndpoint release = NakamaConfig.Resolve(Array.Empty<string>(), _ => null, allowInsecureHttp: false);
+            Assert.AreEqual("https", release.Scheme);
+
+            ResolvedNakamaEndpoint cliWins = NakamaConfig.Resolve(
+                new[] { "-nakamaHost", "10.0.0.5", "-nakamaPort", "7450" },
+                name => name == "SG_NAKAMA_HOST" ? "192.168.1.2" : null,
+                allowInsecureHttp: true);
+            Assert.AreEqual("10.0.0.5", cliWins.Host);
+            Assert.AreEqual(7450, cliWins.Port);
+
+            var store = new FileAuthTokenStore(_tempDir);
+            string deviceId = store.GetOrCreateDeviceId();
+            File.WriteAllText(Path.Combine(_tempDir, FileAuthTokenStore.FileName), "{corrupt-json");
+            StoredAuthTokens recovered = store.Load();
+            Assert.IsFalse(recovered.HasSessionTokens);
+            Assert.IsTrue(File.Exists(Path.Combine(_tempDir, FileAuthTokenStore.FileName + ".corrupt")));
+            Assert.IsFalse(string.IsNullOrEmpty(deviceId));
+        }
+
+        private sealed class FakeNakamaAuthBackend : INakamaAuthBackend
+        {
+            private readonly Dictionary<string, AccountRecord> _byEmail = new Dictionary<string, AccountRecord>(StringComparer.Ordinal);
+            private readonly Dictionary<string, AccountRecord> _byDevice = new Dictionary<string, AccountRecord>(StringComparer.Ordinal);
+            private readonly Dictionary<string, SessionRecord> _sessions = new Dictionary<string, SessionRecord>(StringComparer.Ordinal);
+            private int _nextId = 1;
+            private int _tokenSeq = 1;
+
+            public DateTime NowUtc { get; set; } = new DateTime(2026, 12, 16, 12, 0, 0, DateTimeKind.Utc);
+            public bool SimulateNetworkOutage { get; set; }
+
+            public Task<NakamaSessionData> AuthenticateEmailAsync(
+                string email, string password, string username, bool create, CancellationToken cancellationToken)
+            {
+                CheckNetwork();
+                if (_byEmail.TryGetValue(email, out AccountRecord existing))
+                {
+                    if (existing.Password != password)
+                        throw new NakamaBackendException(401, false, "Invalid credentials.");
+                    return Task.FromResult(IssueSession(existing, created: false));
+                }
+
+                if (!create)
+                    throw new NakamaBackendException(404, false, "Account not found.");
+
+                var created = new AccountRecord("u-" + _nextId++, username ?? email, password, username ?? email);
+                _byEmail[email] = created;
+                return Task.FromResult(IssueSession(created, created: true));
+            }
+
+            public Task<NakamaSessionData> AuthenticateDeviceAsync(
+                string deviceId, bool create, CancellationToken cancellationToken)
+            {
+                CheckNetwork();
+                if (_byDevice.TryGetValue(deviceId, out AccountRecord existing))
+                    return Task.FromResult(IssueSession(existing, created: false));
+
+                if (!create)
+                    throw new NakamaBackendException(404, false, "Device account not found.");
+
+                string id = "g-" + _nextId++;
+                var created = new AccountRecord(id, "guest_" + id, string.Empty, "Guest " + id);
+                _byDevice[deviceId] = created;
+                return Task.FromResult(IssueSession(created, created: true));
+            }
+
+            public NakamaSessionData RestoreSession(string authToken, string refreshToken)
+            {
+                if (_sessions.TryGetValue(authToken, out SessionRecord rec) && rec.RefreshToken == refreshToken)
+                    return rec.Data;
+                return null;
+            }
+
+            public Task<NakamaSessionData> RefreshSessionAsync(NakamaSessionData session, CancellationToken cancellationToken)
+            {
+                CheckNetwork();
+                if (!_sessions.TryGetValue(session.AuthToken, out SessionRecord rec) || rec.Revoked)
+                    throw new NakamaBackendException(401, false, "Token revoked.");
+                if (rec.Data.IsRefreshExpired(NowUtc))
+                    throw new NakamaBackendException(401, false, "Refresh token expired.");
+
+                return Task.FromResult(IssueSession(rec.Account, created: false));
+            }
+
+            public Task LogoutSessionAsync(NakamaSessionData session, CancellationToken cancellationToken)
+            {
+                if (_sessions.TryGetValue(session.AuthToken, out SessionRecord rec))
+                    rec.Revoked = true;
+                return Task.CompletedTask;
+            }
+
+            public Task<NakamaAccountData> GetAccountAsync(NakamaSessionData session, CancellationToken cancellationToken)
+            {
+                CheckNetwork();
+                if (!_sessions.TryGetValue(session.AuthToken, out SessionRecord rec) || rec.Revoked)
+                    throw new NakamaBackendException(401, false, "Unauthorized.");
+                return Task.FromResult(new NakamaAccountData(rec.Account.UserId, rec.Account.Username, rec.Account.DisplayName));
+            }
+
+            public Task UpdateDisplayNameAsync(NakamaSessionData session, string displayName, CancellationToken cancellationToken)
+            {
+                CheckNetwork();
+                if (!_sessions.TryGetValue(session.AuthToken, out SessionRecord rec) || rec.Revoked)
+                    throw new NakamaBackendException(401, false, "Unauthorized.");
+                rec.Account.DisplayName = displayName;
+                return Task.CompletedTask;
+            }
+
+            public void RevokeAllTokens()
+            {
+                foreach (SessionRecord rec in _sessions.Values) rec.Revoked = true;
+            }
+
+            public void Unrevoke()
+            {
+                foreach (SessionRecord rec in _sessions.Values) rec.Revoked = false;
+            }
+
+            private NakamaSessionData IssueSession(AccountRecord account, bool created)
+            {
+                int seq = _tokenSeq++;
+                var data = new NakamaSessionData(
+                    $"tok-{seq}",
+                    $"ref-{seq}",
+                    account.UserId,
+                    account.Username,
+                    created,
+                    NowUtc.AddHours(2),
+                    NowUtc.AddDays(7));
+                _sessions[data.AuthToken] = new SessionRecord(account, data);
+                return data;
+            }
+
+            private void CheckNetwork()
+            {
+                if (SimulateNetworkOutage)
+                    throw new NakamaBackendException(0, true, "Connection refused.");
+            }
+
+            private sealed class AccountRecord
+            {
+                public readonly string UserId;
+                public readonly string Username;
+                public readonly string Password;
+                public string DisplayName;
+
+                public AccountRecord(string userId, string username, string password, string displayName)
+                {
+                    UserId = userId;
+                    Username = username;
+                    Password = password;
+                    DisplayName = displayName;
+                }
+            }
+
+            private sealed class SessionRecord
+            {
+                public readonly AccountRecord Account;
+                public readonly NakamaSessionData Data;
+                public string RefreshToken => Data.RefreshToken;
+                public bool Revoked;
+
+                public SessionRecord(AccountRecord account, NakamaSessionData data)
+                {
+                    Account = account;
+                    Data = data;
+                }
+            }
+        }
+    }
+}

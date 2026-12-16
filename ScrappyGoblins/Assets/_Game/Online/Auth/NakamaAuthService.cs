@@ -1,0 +1,411 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+
+namespace ScrappyGoblins.Online.Auth
+{
+    /// <summary>
+    /// MOD-20 Authentication &amp; Profile service backed by Nakama.
+    /// Supports registration, sign-in, guest/device login, session restore/refresh,
+    /// display name profile read/write, and offline fallback.
+    /// </summary>
+    public sealed class NakamaAuthService : IAuthService
+    {
+        private static readonly TimeSpan RefreshLeadTime = TimeSpan.FromSeconds(60);
+
+        private readonly INakamaAuthBackend _backend;
+        private readonly IAuthTokenStore _tokenStore;
+        private readonly Func<DateTime> _utcNow;
+
+        private NakamaSessionData _activeSession;
+        private bool _isGuestSession;
+
+        public AuthStateSnapshot CurrentState { get; private set; } =
+            new AuthStateSnapshot(AuthStatus.SignedOut, null, "Not signed in.");
+
+        public PlayerProfile CurrentProfile => CurrentState.Profile;
+
+        public event Action<AuthStateSnapshot> StateChanged;
+
+        public NakamaAuthService(
+            INakamaAuthBackend backend,
+            IAuthTokenStore tokenStore,
+            Func<DateTime> utcNow = null)
+        {
+            _backend = backend ?? throw new ArgumentNullException(nameof(backend));
+            _tokenStore = tokenStore ?? throw new ArgumentNullException(nameof(tokenStore));
+            _utcNow = utcNow ?? (() => DateTime.UtcNow);
+        }
+
+        public static NakamaAuthService CreateDefault(string storageRoot = null)
+        {
+            bool allowInsecureHttp = Debug.isDebugBuild || Application.isEditor;
+            ResolvedNakamaEndpoint endpoint = NakamaConfig.Resolve(allowInsecureHttp: allowInsecureHttp);
+            return new NakamaAuthService(
+                new NakamaAuthBackend(endpoint),
+                new FileAuthTokenStore(storageRoot));
+        }
+
+        public async Task<AuthResult> RegisterAsync(
+            string username,
+            string password,
+            string displayName = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (!AuthValidation.TryValidateUsername(username, out string normalizedUser, out string userError))
+            {
+                return AuthResult.Failure(AuthErrorCode.InvalidInput, userError);
+            }
+
+            if (!AuthValidation.TryValidatePassword(password, out string passwordError))
+            {
+                return AuthResult.Failure(AuthErrorCode.InvalidInput, passwordError);
+            }
+
+            string normalizedDisplayName = null;
+            if (!string.IsNullOrWhiteSpace(displayName))
+            {
+                if (!AuthValidation.TryValidateDisplayName(displayName, out normalizedDisplayName, out string dnError))
+                {
+                    return AuthResult.Failure(AuthErrorCode.InvalidInput, dnError);
+                }
+            }
+
+            SetState(AuthStatus.Authenticating, null, "Creating account...");
+            try
+            {
+                string email = AuthValidation.ToAccountEmail(normalizedUser);
+                NakamaSessionData session = await _backend.AuthenticateEmailAsync(
+                    email, password, normalizedUser, create: true, cancellationToken);
+
+                if (!session.Created)
+                {
+                    await TryLogoutQuietlyAsync(session, cancellationToken);
+                    SetState(AuthStatus.SignedOut, null, "Account already exists.");
+                    return AuthResult.Failure(
+                        AuthErrorCode.AccountAlreadyExists,
+                        $"An account named '{normalizedUser}' already exists. Sign in instead.");
+                }
+
+                if (!string.IsNullOrEmpty(normalizedDisplayName))
+                {
+                    await _backend.UpdateDisplayNameAsync(session, normalizedDisplayName, cancellationToken);
+                }
+
+                return await CompleteAuthenticationAsync(session, isGuest: false, cancellationToken);
+            }
+            catch (NakamaBackendException ex)
+            {
+                return HandleAuthFailure(ex, "Registration failed");
+            }
+        }
+
+        public async Task<AuthResult> SignInAsync(
+            string username,
+            string password,
+            CancellationToken cancellationToken = default)
+        {
+            if (!AuthValidation.TryValidateUsername(username, out string normalizedUser, out string userError))
+            {
+                return AuthResult.Failure(AuthErrorCode.InvalidInput, userError);
+            }
+
+            if (!AuthValidation.TryValidatePassword(password, out string passwordError))
+            {
+                return AuthResult.Failure(AuthErrorCode.InvalidInput, passwordError);
+            }
+
+            SetState(AuthStatus.Authenticating, null, "Signing in...");
+            try
+            {
+                string email = AuthValidation.ToAccountEmail(normalizedUser);
+                NakamaSessionData session = await _backend.AuthenticateEmailAsync(
+                    email, password, username: null, create: false, cancellationToken);
+
+                return await CompleteAuthenticationAsync(session, isGuest: false, cancellationToken);
+            }
+            catch (NakamaBackendException ex)
+            {
+                return HandleAuthFailure(ex, "Sign-in failed");
+            }
+        }
+
+        public async Task<AuthResult> SignInAsGuestAsync(CancellationToken cancellationToken = default)
+        {
+            SetState(AuthStatus.Authenticating, null, "Signing in as guest...");
+            try
+            {
+                string deviceId = _tokenStore.GetOrCreateDeviceId();
+                NakamaSessionData session = await _backend.AuthenticateDeviceAsync(deviceId, create: true, cancellationToken);
+                return await CompleteAuthenticationAsync(session, isGuest: true, cancellationToken);
+            }
+            catch (NakamaBackendException ex)
+            {
+                return HandleAuthFailure(ex, "Guest sign-in failed");
+            }
+        }
+
+        public async Task<AuthResult> RestoreSessionAsync(CancellationToken cancellationToken = default)
+        {
+            StoredAuthTokens stored = _tokenStore.Load();
+            if (!stored.HasSessionTokens)
+            {
+                SetState(AuthStatus.SignedOut, null, "No saved session.");
+                return AuthResult.Failure(AuthErrorCode.SessionExpired, "No saved session found.");
+            }
+
+            NakamaSessionData session = _backend.RestoreSession(stored.AuthToken, stored.RefreshToken);
+            if (session == null)
+            {
+                _tokenStore.ClearSessionTokens();
+                SetState(AuthStatus.SignedOut, null, "Saved session was invalid.");
+                return AuthResult.Failure(AuthErrorCode.SessionExpired, "Saved session was invalid. Please sign in again.");
+            }
+
+            DateTime now = _utcNow();
+            if (session.IsRefreshExpired(now))
+            {
+                _tokenStore.ClearSessionTokens();
+                SetState(AuthStatus.SignedOut, null, "Saved session expired.");
+                return AuthResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
+            }
+
+            SetState(AuthStatus.Authenticating, null, "Restoring session...");
+            try
+            {
+                if (session.IsExpired(now + RefreshLeadTime))
+                {
+                    session = await _backend.RefreshSessionAsync(session, cancellationToken);
+                }
+
+                return await CompleteAuthenticationAsync(session, stored.IsGuest, cancellationToken);
+            }
+            catch (NakamaBackendException ex)
+            {
+                if (!ex.IsNetworkError && (ex.StatusCode == 401 || ex.StatusCode == 403 || ex.StatusCode == 404))
+                {
+                    _tokenStore.ClearSessionTokens();
+                    SetState(AuthStatus.SignedOut, null, "Session expired or revoked.");
+                    return AuthResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
+                }
+
+                // Keep saved tokens on transient network/backend outages so the player can retry later.
+                SetState(AuthStatus.SignedOut, null, "Backend unavailable.");
+                return AuthResult.Failure(
+                    AuthErrorCode.BackendUnavailable,
+                    "Nakama backend is unreachable. You can continue in Offline Practice.",
+                    offlineFallbackAvailable: true);
+            }
+        }
+
+        public async Task<AuthResult> RefreshSessionAsync(CancellationToken cancellationToken = default)
+        {
+            if (_activeSession == null)
+            {
+                return await RestoreSessionAsync(cancellationToken);
+            }
+
+            try
+            {
+                NakamaSessionData refreshed = await _backend.RefreshSessionAsync(_activeSession, cancellationToken);
+                return await CompleteAuthenticationAsync(refreshed, _isGuestSession, cancellationToken);
+            }
+            catch (NakamaBackendException ex)
+            {
+                if (!ex.IsNetworkError && (ex.StatusCode == 401 || ex.StatusCode == 403))
+                {
+                    _activeSession = null;
+                    _tokenStore.ClearSessionTokens();
+                    SetState(AuthStatus.SignedOut, null, "Session expired.");
+                    return AuthResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
+                }
+
+                return AuthResult.Failure(
+                    AuthErrorCode.BackendUnavailable,
+                    "Unable to reach Nakama to refresh session. Offline Practice remains available.",
+                    offlineFallbackAvailable: true);
+            }
+        }
+
+        public async Task SignOutAsync(CancellationToken cancellationToken = default)
+        {
+            NakamaSessionData session = _activeSession;
+            _activeSession = null;
+            _isGuestSession = false;
+            _tokenStore.ClearSessionTokens();
+
+            if (session != null)
+            {
+                await TryLogoutQuietlyAsync(session, cancellationToken);
+            }
+
+            SetState(AuthStatus.SignedOut, null, "Signed out.");
+        }
+
+        public void EnterOfflineMode(string reason = null)
+        {
+            _activeSession = null;
+            _isGuestSession = false;
+            string detail = string.IsNullOrWhiteSpace(reason)
+                ? "Offline mode active. Offline Practice and local saves are available."
+                : reason;
+            SetState(AuthStatus.Offline, null, detail);
+        }
+
+        public async Task<ProfileResult> GetProfileAsync(CancellationToken cancellationToken = default)
+        {
+            if (_activeSession == null)
+            {
+                return ProfileResult.Failure(AuthErrorCode.Unauthorized, "Sign in to load your online profile.");
+            }
+
+            try
+            {
+                NakamaAccountData account = await _backend.GetAccountAsync(_activeSession, cancellationToken);
+                var profile = new PlayerProfile(account.UserId, account.Username, account.DisplayName, _isGuestSession);
+                SetState(AuthStatus.Authenticated, profile, $"Signed in as {profile.DisplayName}.");
+                return ProfileResult.Success(profile);
+            }
+            catch (NakamaBackendException ex)
+            {
+                return HandleProfileFailure(ex, "Could not load profile");
+            }
+        }
+
+        public async Task<ProfileResult> UpdateDisplayNameAsync(
+            string displayName,
+            CancellationToken cancellationToken = default)
+        {
+            if (_activeSession == null)
+            {
+                return ProfileResult.Failure(AuthErrorCode.Unauthorized, "Sign in to update your profile.");
+            }
+
+            if (!AuthValidation.TryValidateDisplayName(displayName, out string normalized, out string error))
+            {
+                return ProfileResult.Failure(AuthErrorCode.InvalidInput, error);
+            }
+
+            try
+            {
+                await _backend.UpdateDisplayNameAsync(_activeSession, normalized, cancellationToken);
+                NakamaAccountData account = await _backend.GetAccountAsync(_activeSession, cancellationToken);
+                var profile = new PlayerProfile(account.UserId, account.Username, account.DisplayName, _isGuestSession);
+                SetState(AuthStatus.Authenticated, profile, $"Display name updated to {profile.DisplayName}.");
+                return ProfileResult.Success(profile, "Profile updated.");
+            }
+            catch (NakamaBackendException ex)
+            {
+                return HandleProfileFailure(ex, "Could not update display name");
+            }
+        }
+
+        private async Task<AuthResult> CompleteAuthenticationAsync(
+            NakamaSessionData session,
+            bool isGuest,
+            CancellationToken cancellationToken)
+        {
+            NakamaAccountData account = await _backend.GetAccountAsync(session, cancellationToken);
+            var profile = new PlayerProfile(account.UserId, account.Username, account.DisplayName, isGuest);
+
+            _activeSession = session;
+            _isGuestSession = isGuest;
+
+            StoredAuthTokens current = _tokenStore.Load();
+            _tokenStore.Save(new StoredAuthTokens(
+                session.AuthToken,
+                session.RefreshToken,
+                current.DeviceId,
+                isGuest));
+
+            SetState(AuthStatus.Authenticated, profile, $"Signed in as {profile.DisplayName}.");
+            return AuthResult.Success(profile);
+        }
+
+        private AuthResult HandleAuthFailure(NakamaBackendException ex, string prefix)
+        {
+            _activeSession = null;
+            _isGuestSession = false;
+
+            if (ex.IsNetworkError)
+            {
+                SetState(AuthStatus.SignedOut, null, "Backend unavailable.");
+                return AuthResult.Failure(
+                    AuthErrorCode.BackendUnavailable,
+                    $"{prefix}: Nakama server is unavailable. You can continue in Offline Practice.",
+                    offlineFallbackAvailable: true);
+            }
+
+            AuthErrorCode code = MapAuthErrorCode(ex.StatusCode);
+            string message = code switch
+            {
+                AuthErrorCode.InvalidCredentials => "Invalid username or password.",
+                AuthErrorCode.AccountAlreadyExists => "That username is already taken.",
+                AuthErrorCode.SessionExpired => "Session expired. Please sign in again.",
+                _ => $"{prefix} (HTTP {ex.StatusCode}): {ex.Message}"
+            };
+
+            SetState(AuthStatus.SignedOut, null, message);
+            return AuthResult.Failure(code, message);
+        }
+
+        private ProfileResult HandleProfileFailure(NakamaBackendException ex, string prefix)
+        {
+            if (ex.IsNetworkError)
+            {
+                return ProfileResult.Failure(
+                    AuthErrorCode.BackendUnavailable,
+                    $"{prefix}: Nakama server is unavailable. Offline Practice remains available.",
+                    offlineFallbackAvailable: true);
+            }
+
+            if (ex.StatusCode == 401 || ex.StatusCode == 403)
+            {
+                _activeSession = null;
+                _tokenStore.ClearSessionTokens();
+                SetState(AuthStatus.SignedOut, null, "Session expired.");
+                return ProfileResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
+            }
+
+            return ProfileResult.Failure(
+                AuthErrorCode.ProfileUpdateFailed,
+                $"{prefix}: {ex.Message}");
+        }
+
+        private async Task TryLogoutQuietlyAsync(NakamaSessionData session, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await _backend.LogoutSessionAsync(session, cancellationToken);
+            }
+            catch
+            {
+                // Best-effort server logout; local tokens are already cleared.
+            }
+        }
+
+        private static AuthErrorCode MapAuthErrorCode(long statusCode)
+        {
+            switch (statusCode)
+            {
+                case 401:
+                case 403:
+                case 404:
+                    return AuthErrorCode.InvalidCredentials;
+                case 409:
+                    return AuthErrorCode.AccountAlreadyExists;
+                default:
+                    return AuthErrorCode.UnexpectedError;
+            }
+        }
+
+        private void SetState(AuthStatus status, PlayerProfile profile, string detail)
+        {
+            var next = new AuthStateSnapshot(status, profile, detail);
+            CurrentState = next;
+            StateChanged?.Invoke(next);
+        }
+    }
+}
