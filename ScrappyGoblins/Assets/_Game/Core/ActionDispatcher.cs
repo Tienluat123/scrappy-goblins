@@ -93,7 +93,7 @@ namespace ScrappyGoblins.Core
             switch (outcome.Status)
             {
                 case OperationStatus.Success:
-                    ulong revision = _gameplay.Events.Commit();
+                    ulong revision = _gameplay.Events.Commit(forceStateChanged: true);
                     return OperationResult<CommandResult>.Success(new CommandResult(command.MatchId, command.ActorId,
                         command.RequestId, ActionStatus.Accepted, null, revision));
                 case OperationStatus.Rejected when outcome.Error.HasValue:

@@ -2,6 +2,7 @@
 * text=auto
 *.cs text eol=lf
 *.sh text eol=lf
+*.service text eol=lf
 *.asmdef text eol=lf
 *.asmref text eol=lf
 *.json text eol=lf

@@ -112,12 +112,12 @@ namespace ScrappyGoblins.Gameplay.Weapons
                     Impact(projectile, contact.centroid, goblin);
                     return;
                 case Contact.Cleanup:
-                    Remove(projectile);
+                    RemoveAndNotify(projectile);
                     return;
             }
             if (reach < 1)
             {
-                Remove(projectile);
+                RemoveAndNotify(projectile);
                 return;
             }
 
@@ -125,7 +125,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             projectile.Age += dt;
             if (!_bounds.Contains(projectile.Position) || projectile.Age * 1000 >= definition.LifetimeMs)
             {
-                Remove(projectile);
+                RemoveAndNotify(projectile);
                 return;
             }
             body.MoveTo(projectile.Position);
@@ -197,7 +197,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
                     goblin != null ? goblin.ActorId : (ulong?)null));
                 if (!result.IsSuccess)
                     throw new InvalidOperationException($"Impact of projectile {projectile.Id} was not resolved: {result.Status}.");
-                _context.Events.Commit();
+                _context.Events.Commit(forceStateChanged: true);
             }
             catch
             {
@@ -216,6 +216,21 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 if (motor != null && motor.ActorId == projectile.SourceActorId) return true;
             }
             return false;
+        }
+
+        private void RemoveAndNotify(Projectile projectile)
+        {
+            Remove(projectile);
+            _context.Events.BeginOperation();
+            try
+            {
+                _context.Events.Commit(forceStateChanged: true);
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
         }
 
         private void Remove(Projectile projectile)

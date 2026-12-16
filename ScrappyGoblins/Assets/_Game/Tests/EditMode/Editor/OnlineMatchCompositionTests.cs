@@ -708,6 +708,303 @@ namespace ScrappyGoblins.Tests.EditMode
             }
         }
 
+        [Test]
+        public void OnlineClient_SelectWeapon_FlushesStateDeltaImmediately_AndAllowsImmediateStartCharge()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat1, out _));
+            Assert.IsTrue(roster.TryAdmit(2, out SessionAssignment seat2, out _));
+            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) });
+
+            var clock = new Clock();
+            using (DedicatedServerMatchAuthority authority = CreateAuthority(setup, clock))
+            {
+                Assert.IsTrue(authority.Start().IsSuccess);
+
+                var client1 = new ClientStateReplica(MatchId, seat1.ActorId);
+                var client2 = new ClientStateReplica(MatchId, seat2.ActorId);
+
+                using (var sync = new ServerStateSync(authority.SyncSource, (cid, name, bytes, _) =>
+                {
+                    Deliver(cid == 1 ? client1 : client2, name, bytes);
+                }, () => 100.0)) // fixed clock so throttled ticks wouldn't fire unless flushed immediately
+                {
+                    sync.AddRecipient(1, seat1.ActorId);
+                    sync.AddRecipient(2, seat2.ActorId);
+
+                    TeamId activeTeam = authority.Match.Turn.Read().ActiveTeam;
+                    SessionAssignment activeSeat = seat1.Team == activeTeam ? seat1 : seat2;
+                    ClientStateReplica activeClient = seat1.Team == activeTeam ? client1 : client2;
+                    var gateway = new CommandGateway(MatchId, authority.Authority.Actions);
+
+                    // Select Shovel WITHOUT moving and WITHOUT calling sync.Tick() -> StateDelta must flush immediately!
+                    OperationResult<CommandResult> select = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 1, FirstPlayableIds.Shovel));
+                    Assert.AreEqual(ActionStatus.Accepted, select.Value.Status);
+                    Assert.AreEqual(FirstPlayableIds.Shovel, activeClient.ReadHud().Value.OwnWeaponSelection?.SelectedWeaponId,
+                        "Client HUD/replica must receive OwnWeaponSelection immediately without waiting for movement.");
+
+                    // Immediately starting a charge with the newly selected weapon succeeds (no InvalidArgument).
+                    OperationResult<CommandResult> charge = gateway.Route(
+                        activeSeat.ToCommandContext(),
+                        new StartChargeCommand(MatchId, activeSeat.ActorId, 1, 2, "c-shovel", FirstPlayableIds.Shovel, -85f, Facing.Right));
+                    Assert.AreEqual(ActionStatus.Accepted, charge.Value.Status);
+                }
+            }
+        }
+
+        [Test]
+        public void DedicatedServer_FinishedMatch_ResetsWhenAllClientsDisconnect_AndStartsFreshMatchOnReconnect()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            var admission = new MatchAdmissionService(roster);
+            var commands = new ServerCommandRouter(admission);
+            var stateSync = new ServerStateSyncRouter(admission);
+            var session = new FakeOnlineSession
+            {
+                ServerAdmission = admission,
+                ServerCommands = commands,
+                ServerStateSync = stateSync
+            };
+
+            var terrainGo = new GameObject("ServerTerrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(terrainGo);
+            terrainGo.transform.position = new Vector3(-4, -2, 0);
+            var colliders = terrainGo.AddComponent<TerrainColliderBuilder>();
+
+            var spawns = new[] { new Vector2Data(-2, 0.7f), new Vector2Data(2, 0.7f) };
+            var clock = new Clock();
+            int createCount = 0;
+
+            using (var coordinator = new OnlineMatchSessionCoordinator(
+                session, _data, "arena-proto", spawns,
+                setup =>
+                {
+                    createCount++;
+                    var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
+                    var mask = new TerrainMask(32, 8, 0.25f, new Vector2Data(-4, -2), cells);
+                    return new DedicatedServerMatchAuthority(
+                        setup, _data, mask, "main",
+                        (player, pos) =>
+                        {
+                            var go = new GameObject($"Goblin_M{createCount}_{player.ActorId}") { layer = LayerMask.NameToLayer("Player") };
+                            go.transform.position = new Vector3(pos.X, pos.Y, 0);
+                            Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+                            rb.freezeRotation = true;
+                            rb.simulated = false;
+                            go.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+                            return go.AddComponent<GoblinMotor>();
+                        },
+                        _projectilePrefab, new Rect(-16, -9, 32, 18), clock, colliders: colliders);
+                }))
+            {
+                // Match 1: admit 2 clients -> starts.
+                Assert.IsTrue(roster.TryAdmit(101, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(102, out _, out _));
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+
+                Assert.AreEqual(1, createCount);
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.IsTrue(colliders.IsBound);
+                Assert.IsTrue(commands.HasDispatcher);
+                Assert.IsTrue(stateSync.HasSource);
+
+                // Advance through the 20 turns until Match 1 finishes cleanly.
+                for (int i = 0; i < 25 && coordinator.ServerAuthority.Match.Status == MatchStatus.Running; i++)
+                {
+                    clock.NowMs += _data.Match.TeamTurnDurationMs + 1;
+                    coordinator.Tick();
+                    if (coordinator.ServerAuthority.Match.Status == MatchStatus.Running
+                        && coordinator.ServerAuthority.Match.Turn.Read().Phase == TurnPhase.Resolve)
+                    {
+                        clock.NowMs += 100;
+                        coordinator.Tick();
+                    }
+                }
+                Assert.AreEqual(MatchStatus.Finished, coordinator.ServerAuthority.Match.Status);
+
+                // While match is finished, releasing 1 client does not reset yet; releasing the last client resets!
+                Assert.IsTrue(roster.Release(101, out _));
+                coordinator.Tick();
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.IsTrue(roster.Release(102, out _));
+                coordinator.Tick();
+
+                Assert.IsNull(coordinator.CurrentComposition, "Finished match must reset when all clients disconnect.");
+                Assert.IsFalse(commands.HasDispatcher);
+                Assert.IsFalse(stateSync.HasSource);
+                Assert.IsFalse(colliders.IsBound, "TerrainColliderBuilder must unbind on match reset.");
+
+                // Match 2: reconnect 2 clients -> starts a brand-new Running match with no stale Result.
+                Assert.IsTrue(roster.TryAdmit(201, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(202, out _, out _));
+                coordinator.Tick();
+
+                Assert.AreEqual(2, createCount);
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+                Assert.IsNull(coordinator.ServerAuthority.SyncSource.ReadSnapshot().Value.Result);
+                Assert.IsTrue(colliders.IsBound);
+            }
+        }
+
+        [Test]
+        public void DedicatedServer_WhenAllClientsLeaveMidMatch_ResetsMatchForNextClients()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            var admission = new MatchAdmissionService(roster);
+            var commands = new ServerCommandRouter(admission);
+            var stateSync = new ServerStateSyncRouter(admission);
+            var session = new FakeOnlineSession
+            {
+                ServerAdmission = admission,
+                ServerCommands = commands,
+                ServerStateSync = stateSync
+            };
+
+            var terrainGo = new GameObject("ServerTerrainMidMatch") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(terrainGo);
+            terrainGo.transform.position = new Vector3(-4, -2, 0);
+            var colliders = terrainGo.AddComponent<TerrainColliderBuilder>();
+
+            var spawns = new[] { new Vector2Data(-2, 0.7f), new Vector2Data(2, 0.7f) };
+            var clock = new Clock();
+            int createCount = 0;
+
+            using (var coordinator = new OnlineMatchSessionCoordinator(
+                session, _data, "arena-proto", spawns,
+                setup =>
+                {
+                    createCount++;
+                    var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
+                    var mask = new TerrainMask(32, 8, 0.25f, new Vector2Data(-4, -2), cells);
+                    return new DedicatedServerMatchAuthority(
+                        setup, _data, mask, "main",
+                        (player, pos) =>
+                        {
+                            var go = new GameObject($"Goblin_Mid{createCount}_{player.ActorId}") { layer = LayerMask.NameToLayer("Player") };
+                            go.transform.position = new Vector3(pos.X, pos.Y, 0);
+                            Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
+                            rb.freezeRotation = true;
+                            rb.simulated = false;
+                            go.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+                            return go.AddComponent<GoblinMotor>();
+                        },
+                        _projectilePrefab, new Rect(-16, -9, 32, 18), clock, colliders: colliders);
+                }))
+            {
+                // Match 1: admit 2 clients -> starts and remains Running.
+                Assert.IsTrue(roster.TryAdmit(101, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(102, out _, out _));
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+
+                Assert.AreEqual(1, createCount);
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+                Assert.IsTrue(colliders.IsBound);
+
+                // Releasing 1 client mid-match does not reset yet.
+                Assert.IsTrue(roster.Release(101, out _));
+                coordinator.Tick();
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+
+                // Releasing the last client mid-match resets the server for the next pair.
+                Assert.IsTrue(roster.Release(102, out _));
+                coordinator.Tick();
+
+                Assert.IsNull(coordinator.CurrentComposition, "Running match must reset when all clients disconnect mid-match.");
+                Assert.IsFalse(commands.HasDispatcher);
+                Assert.IsFalse(stateSync.HasSource);
+                Assert.IsFalse(colliders.IsBound, "TerrainColliderBuilder must unbind on mid-match reset.");
+
+                // Match 2: reconnect 2 clients -> starts a brand-new Running match.
+                Assert.IsTrue(roster.TryAdmit(201, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(202, out _, out _));
+                coordinator.Tick();
+
+                Assert.AreEqual(2, createCount);
+                Assert.IsNotNull(coordinator.CurrentComposition);
+                Assert.AreEqual(MatchStatus.Running, coordinator.ServerAuthority.Match.Status);
+                Assert.IsTrue(colliders.IsBound);
+            }
+        }
+
+        [Test]
+        public void OnlineClient_DirectProjectileHittingTerrain_FlushesStateDeltaImmediatelyAndDespawnsClientView()
+        {
+            var goblinPrefab = AssetDatabase.LoadAssetAtPath<GoblinMotor>("Assets/_Game/Content/Characters/Shared/Goblin_Placeholder.prefab");
+            var slingshot = AssetDatabase.LoadAssetAtPath<ProjectileBody>("Assets/_Game/Content/Weapons/Basic/ProjectileBody_Slingshot.prefab");
+
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat1, out _));
+            Assert.IsTrue(roster.TryAdmit(2, out SessionAssignment seat2, out _));
+            MatchSetup setup = roster.CreateSetup(_data.Match, "arena-proto", new[] { new Vector2Data(-2, 0.7f), new Vector2Data(2, 0.7f) });
+
+            var terrainGo = new GameObject("ServerTerrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(terrainGo);
+            terrainGo.transform.position = new Vector3(-4, -2, 0);
+            var colliders = terrainGo.AddComponent<TerrainColliderBuilder>();
+
+            var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();
+            var mask = new TerrainMask(32, 8, 0.25f, new Vector2Data(-4, -2), cells);
+            var clock = new Clock();
+
+            using (var authority = new DedicatedServerMatchAuthority(
+                setup, _data, mask, "main",
+                (player, pos) =>
+                {
+                    GoblinMotor motor = UnityEngine.Object.Instantiate(goblinPrefab, new Vector3(pos.X, pos.Y, 0), Quaternion.identity);
+                    motor.name = $"ServerGoblin_{player.ActorId}";
+                    return motor;
+                },
+                _projectilePrefab, new Rect(-16, -9, 32, 18), clock, colliders: colliders,
+                weaponProjectiles: new[] { slingshot }))
+            {
+                Assert.IsTrue(authority.Start().IsSuccess);
+                Physics2D.SyncTransforms();
+
+                var client = new ClientStateReplica(MatchId, seat1.ActorId);
+                using (var sync = new ServerStateSync(authority.SyncSource, (cid, name, bytes, _) => Deliver(client, name, bytes), () => 100.0))
+                using (var viewSync = new OnlineClientViewSync(client, null, goblinPrefab, _projectilePrefab, new[] { slingshot }))
+                {
+                    sync.AddRecipient(1, seat1.ActorId);
+
+                    TeamId activeTeam = authority.Match.Turn.Read().ActiveTeam;
+                    SessionAssignment activeSeat = seat1.Team == activeTeam ? seat1 : seat2;
+                    var gateway = new CommandGateway(MatchId, authority.Authority.Actions);
+
+                    // Fire Slingshot (DamageApplication.Direct) down into terrain -> emits ProjectileSpawnedEvent.
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(activeSeat.ToCommandContext(),
+                        new SelectWeaponCommand(MatchId, activeSeat.ActorId, 1, 1, FirstPlayableIds.Slingshot)).Value.Status);
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(activeSeat.ToCommandContext(),
+                        new StartChargeCommand(MatchId, activeSeat.ActorId, 1, 2, "c-shot", FirstPlayableIds.Slingshot, -85f, Facing.Right)).Value.Status);
+                    Assert.AreEqual(ActionStatus.Accepted, gateway.Route(activeSeat.ToCommandContext(),
+                        new FireCommand(MatchId, activeSeat.ActorId, 1, 3, "c-shot", FirstPlayableIds.Slingshot, -85f, Facing.Right, 0.5f)).Value.Status);
+
+                    Assert.AreEqual(1, client.Read().Value.Projectiles.Count);
+                    Assert.AreEqual(1, viewSync.Projectiles.Count);
+
+                    // Step the server ProjectileBody until Slingshot hits terrain (0 gameplay events emitted on direct terrain hit).
+                    ProjectileBody serverBody = UnityEngine.Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None)
+                        .Single(p => p.ProjectileId != 0);
+                    System.Reflection.MethodInfo stepBody = typeof(ProjectileBody).GetMethod(
+                        "FixedUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    for (int i = 0; i < 60 && authority.SyncSource.ReadSnapshot().Value.Projectiles.Count > 0; i++)
+                    {
+                        stepBody.Invoke(serverBody, null);
+                        Physics2D.SyncTransforms();
+                    }
+
+                    Assert.AreEqual(0, authority.SyncSource.ReadSnapshot().Value.Projectiles.Count, "Server projectile should have impacted terrain.");
+                    // Without calling sync.Tick(), StateChanged must have flushed StateDelta immediately!
+                    Assert.AreEqual(0, client.Read().Value.Projectiles.Count, "Client replica must remove the impacted projectile immediately.");
+                    Assert.AreEqual(0, viewSync.Projectiles.Count, "Client projectile visual must despawn immediately on terrain impact.");
+                }
+            }
+        }
+
         private DedicatedServerMatchAuthority CreateAuthority(MatchSetup setup, Clock clock)
         {
             var cells = Enumerable.Repeat(TerrainCell.Destructible, 32 * 8).ToArray();

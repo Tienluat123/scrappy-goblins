@@ -102,6 +102,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_disposed) return;
             if (!_startFailed && _composition == null && _boundAdmission != null) TryStartDedicatedServerMatch();
             _serverAuthority?.Step();
+            TryResetEmptyDedicatedServerMatch();
         }
 
         public void Dispose()
@@ -145,6 +146,7 @@ namespace ScrappyGoblins.Bootstrap
                 UnbindAdmission();
                 _boundAdmission = admission;
                 _boundAdmission.PlayerAdmitted += HandleServerPlayerAdmitted;
+                _boundAdmission.PlayerReleased += HandleServerPlayerReleased;
             }
 
             TryStartDedicatedServerMatch();
@@ -153,6 +155,31 @@ namespace ScrappyGoblins.Bootstrap
         private void HandleServerPlayerAdmitted(SessionAssignment _)
         {
             if (!_disposed) TryStartDedicatedServerMatch();
+        }
+
+        private void HandleServerPlayerReleased(SessionAssignment _)
+        {
+            if (!_disposed) TryResetEmptyDedicatedServerMatch();
+        }
+
+        private void TryResetEmptyDedicatedServerMatch()
+        {
+            if (_disposed || _serverAuthority == null || _boundAdmission == null || _boundAdmission.AdmittedCount > 0) return;
+            MatchStatus status = _serverAuthority.Match.Status;
+
+            _session.ServerCommands?.DetachDispatcher();
+            _session.ServerStateSync?.DetachSource();
+
+            MatchComposition existing = _composition;
+            _composition = null;
+            _serverAuthority = null;
+            if (existing == null) return;
+
+            if (_host != null) _host.Release();
+            else existing.Dispose();
+
+            CompositionReleased?.Invoke();
+            UnityEngine.Debug.Log($"[INT-001] Dedicated server match cleared (status={status}) after all clients left; ready for the next match.");
         }
 
         private void TryStartDedicatedServerMatch()
@@ -179,6 +206,8 @@ namespace ScrappyGoblins.Bootstrap
 
                 _session.ServerCommands?.AttachDispatcher(authority.Authority.Actions);
                 _session.ServerStateSync?.AttachSource(authority.SyncSource);
+                UnityEngine.Debug.Log(
+                    $"[INT-001] Dedicated server match started (arena='{_arenaId}', format={_boundAdmission.Format}, players={setup.Roster.Count}).");
             }
             catch (Exception ex)
             {
@@ -234,6 +263,7 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_boundAdmission == null) return;
             _boundAdmission.PlayerAdmitted -= HandleServerPlayerAdmitted;
+            _boundAdmission.PlayerReleased -= HandleServerPlayerReleased;
             _boundAdmission = null;
         }
 

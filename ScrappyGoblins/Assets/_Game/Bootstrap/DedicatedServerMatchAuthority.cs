@@ -23,6 +23,7 @@ namespace ScrappyGoblins.Bootstrap
     public sealed class DedicatedServerMatchAuthority : IDisposable
     {
         private readonly MatchSetup _setup;
+        private readonly TerrainColliderBuilder _colliders;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
         private bool _disposed;
 
@@ -64,6 +65,7 @@ namespace ScrappyGoblins.Bootstrap
                 if (Terrain != null && colliders != null)
                 {
                     colliders.Bind(terrainMask, Terrain.MarkCollidersBuilt, Terrain.MarkCollidersFaulted);
+                    _colliders = colliders;
                 }
 
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain);
@@ -108,6 +110,7 @@ namespace ScrappyGoblins.Bootstrap
             }
             catch
             {
+                _colliders?.Unbind();
                 DestroySpawnedGoblins();
                 throw;
             }
@@ -127,6 +130,7 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_disposed) return;
             _disposed = true;
+            _colliders?.Unbind();
             DestroySpawnedGoblins();
             Authority?.Dispose();
         }
