@@ -81,6 +81,47 @@ namespace ScrappyGoblins.Gameplay.Weapons
         /// <summary>The goblin's latest charge, terminal ones included; null before its first charge.</summary>
         public ChargeState ReadCharge(ulong actorId) => _actors[actorId].Charge?.State(actorId);
 
+        public IReadOnlyList<string> ReadOwnedWeapons(ulong actorId) => new List<string>(_actors[actorId].Owned).AsReadOnly();
+
+        /// <summary>Restores owned and selected weapons when resuming from an offline checkpoint.</summary>
+        public void Restore(ulong actorId, IEnumerable<string> ownedWeapons, string selectedWeaponId)
+        {
+            if (!_actors.TryGetValue(actorId, out Actor actor))
+                throw new InvalidOperationException($"Actor {actorId} is not registered.");
+
+            CancelCharging(actor);
+            var validOwned = new HashSet<string>(StringComparer.Ordinal);
+            if (ownedWeapons != null)
+            {
+                foreach (string id in ownedWeapons)
+                {
+                    if (!string.IsNullOrEmpty(id) && _weapons.ContainsKey(id))
+                    {
+                        validOwned.Add(id);
+                    }
+                }
+            }
+
+            if (validOwned.Count > 0)
+            {
+                actor.Owned.Clear();
+                foreach (string id in validOwned) actor.Owned.Add(id);
+            }
+
+            if (!string.IsNullOrEmpty(selectedWeaponId) && actor.Owned.Contains(selectedWeaponId))
+            {
+                actor.Selected = selectedWeaponId;
+            }
+            else if (!actor.Owned.Contains(actor.Selected))
+            {
+                foreach (string id in actor.Owned)
+                {
+                    actor.Selected = id;
+                    break;
+                }
+            }
+        }
+
         /// <summary>A successful change of weapon cancels the charge (4.3.1), even when it selects the same one.</summary>
         public OperationResult<WeaponSelectionState> Select(AuthorityContext authority, SelectWeaponCommand command)
         {

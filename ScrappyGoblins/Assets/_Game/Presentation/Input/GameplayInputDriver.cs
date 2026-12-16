@@ -29,7 +29,7 @@ namespace ScrappyGoblins.Presentation.Input
         public event Action AbilityRequested;
 
         public void Bind(PresentationContext context, FirstPlayableGameData data,
-            ClientInputIdentity identity, int playerId, GameplayCameraRig camera)
+            ClientInputIdentity identity, int playerId, GameplayCameraRig camera, string bindingOverridesJson = null)
         {
 #if UNITY_SERVER
             throw new InvalidOperationException("Dedicated Server does not read player input.");
@@ -42,6 +42,7 @@ namespace ScrappyGoblins.Presentation.Input
             Controller = new GameplayInputController(context, data, identity, playerId);
             // Clone Gameplay only: never disable or replace the EventSystem's UI action map.
             _actions = Instantiate(_actionsAsset);
+            if (!string.IsNullOrEmpty(bindingOverridesJson)) ApplyBindingOverrides(bindingOverridesJson);
             _map = _actions.FindActionMap("Gameplay", true);
             foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "ItemSlot", "EndTurn", "Pause",
                 "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview",
@@ -51,6 +52,24 @@ namespace ScrappyGoblins.Presentation.Input
             _focused = Application.isFocused;
 #endif
         }
+
+        public bool ApplyBindingOverrides(string overridesJson)
+        {
+            if (_actions == null || string.IsNullOrEmpty(overridesJson)) return false;
+            try
+            {
+                _actions.LoadBindingOverridesFromJson(overridesJson);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[BE-004] Ignored invalid input binding overrides JSON: {ex.Message}", this);
+                return false;
+            }
+        }
+
+        public string ExportBindingOverridesJson()
+            => _actions != null ? _actions.SaveBindingOverridesAsJson() : string.Empty;
 
         public void SetUiBlocked(bool value)
         {
