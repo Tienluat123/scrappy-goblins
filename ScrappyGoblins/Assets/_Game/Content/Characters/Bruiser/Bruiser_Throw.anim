@@ -19,88 +19,174 @@ AnimationClip:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: {x: 0, y: 0, z: 3.6}
+        value: {x: 0, y: 0, z: 3}
         inSlope: {x: 0, y: 0, z: Infinity}
         outSlope: {x: 0, y: 0, z: Infinity}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
       - serializedVersion: 3
         time: 0.1
-        value: {x: 0, y: 0, z: 5.6}
+        value: {x: 0, y: 0, z: 7}
         inSlope: {x: 0, y: 0, z: Infinity}
         outSlope: {x: 0, y: 0, z: Infinity}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
       - serializedVersion: 3
         time: 0.2
-        value: {x: 0, y: 0, z: -5.2}
+        value: {x: 0, y: 0, z: -7}
         inSlope: {x: 0, y: 0, z: Infinity}
         outSlope: {x: 0, y: 0, z: Infinity}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
       - serializedVersion: 3
         time: 0.3
-        value: {x: 0, y: 0, z: -6}
+        value: {x: 0, y: 0, z: -9}
         inSlope: {x: 0, y: 0, z: Infinity}
         outSlope: {x: 0, y: 0, z: Infinity}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
     path: HatAnchor
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 0, y: 0, z: 40}
+        inSlope: {x: 0, y: 0, z: Infinity}
+        outSlope: {x: 0, y: 0, z: Infinity}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+      - serializedVersion: 3
+        time: 0.1
+        value: {x: 0, y: 0, z: 70}
+        inSlope: {x: 0, y: 0, z: Infinity}
+        outSlope: {x: 0, y: 0, z: Infinity}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+      - serializedVersion: 3
+        time: 0.2
+        value: {x: 0, y: 0, z: 14}
+        inSlope: {x: 0, y: 0, z: Infinity}
+        outSlope: {x: 0, y: 0, z: Infinity}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+      - serializedVersion: 3
+        time: 0.3
+        value: {x: 0, y: 0, z: 14}
+        inSlope: {x: 0, y: 0, z: Infinity}
+        outSlope: {x: 0, y: 0, z: Infinity}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+        outWeight: {x: 0.33333334, y: 0.33333334, z: 0}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: WeaponGrip
   m_PositionCurves:
   - curve:
       serializedVersion: 2
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: {x: -0.082, y: 1.152, z: 0}
+        value: {x: 0.139, y: 1.273, z: 0}
         inSlope: {x: Infinity, y: Infinity, z: 0}
         outSlope: {x: Infinity, y: Infinity, z: 0}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0, y: 0, z: 0.33333334}
         outWeight: {x: 0, y: 0, z: 0.33333334}
       - serializedVersion: 3
         time: 0.1
-        value: {x: -0.175, y: 1.143, z: 0}
+        value: {x: 0.007, y: 1.248, z: 0}
         inSlope: {x: Infinity, y: Infinity, z: 0}
         outSlope: {x: Infinity, y: Infinity, z: 0}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0, y: 0, z: 0.33333334}
         outWeight: {x: 0, y: 0, z: 0.33333334}
       - serializedVersion: 3
         time: 0.2
-        value: {x: 0.224, y: 1.131, z: 0}
+        value: {x: 0.432, y: 1.223, z: 0}
         inSlope: {x: Infinity, y: Infinity, z: 0}
         outSlope: {x: Infinity, y: Infinity, z: 0}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0, y: 0, z: 0.33333334}
         outWeight: {x: 0, y: 0, z: 0.33333334}
       - serializedVersion: 3
         time: 0.3
-        value: {x: 0.248, y: 1.124, z: 0}
+        value: {x: 0.48, y: 1.137, z: 0}
         inSlope: {x: Infinity, y: Infinity, z: 0}
         outSlope: {x: Infinity, y: Infinity, z: 0}
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: {x: 0, y: 0, z: 0.33333334}
         outWeight: {x: 0, y: 0, z: 0.33333334}
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
     path: HatAnchor
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: -0.454, y: 0.933, z: 0}
+        inSlope: {x: Infinity, y: Infinity, z: 0}
+        outSlope: {x: Infinity, y: Infinity, z: 0}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.1
+        value: {x: -0.601, y: 1.098, z: 0}
+        inSlope: {x: Infinity, y: Infinity, z: 0}
+        outSlope: {x: Infinity, y: Infinity, z: 0}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.2
+        value: {x: 0.76, y: 0.887, z: 0}
+        inSlope: {x: Infinity, y: Infinity, z: 0}
+        outSlope: {x: Infinity, y: Infinity, z: 0}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.3
+        value: {x: 0.567, y: 0.488, z: 0}
+        inSlope: {x: Infinity, y: Infinity, z: 0}
+        outSlope: {x: Infinity, y: Infinity, z: 0}
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: WeaponGrip
   m_ScaleCurves: []
   m_FloatCurves: []
   m_PPtrCurves:
@@ -164,6 +250,36 @@ AnimationClip:
     classID: 212
     script: {fileID: 0}
     flags: 2
+  - serializedVersion: 2
+    curve:
+    - time: 0
+      value: {fileID: -242495098, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - time: 0.1
+      value: {fileID: -1640878007, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - time: 0.2
+      value: {fileID: -584639507, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - time: 0.3
+      value: {fileID: -63720967, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    attribute: m_Sprite
+    path: Back
+    classID: 212
+    script: {fileID: 0}
+    flags: 2
+  - serializedVersion: 2
+    curve:
+    - time: 0
+      value: {fileID: -242495098, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    - time: 0.1
+      value: {fileID: -1640878007, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    - time: 0.2
+      value: {fileID: -584639507, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    - time: 0.3
+      value: {fileID: -63720967, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    attribute: m_Sprite
+    path: FrontArm
+    classID: 212
+    script: {fileID: 0}
+    flags: 2
   m_SampleRate: 10
   m_WrapMode: 0
   m_Bounds:
@@ -181,7 +297,25 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     - serializedVersion: 2
+      path: 884164713
+      attribute: 1
+      script: {fileID: 0}
+      typeID: 4
+      customType: 0
+      isPPtrCurve: 0
+      isIntCurve: 0
+      isSerializeReferenceCurve: 0
+    - serializedVersion: 2
       path: 1444566084
+      attribute: 4
+      script: {fileID: 0}
+      typeID: 4
+      customType: 4
+      isPPtrCurve: 0
+      isIntCurve: 0
+      isSerializeReferenceCurve: 0
+    - serializedVersion: 2
+      path: 884164713
       attribute: 4
       script: {fileID: 0}
       typeID: 4
@@ -225,6 +359,24 @@ AnimationClip:
       isPPtrCurve: 1
       isIntCurve: 0
       isSerializeReferenceCurve: 0
+    - serializedVersion: 2
+      path: 3455872521
+      attribute: 0
+      script: {fileID: 0}
+      typeID: 212
+      customType: 23
+      isPPtrCurve: 1
+      isIntCurve: 0
+      isSerializeReferenceCurve: 0
+    - serializedVersion: 2
+      path: 2508748559
+      attribute: 0
+      script: {fileID: 0}
+      typeID: 212
+      customType: 23
+      isPPtrCurve: 1
+      isIntCurve: 0
+      isSerializeReferenceCurve: 0
     pptrCurveMapping:
     - {fileID: 1793128396, guid: 6eba98573711040569bca2a013372d51, type: 3}
     - {fileID: -1342641044, guid: 6eba98573711040569bca2a013372d51, type: 3}
@@ -242,6 +394,14 @@ AnimationClip:
     - {fileID: 492265860, guid: 37985d5ca98e84eca8b34d6d57289ca6, type: 3}
     - {fileID: -527049217, guid: 37985d5ca98e84eca8b34d6d57289ca6, type: 3}
     - {fileID: -1900889457, guid: 37985d5ca98e84eca8b34d6d57289ca6, type: 3}
+    - {fileID: -242495098, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - {fileID: -1640878007, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - {fileID: -584639507, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - {fileID: -63720967, guid: 024812911b5caeceb7ed0176955ccc2f, type: 3}
+    - {fileID: -242495098, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    - {fileID: -1640878007, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    - {fileID: -584639507, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
+    - {fileID: -63720967, guid: 654be5dcdbb25abfc4eb7637c7859f69, type: 3}
   m_AnimationClipSettings:
     serializedVersion: 2
     m_AdditiveReferencePoseClip: {fileID: 0}
@@ -269,38 +429,38 @@ AnimationClip:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: -0.082
+        value: 0.139
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.1
-        value: -0.175
+        value: 0.007
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.2
-        value: 0.224
+        value: 0.432
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.3
-        value: 0.248
+        value: 0.48
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       m_PreInfinity: 2
@@ -317,38 +477,38 @@ AnimationClip:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 1.152
+        value: 1.273
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.1
-        value: 1.143
+        value: 1.248
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.2
-        value: 1.131
+        value: 1.223
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.3
-        value: 1.124
+        value: 1.137
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       m_PreInfinity: 2
@@ -365,38 +525,38 @@ AnimationClip:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: 3.6
+        value: 3
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.1
-        value: 5.6
+        value: 7
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.2
-        value: -5.2
+        value: -7
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       - serializedVersion: 3
         time: 0.3
-        value: -6
+        value: -9
         inSlope: Infinity
         outSlope: Infinity
         tangentMode: 0
-        weightedMode: 0
+        weightedMode: 3
         inWeight: 0
         outWeight: 0
       m_PreInfinity: 2
@@ -404,6 +564,150 @@ AnimationClip:
       m_RotationOrder: 4
     attribute: localEulerAnglesRaw.z
     path: HatAnchor
+    classID: 4
+    script: {fileID: 0}
+    flags: 16
+  - serializedVersion: 2
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: -0.454
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.1
+        value: -0.601
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.2
+        value: 0.76
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.3
+        value: 0.567
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalPosition.x
+    path: WeaponGrip
+    classID: 4
+    script: {fileID: 0}
+    flags: 16
+  - serializedVersion: 2
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0.933
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.1
+        value: 1.098
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.2
+        value: 0.887
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.3
+        value: 0.488
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: m_LocalPosition.y
+    path: WeaponGrip
+    classID: 4
+    script: {fileID: 0}
+    flags: 16
+  - serializedVersion: 2
+    curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 40
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.1
+        value: 70
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.2
+        value: 14
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 0.3
+        value: 14
+        inSlope: Infinity
+        outSlope: Infinity
+        tangentMode: 0
+        weightedMode: 3
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    attribute: localEulerAnglesRaw.z
+    path: WeaponGrip
     classID: 4
     script: {fileID: 0}
     flags: 16
