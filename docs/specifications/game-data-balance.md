@@ -435,8 +435,8 @@ Thời tiết chạy nền suốt trận:
 | Mức | Sa mạc: gió cát | Biển: mưa bão, nước dâng | Núi lửa: dung nham rơi |
 | --- | --- | --- | --- |
 | Nhẹ, round 1–3 | Gió −2 đến +2 u/s², cát bay thưa | Mưa nhỏ, nước đứng yên | Tro bay, đất rung nhẹ; round 3 báo chỗ rơi đầu tiên |
-| Vừa, round 4–7 | Gió −3 đến +3 u/s², cát bay dày; gió trên 2 làm goblin đi chậm hơn | Mưa to, nước dâng ở round 5 và 7 | Round 4–5 rơi 2 viên, round 6–7 rơi 3 viên mỗi round, báo trước một round |
-| Mạnh, round 8–10 | Bão cát: gió luôn mạnh 4 u/s², trái hoặc phải; goblin đi chậm nhất và mất máu nhẹ nếu không núp gió; trời cam, cảnh xa mờ | Sấm chớp, nước dâng lần cuối ở round 9 | Ngừng rơi khi rồng xuất hiện; tro dày |
+| Vừa, round 4–7 | Gió −3 đến +3 u/s², cát bay dày; gió trên 2 làm goblin đi chậm hơn và mất máu nhẹ nếu không núp gió | Mưa to, nước dâng ở round 5 và 7 | Round 4–5 rơi 2 viên, round 6–7 rơi 3 viên mỗi round, báo trước một round |
+| Mạnh, round 8–10 | Bão cát: gió luôn mạnh 4 u/s², trái hoặc phải; goblin đi chậm nhất và mất máu nhiều nhất nếu không núp gió; trời cam, cảnh xa mờ | Sấm chớp, nước dâng lần cuối ở round 9 | Ngừng rơi khi rồng xuất hiện; tro dày |
 
 Boss và sự kiện theo round:
 
@@ -519,7 +519,7 @@ Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ p
 | --- | --- |
 | Gió trong bão cát | 4 u/s², hướng vẫn chọn một lần mỗi round |
 | Tốc độ đi bộ theo độ mạnh của gió | Đến 2 u/s²: 100%; trên 2 đến 3 u/s²: 90%; 4 u/s²: 75%. Áp dụng cho cả hai hướng đi; nhảy giữ nguyên. Energy vẫn tính theo thời gian đi |
-| Damage của bão cát | 10 HP khi lượt của đội mình kết thúc, cho goblin sống không núp gió; tối đa 30 HP từ round 8 đến round 10 |
+| Damage theo độ mạnh của gió | Đến 2 u/s²: 0; trên 2 đến 3 u/s²: 5 HP; 4 u/s²: 10 HP. Tính khi lượt của đội mình kết thúc, cho goblin sống không núp gió |
 | Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu |
 | Damage của nước | 15 HP mỗi khi một lượt đội kết thúc, cho goblin sống có chân dưới mặt nước |
 | Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Giá trị nằm trong `Tide Heights` của `ArenaLayout` |
