@@ -21,8 +21,8 @@ node scripts/levels/build-levels.mjs
 
 ## Sửa địa hình
 
-1. Sửa các điểm trong `LANDS` (viền từng khối đất), `CAVES` (phần khoét rỗng), `ISLANDS` (đảo bay) và `GIRDERS` (dầm thép, không phá được). Goblin đứng được trên dốc dưới 45° và nhảy cao khoảng 1,8 u.
-2. Không để hang xuyên thủng hẳn một ngọn núi, vì phần trên sẽ treo lơ lửng. Hai màn Biển và Núi lửa được phép vì có vách hang vẽ phía sau (`Scenery`).
+1. Sửa các điểm trong `LANDS` (viền từng khối đất), `CAVES` (phần khoét rỗng), `ISLANDS` (đảo bay), `STEEL` và `GIRDERS` (thân robot và dầm thép, không phá được). Goblin đứng được trên dốc dưới 45° và nhảy cao khoảng 1,8 u.
+2. Hang xuyên thủng một ngọn núi phải có vách hang vẽ phía sau (`Scenery`), nếu không phần trên trông như treo lơ lửng.
 3. Kiểm tra lối đi từ cả hai phía bản đồ, ví dụ `node scripts/levels/reach.mjs <TerrainShape.png> -29 2 out.png`. Kết quả chỉ là ước tính, vẫn cần chơi thử.
 4. Dựng lại, mở scene của màn và đặt lại điểm xuất phát, điểm đồ trên `[Level]` nếu mặt đất đã đổi.
 5. Chạy **Scrappy Goblins > Validate Open Arena** và sửa hết lỗi được báo.

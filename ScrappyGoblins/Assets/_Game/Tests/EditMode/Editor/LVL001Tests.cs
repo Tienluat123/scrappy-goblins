@@ -53,11 +53,11 @@ namespace ScrappyGoblins.Tests.EditMode.LVL001
 
         [TestCase("Spawn_A1", 0f, -3f, "inside the ground")]
         [TestCase("Spawn_A1", 0f, 5f, "no ground within")]
-        [TestCase("Spawn_A2", 17.3f, -1.4f, "no bedrock below")]
+        [TestCase("Spawn_A1", 3f, 0.2f, "no bedrock below")]
         [TestCase("Spawn_B2", -60f, 0f, "wrong half")]
         [TestCase("Spawn_A1", -5f, -1f, "apart is fair")]
-        [TestCase("Scrap_B05", -5.4f, -3f, "inside bedrock")]
-        [TestCase("Scrap_A03", 0f, -0.3f, "half in the ground")]
+        [TestCase("Scrap_B05", 0f, -3.7f, "inside bedrock")]
+        [TestCase("Scrap_A02", 0f, -0.3f, "half in the ground")]
         [TestCase("Crate_B03", 0f, 8f, "no ground within")]
         [TestCase("GoldChest", 4f, 0f, "middle")]
         [TestCase("PowerRing_1", 0f, -4.6f, "touches the ground")]
@@ -92,7 +92,7 @@ namespace ScrappyGoblins.Tests.EditMode.LVL001
         public void ATooWideLandslideOverBedrockIsReported()
         {
             Edit(Find("[Level]").GetComponent<ArenaLayout>(),
-                data => data.FindProperty("_landslideZones").GetArrayElementAtIndex(0).rectValue = new Rect(-45, -13.5f, 15, 15));
+                data => data.FindProperty("_landslideZones").GetArrayElementAtIndex(0).rectValue = new Rect(-45, -13.5f, 19, 15));
             Expect("contains bedrock");
             Expect("cover more than");
         }

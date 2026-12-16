@@ -94,7 +94,7 @@ Mỗi màn là một scene trong `Scenes/Arenas/`, tên scene trùng `Arena ID` 
 
 Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp càng xa. `SkyDrift` cho mây và mặt trời trôi dần, `AmbientMotion` lặp lại một chuyển động nhẹ như sóng, đèn hải đăng hay ánh dung nham; cả hai chỉ để nhìn. Lớp cát lún, nước và dung nham nằm ở Sorting Layer Foreground, che chân đất và vực. Khi thủy triều dâng, phần Environment phải nâng cả `Foreground_Water` lẫn vực.
 
-Ở Biển và Núi lửa, `Background_Scenery` vẽ vách hang, cột buồm, xích và phần xúc tu ở phía sau. Hình tối màu này không va chạm; chỉ phần trong `Shape` là đất.
+`Background_Scenery` vẽ vách hang và phần trang trí phía sau như xương sườn robot, cột buồm, xích. Hình tối màu này không va chạm; chỉ phần trong `Shape` là đất.
 
 `ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở, mực nước sau từng lần thủy triều và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
 
