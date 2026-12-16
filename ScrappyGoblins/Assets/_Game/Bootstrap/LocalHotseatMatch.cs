@@ -66,12 +66,17 @@ namespace ScrappyGoblins.Bootstrap
         private bool _disposed;
 
         public string MatchId { get; }
+        public string ArenaId { get; }
+        public string DefaultCharacterId { get; }
         public GameplayContext Gameplay { get; }
         public MatchService Match { get; }
         public TurnService Turn { get; }
         public ProjectileService Projectiles { get; }
         public CharacterService Characters { get; }
         public EnergyService Energy { get; }
+        public MovementService Movement { get; }
+        public TerrainService Terrain { get; }
+        public WeaponService Weapons { get; }
         public IReadOnlyList<LocalSeat> Seats => _seats;
         public FirstPlayableGameData Data => _data;
         public TurnState ReadTurn() => Turn.Read();
@@ -84,21 +89,23 @@ namespace ScrappyGoblins.Bootstrap
             _data = data ?? throw new ArgumentNullException(nameof(data));
             if (seats == null || seats.Count < 2) throw new ArgumentException("A match needs two seats.", nameof(seats));
             MatchId = matchId;
+            ArenaId = arenaId;
+            DefaultCharacterId = characterId;
             Turn = new TurnService(matchId, clock);
             Gameplay = new GameplayContext(matchId, Turn, clock);
             Characters = new CharacterService(Gameplay);
             Energy = new EnergyService(Gameplay, data.Energy);
-            var movement = new MovementService(Gameplay, Characters, Energy, data.Physics);
+            Movement = new MovementService(Gameplay, Characters, Energy, data.Physics);
 
             TerrainMask mask = parts.Terrain.CreateMask();
-            var terrain = new TerrainService(Gameplay, parts.Terrain.TerrainId, mask);
-            parts.Colliders.Bind(mask, terrain.MarkCollidersBuilt, terrain.MarkCollidersFaulted);
+            Terrain = new TerrainService(Gameplay, parts.Terrain.TerrainId, mask);
+            parts.Colliders.Bind(mask, Terrain.MarkCollidersBuilt, Terrain.MarkCollidersFaulted);
             parts.View.Bind(mask, parts.Terrain.Shape);
-            var combat = new CombatService(Gameplay, Characters, movement, data.Physics, terrain);
+            var combat = new CombatService(Gameplay, Characters, Movement, data.Physics, Terrain);
             Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
                 parts.WeaponProjectiles);
-            var dig = new DigService(Gameplay, Characters, Energy, movement, terrain, data.Physics);
-            var weapons = new WeaponService(Gameplay, Characters, Energy, movement, Projectiles, data.Physics,
+            var dig = new DigService(Gameplay, Characters, Energy, Movement, Terrain, data.Physics);
+            Weapons = new WeaponService(Gameplay, Characters, Energy, Movement, Projectiles, data.Physics,
                 data.Weapons, data.Projectiles, dig);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in data.Weapons)
@@ -115,20 +122,20 @@ namespace ScrappyGoblins.Bootstrap
                 Vector3 at = seat.Goblin.transform.position;
                 // Each goblin starts facing the arena centre, so its first shot aims at the other side.
                 Facing facing = SpawnFacing(at.x, parts.Bounds);
-                movement.Register(actorId, seat.Goblin, character.Movement, facing);
+                Movement.Register(actorId, seat.Goblin, character.Movement, facing);
                 combat.Register(actorId, seat.Player.TeamId);
-                weapons.Register(actorId, basic);
+                Weapons.Register(actorId, basic);
                 roster.Add(seat.Player);
                 spawns.Add(new SpawnAssignment(actorId, new Vector2Data(at.x, at.y)));
             }
 
-            Match = new MatchService(Gameplay, Turn, GameMode.OfflinePractice, Characters, Energy, movement, weapons,
-                Projectiles, terrain, data.Physics, new System.Random());
-            var dispatcher = new ActionDispatcher(Gameplay, movement, weapons, Match);
+            Match = new MatchService(Gameplay, Turn, GameMode.OfflinePractice, Characters, Energy, Movement, Weapons,
+                Projectiles, Terrain, data.Physics, new System.Random());
+            var dispatcher = new ActionDispatcher(Gameplay, Movement, Weapons, Match);
             foreach (LocalSeat seat in seats)
             {
                 if (seat.Identity.MatchId != matchId) throw new ArgumentException("Every seat must belong to this match.", nameof(seats));
-                var reader = new GameStateReader(Gameplay, Match, Characters, Energy, movement, weapons, Projectiles,
+                var reader = new GameStateReader(Gameplay, Match, Characters, Energy, Movement, Weapons, Projectiles,
                     seat.Player.ActorId);
                 var authority = new AuthorityServices(matchId, Gameplay, Match, dispatcher, reader, Gameplay.Events);
                 seat.Composition = MatchComposition.CreateOffline(authority, new CommandContext(matchId,
@@ -143,6 +150,76 @@ namespace ScrappyGoblins.Bootstrap
         {
             OperationResult<MatchState> started = Match.Start(new AuthorityContext(MatchId, reason), _setup);
             if (!started.IsSuccess) throw new InvalidOperationException($"Match did not start: {started.Error}");
+        }
+
+        /// <summary>Captures a turn-checkpoint snapshot of the current Offline Practice match.</summary>
+        public MatchCheckpointData CaptureCheckpoint()
+        {
+            TurnState turn = Turn.Read();
+            if (turn == null) throw new InvalidOperationException("Cannot capture checkpoint before the match starts.");
+
+            var goblins = new List<GoblinCheckpointData>(_seats.Count);
+            foreach (LocalSeat seat in _seats)
+            {
+                ulong actorId = seat.Player.ActorId;
+                CharacterState ch = Characters.Read(actorId);
+                MovementState mv = Movement.Read(actorId);
+                EnergyState en = Energy.Read(actorId);
+                WeaponSelectionState sel = Weapons.ReadSelection(actorId);
+                IReadOnlyList<string> owned = Weapons.ReadOwnedWeapons(actorId);
+
+                bool simulated = seat.Goblin.TryGetComponent(out Rigidbody2D body) && body.simulated;
+
+                goblins.Add(new GoblinCheckpointData(
+                    seat.Player.PlayerId,
+                    seat.Player.TeamId,
+                    actorId,
+                    ch.CharacterId,
+                    ch.CurrentHealth,
+                    ch.InitialMaxHealth,
+                    ch.Status,
+                    mv.Position,
+                    mv.Facing,
+                    simulated,
+                    en.CurrentEnergy.Value,
+                    en.LastResetTurnId,
+                    owned,
+                    sel.SelectedWeaponId,
+                    Array.Empty<MaterialStack>()));
+            }
+
+            return new MatchCheckpointData(
+                MatchId,
+                ArenaId,
+                _data.Match.Format,
+                DefaultCharacterId,
+                turn.RoundNumber,
+                Turn.TurnInRound,
+                turn.TurnId,
+                turn.ActiveTeam,
+                Match.Wind,
+                Terrain.TerrainId,
+                Terrain.CarveHistory,
+                goblins);
+        }
+
+        /// <summary>Restores terrain, goblins, and turn state from a saved checkpoint and resumes the match.</summary>
+        public void StartFromCheckpoint(string reason, MatchCheckpointData checkpoint)
+        {
+            if (checkpoint == null) throw new ArgumentNullException(nameof(checkpoint));
+
+            Terrain.RestoreCarves(checkpoint.TerrainCarves);
+            foreach (GoblinCheckpointData g in checkpoint.Goblins)
+            {
+                Characters.Restore(g.ActorId, g.CurrentHealth, g.Status);
+                Movement.Restore(g.ActorId, g.Position, g.Facing, g.Simulated);
+                Energy.Restore(g.ActorId, new EnergyAmount(g.CurrentEnergy), g.LastResetTurnId);
+                Weapons.Restore(g.ActorId, g.OwnedWeapons, g.SelectedWeaponId);
+            }
+
+            OperationResult<MatchState> started = Match.StartFromCheckpoint(
+                new AuthorityContext(MatchId, reason), _setup, checkpoint);
+            if (!started.IsSuccess) throw new InvalidOperationException($"Match did not resume: {started.Error}");
         }
 
         public void Tick()

@@ -75,6 +75,26 @@ namespace ScrappyGoblins.Gameplay.Movement
             return _actors.ContainsKey(actorId);
         }
 
+        /// <summary>Restores position, facing and simulation state when resuming from an offline checkpoint.</summary>
+        public void Restore(ulong actorId, Vector2Data position, Facing facing, bool simulated)
+        {
+            if (!_actors.TryGetValue(actorId, out Actor actor))
+                throw new InvalidOperationException($"Actor {actorId} is not registered.");
+            Rigidbody2D body = actor.Motor.Body;
+            var pos = new Vector2(position.X, position.Y);
+            body.simulated = simulated;
+            body.linearVelocity = Vector2.zero;
+            body.position = pos;
+            actor.Motor.transform.position = new Vector3(pos.x, pos.y, actor.Motor.transform.position.z);
+            actor.ControlledVelocity = 0f;
+            actor.KnockbackVelocity = 0f;
+            actor.Axis = 0f;
+            actor.Facing = facing;
+            actor.FacingHeld = false;
+            actor.Airborne = false;
+            actor.LeavingGround = false;
+        }
+
         /// <summary>
         /// Resolve's movement check (4.1.4): every goblin still in the arena stands on the ground with no move
         /// intent, no jump/upward knockback in progress and no noticeable speed. Abyss removals count as settled.

@@ -36,6 +36,9 @@ namespace ScrappyGoblins.Bootstrap
         [SerializeField] private Rect _arenaBounds = new Rect(-16, -9, 32, 18);
 
         private MatchSessionManager _session;
+        private MatchSessionMode _sessionMode;
+        private TeamId _ownTeam;
+        private bool _eventsBound;
         public LocalHotseatMatch Match { get; private set; }
         public HotseatClient Client { get; private set; }
         public long NowMs => (long)(Time.timeAsDouble * 1000);
@@ -49,7 +52,7 @@ namespace ScrappyGoblins.Bootstrap
             bool local = current.Mode == MatchSessionMode.OfflinePractice || current.Mode == MatchSessionMode.Tutorial;
             if (!local || current.State != MatchSessionState.Running || _session.LocalAssignment == null) return;
             _session.SessionChanged += OnSession;
-            try { Install(_session.LocalAssignment); }
+            try { Install(_session.LocalAssignment, current.Mode); }
             catch (Exception ex)
             {
                 Debug.LogException(ex);
@@ -59,8 +62,14 @@ namespace ScrappyGoblins.Bootstrap
 #endif
         }
 
-        private void Install(SessionAssignment own)
+        private void Install(SessionAssignment own, MatchSessionMode mode)
         {
+            _sessionMode = mode;
+            _ownTeam = own.Team;
+            MatchCheckpointData checkpoint = mode == MatchSessionMode.OfflinePractice
+                ? _session.ConsumePendingOfflineCheckpoint()
+                : null;
+
             int seatCount = own.Format == MatchFormat.TwoVsTwo ? 4 : 2;
             if (_spawnPoints.Length < seatCount) throw new InvalidOperationException($"Arena needs {seatCount} spawn points.");
             if (_goblinPrefab == null) throw new InvalidOperationException("Arena has no goblin prefab.");
@@ -72,17 +81,80 @@ namespace ScrappyGoblins.Bootstrap
                 var player = isOwn
                     ? new PlayerState(own.PlayerId, null, own.Team, own.ActorId)
                     : new PlayerState(index + 1, null, index % 2 == 0 ? TeamId.TeamA : TeamId.TeamB, (ulong)(index + 1));
-                Transform spawn = _spawnPoints[index];
-                GoblinMotor goblin = Instantiate(_goblinPrefab, spawn.position, Quaternion.identity, _characters);
+
+                Vector3 spawnPos = _spawnPoints[index].position;
+                if (checkpoint != null)
+                {
+                    foreach (GoblinCheckpointData g in checkpoint.Goblins)
+                    {
+                        if (g.ActorId == player.ActorId)
+                        {
+                            spawnPos = new Vector3(g.Position.X, g.Position.Y, 0f);
+                            break;
+                        }
+                    }
+                }
+
+                GoblinMotor goblin = Instantiate(_goblinPrefab, spawnPos, Quaternion.identity, _characters);
                 goblin.name = $"Goblin_{player.TeamId}_{player.ActorId}";
                 seats.Add(new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1));
             }
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
+            string characterId = checkpoint != null ? checkpoint.CharacterId : _characterId;
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
-                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, _characterId);
+                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, characterId);
             // Install before Start: round 1's TurnStarted is raised inside Match.Start.
             Client = new HotseatClient(Match, _camera != null ? _camera : Camera.main, _arenaBounds);
-            Match.Start("offline-practice-start");
+
+            if (checkpoint != null)
+            {
+                Match.StartFromCheckpoint("offline-practice-resume", checkpoint);
+            }
+            else
+            {
+                Match.Start("offline-practice-start");
+            }
+
+            Match.Gameplay.Events.EventReceived += OnMatchEvent;
+            _eventsBound = true;
+        }
+
+        public bool SaveCheckpointNow()
+        {
+            if (Match == null || _sessionMode != MatchSessionMode.OfflinePractice || Match.Status != MatchStatus.Running)
+            {
+                return false;
+            }
+
+            PersistentDataHost.Current?.SaveOfflineCheckpoint(Match.CaptureCheckpoint());
+            return true;
+        }
+
+        private void OnMatchEvent(ConfirmedGameplayEvent value)
+        {
+            if (Match == null || value == null || value.MatchId != Match.MatchId) return;
+
+            IPersistentDataService persistence = PersistentDataHost.Current;
+            if (persistence == null) return;
+
+            if (value is TurnStartedEvent && _sessionMode == MatchSessionMode.OfflinePractice
+                && Match.Status == MatchStatus.Running)
+            {
+                persistence.SaveOfflineCheckpoint(Match.CaptureCheckpoint());
+            }
+            else if (value is MatchEndedEvent ended)
+            {
+                if (_sessionMode == MatchSessionMode.OfflinePractice)
+                {
+                    persistence.ClearOfflineCheckpoint();
+                    persistence.GrantOfflineMatchReward(ended.Result, _ownTeam);
+                }
+                else if (_sessionMode == MatchSessionMode.Tutorial
+                    && ended.Result.TerminationReason != MatchTerminationReason.TechnicalFailure)
+                {
+                    persistence.GrantTutorialReward();
+                }
+            }
         }
 
         private void OnSession(MatchSessionSnapshot snapshot)
@@ -100,6 +172,11 @@ namespace ScrappyGoblins.Bootstrap
         {
             HotseatClient client = Client; Client = null;
             LocalHotseatMatch match = Match; Match = null;
+            if (_eventsBound && match != null)
+            {
+                match.Gameplay.Events.EventReceived -= OnMatchEvent;
+                _eventsBound = false;
+            }
             try { client?.Dispose(); }
             finally { match?.Dispose(); }
         }

@@ -72,6 +72,16 @@ namespace ScrappyGoblins.Gameplay.Characters
             return true;
         }
 
+        /// <summary>Restores Health and alive/eliminated state when resuming from an offline checkpoint.</summary>
+        public void Restore(ulong actorId, int currentHealth, CharacterStatus status)
+        {
+            if (!_actors.TryGetValue(actorId, out Entry entry))
+                throw new InvalidOperationException($"Actor {actorId} is not registered.");
+            int clamped = Math.Max(0, Math.Min(entry.Definition.MaxHealth, currentHealth));
+            entry.Health = clamped;
+            entry.Status = clamped == 0 ? CharacterStatus.Eliminated : status;
+        }
+
         private void Eliminate(ulong actorId, Entry entry)
         {
             entry.Status = CharacterStatus.Eliminated;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Gameplay.Terrain
@@ -11,11 +12,13 @@ namespace ScrappyGoblins.Gameplay.Terrain
     public sealed class TerrainService
     {
         private readonly GameplayContext _context;
+        private readonly List<TerrainCarve> _carveHistory = new List<TerrainCarve>();
         private ulong? _colliderRevision;
         private bool _faulted;
 
         public string TerrainId { get; }
         public TerrainMask Mask { get; }
+        public IReadOnlyList<TerrainCarve> CarveHistory => _carveHistory;
 
         /// <summary>0 is the authored baseline; each carve that removed at least one cell adds one.</summary>
         public ulong Revision { get; private set; }
@@ -56,6 +59,7 @@ namespace ScrappyGoblins.Gameplay.Terrain
             // reports MarkCollidersBuilt records the new revision, not the one before this carve.
             ulong revision = ++Revision;
             Mask.Carve(carve);
+            _carveHistory.Add(carve);
             string matchId = _context.MatchId, terrainId = TerrainId;
             _context.Events.Record((id, matchRevision) =>
                 new TerrainChangedEvent(matchId, id, matchRevision, terrainId, revision, carve));
@@ -76,5 +80,19 @@ namespace ScrappyGoblins.Gameplay.Terrain
 
         /// <summary>A rebuild failed; progress stays Faulted so Resolution aborts instead of waiting (4.1).</summary>
         public void MarkCollidersFaulted() => _faulted = true;
+
+        /// <summary>Replays saved terrain carves onto the baseline mask when resuming from an offline checkpoint.</summary>
+        public void RestoreCarves(IReadOnlyList<TerrainCarve> carves)
+        {
+            if (carves == null) return;
+            for (int i = 0; i < carves.Count; i++)
+            {
+                TerrainCarve carve = carves[i];
+                if (Mask.CountRemovable(carve) == 0) continue;
+                Revision++;
+                Mask.Carve(carve);
+                _carveHistory.Add(carve);
+            }
+        }
     }
 }

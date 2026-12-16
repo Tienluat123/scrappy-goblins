@@ -62,7 +62,8 @@ namespace ScrappyGoblins.Bootstrap
                 root.Input = instance.GetComponent<GameplayInputDriver>();
                 if (root.CameraRig == null || root.Input == null) throw new InvalidOperationException("Client prefab ports are missing.");
                 root.CameraRig.Bind(output, arenaViewBounds);
-                root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig);
+                string bindingOverrides = PersistentDataHost.Current?.LoadSettings().Value?.InputBindingOverridesJson;
+                root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig, bindingOverrides);
                 var hudPrefab = Resources.Load<GameObject>(HudResourcePath);
                 if (hudPrefab == null) throw new InvalidOperationException("Missing Resources/" + HudResourcePath + ".prefab.");
                 root.Hud = Instantiate(hudPrefab, root.transform).GetComponent<MatchHudView>();
@@ -106,7 +107,8 @@ namespace ScrappyGoblins.Bootstrap
             Input.PauseRequested -= Hud.TogglePause;
             _state = composition.Presentation.State;
             _actorId = identity.ActorId;
-            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig);
+            string bindingOverrides = PersistentDataHost.Current?.LoadSettings().Value?.InputBindingOverridesJson;
+            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig, bindingOverrides);
             Input.PauseRequested += Hud.TogglePause;
             Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
             if (Hud.IsModal) SetUiBlocked(true);

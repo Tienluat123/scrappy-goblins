@@ -109,6 +109,62 @@ namespace ScrappyGoblins.Core.Match
         }
 
         /// <summary>
+        /// Resumes an Offline Practice match from a saved turn checkpoint.
+        /// </summary>
+        public OperationResult<MatchState> StartFromCheckpoint(AuthorityContext authority, MatchSetup setup, MatchCheckpointData checkpoint)
+        {
+            if (authority == null) throw new ArgumentNullException(nameof(authority));
+            if (setup == null) throw new ArgumentNullException(nameof(setup));
+            if (checkpoint == null) throw new ArgumentNullException(nameof(checkpoint));
+            if (authority.MatchId != _gameplay.MatchId) return OperationResult<MatchState>.Rejected(ActionError.Unauthorized);
+            if (Status != MatchStatus.Waiting) return OperationResult<MatchState>.Rejected(ActionError.ActionNotAllowed);
+            if (setup.MatchId != _gameplay.MatchId || checkpoint.MatchId != _gameplay.MatchId
+                || !ValidRoster(setup, requireAlive: false))
+                return OperationResult<MatchState>.Rejected(ActionError.InvalidArgument);
+
+            var initialMaxHealthByActor = new Dictionary<ulong, int>(checkpoint.Goblins.Count);
+            foreach (GoblinCheckpointData g in checkpoint.Goblins)
+                initialMaxHealthByActor[g.ActorId] = g.InitialMaxHealth;
+
+            _gameplay.Events.BeginOperation();
+            try
+            {
+                _setup = setup;
+                foreach (PlayerState player in setup.Roster)
+                {
+                    _roster.Add(player);
+                    int initialMax = initialMaxHealthByActor.TryGetValue(player.ActorId, out int savedMax)
+                        ? savedMax
+                        : _characters.Read(player.ActorId).MaxHealth;
+                    _initialMaxHealth.Add(player.ActorId, initialMax);
+                }
+                _roster.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));
+                Status = MatchStatus.Running;
+                _turn.Start(_roster);
+                string matchId = _gameplay.MatchId;
+                _gameplay.Events.Record((id, revision) => new MatchStartedEvent(matchId, id, revision));
+
+                Wind = checkpoint.Wind;
+                _projectiles.SetWind(Wind);
+                _gameplay.Events.Record((id, revision) => new WindChangedEvent(matchId, id, revision, Wind));
+
+                _turn.RestoreTurn(checkpoint.TurnId, checkpoint.RoundNumber, checkpoint.TurnInRound,
+                    checkpoint.ActiveTeam, _setup.Config.TeamTurnDurationMs, _characters.IsAlive);
+                uint turnId = _turn.TurnId;
+                _gameplay.Events.Record((id, revision) =>
+                    new TurnStartedEvent(matchId, id, revision, turnId, checkpoint.ActiveTeam, checkpoint.RoundNumber));
+
+                _gameplay.Events.Commit();
+            }
+            catch
+            {
+                _gameplay.Events.Discard();
+                throw;
+            }
+            return OperationResult<MatchState>.Success(ReadMatch());
+        }
+
+        /// <summary>
         /// Accepted EndTurn (4.1.3): only this goblin stops; its charge is cancelled without firing and its move
         /// intent ends. When nobody on the team can still act, Act Together closes in the same operation.
         /// </summary>
@@ -193,22 +249,31 @@ namespace ScrappyGoblins.Core.Match
             }
         }
 
-        private bool ValidRoster(MatchSetup setup)
+        private bool ValidRoster(MatchSetup setup, bool requireAlive = true)
         {
             int perTeam = setup.Config.Format == MatchFormat.TwoVsTwo ? 2 : 1;
             int teamA = 0, teamB = 0;
+            int aliveA = 0, aliveB = 0;
             var playerIds = new HashSet<int>();
             var actorIds = new HashSet<ulong>();
             foreach (PlayerState player in setup.Roster)
             {
                 if (player == null || !playerIds.Add(player.PlayerId) || !actorIds.Add(player.ActorId)
-                    || !_characters.IsAlive(player.ActorId) || !_movement.TryRead(player.ActorId, out _))
+                    || (requireAlive && !_characters.IsAlive(player.ActorId)) || !_movement.TryRead(player.ActorId, out _))
                     return false;
-                if (player.TeamId == TeamId.TeamA) teamA++;
-                else if (player.TeamId == TeamId.TeamB) teamB++;
+                if (player.TeamId == TeamId.TeamA)
+                {
+                    teamA++;
+                    if (_characters.IsAlive(player.ActorId)) aliveA++;
+                }
+                else if (player.TeamId == TeamId.TeamB)
+                {
+                    teamB++;
+                    if (_characters.IsAlive(player.ActorId)) aliveB++;
+                }
                 else return false;
             }
-            return teamA == perTeam && teamB == perTeam;
+            return teamA == perTeam && teamB == perTeam && aliveA > 0 && aliveB > 0;
         }
 
         /// <summary>Wind is chosen once per round (4.5.6), uniformly within the configured range (4.6, proposal).</summary>
