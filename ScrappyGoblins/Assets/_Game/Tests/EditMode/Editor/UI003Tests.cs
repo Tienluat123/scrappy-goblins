@@ -146,11 +146,14 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
             try
             {
                 var view = go.AddComponent<GameplayFeedbackView>();
+                view.Bind(Resources.Load<VfxLibrary>(VfxLibrary.ResourcePath));
+                int created = go.transform.childCount;
                 view.Play(new FeedbackCue(FeedbackKind.Hit, 1, new Vector2Data(0, 0), 5, "-5"));
                 view.Play(new FeedbackCue(FeedbackKind.Explosion, 2, new Vector2Data(0, 0), 0, ""));
-                Assert.AreEqual(3, view.ActiveCount); Assert.AreEqual(3, go.transform.childCount);
+                Assert.AreEqual(3, view.ActiveCount);
                 view.Clear();
-                Assert.AreEqual(0, view.ActiveCount); Assert.AreEqual(0, go.transform.childCount);
+                Assert.AreEqual(0, view.ActiveCount);
+                Assert.AreEqual(created, go.transform.childCount, "Effects reuse the objects made in Bind.");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }

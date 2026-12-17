@@ -354,7 +354,11 @@ Cùng EventId không phát lại hiệu ứng. Mở HUD không phát lại vụ 
 
 Mixer có bốn mức Master, Music, SFX và Voice. Dedicated server không tạo bộ phát âm thanh. Clip, âm lượng và nhạc theo ArenaId nằm trong asset `AudioLibrary`; arena chưa khai báo dùng nhạc của arena đầu tiên.
 
-UI-003 dùng `GameplayFeedbackPresenter` lọc theo MatchId và chống lặp theo EventId cho DamageApplied, ProjectileExploded và TurnStarted; sau MatchEnded không phát thêm. `GameplayFeedbackView` vẽ vòng nổ, vòng trúng và số damage placeholder; banner đổi lượt nằm trên HUD. `ClientPresentationRoot.Release()` hủy đăng ký và xóa mọi hiệu ứng còn sống nên quay lại menu không để lại hay nhân đôi phản hồi. Lọc phản hồi Sneak/Vanish vẫn thuộc MOD-19 khi có GP-008.
+`GameplayFeedbackPresenter` lọc theo MatchId và chống lặp theo EventId cho ProjectileSpawned, ProjectileExploded, DamageApplied, TerrainChanged và TurnStarted; sau MatchEnded không phát thêm. `TerrainChanged` trùng vị trí vụ nổ vừa phát thì bỏ qua, còn lại là bụi đào. Vệt đạn lấy từ snapshot đang vẽ. Banner đổi lượt nằm trên HUD.
+
+`GameplayFeedbackView` vẽ hiệu ứng và số damage bằng các object tạo sẵn khi bind, nên mỗi vụ nổ không cấp phát thêm bộ nhớ. Khung hình, tốc độ, hiệu ứng riêng và độ rung của từng vũ khí nằm trong asset `VfxLibrary`; vũ khí chưa khai báo dùng vụ nổ nhỏ. Vụ nổ rung camera qua Cinemachine Impulse tại `GameplayCameraRig.Shake`, nhân với `ScreenShakeIntensity`. Event LootCollected, rương và vùng keo, vùng hút chưa có, nên hình tương ứng chưa được gọi.
+
+`ClientPresentationRoot.Release()` hủy đăng ký và xóa mọi hiệu ứng còn sống nên quay lại menu không để lại hay nhân đôi phản hồi. Lọc phản hồi Sneak/Vanish vẫn thuộc MOD-19 khi có GP-008.
 
 First Playable có thể dùng placeholder. Predicted VFX và cách đối chiếu với xác nhận còn TBD; không mặc định phát lần nữa khi acknowledgement đến.
 

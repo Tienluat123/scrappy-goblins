@@ -32,6 +32,7 @@ namespace ScrappyGoblins.Bootstrap
         public ItemsScreen Items { get; private set; }
         public GameplayFeedbackView Feedback { get; private set; }
         private GameplayFeedbackPresenter _feedback;
+        private VfxLibrary _effects;
         private MatchAudioPresenter _audio;
         private GoblinViewPresenter _goblins;
         private WeatherView _weather;
@@ -99,6 +100,9 @@ namespace ScrappyGoblins.Bootstrap
                 var feedback = new GameObject("GameplayFeedback");
                 feedback.transform.SetParent(root.transform, false);
                 root.Feedback = feedback.AddComponent<GameplayFeedbackView>();
+                root._effects = Resources.Load<VfxLibrary>(VfxLibrary.ResourcePath);
+                if (root._effects == null) throw new InvalidOperationException("Missing Resources/" + VfxLibrary.ResourcePath + ".asset.");
+                root.Feedback.Bind(root._effects);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
@@ -149,6 +153,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_weather != null && read.Value.Turn != null)
                 _weather.Show(read.Value.Turn.RoundNumber, read.Value.Wind.Acceleration.X);
             _audio?.Refresh(read.Value);
+            _feedback?.Refresh(read.Value);
             if (_goblins == null || Input?.Controller == null) return;
             GameplayInputController controller = Input.Controller;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
@@ -216,7 +221,8 @@ namespace ScrappyGoblins.Bootstrap
         private void PlayCue(FeedbackCue cue)
         {
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
-            else Feedback?.Play(cue);
+            else if (Feedback != null) Feedback.Play(cue);
+            if (cue.Kind == FeedbackKind.Explosion && CameraRig != null) CameraRig.Shake(_effects.Weapon(cue.WeaponId).Shake);
         }
         private void ReturnToMenu() => ExitRequested?.Invoke();
         public void Release()
