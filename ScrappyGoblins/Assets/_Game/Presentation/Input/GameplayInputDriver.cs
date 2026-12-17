@@ -120,10 +120,11 @@ namespace ScrappyGoblins.Presentation.Input
                         Controller.SelectSlot(slots.GetBindingIndexForControl(slots.activeControl));
                     }
                     if (Pressed("EndTurn")) Controller.EndTurn();
-                    if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
-                    if (Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }
                     if (Pressed("Ability")) AbilityRequested?.Invoke(); // Later feature; no ability payload invented.
                 }
+                // Like Pause, these open and close windows, so they also work outside the turn and over a focused button.
+                if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
+                if (Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }
                 if (Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
                 if (_camera != null && !_uiBlocked && !uiFocused && _focused)
                 {

@@ -61,6 +61,17 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>Crafts one recipe. The client never sends a price; the authority reads it from the recipe.</summary>
+    public sealed class CraftCommand : GameplayCommand
+    {
+        public string RecipeId { get; }
+        public CraftCommand(string matchId, ulong actorId, uint turnId, uint requestId, string recipeId)
+            : base(matchId, actorId, turnId, requestId, ActionType.Craft)
+        {
+            RecipeId = ContractGuard.Id(recipeId, nameof(recipeId));
+        }
+    }
+
     /// <summary>
     /// Starts aiming the selected item. <see cref="AimDegrees"/> is relative to <see cref="Facing"/>, the side the
     /// player points at; the goblin keeps that facing for as long as the charge lasts.

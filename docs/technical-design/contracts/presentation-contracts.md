@@ -44,7 +44,7 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
 | Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
 
-UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, ngắm bằng chuột, dùng vật phẩm, chọn vũ khí và EndTurn qua Shared. Controller luôn chọn hướng mặt theo phía con trỏ, gửi kèm `MoveInput` (cả khi đứng yên mà hướng đổi) và các lệnh ngắm; khi khóa góc, hướng mặt giữ nguyên. Phím số chọn vật phẩm theo thứ tự `GameplayInputController.OwnedItems`, cũng là thứ tự HUD hiển thị. Shift+chuột trái vẫn là CameraPan và không kích hoạt `Use`; nhấn chuột trên UI cũng không kích hoạt `Use`. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability, backpack hoặc crafting.
+UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, ngắm bằng chuột, dùng vật phẩm, chọn vũ khí và EndTurn qua Shared. Controller luôn chọn hướng mặt theo phía con trỏ, gửi kèm `MoveInput` (cả khi đứng yên mà hướng đổi) và các lệnh ngắm; khi khóa góc, hướng mặt giữ nguyên. Phím số chọn vật phẩm theo thứ tự `GameplayInputController.OwnedItems`, cũng là thứ tự HUD hiển thị. Shift+chuột trái vẫn là CameraPan và không kích hoạt `Use`; nhấn chuột trên UI cũng không kích hoạt `Use`. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability. B, C và Escape hoạt động cả khi ngoài lượt hoặc khi HUD đang giữ focus.
 
 `ClientInputIdentity` do session giữ theo match/actor, không tạo lại khi bật component hoặc mở UI. Khi nối lại phải giữ counter hoặc dùng baseline đã xác nhận; ControlRevision mới cần bind lại controller, không reset RequestId/InputSequence. UI không tạo CommandContext có quyền authority.
 
@@ -224,6 +224,8 @@ Luật triển khai trong MOD-24. Recipe/chi phí đi qua dữ liệu chỉ đ�
 Thiếu dữ liệu hoặc được biết là không khả dụng thì disable nút. Trong lúc chờ, dùng trạng thái PC-02. Chỉ hiển thị tiêu hao/sản phẩm đã được xác nhận nhất quán, không cộng trừ riêng từ event; cách nhận diện nhóm cập nhật tài nguyên theo 3.6.
 
 Recipe projection Draft gồm RecipeId, MaterialStack[] ingredients, EnergyAmount energyCost, WeaponId output và availability/lỗi TBD. UI không giữ bản cost/balance có quyền sửa riêng.
+
+UI-005 dùng một cửa sổ `ItemsScreen` cho cả Backpack và Crafting Book. `ItemsPresenter` đọc InventoryState và EnergyState của đúng actor, gửi `CraftCommand` qua `GameplayInputController.CraftFromUi` và chỉ cho một yêu cầu craft chờ tại một thời điểm. Accepted thì gửi tiếp `SelectWeaponCommand` cho vũ khí vừa có. Đổi lượt khi chưa có kết quả thì bỏ trạng thái chờ và hiển thị theo kho đã xác nhận, không đoán kết quả. Công thức đọc từ `FirstPlayableGameData.Recipes`, mặc định là `RecipeCatalog.Prototype` theo §4.6.6.2. Trong hot-seat, đổi ghế thì đóng cửa sổ để người kế tiếp không thấy kho của người trước.
 
 ## PC-06: Weapon và Ability UI
 

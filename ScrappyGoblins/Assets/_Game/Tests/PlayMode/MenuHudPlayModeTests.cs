@@ -273,6 +273,12 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
                 Assert.AreEqual("K", root.Input.KeyName("CameraOverview"), "The running match uses the new key.");
                 StringAssert.Contains("[K]", FindButton(root.Hud.gameObject, "OverviewButton").GetComponentInChildren<Text>().text);
                 StringAssert.Contains("<Keyboard>/k", PersistentDataHost.Current.LoadSettings().Value.InputBindingOverridesJson);
+                KeyRowView backpack = System.Array.Find(options.GetComponentsInChildren<KeyRowView>(), row => row.Label == "BACKPACK");
+                backpack.Button.onClick.Invoke();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J));
+                for (int i = 0; i < 60 && backpack.KeyName != "J"; i++) yield return null;
+                Assert.IsTrue(System.Array.Exists(root.Items.GetComponentsInChildren<Text>(true), text => text.text == "BACKPACK [J]"),
+                    "The Backpack button shows the new key.");
                 FindButton(options.gameObject, "ResetButton").onClick.Invoke();
                 Assert.AreEqual("V", root.Input.KeyName("CameraOverview"));
                 options.Close();

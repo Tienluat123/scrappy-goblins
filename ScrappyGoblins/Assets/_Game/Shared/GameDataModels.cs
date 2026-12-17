@@ -265,13 +265,14 @@ namespace ScrappyGoblins.Shared
         public IReadOnlyList<CharacterGameData> Characters { get; }
         public IReadOnlyList<WeaponDefinition> Weapons { get; }
         public IReadOnlyList<ProjectileDefinition> Projectiles { get; }
+        public IReadOnlyList<RecipeDefinition> Recipes { get; }
         private readonly Dictionary<string, CharacterGameData> _characters = new Dictionary<string, CharacterGameData>(StringComparer.Ordinal);
         private readonly Dictionary<string, WeaponDefinition> _weapons = new Dictionary<string, WeaponDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, ProjectileDefinition> _projectiles = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
 
         public FirstPlayableGameData(MatchConfig match, EnergyConfig energy, PhysicsConfig physics,
             IEnumerable<CharacterGameData> characters, IEnumerable<WeaponDefinition> weapons,
-            IEnumerable<ProjectileDefinition> projectiles)
+            IEnumerable<ProjectileDefinition> projectiles, IEnumerable<RecipeDefinition> recipes = null)
         {
             Match = match ?? throw new ArgumentNullException(nameof(match));
             Energy = energy ?? throw new ArgumentNullException(nameof(energy));
@@ -279,6 +280,7 @@ namespace ScrappyGoblins.Shared
             Characters = ContractGuard.Copy(characters);
             Weapons = ContractGuard.Copy(weapons);
             Projectiles = ContractGuard.Copy(projectiles);
+            Recipes = ContractGuard.Copy(recipes ?? RecipeCatalog.Prototype);
             foreach (var value in Characters)
             {
                 if (value == null) throw new ArgumentException("Missing character.", nameof(characters));

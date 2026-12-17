@@ -11,7 +11,7 @@ namespace ScrappyGoblins.Shared
     public enum CharacterStatus { Alive, Eliminated }
     public enum ActorActionStatus { Acting, Finished, Eliminated }
     public enum ActionStatus { Accepted, Rejected }
-    public enum ActionType { Jump, StartCharge, Fire, CancelCharge, UseItem, SelectWeapon, EndTurn }
+    public enum ActionType { Jump, StartCharge, Fire, CancelCharge, UseItem, SelectWeapon, EndTurn, Craft }
     public enum MatchOutcome { Winner, Draw }
     public enum MatchTerminationReason { TeamEliminated, FinalHealthScore, SimultaneousElimination, TechnicalFailure }
     public enum ResolutionStatus { Pending, Ready, Faulted, TimedOut }
