@@ -60,7 +60,8 @@ Assets/
 │   │   │                  Materials/ (dự kiến cho MAT-02–07)
 │   │   ├── Environment/    Boss/, Meteor/, PowerRing/
 │   │   │                  TerrainCollapse/ (dự kiến)
-│   │   ├── UI/             Icons/, Fonts/, Textures/, Prefabs/
+│   │   ├── Cosmetics/      Hats/, Gravestones/
+│   │   ├── UI/             Icons/, Cards/, Fonts/, Textures/, Prefabs/
 │   │   ├── Audio/          Music/, SFX/
 │   │   ├── VFX/
 │   │   └── GameData/       Characters/, Weapons/, Projectiles/, Energy/, Physics/,
