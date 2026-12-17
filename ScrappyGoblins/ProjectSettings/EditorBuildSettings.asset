@@ -24,6 +24,12 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/Arenas/Arena_Desert.unity
     guid: ca61d074feffb4dba8e043792629aadf
   - enabled: 1
+    path: Assets/_Game/Scenes/Arenas/Arena_Sea.unity
+    guid: d5cb9c51107e348bda07921c0c661eff
+  - enabled: 1
+    path: Assets/_Game/Scenes/Arenas/Arena_Volcano.unity
+    guid: 4668afd60a89648dc9396bf8f7cd3832
+  - enabled: 1
     path: Assets/_Game/Scenes/Menus/Results.unity
     guid: 1fbbe8a5222944570b07a8718bd70cbb
   m_configObjects: {}
