@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Characters;
+using ScrappyGoblins.Presentation.Environment;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Presentation.UI;
@@ -32,6 +33,7 @@ namespace ScrappyGoblins.Bootstrap
         private GameplayFeedbackPresenter _feedback;
         private MatchAudioPresenter _audio;
         private GoblinViewPresenter _goblins;
+        private WeatherView _weather;
         private IGameStateReader _state;
         private ulong _actorId;
         private OptionsScreen _options;
@@ -68,6 +70,7 @@ namespace ScrappyGoblins.Bootstrap
                 root.Input = instance.GetComponent<GameplayInputDriver>();
                 if (root.CameraRig == null || root.Input == null) throw new InvalidOperationException("Client prefab ports are missing.");
                 root.CameraRig.Bind(output, arenaViewBounds);
+                root._weather = FindAnyObjectByType<WeatherView>(); // Only the levels with weather have one.
                 root._bindings = GameSettings.Current.InputBindingOverridesJson;
                 root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig, root._bindings);
                 GameSettings.Changed += root.ApplyBindings;
@@ -133,6 +136,8 @@ namespace ScrappyGoblins.Bootstrap
             if (_state == null) return;
             OperationResult<GameStateSnapshot> read = _state.Read();
             if (!read.IsSuccess || read.Value?.Match.MatchId != _matchId) return;
+            if (_weather != null && read.Value.Turn != null)
+                _weather.Show(read.Value.Turn.RoundNumber, read.Value.Wind.Acceleration.X);
             _audio?.Refresh(read.Value);
             if (_goblins == null || Input?.Controller == null) return;
             GameplayInputController controller = Input.Controller;
@@ -198,6 +203,8 @@ namespace ScrappyGoblins.Bootstrap
                 _feedback?.Dispose(); _feedback = null;
                 _audio?.Dispose(); _audio = null;
                 _goblins = null; _state = null;
+                if (_weather != null) _weather.Hide();
+                _weather = null;
                 if (Feedback != null)
                 {
                     Feedback.Clear();

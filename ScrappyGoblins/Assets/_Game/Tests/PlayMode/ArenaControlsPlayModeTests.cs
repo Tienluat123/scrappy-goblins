@@ -29,6 +29,17 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
         private OfflineArenaInstaller _arena;
         private ClientPresentationRoot _root;
 
+        public override void Setup()
+        {
+            base.Setup();
+            // The menu's UI actions are a shared asset: an earlier test leaves them bound to the real devices.
+            foreach (var asset in Resources.FindObjectsOfTypeAll<InputActionAsset>())
+            {
+                asset.devices = new InputDevice[0];
+                asset.devices = null;
+            }
+        }
+
         public override void TearDown()
         {
             foreach (var flow in Object.FindObjectsByType<ClientMenuFlow>(FindObjectsSortMode.None)) Object.Destroy(flow.gameObject);

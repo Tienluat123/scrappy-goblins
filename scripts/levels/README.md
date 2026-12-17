@@ -1,4 +1,4 @@
-# Hình các màn chơi LVL-001
+# Hình các màn chơi LVL-001, LVL-002
 
 Địa hình và nền của từng màn được vẽ bằng code trong thư mục này. File kết quả nằm ở `ScrappyGoblins/Assets/_Game/Content/Arenas/<Màn>/`; không sửa tay các file đó vì lần dựng sau sẽ ghi đè.
 
@@ -6,6 +6,8 @@
 | --- | --- |
 | `lib.mjs` | Hàm vẽ dùng chung, tọa độ theo đơn vị Unity, y hướng lên |
 | `desert.mjs` | Màn Sa mạc: đường viền đất, hang, màu đất và các lớp nền |
+| `sea.mjs` | Màn Biển: ba rạn san hô, con tàu gãy, xúc tu, hầm và các lớp nền |
+| `volcano.mjs` | Màn Núi lửa: hai khối núi, ống dung nham, đảo treo, cầu xương và các lớp nền |
 | `reach.mjs` | Tô xanh các chỗ goblin tới được bằng đi và nhảy từ một điểm |
 | `build-levels.mjs` | Dựng toàn bộ file |
 

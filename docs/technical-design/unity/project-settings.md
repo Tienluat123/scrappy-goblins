@@ -147,7 +147,7 @@ Profile nằm trong `Assets/_Game/Settings/BuildProfiles/` và có Player Settin
 
 Các lựa chọn khớp với build module trên máy setup: Linux client dùng IL2CPP, Windows dùng Mono. Thành viên muốn build profile nào cần cài đúng module và công cụ biên dịch mà nền tảng đó yêu cầu.
 
-Build target đang dùng vẫn là macOS. Global Scene List gồm bảy base scene cho cả ba Client kế thừa; Server_Linux dùng danh sách riêng chỉ có Arena_Desert. Sandbox và SampleScene không nằm trong bản build, chi tiết ở [thiết lập scene](scene-setup.md).
+Build target đang dùng vẫn là macOS. Global Scene List gồm chín scene cho cả ba Client kế thừa; Server_Linux dùng danh sách riêng chỉ có Arena_Desert. Sandbox và SampleScene không nằm trong bản build, chi tiết ở [thiết lập scene](scene-setup.md).
 
 Server_Linux là cấu hình build Dedicated Server. Multiplayer Roles bật; cả hai danh sách loại bỏ component theo role còn trống.
 

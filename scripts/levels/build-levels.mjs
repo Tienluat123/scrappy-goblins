@@ -3,10 +3,12 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as desert from './desert.mjs';
+import * as sea from './sea.mjs';
+import * as volcano from './volcano.mjs';
 import { render, svg } from './lib.mjs';
 
 const arenas = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGoblins/Assets/_Game/Content/Arenas');
-for (const [name, level] of Object.entries({ Desert: desert })) {
+for (const [name, level] of Object.entries({ Desert: desert, Sea: sea, Volcano: volcano })) {
   const folder = join(arenas, name);
   mkdirSync(folder, { recursive: true });
   render(level.mask(), join(folder, `TerrainShape_${name}.png`));

@@ -18,6 +18,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private GameObject _screen;
         private string _desiredScene;
         private Coroutine _loadRoutine;
+        private int _level; // Kept while matches run, so the menu comes back to the level last played.
         public static ClientMenuFlow EnsureInstance()
         {
 #if UNITY_SERVER
@@ -53,6 +54,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.CancelRequested += ReturnToMenu;
             _menu.ShopRequested += OpenShop;
             _menu.OptionsRequested += OpenOptions;
+            _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
 
@@ -66,7 +68,11 @@ namespace ScrappyGoblins.Bootstrap.UI
         }
 
         private void Connect(string address, string port) => _controller.Connect(address, port);
-        private void Practice(MatchFormat format) => _controller.Practice(format);
+        private void Practice(MatchFormat format, int level)
+        {
+            _level = level;
+            _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
+        }
         private void ResumeOffline() => _controller.ResumeOffline();
         /// <summary>Opens over the menu and returns to it.</summary>
         public void OpenShop()
@@ -155,7 +161,7 @@ namespace ScrappyGoblins.Bootstrap.UI
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name != MenuSessionController.ArenaScene || FindFirstObjectByType<ClientPresentationRoot>() != null) return;
+            if (!MenuSessionController.IsArena(scene.name) || FindFirstObjectByType<ClientPresentationRoot>() != null) return;
             var prefab = Resources.Load<GameObject>(ClientPresentationRoot.HudResourcePath);
             if (prefab == null) return;
             _waiting = Instantiate(prefab).GetComponent<MatchHudView>();
@@ -174,7 +180,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             }
             _waiting = null;
             root.Hud.EnsureEventSystem();
-            if (SceneManager.GetActiveScene().name == MenuSessionController.ArenaScene)
+            if (MenuSessionController.IsArena(SceneManager.GetActiveScene().name))
                 root.ExitRequested += ReturnToMenu;
         }
 

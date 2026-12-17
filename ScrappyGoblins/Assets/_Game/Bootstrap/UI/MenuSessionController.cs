@@ -23,7 +23,11 @@ namespace ScrappyGoblins.Bootstrap.UI
     public sealed class MenuSessionController : IDisposable
     {
         public const string MenuScene = "MainMenu";
+        /// <summary>Played online until the pre-match room (NET-006) can choose a level.</summary>
         public const string ArenaScene = "Arena_Desert";
+        public static readonly string[] ArenaScenes = { ArenaScene, "Arena_Sea", "Arena_Volcano" };
+        public static readonly string[] ArenaNames = { "Desert", "Sea", "Volcano" };
+        public static bool IsArena(string scene) => Array.IndexOf(ArenaScenes, scene) >= 0;
         private readonly IMenuSession _session;
         private readonly Action<string> _navigate;
         private readonly IPersistentDataService _persistence;
@@ -31,7 +35,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private bool _arenaRequested;
         private bool _disposed;
         private MatchSessionMode _requestedMode;
-        private string _targetArenaScene = ArenaScene;
+        private string _arena = ArenaScene;
         public string Message { get; private set; } = "Connect to a server or start a local practice session.";
         public bool Busy { get; private set; }
         public bool IsError { get; private set; }
@@ -63,15 +67,16 @@ namespace ScrappyGoblins.Bootstrap.UI
                 Show("Enter an IPv4 address and a port from 1 to 65535.", false, true);
                 return;
             }
-            _targetArenaScene = ArenaScene;
+            _arena = ArenaScene;
             Begin(MatchSessionMode.OnlineClient, () => _session.StartOnline(address, port));
         }
 
         /// <summary>Hot-seat Offline Practice: every seat of <paramref name="format"/> shares this screen.</summary>
-        public void Practice(MatchFormat format = MatchFormat.OneVsOne)
+        public void Practice(MatchFormat format = MatchFormat.OneVsOne, string arena = ArenaScene)
         {
             if (_disposed || Busy || _session.Current.IsActive) return;
-            _targetArenaScene = ArenaScene;
+            if (!IsArena(arena)) throw new ArgumentException($"'{arena}' is not a level.", nameof(arena));
+            _arena = arena;
             Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format));
         }
 
@@ -93,7 +98,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             }
 
             MatchCheckpointData checkpoint = loaded.Value;
-            _targetArenaScene = string.IsNullOrWhiteSpace(checkpoint.ArenaId) ? ArenaScene : checkpoint.ArenaId;
+            _arena = string.IsNullOrWhiteSpace(checkpoint.ArenaId) ? ArenaScene : checkpoint.ArenaId;
             Begin(MatchSessionMode.OfflinePractice, () => _session.StartOfflineFromCheckpoint(checkpoint));
         }
 
@@ -154,7 +159,7 @@ namespace ScrappyGoblins.Bootstrap.UI
                 }
                 _arenaRequested = true; // Set before callbacks: local start is synchronous.
                 Show("Session accepted. Loading arena…", true, false);
-                _navigate(_targetArenaScene);
+                _navigate(_arena);
             }
             else if (snapshot.State == MatchSessionState.Failed || snapshot.State == MatchSessionState.Idle)
             {
