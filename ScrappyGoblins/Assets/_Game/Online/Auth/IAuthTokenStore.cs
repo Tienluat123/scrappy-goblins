@@ -23,6 +23,7 @@ namespace ScrappyGoblins.Online.Auth
     {
         StoredAuthTokens Load();
         void Save(StoredAuthTokens tokens);
+        void SaveSession(string authToken, string refreshToken, bool isGuest);
         void ClearSessionTokens();
         string GetOrCreateDeviceId();
     }

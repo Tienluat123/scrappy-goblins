@@ -111,7 +111,7 @@ namespace ScrappyGoblins.Online.Auth
 
                 try
                 {
-                    return await CompleteAuthenticationAsync(session, isGuest: false, cancellationToken);
+                    return await CompleteAuthenticationAsync(session, isGuest: false, cancellationToken, saveTokens: false);
                 }
                 catch (Exception ex)
                 {
@@ -128,6 +128,10 @@ namespace ScrappyGoblins.Online.Auth
             catch (NakamaBackendException ex)
             {
                 return HandleAuthFailure(ex, "Registration failed", isRegistration: true, previousState, previousSession, previousIsGuest);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return HandleStorageFailure(ex, "Registration failed", previousState, previousSession, previousIsGuest);
             }
         }
 
@@ -163,6 +167,10 @@ namespace ScrappyGoblins.Online.Auth
             {
                 return HandleAuthFailure(ex, "Sign-in failed", isRegistration: false, previousState, previousSession, previousIsGuest);
             }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return HandleStorageFailure(ex, "Sign-in failed", previousState, previousSession, previousIsGuest);
+            }
         }
 
         public async Task<AuthResult> SignInAsGuestAsync(CancellationToken cancellationToken = default)
@@ -184,10 +192,7 @@ namespace ScrappyGoblins.Online.Auth
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                RestorePreviousState(previousState, previousSession, previousIsGuest);
-                return AuthResult.Failure(
-                    AuthErrorCode.UnexpectedError,
-                    $"Guest sign-in failed: local token storage is inaccessible ({ex.GetType().Name}).");
+                return HandleStorageFailure(ex, "Guest sign-in failed", previousState, previousSession, previousIsGuest);
             }
         }
 
@@ -224,6 +229,10 @@ namespace ScrappyGoblins.Online.Auth
                 SetState(AuthStatus.SignedOut, null, "Saved session expired.");
                 return AuthResult.Failure(AuthErrorCode.SessionExpired, "Session expired. Please sign in again.");
             }
+
+            AuthStateSnapshot previousState = CurrentState;
+            NakamaSessionData previousSession = _activeSession;
+            bool previousIsGuest = _isGuestSession;
 
             SetState(AuthStatus.Authenticating, null, "Restoring session...");
             try
@@ -263,6 +272,10 @@ namespace ScrappyGoblins.Online.Auth
                 SetState(AuthStatus.SignedOut, null, "Session restore failed.");
                 return AuthResult.Failure(AuthErrorCode.UnexpectedError, $"Session restore failed: {ex.Message}");
             }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return HandleStorageFailure(ex, "Session restore failed", previousState, previousSession, previousIsGuest);
+            }
         }
 
         public async Task<AuthResult> RefreshSessionAsync(CancellationToken cancellationToken = default)
@@ -301,6 +314,12 @@ namespace ScrappyGoblins.Online.Auth
                 }
 
                 return AuthResult.Failure(AuthErrorCode.UnexpectedError, $"Session refresh failed: {ex.Message}");
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return AuthResult.Failure(
+                    AuthErrorCode.UnexpectedError,
+                    $"Session refresh failed: local token storage is inaccessible ({ex.GetType().Name}).");
             }
         }
 
@@ -380,27 +399,26 @@ namespace ScrappyGoblins.Online.Auth
         private async Task<AuthResult> CompleteAuthenticationAsync(
             NakamaSessionData session,
             bool isGuest,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            bool saveTokens = true)
         {
             NakamaAccountData account = await _backend.GetAccountAsync(session, cancellationToken);
             var profile = new PlayerProfile(account.UserId, account.Username, account.DisplayName, isGuest);
 
-            SaveSessionTokens(session, isGuest);
+            if (saveTokens)
+            {
+                SaveSessionTokens(session, isGuest);
+            }
+
             SetState(AuthStatus.Authenticated, profile, $"Signed in as {profile.DisplayName}.");
             return AuthResult.Success(profile);
         }
 
         private void SaveSessionTokens(NakamaSessionData session, bool isGuest)
         {
+            _tokenStore.SaveSession(session.AuthToken, session.RefreshToken, isGuest);
             _activeSession = session;
             _isGuestSession = isGuest;
-
-            StoredAuthTokens current = _tokenStore.Load();
-            _tokenStore.Save(new StoredAuthTokens(
-                session.AuthToken,
-                session.RefreshToken,
-                current.DeviceId,
-                isGuest));
         }
 
         private void RestorePreviousState(
@@ -446,6 +464,19 @@ namespace ScrappyGoblins.Online.Auth
             };
 
             return AuthResult.Failure(code, message);
+        }
+
+        private AuthResult HandleStorageFailure(
+            Exception ex,
+            string prefix,
+            AuthStateSnapshot previousState,
+            NakamaSessionData previousSession,
+            bool previousIsGuest)
+        {
+            RestorePreviousState(previousState, previousSession, previousIsGuest);
+            return AuthResult.Failure(
+                AuthErrorCode.UnexpectedError,
+                $"{prefix}: local token storage is inaccessible ({ex.GetType().Name}).");
         }
 
         private ProfileResult HandleProfileFailure(NakamaBackendException ex, string prefix)

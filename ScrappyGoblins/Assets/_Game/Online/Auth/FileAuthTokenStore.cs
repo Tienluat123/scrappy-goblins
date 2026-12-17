@@ -121,13 +121,31 @@ namespace ScrappyGoblins.Online.Auth
             }
         }
 
+        public void SaveSession(string authToken, string refreshToken, bool isGuest)
+        {
+            if (!TryLoad(out StoredAuthTokens current, out bool isIoError) && isIoError)
+            {
+                throw new IOException("Auth session store is temporarily inaccessible.");
+            }
+
+            Save(new StoredAuthTokens(authToken, refreshToken, current.DeviceId, isGuest));
+        }
+
         public void ClearSessionTokens()
         {
             if (!TryLoad(out StoredAuthTokens current, out bool isIoError) && isIoError)
             {
                 return;
             }
-            Save(new StoredAuthTokens(string.Empty, string.Empty, current.DeviceId, false));
+
+            try
+            {
+                Save(new StoredAuthTokens(string.Empty, string.Empty, current.DeviceId, false));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"[BE-002] Failed to clear auth session tokens ({ex.GetType().Name}).");
+            }
         }
 
         public string GetOrCreateDeviceId()

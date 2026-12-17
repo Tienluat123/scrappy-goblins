@@ -292,6 +292,95 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsTrue(store.Load().HasSessionTokens);
         }
 
+        [Test]
+        public void SaveSession_TransientIoError_PreservesDeviceIdAndRestoresPreviousState()
+        {
+            var innerStore = new FileAuthTokenStore(_tempDir);
+            string deviceId = innerStore.GetOrCreateDeviceId();
+
+            // 1. Direct SaveSession on a locked file must throw IOException and preserve DeviceId.
+            string tokenPath = Path.Combine(_tempDir, FileAuthTokenStore.FileName);
+            using (var locked = new FileStream(tokenPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.Throws<IOException>(() => innerStore.SaveSession("tok-x", "ref-x", isGuest: false));
+                Assert.IsFalse(File.Exists(tokenPath + ".corrupt"));
+            }
+            Assert.AreEqual(deviceId, innerStore.Load().DeviceId);
+            Assert.IsFalse(innerStore.Load().HasSessionTokens);
+
+            // 2. FailOnceSaveSessionStore simulates a single IOException during SaveSession.
+            var backend = new FakeNakamaAuthBackend();
+            var flakyStore = new FailOnceSaveSessionStore(innerStore);
+            var auth = new NakamaAuthService(backend, flakyStore, () => backend.NowUtc);
+
+            // Register fails on SaveSession while signed out -> restores SignedOut, preserves DeviceId.
+            flakyStore.FailNextSaveSession = true;
+            AuthResult regFail = auth.RegisterAsync("io_user", "password123").GetAwaiter().GetResult();
+            Assert.IsFalse(regFail.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.UnexpectedError, regFail.ErrorCode);
+            Assert.AreEqual(AuthStatus.SignedOut, auth.CurrentState.Status);
+            Assert.AreEqual(deviceId, innerStore.Load().DeviceId);
+
+            // SignIn fails on SaveSession -> restores SignedOut, preserves DeviceId, then succeeds on retry.
+            flakyStore.FailNextSaveSession = true;
+            AuthResult signInFail = auth.SignInAsync("io_user", "password123").GetAwaiter().GetResult();
+            Assert.IsFalse(signInFail.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.UnexpectedError, signInFail.ErrorCode);
+            Assert.AreEqual(AuthStatus.SignedOut, auth.CurrentState.Status);
+            Assert.AreEqual(deviceId, innerStore.Load().DeviceId);
+
+            AuthResult signInOk = auth.SignInAsync("io_user", "password123").GetAwaiter().GetResult();
+            Assert.IsTrue(signInOk.IsSuccess, signInOk.Message);
+            Assert.AreEqual(AuthStatus.Authenticated, auth.CurrentState.Status);
+            Assert.AreEqual(deviceId, innerStore.Load().DeviceId);
+
+            // Register while already signed in fails on SaveSession -> preserves Authenticated state.
+            flakyStore.FailNextSaveSession = true;
+            AuthResult regWhileSignedInFail = auth.RegisterAsync("io_user_2", "password123").GetAwaiter().GetResult();
+            Assert.IsFalse(regWhileSignedInFail.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.UnexpectedError, regWhileSignedInFail.ErrorCode);
+            Assert.AreEqual(AuthStatus.Authenticated, auth.CurrentState.Status);
+            Assert.AreEqual("io_user", auth.CurrentProfile.Username);
+
+            // RestoreSession fails on SaveSession -> restores SignedOut, preserves DeviceId, then succeeds on retry.
+            var restarted = new NakamaAuthService(backend, flakyStore, () => backend.NowUtc);
+            flakyStore.FailNextSaveSession = true;
+            AuthResult restoreFail = restarted.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsFalse(restoreFail.IsSuccess);
+            Assert.AreEqual(AuthErrorCode.UnexpectedError, restoreFail.ErrorCode);
+            Assert.AreEqual(AuthStatus.SignedOut, restarted.CurrentState.Status);
+            Assert.AreEqual(deviceId, innerStore.Load().DeviceId);
+
+            AuthResult restoreOk = restarted.RestoreSessionAsync().GetAwaiter().GetResult();
+            Assert.IsTrue(restoreOk.IsSuccess, restoreOk.Message);
+            Assert.AreEqual(AuthStatus.Authenticated, restarted.CurrentState.Status);
+            Assert.AreEqual(deviceId, innerStore.Load().DeviceId);
+        }
+
+        private sealed class FailOnceSaveSessionStore : IAuthTokenStore
+        {
+            private readonly IAuthTokenStore _inner;
+            public bool FailNextSaveSession { get; set; }
+
+            public FailOnceSaveSessionStore(IAuthTokenStore inner) => _inner = inner;
+
+            public StoredAuthTokens Load() => _inner.Load();
+            public void Save(StoredAuthTokens tokens) => _inner.Save(tokens);
+            public void ClearSessionTokens() => _inner.ClearSessionTokens();
+            public string GetOrCreateDeviceId() => _inner.GetOrCreateDeviceId();
+
+            public void SaveSession(string authToken, string refreshToken, bool isGuest)
+            {
+                if (FailNextSaveSession)
+                {
+                    FailNextSaveSession = false;
+                    throw new IOException("Simulated transient read/write failure.");
+                }
+
+                _inner.SaveSession(authToken, refreshToken, isGuest);
+            }
+        }
+
         private sealed class FakeNakamaAuthBackend : INakamaAuthBackend
         {
             private readonly Dictionary<string, AccountRecord> _byEmail = new Dictionary<string, AccountRecord>(StringComparer.Ordinal);
