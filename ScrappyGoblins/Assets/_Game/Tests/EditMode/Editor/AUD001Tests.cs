@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Presentation;
 using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Shared;
@@ -191,6 +192,9 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
             Assert.AreEqual("Arena_Prototype", library.Arenas[0].ArenaId);
             foreach (AudioLibrary.ArenaMusic arena in library.Arenas)
                 Assert.AreEqual(arena.Base.samples, arena.Intense.samples, arena.ArenaId);
+            foreach (string scene in MenuSessionController.ArenaScenes)
+                Assert.AreEqual(1, library.Arenas.Count(arena => arena.ArenaId == scene), scene);
+            Assert.AreEqual(MenuSessionController.ArenaScenes.Length, MenuSessionController.ArenaScenes.Select(scene => library.Arena(scene).Base).Distinct().Count(), "Every level has its own music.");
         }
     }
 
