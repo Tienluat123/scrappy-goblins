@@ -231,6 +231,26 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual(0, Object.FindObjectsByType<ClientPresentationRoot>(FindObjectsSortMode.None).Length);
         }
 
+        [UnityTest]
+        public IEnumerator TheMenuRemembersTheLevelLastPlayed()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            GameObject menu = Object.FindFirstObjectByType<MainMenuView>().gameObject;
+            FindButton(menu, "LevelButton").onClick.Invoke();
+            string chosen = FindButton(menu, "LevelButton").GetComponentInChildren<Text>().text;
+            FindButton(menu, "PracticeButton").onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Sea"; i++) yield return null;
+            yield return null;
+            Assert.AreEqual("Arena_Sea", SceneManager.GetActiveScene().name);
+            Object.FindFirstObjectByType<ClientMenuFlow>().ReturnToMenu();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return null;
+            menu = Object.FindFirstObjectByType<MainMenuView>().gameObject;
+            Assert.AreEqual(chosen, FindButton(menu, "LevelButton").GetComponentInChildren<Text>().text);
+        }
+
         private static Button FindButton(GameObject root, string name)
         {
             foreach (var button in root.GetComponentsInChildren<Button>(true)) if (button.name == name) return button;

@@ -40,12 +40,15 @@ namespace ScrappyGoblins.Gameplay.Environment
         [SerializeField] private Transform _goldChestPoint;
         [Tooltip("World areas that may collapse. Together at most 20% of the walkable width.")]
         [SerializeField] private Rect[] _landslideZones = Array.Empty<Rect>();
+        [Tooltip("World height of the water after each Tide event, rising. Empty on levels without a tide.")]
+        [SerializeField] private float[] _tideHeights = Array.Empty<float>();
         [SerializeField] private ArenaEvent[] _events = Array.Empty<ArenaEvent>();
 
         public IReadOnlyList<Transform> ScrapPoints => _scrapPoints;
         public IReadOnlyList<Transform> CratePoints => _cratePoints;
         public Transform GoldChestPoint => _goldChestPoint;
         public IReadOnlyList<Rect> LandslideZones => _landslideZones;
+        public IReadOnlyList<float> TideHeights => _tideHeights;
         public IReadOnlyList<ArenaEvent> Events => _events;
 
         private void OnDrawGizmosSelected()

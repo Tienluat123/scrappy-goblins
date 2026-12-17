@@ -26,6 +26,7 @@ namespace ScrappyGoblins.Bootstrap.Editor
         private const float BossDrop = 6f;
         private const float FairDistance = 2.5f;
         private const float MaxLandslideShare = 0.2f;
+        private const float DryWidth = 10; // Per half, above the highest tide: room for a whole team.
         private static readonly Vector2 Goblin = new Vector2(0.8f, 1.2f);
         private static readonly Vector2 Loot = new Vector2(0.6f, 0.6f);
         private static readonly Vector2 LargeItem = new Vector2(0.9f, 0.9f);
@@ -71,6 +72,7 @@ namespace ScrappyGoblins.Bootstrap.Editor
             CheckLoot(map, layout, problems);
             CheckFair(layout, Spawn(new SerializedObject(offline)), problems);
             CheckEvents(map, layout, problems);
+            CheckTide(map, layout, Spawn(new SerializedObject(offline)), problems);
             return problems;
         }
 
@@ -235,6 +237,21 @@ namespace ScrappyGoblins.Bootstrap.Editor
                 problems.Add($"The landslide zones cover more than {MaxLandslideShare:P0} of the walkable width.");
         }
 
+        /// <summary>Standing in the tide costs Health, so it must rise step by step and leave both halves, and every start, enough dry ground.</summary>
+        private static void CheckTide(Map map, ArenaLayout layout, Transform[] spawns, List<string> problems)
+        {
+            int tides = layout.Events.Count(planned => planned.Kind == ArenaEventKind.Tide);
+            if (tides != layout.TideHeights.Count) problems.Add($"The schedule has {tides} tides but ArenaLayout has {layout.TideHeights.Count} tide heights.");
+            if (layout.TideHeights.Count == 0) return;
+            for (int i = 1; i < layout.TideHeights.Count; i++)
+                if (layout.TideHeights[i] <= layout.TideHeights[i - 1]) problems.Add($"Tide {i + 1} does not rise above tide {i}.");
+            float highest = layout.TideHeights.Max(), middle = map.Bounds.center.x;
+            if (map.WalkableWidth(map.Bounds.xMin, middle, highest) < DryWidth || map.WalkableWidth(middle, map.Bounds.xMax, highest) < DryWidth)
+                problems.Add($"The highest tide leaves less than {DryWidth:0.#} units of dry ground in one half.");
+            foreach (Transform spawn in spawns)
+                if (spawn.position.y - Goblin.y / 2 - SpawnDrop < highest) problems.Add($"{spawn.name} is flooded by the highest tide.");
+        }
+
         /// <summary>World-space questions about the authored mask.</summary>
         private sealed class Map
         {
@@ -274,9 +291,9 @@ namespace ScrappyGoblins.Bootstrap.Editor
             public bool BedrockBelow(Vector2 at)
                 => CountIn(Rect.MinMaxRect(at.x - Tolerance, Area.yMin, at.x + Tolerance, at.y), TerrainCell.Indestructible) > 0;
 
-            public float WalkableWidth(float xMin, float xMax)
+            public float WalkableWidth(float xMin, float xMax, float above = float.MinValue)
             {
-                RectInt columns = Cells(Rect.MinMaxRect(xMin, Area.yMin, xMax, Area.yMax));
+                RectInt columns = Cells(Rect.MinMaxRect(xMin, Mathf.Max(above, Area.yMin), xMax, Area.yMax));
                 int solid = 0;
                 for (int x = columns.xMin; x < columns.xMax; x++)
                     for (int y = columns.yMin; y < columns.yMax; y++)

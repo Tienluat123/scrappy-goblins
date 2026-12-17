@@ -13,7 +13,9 @@ Cả 12 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
 | Menus/MainMenu.unity | Menu chính mẫu | Luật |
 | Menus/Lobby.unity | Giao diện lobby mẫu | Luật, phối hợp với Khôi về mạng |
 | Arenas/Arena_Prototype.unity | Arena chung để tích hợp hệ thống đã được review | Luật phụ trách tích hợp, cả nhóm đóng góp |
-| Arenas/Arena_Desert.unity | Màn 1, Sa mạc; menu và Dedicated Server đang dùng màn này | Luật |
+| Arenas/Arena_Desert.unity | Màn 1, Sa mạc; màn mặc định và là màn duy nhất Dedicated Server đang dùng | Luật |
+| Arenas/Arena_Sea.unity | Màn 2, Biển; chọn được khi chơi local | Luật |
+| Arenas/Arena_Volcano.unity | Màn 3, Núi lửa; chọn được khi chơi local | Luật |
 | Menus/Results.unity | Giao diện kết quả mẫu | Luật |
 | Sandbox/Sandbox_Movement.unity | Thử movement, vật lý, pickup và bổ sung Energy/input sau này | Khoa |
 | Sandbox/Sandbox_Combat.unity | Thử vật lý đạn, sau đó bổ sung ngắm và sát thương | Khoa |
@@ -88,13 +90,17 @@ Mỗi màn là một scene trong `Scenes/Arenas/`, tên scene trùng `Arena ID` 
 
 - `Shape`: hình dùng cho luật. 1 pixel là một ô đất (16 px/u), trong suốt là không khí, đúng màu RGB (48,44,56) là đất bất hoại, màu khác là đất phá được.
 - `Colors`: hình người chơi thấy, kích thước là bội số nguyên của `Shape` và phải bật Read/Write. Đổi hình này không đổi luật.
-- `Blast Scale`: độ mềm của đất, nhân bán kính phá đất của vụ nổ. Sa mạc dùng 1,4.
+- `Blast Scale`: độ mềm của đất, nhân bán kính phá đất của vụ nổ. Sa mạc dùng 1,4, Biển 1, Núi lửa 0,7.
 
-Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp càng xa. `SkyDrift` cho mây và mặt trời trôi dần, chỉ để nhìn. Lớp cát lún nằm ở Sorting Layer Foreground, che chân đất và vực. `Background_Scenery` vẽ vách hang và xương sườn ở phía sau, không va chạm; chỉ phần trong `Shape` là đất.
+Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp càng xa. `SkyDrift` cho mây và mặt trời trôi dần, `AmbientMotion` lặp lại một chuyển động nhẹ như sóng, đèn hải đăng hay ánh dung nham; cả hai chỉ để nhìn. Lớp cát lún, nước và dung nham nằm ở Sorting Layer Foreground, che chân đất và vực. Khi thủy triều dâng, phần Environment nâng `Foreground_Water`; vực giữ nguyên chỗ vì nước chỉ làm mất máu.
 
-`ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
+`Background_Scenery` vẽ vách hang và phần trang trí phía sau như xương sườn robot, cột buồm, xích. Hình tối màu này không va chạm; chỉ phần trong `Shape` là đất.
 
-Sau khi sửa màn, chạy **Scrappy Goblins > Validate Open Arena**. Công cụ kiểm tra tham chiếu, đất bất hoại, biên, điểm xuất phát, điểm loot, độ công bằng giữa hai đội và lịch sự kiện. Test `MapValidatorTests` chạy cùng kiểm tra đó cho màn Sa mạc.
+`ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở, mực nước sau từng lần thủy triều và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
+
+Sau khi sửa màn, chạy **Scrappy Goblins > Validate Open Arena**. Công cụ kiểm tra tham chiếu, đất bất hoại, biên, điểm xuất phát, điểm loot, độ công bằng giữa hai đội, thủy triều và lịch sự kiện. Test `LVL001` và `LVL002` chạy cùng kiểm tra đó cho ba màn.
+
+Để chọn được màn mới khi chơi local, thêm scene vào Global Scene List và `ArenaScenes`/`ArenaNames` trong `MenuSessionController`. Chơi online vẫn dùng Sa mạc cho đến khi phòng chờ có phần chọn màn.
 
 ## Sandbox Scenes
 
@@ -116,7 +122,7 @@ CollectTrigger loại mọi layer trừ Player, giới hạn Contact Capture và
 
 ## Danh sách scene trong bản build
 
-Global Scene List là danh sách chung cho Client, cả bảy scene đều bật:
+Global Scene List là danh sách chung cho Client, cả chín scene đều bật:
 
 | Index | Scene |
 | --- | --- |
@@ -126,7 +132,9 @@ Global Scene List là danh sách chung cho Client, cả bảy scene đều bật
 | 3 | Lobby |
 | 4 | Arena_Prototype |
 | 5 | Arena_Desert |
-| 6 | Results |
+| 6 | Arena_Sea |
+| 7 | Arena_Volcano |
+| 8 | Results |
 
 Từ M02-TEST-002, MainMenu đứng ở index 0 vì Bootstrap chưa có script nạp scene tiếp theo nên bản build client dừng ở màn hình trống; khi Bootstrap có luồng Bootstrap → Login → MainMenu thì đưa Bootstrap trở lại index 0. Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Desert ở index 0. Server_Linux khởi động qua `DedicatedServerBootstrap` (NET-002, xem [dedicated-server-setup.md](dedicated-server-setup.md)) mà không sửa scene arena.
 
