@@ -32,5 +32,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_Game/Scenes/Menus/Results.unity
     guid: 1fbbe8a5222944570b07a8718bd70cbb
+  - enabled: 1
+    path: Assets/_Game/Scenes/Arenas/Arena_Tutorial.unity
+    guid: 9a1688a6453544576b801c8acc79a759
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

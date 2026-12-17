@@ -100,6 +100,20 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             Assert.IsEmpty(scenes);
         }
 
+        [Test]
+        public void TutorialIsALocalSessionInItsOwnScene()
+        {
+            var session = new Session { AdmitImmediately = true };
+            var scenes = new List<string>();
+            using (var c = new MenuSessionController(session, scenes.Add))
+            {
+                c.Tutorial();
+                Assert.AreEqual(MatchSessionMode.Tutorial, session.Current.Mode);
+                CollectionAssert.AreEqual(new[] { "Arena_Tutorial" }, scenes);
+            }
+            Assert.IsFalse(MenuSessionController.IsArena(MenuSessionController.TutorialScene), "It is not offered as a level.");
+        }
+
         private sealed class Session : IMenuSession
         {
             public MatchSessionSnapshot Current { get; private set; }
@@ -117,6 +131,12 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 return true;
             }
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => StartLocal(checkpoint.Format);
+            public bool StartTutorial()
+            {
+                Starts++; Set(MatchSessionMode.Tutorial, MatchSessionState.Starting);
+                if (AdmitImmediately) Admit();
+                return true;
+            }
             public bool Stop(string reason) { Assignment = null; Set(MatchSessionMode.None, MatchSessionState.Idle); return true; }
             public void Admit()
             {

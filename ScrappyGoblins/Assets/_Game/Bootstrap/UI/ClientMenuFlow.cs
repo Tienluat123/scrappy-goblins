@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using ScrappyGoblins.Bootstrap.Tutorial;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
@@ -54,6 +55,8 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.CancelRequested += ReturnToMenu;
             _menu.ShopRequested += OpenShop;
             _menu.OptionsRequested += OpenOptions;
+            _menu.TutorialRequested += StartTutorial;
+            _menu.ShowTutorial(TutorialLessons.CanContinue(PersistentDataHost.Current?.LoadTutorialProgress().Value));
             _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
@@ -64,6 +67,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice;
             _menu.ResumeRequested -= ResumeOffline; _menu.CancelRequested -= ReturnToMenu;
             _menu.ShopRequested -= OpenShop; _menu.OptionsRequested -= OpenOptions;
+            _menu.TutorialRequested -= StartTutorial;
             _menu = null;
         }
 
@@ -74,6 +78,8 @@ namespace ScrappyGoblins.Bootstrap.UI
             _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
         }
         private void ResumeOffline() => _controller.ResumeOffline();
+        private void StartTutorial() => _controller.Tutorial();
+
         /// <summary>Opens over the menu and returns to it.</summary>
         public void OpenShop()
         {
@@ -161,7 +167,7 @@ namespace ScrappyGoblins.Bootstrap.UI
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (!MenuSessionController.IsArena(scene.name) || FindFirstObjectByType<ClientPresentationRoot>() != null) return;
+            if (!MenuSessionController.HasMatch(scene.name) || FindFirstObjectByType<ClientPresentationRoot>() != null) return;
             var prefab = Resources.Load<GameObject>(ClientPresentationRoot.HudResourcePath);
             if (prefab == null) return;
             _waiting = Instantiate(prefab).GetComponent<MatchHudView>();
@@ -180,7 +186,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             }
             _waiting = null;
             root.Hud.EnsureEventSystem();
-            if (MenuSessionController.IsArena(SceneManager.GetActiveScene().name))
+            if (MenuSessionController.HasMatch(SceneManager.GetActiveScene().name))
                 root.ExitRequested += ReturnToMenu;
         }
 
@@ -205,6 +211,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
             public bool StartLocal(MatchFormat format) => _manager.StartOfflinePractice(format);
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
+            public bool StartTutorial() => _manager.StartTutorial();
             public bool Stop(string reason) => _manager.StopSession(reason);
         }
     }

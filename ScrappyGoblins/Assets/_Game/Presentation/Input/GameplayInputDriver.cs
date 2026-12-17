@@ -54,7 +54,17 @@ namespace ScrappyGoblins.Presentation.Input
         }
 
         /// <summary>The key that starts an action now, for hints on the HUD.</summary>
-        public string KeyName(string actionName) => _map == null ? string.Empty : KeyBindings.NameOf(_map.FindAction(actionName, true).bindings[0]);
+        public string KeyName(string actionName, string part = null)
+        {
+            if (_map == null) return string.Empty;
+            foreach (InputBinding binding in _map.FindAction(actionName, true).bindings)
+                if (part == null || binding.name == part) return KeyBindings.NameOf(binding);
+            throw new ArgumentException($"{actionName} has no part '{part}'.", nameof(part));
+        }
+
+        /// <summary>The key that selects the Nth item.</summary>
+        public string SlotKeyName(int slot)
+            => _map == null ? string.Empty : KeyBindings.NameOf(_map.FindAction("ItemSlot", true).bindings[slot]);
 
         public bool ApplyBindingOverrides(string overridesJson)
         {
