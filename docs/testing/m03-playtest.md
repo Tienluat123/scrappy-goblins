@@ -41,7 +41,7 @@ Các nội dung sau chỉ cần kiểm tra một lần, ở màn bất kỳ.
 
 | Nội dung | Kết quả |
 | --- | --- |
-| Một người mất mạng: bot chơi thay, kết nối lại thì nhận quyền ở lượt kế tiếp của đội | |
+| Một người mất kết nối: bot chơi thay, kết nối lại thì nhận quyền ở lượt kế tiếp của đội | |
 | Coins được cộng một lần sau trận; mua và trang bị một món, món đó hiện trong trận sau | |
 | Offline Practice với AI đi tới kết quả | |
 | Thoát giữa trận offline rồi chơi tiếp từ checkpoint | |
@@ -50,7 +50,7 @@ Các nội dung sau chỉ cần kiểm tra một lần, ở màn bất kỳ.
 
 ## Phần B: chơi thử với người ngoài nhóm
 
-Mời ít nhất năm người chưa từng chơi game này. Mỗi buổi khoảng 25 phút, có một thành viên dẫn và ghi chép. Chỉ ghi mã N1–N5, không ghi tên hoặc thông tin cá nhân.
+Mời ít nhất năm người chưa từng chơi game này. Mỗi buổi khoảng 25 phút, chừa thêm 15 phút phòng khi phải chơi trận thứ hai. Có một thành viên dẫn và ghi chép. Chỉ ghi mã N1–N5, không ghi tên hoặc thông tin cá nhân.
 
 ### Cách dẫn
 
@@ -70,7 +70,7 @@ Mời ít nhất năm người chưa từng chơi game này. Mỗi buổi khoả
 
 **Không cần giúp** nghĩa là người dẫn không gợi ý bằng lời hoặc tay. Gợi ý của chính game, gồm Tutorial và chữ trên màn hình, không tính là giúp. Sau hai phút chưa làm được thì ghi **Cần giúp**, chỉ cách làm rồi chơi tiếp.
 
-Nếu hết trận mà chưa đủ nguyên liệu thì ghi **Không có cơ hội** và chơi thêm một trận. Không tính người đó là làm được.
+Nếu hết trận mà chưa đủ nguyên liệu thì chơi thêm một trận. Vẫn không đủ thì ghi **Không có cơ hội**, không tính người đó vào tỉ lệ 4/5 và mời thêm một người thay. Đồng thời ghi lại thành góp ý cân bằng, vì nguyên liệu có thể đang quá hiếm.
 
 ### Phiếu hỏi
 
@@ -119,7 +119,7 @@ Mỗi lỗi là một GitHub Issue có liên kết tới #64, ghi commit, màn, 
 | Điều kiện | Kết quả |
 | --- | --- |
 | Cả ba màn có một trận 2v2 đầy đủ | |
-| Ít nhất năm người chơi thử, có điểm số | |
-| Ít nhất 4/5 người tự làm được cả ba việc; nếu đông hơn thì ít nhất 80% | |
+| Ít nhất năm người chơi thử có đủ cơ hội làm cả ba việc, có điểm số | |
+| Ít nhất 4/5 người tự làm được cả ba việc; nếu đông hơn thì ít nhất 80%. Không tính người **Không có cơ hội** | |
 | Không còn P0 đang mở trong phạm vi M-03 | |
 | Lỗi và góp ý đã thành issue và liên kết với #64 | |
