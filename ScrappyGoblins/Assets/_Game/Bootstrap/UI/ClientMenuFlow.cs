@@ -15,6 +15,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private MenuSessionController _controller = null;
         private MainMenuView _menu;
         private MatchHudView _waiting;
+        private GameObject _screen;
         private string _desiredScene;
         private Coroutine _loadRoutine;
         private int _level; // Kept while matches run, so the menu comes back to the level last played.
@@ -51,6 +52,8 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.LocalRequested += Practice;
             _menu.ResumeRequested += ResumeOffline;
             _menu.CancelRequested += ReturnToMenu;
+            _menu.ShopRequested += OpenShop;
+            _menu.OptionsRequested += OpenOptions;
             _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
@@ -60,6 +63,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (menu == null || _menu != menu) return;
             _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice;
             _menu.ResumeRequested -= ResumeOffline; _menu.CancelRequested -= ReturnToMenu;
+            _menu.ShopRequested -= OpenShop; _menu.OptionsRequested -= OpenOptions;
             _menu = null;
         }
 
@@ -70,6 +74,40 @@ namespace ScrappyGoblins.Bootstrap.UI
             _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
         }
         private void ResumeOffline() => _controller.ResumeOffline();
+        /// <summary>Opens over the menu and returns to it.</summary>
+        public void OpenShop()
+        {
+            if (_screen != null) return;
+            ShopScreen shop = OpenScreen<ShopScreen>(ShopScreen.ResourcePath);
+            shop.Closed += CloseScreen;
+            shop.Bind(ShopHost.Current);
+        }
+
+        /// <summary>Opens over the menu and returns to it.</summary>
+        public void OpenOptions()
+        {
+            if (_screen != null) return;
+            OpenScreen<OptionsScreen>(OptionsScreen.ResourcePath).Closed += CloseScreen;
+        }
+
+        private T OpenScreen<T>(string path) where T : MonoBehaviour
+        {
+            var prefab = Resources.Load<GameObject>(path);
+            if (prefab == null) throw new InvalidOperationException("Missing Resources/" + path + ".prefab.");
+            _screen = Instantiate(prefab);
+            if (_menu != null) _menu.gameObject.SetActive(false); // The menu under it must not take the keyboard.
+            return _screen.GetComponent<T>();
+        }
+
+        private void CloseScreen()
+        {
+            if (_screen == null) return;
+            _screen.SetActive(false);
+            Destroy(_screen);
+            _screen = null;
+            if (_menu != null) _menu.gameObject.SetActive(true);
+        }
+
         private void Render()
         {
             if (_menu != null) _menu.Render(_controller.Message, _controller.Busy, _controller.IsError);

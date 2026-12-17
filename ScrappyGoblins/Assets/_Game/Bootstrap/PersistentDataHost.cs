@@ -1,4 +1,5 @@
 using ScrappyGoblins.Online.Persistence;
+using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Bootstrap
@@ -27,8 +28,16 @@ namespace ScrappyGoblins.Bootstrap
             }
         }
 
-        public static void SetForTests(IPersistentDataService service) => _current = service;
+        public static void SetForTests(IPersistentDataService service)
+        {
+            _current = service;
+            GameSettings.Bind(service); // Otherwise settings would still be written to the previous store.
+        }
 
-        public static void ResetForTests() => _current = null;
+        public static void ResetForTests()
+        {
+            _current = null;
+            GameSettings.Bind(null);
+        }
     }
 }

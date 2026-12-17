@@ -415,6 +415,14 @@ Khi thay HUD chờ, flow tắt HUD cũ trước rồi bảo đảm HUD mới có
 
 Khoa/Khôi/Luật cần chọn một driver cho mỗi lần chuyển, tránh NGO và local loader cùng load/unload Arena. Server chỉ có Arena trong Scene List nên không mặc định server load Login hoặc Results cho Client.
 
+### Shop và Options
+
+UI-007 mở Shop và Options như màn hình phủ, không chuyển scene. `ClientMenuFlow` mở cả hai từ menu chính; `ClientPresentationRoot` mở Options trên menu trong trận. Escape đóng Options trước, lần nhấn sau mới tới menu trận.
+
+Shop chỉ biết port `IShopService`: gửi yêu cầu mua hoặc trang bị, rồi vẽ lại theo hồ sơ mà service trả về. `ShopHost` dùng `CachedShopService` chỉ đọc cho tới khi BE-005 gọi `ShopHost.Use(...)`. Khi chưa đăng nhập online, người chơi chỉ xem được hàng theo §4.7.1.
+
+`GameSettings` giữ tùy chọn đang dùng. Mọi thay đổi có hiệu lực ngay qua `Changed` và được ghi bằng BE-004 khi đóng màn hình, đổi phím hoặc thoát game. VFX đọc `GameSettings.Current.ScreenShakeIntensity` trước khi rung camera. Phím trùng bị từ chối; Pause luôn là Escape.
+
 ### Khi chuyển scene thất bại
 
 | Tình huống | Cách xử lý |

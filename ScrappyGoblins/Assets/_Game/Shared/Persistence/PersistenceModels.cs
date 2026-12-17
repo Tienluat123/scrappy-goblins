@@ -139,10 +139,10 @@ namespace ScrappyGoblins.Shared
 
     public sealed class PlayerSettingsData
     {
-        public float MasterVolume { get; set; } = 1f;
-        public float MusicVolume { get; set; } = 0.8f;
-        public float SfxVolume { get; set; } = 1f;
-        public float VoiceVolume { get; set; } = 1f;
+        public float MasterVolume { get; set; } = 0.8f;
+        public float MusicVolume { get; set; } = 0.7f;
+        public float SfxVolume { get; set; } = 0.9f;
+        public float VoiceVolume { get; set; } = 0.9f;
         public bool Muted { get; set; }
 
         public int ResolutionWidth { get; set; }

@@ -1,3 +1,4 @@
+using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -30,6 +31,7 @@ namespace ScrappyGoblins.Presentation.Characters
             if (_body != null)
             {
                 Color color = team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam;
+                color = TeamColors.Pick(team, color);
                 if (eliminated) color.a *= _eliminatedAlpha;
                 _body.color = color;
             }
