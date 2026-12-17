@@ -1,6 +1,6 @@
 # Bộ sinh hình
 
-Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu, rương và đồ shop từ code. Đây là nguồn chỉnh sửa của các file PNG tương ứng trong `ScrappyGoblins/Assets/_Game/Content/`; sửa ở đây rồi chạy lại, không sửa thẳng PNG.
+Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu, rương, đồ shop, kỹ năng và sự kiện từ code. Đây là nguồn chỉnh sửa của các file PNG tương ứng trong `ScrappyGoblins/Assets/_Game/Content/`; sửa ở đây rồi chạy lại, không sửa thẳng PNG.
 
 | File | Nội dung |
 | --- | --- |
@@ -11,6 +11,7 @@ Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu, rương v
 | `cosmetics.mjs` | Mũ, bia mộ, icon đồ shop, icon Coins và thẻ nhân vật |
 | `props.mjs` | Vũ khí, đạn, nguyên liệu, rương; điểm cầm và điểm ra đạn |
 | `bosses.mjs` | Boss nhỏ và boss lớn |
+| `abilities.mjs` | Vật thể của kỹ năng (tường khiên, ụ súng, hình nộm), Meteor, Power Ring và icon kỹ năng |
 | `lib.mjs` | Nét vẽ dùng chung của boss, vũ khí và vật phẩm |
 | `build-art.mjs` | Xuất PNG và `anchors.json` |
 | `anchors.json` | Vị trí và góc của đỉnh đầu và bàn tay cầm ở từng frame, nguồn của đường `HatAnchor` và `WeaponGrip` trong clip |
