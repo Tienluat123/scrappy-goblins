@@ -1,0 +1,360 @@
+fileFormatVersion: 2
+guid: eed205c244df8468a93977a9a078c18b
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 758897132422893809
+    second: MagnetPull_0
+  - first:
+      213: -337728624677073868
+    second: MagnetPull_1
+  - first:
+      213: 6954876751124233785
+    second: MagnetPull_2
+  - first:
+      213: -699745057585458266
+    second: MagnetPull_3
+  - first:
+      213: 1927133592229124606
+    second: MagnetPull_4
+  - first:
+      213: 2081516595770639066
+    second: MagnetPull_5
+  - first:
+      213: -6726475846047923214
+    second: MagnetPull_6
+  - first:
+      213: 8171277221622715041
+    second: MagnetPull_7
+  - first:
+      213: -1162441713018321442
+    second: MagnetPull_8
+  - first:
+      213: -5578064908829804217
+    second: MagnetPull_9
+  - first:
+      213: 6692525277675323670
+    second: MagnetPull_10
+  - first:
+      213: -592071896909387301
+    second: MagnetPull_11
+  - first:
+      213: 7795933913282499787
+    second: MagnetPull_12
+  - first:
+      213: 7582269601562428948
+    second: MagnetPull_13
+  - first:
+      213: -2192196600839790213
+    second: MagnetPull_14
+  - first:
+      213: -2721724510550456976
+    second: MagnetPull_15
+  - first:
+      213: -4132216280135223595
+    second: MagnetPull_16
+  - first:
+      213: 5428602511469643289
+    second: MagnetPull_17
+  - first:
+      213: -4714634962469710715
+    second: MagnetPull_18
+  - first:
+      213: -2943136290996184698
+    second: MagnetPull_19
+  - first:
+      213: -3145656371437589164
+    second: MagnetPull_20
+  - first:
+      213: 6912670851669941910
+    second: MagnetPull_21
+  - first:
+      213: 6722464443071356370
+    second: MagnetPull_22
+  - first:
+      213: 6896746186183475825
+    second: MagnetPull_23
+  - first:
+      213: 8074455628455256707
+    second: MagnetPull_24
+  - first:
+      213: 3708078793576200756
+    second: MagnetPull_25
+  - first:
+      213: -6894683379810649824
+    second: MagnetPull_26
+  - first:
+      213: -4067935135183063327
+    second: MagnetPull_27
+  - first:
+      213: 3263000810819028832
+    second: MagnetPull_28
+  - first:
+      213: 1522318483268671846
+    second: MagnetPull_29
+  - first:
+      213: 4809506091889002430
+    second: MagnetPull_30
+  - first:
+      213: -5471395743635308029
+    second: MagnetPull_31
+  - first:
+      213: 570604382307647750
+    second: MagnetPull_32
+  - first:
+      213: 6687309035428124244
+    second: MagnetPull_33
+  - first:
+      213: 7850274713461779844
+    second: MagnetPull_34
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 9
+  spritePivot: {x: 0.5, y: 0.2647059}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MagnetPull_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 192
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: edc3887bd5db44c679c7034b1733aa7c
+      internalID: 758897132422893809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MagnetPull_1
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 192
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01f2cf2d7613048a28c25e4e4e0bf708
+      internalID: -337728624677073868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MagnetPull_2
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 192
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f6dc8be9e97884a3ca6626b817ae3668
+      internalID: 6954876751124233785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MagnetPull_3
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 0
+        width: 192
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 02e73b5712bf34905b4e903746cd3308
+      internalID: -699745057585458266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MagnetPull_4
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 192
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e88b8b0af4524401d94cfd9b795092e8
+      internalID: 1927133592229124606
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MagnetPull_5
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 0
+        width: 192
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4ca97f429b6404867861f308007d0cad
+      internalID: 2081516595770639066
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 1a46491c872ea4a54b27e400dc432f20
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MagnetPull_0: 758897132422893809
+      MagnetPull_1: -337728624677073868
+      MagnetPull_2: 6954876751124233785
+      MagnetPull_3: -699745057585458266
+      MagnetPull_4: 1927133592229124606
+      MagnetPull_5: 2081516595770639066
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

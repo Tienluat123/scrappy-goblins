@@ -11,6 +11,8 @@ import { GRAVESTONES, HATS, ICONS, card, gravestone, hat } from './cosmetics.mjs
 import { WEAPONS, PROJECTILES, MATERIALS, LOOT } from './props.mjs';
 import { BOSSES } from './bosses.mjs';
 import { ABILITY_ART, ABILITY_ICONS } from './abilities.mjs';
+import { EFFECTS } from './effects.mjs';
+import { MENU_ART } from './menu.mjs';
 
 const content = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGoblins/Assets/_Game/Content');
 
@@ -84,3 +86,14 @@ for (const [path, box, markup, accent] of ABILITY_ART) {
   png(`${path}.png`, svg(w / 2, h / 2, accent ? `<g filter="url(#accent)">${markup}</g>` : markup, accent ? ACCENT_FILTER.replace('x="0" y="0" width="100%" height="100%"', `x="${box.split(' ')[0]}" y="${box.split(' ')[1]}" width="${w}" height="${h}"`) : '', box));
 }
 for (const [name, markup] of ABILITY_ICONS) png(`UI/Icons/Icon_${name}.png`, svg(128, 128, markup, '', '-66 -66 132 132'));
+
+// Effects: one sheet each, cells cut left to right, then top to bottom.
+for (const [name, columns, box, frames] of EFFECTS) {
+  const [w, h] = box.split(' ').slice(2).map(v => v / 2);
+  const cells = frames.map((markup, i) => `<svg x="${(i % columns) * w}" y="${Math.floor(i / columns) * h}" width="${w}" height="${h}" viewBox="${box}">${markup}</svg>`).join('');
+  png(`VFX/Textures/${name}.png`, svg(columns * w, Math.ceil(frames.length / columns) * h, cells));
+}
+for (const [name, box, markup] of MENU_ART) {
+  const [w, h] = box.split(' ').slice(2).map(Number);
+  png(`UI/Textures/${name}.png`, svg(w, h, markup, '', box));
+}
