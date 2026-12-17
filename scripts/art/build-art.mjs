@@ -10,6 +10,7 @@ import { SKINS, dress } from './skins.mjs';
 import { GRAVESTONES, HATS, ICONS, card, gravestone, hat } from './cosmetics.mjs';
 import { WEAPONS, PROJECTILES, MATERIALS, LOOT } from './props.mjs';
 import { BOSSES } from './bosses.mjs';
+import { ABILITY_ART, ABILITY_ICONS } from './abilities.mjs';
 
 const content = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGoblins/Assets/_Game/Content');
 
@@ -77,3 +78,9 @@ for (const name of Object.keys(DRAW)) {
   png(`UI/Cards/Card_${name}.png`, svg(256, 320, card(name, false)));
   png(`UI/Cards/Card_${name}_Locked.png`, svg(256, 320, card(name, true)));
 }
+
+for (const [path, box, markup, accent] of ABILITY_ART) {
+  const [w, h] = box.split(' ').slice(2).map(Number);
+  png(`${path}.png`, svg(w / 2, h / 2, accent ? `<g filter="url(#accent)">${markup}</g>` : markup, accent ? ACCENT_FILTER.replace('x="0" y="0" width="100%" height="100%"', `x="${box.split(' ')[0]}" y="${box.split(' ')[1]}" width="${w}" height="${h}"`) : '', box));
+}
+for (const [name, markup] of ABILITY_ICONS) png(`UI/Icons/Icon_${name}.png`, svg(128, 128, markup, '', '-66 -66 132 132'));

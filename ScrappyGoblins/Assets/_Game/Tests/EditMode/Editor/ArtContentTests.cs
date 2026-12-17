@@ -81,14 +81,25 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             "Coins", "SkinRust", "SkinMoss", "SkinGold", "HatGoggles", "HatHelmet", "HatCrown", "GraveWood", "GraveStone", "GraveGold"
         }, 128, 128, 100, 0.5f)]
-        public void ShopSpritesHaveTheirSizeAndPivot(string prefix, string[] names, int width, int height, int pixelsPerUnit, float pivotY)
+        [TestCase("UI/Icons/Icon_", new[]
+        {
+            "ShieldWall", "HeavyBody", "ScrapTurret", "MagneticCollector", "Vanish", "Decoy", "DrillRush", "HiddenTreasure"
+        }, 128, 128, 100, 0.5f)]
+        [TestCase("Characters/Bruiser/ShieldWall", new[] { "", "_Broken" }, 96, 192, 64, 16f / 192)]
+        [TestCase("Characters/Tinkerer/ScrapTurret", new[] { "" }, 64, 64, 64, 4f / 64)]
+        [TestCase("Characters/Tinkerer/ScrapTurret_Gun", new[] { "" }, 96, 96, 64, 0.5f)]
+        [TestCase("Characters/Sneak/Decoy", new[] { "", "_TeamAccent" }, 128, 128, 64, 15.5f / 128)]
+        [TestCase("Environment/Meteor/Meteor", new[] { "" }, 80, 136, 64, 36f / 136)]
+        [TestCase("Environment/PowerRing/PowerRing", new[] { "" }, 144, 144, 64, 0.5f)]
+        public void StillSpritesHaveTheirSizeAndPivot(string prefix, string[] names, int width, int height, int pixelsPerUnit, float pivotY)
         {
             foreach (string name in names)
             {
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Content}{prefix}{name}.png");
                 Assert.IsNotNull(sprite, prefix + name);
                 Assert.AreEqual(new Vector2(width, height), sprite.rect.size, sprite.name);
-                Assert.AreEqual(new Vector2(width / 2f, height * pivotY), sprite.pivot, sprite.name);
+                Assert.AreEqual(width / 2f, sprite.pivot.x, 0.01f, sprite.name);
+                Assert.AreEqual(height * pivotY, sprite.pivot.y, 0.01f, sprite.name);
                 Assert.AreEqual(pixelsPerUnit, sprite.pixelsPerUnit, sprite.name);
             }
         }
