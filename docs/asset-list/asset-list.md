@@ -57,7 +57,7 @@ Các mô tả nhận diện là **đề xuất concept**, không đổi collider
 
 | Loại | Chuẩn bản đầu | Trạng thái |
 | --- | --- | --- |
-| Character frame | Canvas nguồn 128 × 128 px; từng frame **không vượt 128 × 128** | Chốt cho art bản đầu, cho phép placeholder nhỏ hơn |
+| Character frame | Canvas nguồn 160 × 160 px; từng frame **không vượt 160 × 160** | Chốt cho art bản đầu, cho phép placeholder nhỏ hơn |
 | Weapon sprite | Canvas 128 × 128 px, hình vũ khí độc lập | Mốc thử |
 | Projectile sprite | 32 × 32 px mặc định, cho phép 16–64 px khi cần đọc rõ hình | Mốc thử, giữ cùng PPU |
 | Material/world icon | 64 × 64 px | Dùng cùng một Sprite asset PPU 64 cho vật phẩm và icon, không xuất thêm PNG UI |
@@ -67,7 +67,7 @@ Các mô tả nhận diện là **đề xuất concept**, không đổi collider
 | Terrain texture | Theo mask và cách vẽ của Terrain System | Cần prototype xác nhận kích thước, không tự khóa |
 | Background | Theo vùng camera và arena sau khi xác nhận framing | Không lấy 1920 × 1080 làm kích thước cả map |
 
-Spritesheet có thể lớn hơn 128 × 128 vì chứa nhiều frame; từng frame được cắt ra vẫn phải đúng giới hạn. Thu nhỏ ảnh lớn bằng Transform Scale không đáp ứng yêu cầu frame nguồn. PNG dùng alpha trong suốt, giữ vùng canvas và vị trí chân nhất quán giữa các frame.
+Spritesheet có thể lớn hơn 160 × 160 vì chứa nhiều frame; từng frame được cắt ra vẫn phải đúng giới hạn. Thu nhỏ ảnh lớn bằng Transform Scale không đáp ứng yêu cầu frame nguồn. PNG dùng alpha trong suốt, giữ vùng canvas và vị trí chân nhất quán giữa các frame.
 
 ### 4.7.3.2 Animation
 
@@ -98,17 +98,20 @@ Loop Idle, Walk, Fall và Victory; Aim giữ pose. Dig chỉ lặp khi có phả
 
 Nguồn vẽ quay phải, flip ngang khi cần. Character Pivot dùng Bottom Center; chân không nhảy vị trí khi đổi pose. Dành điểm gắn vũ khí và điểm ra đạn nhất quán, dùng tên `WeaponGrip` cho điểm cầm và `Muzzle` cho điểm ra đạn. Offset cụ thể theo hình từng vũ khí do Khoa xác nhận khi lắp mẫu.
 
-Mỗi nhân vật gồm bốn atlas cùng cách cắt. Clip đổi sprite của cả bốn `SpriteRenderer` cùng lúc, nên prefab phải đặt đúng tên object con dưới object gắn Animator:
+Mỗi nhân vật gồm sáu atlas cùng cách cắt. Clip đổi sprite của cả sáu `SpriteRenderer` cùng lúc, nên prefab phải đặt đúng tên object con dưới object gắn Animator:
 
 | Object | Atlas | Vai trò |
 | --- | --- | --- |
+| `Back` | `*_Back.png` | Đồ đeo lưng: khiên, ụ súng, bao và khoan. Clip Ability bỏ món kỹ năng đã lấy ra; Sneak để trống |
 | Object gắn Animator | `*_Atlas.png` | Thân và đầu trần |
 | `TeamAccent` | `*_TeamAccent.png` | Phụ kiện màu trắng, nhuộm màu đội |
 | `Headgear` | `*_Headgear.png` | Đồ đội đầu mặc định |
 | `Headgear/TeamAccent` | `*_HeadgearAccent.png` | Phần màu đội trên đồ đội đầu |
-| `HatAnchor` | Không có | Đỉnh đầu trần; clip đặt vị trí và góc theo từng frame |
+| `HatAnchor` | Không có | Đỉnh đầu trần, riêng Sneak là đỉnh mũ trùm; clip đặt vị trí và góc theo từng frame |
+| `WeaponGrip` | Không có | Bàn tay cầm; clip đặt vị trí và góc cầm theo từng frame |
+| `FrontArm` | `*_FrontArm.png` | Tay trước, nằm trên vũ khí |
 
-Thứ tự vẽ từ dưới lên theo bảng. Khi trang bị mũ của shop, tắt object `Headgear` và đặt sprite mũ dưới `HatAnchor`, pivot ở giữa vành mũ. Hình mặc định đã đúng tỷ lệ ở Scale 1, không kéo giãn như placeholder. Clip boss chỉ có lớp thân. Nguồn vẽ, cách xuất lại và mốc điểm cầm ở [scripts/art](../../scripts/art/README.md).
+Thứ tự vẽ từ dưới lên theo bảng; `Back` nằm dưới thân nên cần `Order in Layer` thấp hơn. Vũ khí là object con của `WeaponGrip`, đổi vũ khí chỉ thay object này. Animator ghi đè góc của `WeaponGrip` ở mỗi frame, nên góc ngắm đặt trên object con. Khi trang bị mũ của shop, tắt object `Headgear` và đặt sprite mũ dưới `HatAnchor`, pivot ở giữa vành mũ. Hình mặc định đã đúng tỷ lệ ở Scale 1, không kéo giãn như placeholder. Clip boss chỉ có lớp thân. Nguồn vẽ, cách xuất lại và mốc điểm cầm ở [scripts/art](../../scripts/art/README.md).
 
 **Không vẽ vũ khí cố định vào sprite nhân vật.** Mọi goblin dùng được cùng hệ vũ khí, hình vũ khí phải độc lập để thay và xoay góc ngắm. Animation/VFX phản ánh state đã xác nhận, không tự quyết định trừ máu, chi phí hoặc tạo đạn.
 
@@ -131,7 +134,7 @@ Thứ tự vẽ từ dưới lên theo bảng. Khi trang bị mũ của shop, t�
 
 Icon dùng lại sprite gameplay: gán trực tiếp cùng Sprite asset vào UI Image kiểu Simple, giữ tỉ lệ và đặt kích thước bằng RectTransform/ô layout. Không dùng Set Native Size hoặc Sliced để tự suy kích thước icon từ PPU; không đổi PPU của sprite gốc và không tạo bản sao PNG chỉ để có PPU 100. Canvas reference PPU 100 vẫn giữ nguyên.
 
-Ở 64 PPU, 64 pixel tương ứng 1 world unit trước Transform Scale. Cần kiểm tra baseline này với một bộ mẫu nhân vật/collider/camera trước khi sản xuất hàng loạt. Nội dung vẽ trong canvas 128 px phải khớp kích thước gameplay, không lấy canvas tối đa để tự đổi collider hoặc Mass.
+Ở 64 PPU, 64 pixel tương ứng 1 world unit trước Transform Scale. Cần kiểm tra baseline này với một bộ mẫu nhân vật/collider/camera trước khi sản xuất hàng loạt. Nội dung vẽ trong canvas nguồn phải khớp kích thước gameplay, không lấy canvas tối đa để tự đổi collider hoặc Mass.
 
 ### 4.7.3.4 Định dạng và âm thanh
 
@@ -251,7 +254,7 @@ Các mốc là đề xuất sản xuất; deadline chung giữ 23/12/2026. P0 d�
 
 | Mã | Tiêu chí nhận asset sau khi sản xuất |
 | --- | --- |
-| AC-CHR | Frame không vượt 128 × 128, chân/pivot và silhouette rõ, không gắn cứng vũ khí |
+| AC-CHR | Frame không vượt 160 × 160, chân/pivot và silhouette rõ, không gắn cứng vũ khí |
 | AC-ANIM | Đúng động tác/thứ tự frame, pivot ổn định, loop đúng nhu cầu, không phát gameplay từ hình ảnh |
 | AC-WPN | Đúng loại vũ khí, điểm cầm/ra đạn rõ khi xoay/flip, world sprite và icon đọc được |
 | AC-MAT | Nhận đúng MaterialId, màu và hình phân biệt trong kho lẫn thế giới |

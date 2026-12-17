@@ -1,0 +1,1703 @@
+fileFormatVersion: 2
+guid: 8203a1fd09d172bd195812f1fc000eda
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -8039054422802565797
+    second: Tinkerer_Headgear_0
+  - first:
+      213: -5996641736319995162
+    second: Tinkerer_Headgear_1
+  - first:
+      213: -3381865739895831342
+    second: Tinkerer_Headgear_2
+  - first:
+      213: -8462979054250030138
+    second: Tinkerer_Headgear_3
+  - first:
+      213: -7169028585878409457
+    second: Tinkerer_Headgear_4
+  - first:
+      213: -157391935317091522
+    second: Tinkerer_Headgear_5
+  - first:
+      213: -4862227995420745472
+    second: Tinkerer_Headgear_6
+  - first:
+      213: 7136614799098249209
+    second: Tinkerer_Headgear_7
+  - first:
+      213: -8224806744535343374
+    second: Tinkerer_Headgear_8
+  - first:
+      213: 1792550537103484312
+    second: Tinkerer_Headgear_9
+  - first:
+      213: -3049566427397359970
+    second: Tinkerer_Headgear_10
+  - first:
+      213: 6296852445721673037
+    second: Tinkerer_Headgear_11
+  - first:
+      213: -2042446215536978196
+    second: Tinkerer_Headgear_12
+  - first:
+      213: -6528787779881497509
+    second: Tinkerer_Headgear_13
+  - first:
+      213: 1246849492506733560
+    second: Tinkerer_Headgear_14
+  - first:
+      213: 4590779746002725113
+    second: Tinkerer_Headgear_15
+  - first:
+      213: -8155675436357152858
+    second: Tinkerer_Headgear_16
+  - first:
+      213: 1457183996512084448
+    second: Tinkerer_Headgear_17
+  - first:
+      213: -1121458543550623657
+    second: Tinkerer_Headgear_18
+  - first:
+      213: -4011664894970910039
+    second: Tinkerer_Headgear_19
+  - first:
+      213: -2566175477912419568
+    second: Tinkerer_Headgear_20
+  - first:
+      213: 7941197420708324937
+    second: Tinkerer_Headgear_21
+  - first:
+      213: 2721264996017302135
+    second: Tinkerer_Headgear_22
+  - first:
+      213: -6077214506089881135
+    second: Tinkerer_Headgear_23
+  - first:
+      213: -3093818399560814005
+    second: Tinkerer_Headgear_24
+  - first:
+      213: 6453375929464685299
+    second: Tinkerer_Headgear_25
+  - first:
+      213: -1370670717427462658
+    second: Tinkerer_Headgear_26
+  - first:
+      213: -1928977950151911527
+    second: Tinkerer_Headgear_27
+  - first:
+      213: -3798760205707349443
+    second: Tinkerer_Headgear_28
+  - first:
+      213: 2252842331361421244
+    second: Tinkerer_Headgear_29
+  - first:
+      213: 1593890187781526829
+    second: Tinkerer_Headgear_30
+  - first:
+      213: 5296118625764800581
+    second: Tinkerer_Headgear_31
+  - first:
+      213: -6292236623030192413
+    second: Tinkerer_Headgear_32
+  - first:
+      213: 4441032834234099849
+    second: Tinkerer_Headgear_33
+  - first:
+      213: 3190752355089221907
+    second: Tinkerer_Headgear_34
+  - first:
+      213: 6155329795633408947
+    second: Tinkerer_Headgear_35
+  - first:
+      213: 4355103089136174162
+    second: Tinkerer_Headgear_36
+  - first:
+      213: -2153837975937514051
+    second: Tinkerer_Headgear_37
+  - first:
+      213: -8369258904135573912
+    second: Tinkerer_Headgear_38
+  - first:
+      213: -3925220540440149538
+    second: Tinkerer_Headgear_39
+  - first:
+      213: 6137321748783011127
+    second: Tinkerer_Headgear_40
+  - first:
+      213: 8841721812962618269
+    second: Tinkerer_Headgear_41
+  - first:
+      213: -53584272982204097
+    second: Tinkerer_Headgear_42
+  - first:
+      213: -5540699886165569147
+    second: Tinkerer_Headgear_43
+  - first:
+      213: 4292670295433146584
+    second: Tinkerer_Headgear_44
+  - first:
+      213: -913207999617573226
+    second: Tinkerer_Headgear_45
+  - first:
+      213: -2860082821488764898
+    second: Tinkerer_Headgear_46
+  - first:
+      213: -1243654010697281947
+    second: Tinkerer_Headgear_47
+  - first:
+      213: -5593058701780562575
+    second: Tinkerer_Headgear_48
+  - first:
+      213: 5275276626033565230
+    second: Tinkerer_Headgear_49
+  - first:
+      213: 2624302066020115955
+    second: Tinkerer_Headgear_50
+  - first:
+      213: 1116565272096253618
+    second: Tinkerer_Headgear_51
+  - first:
+      213: 3091608592168512383
+    second: Tinkerer_Headgear_52
+  - first:
+      213: -5561133980434171947
+    second: Tinkerer_Headgear_53
+  - first:
+      213: 5863024683397310974
+    second: Tinkerer_Headgear_54
+  - first:
+      213: -9127640668787484193
+    second: Tinkerer_Headgear_55
+  - first:
+      213: 7949327409072822472
+    second: Tinkerer_Headgear_56
+  - first:
+      213: 8101818677668651433
+    second: Tinkerer_Headgear_57
+  - first:
+      213: 8822931610589894632
+    second: Tinkerer_Headgear_58
+  - first:
+      213: -5885973065682536185
+    second: Tinkerer_Headgear_59
+  - first:
+      213: 849974158691482599
+    second: Tinkerer_Headgear_60
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: TinkererFrontArm_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d4a22d65998c748d2ee29965a8d0a5b
+      internalID: 1056057746
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3fbab356531eeb06828a9e9dc4db2777
+      internalID: -1447520971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9234908bb02e76d55db27b5aae600e38
+      internalID: 838380527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 21314efde270ec56df50114c26f0bf38
+      internalID: -389585650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aa6a82483ade04048de946c28b2e0d8d
+      internalID: 638037414
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 14154f452983312b5cdedb967cec9c8e
+      internalID: -1013943601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4bb1969f39d3a65aa35acc39977d1b8
+      internalID: 363782462
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9addf6e191bec47e8a56f1f82f7d5539
+      internalID: -2126243075
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84a0b3034ab2bec15ea088f93258e722
+      internalID: 632897661
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca2f7ca232cfd8f3db54f5d58c0f94d7
+      internalID: -1274709771
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dedf50b4e6e971c428b5efd9ae82c0aa
+      internalID: 1225096669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0fbba261d7244da7fb4ccbc41e2d0f58
+      internalID: -670160018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 492fe4aeafd6fe0578dbb82501b2276e
+      internalID: -1705797875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a9372ffcee54948ed6a213532c7f82cc
+      internalID: -805249197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6981ce4761b66b6d9c40c34888e5d058
+      internalID: -931032866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 05684d07b2e9b4ccc21daf8cfd9801ee
+      internalID: 701537588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eede2f317e8d8ba8a09d8f5bac2b52df
+      internalID: -2124565083
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3378f521d00f3d339bc05e5e60b590d7
+      internalID: -507739953
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Land_01
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a016bf6837180a51aff1380ee4fdc31
+      internalID: 1743252728
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Land_02
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 49142596e115a753a89d9c2f03377959
+      internalID: 1037384295
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: afa5bc5b0c77e9d90a9462753c449ddc
+      internalID: 29332698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7c164dfda406b217357044a2d835e6b2
+      internalID: 2056108868
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bba919b47a04aba058d4231a6e7a3ba3
+      internalID: -894046969
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d6351957334661531a61a7b1cf036375
+      internalID: 753505200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 18dd0cf7bbfa41e8a81959af7ec2a56d
+      internalID: -1086049289
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1334c8e59fe32e3f28eb3e0614343092
+      internalID: 2121182034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Death_01
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 903840d5d9da41882d956b9ca8c93b8d
+      internalID: 41449453
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Death_02
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 385a2e1b11c7ac2b9a83c4f853d29b04
+      internalID: -179360196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Death_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8cd824a8f0aede3a2bade65e418592cd
+      internalID: 1283226178
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Death_04
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6d7fe6fe304d99b43dc06eae08eb4f99
+      internalID: 1159324171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Death_05
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 147a9260cbbf78818f8e3531db52be52
+      internalID: 1511766040
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Death_06
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 77be706a33c85f54cbccc915f3b0a1e2
+      internalID: -1723172334
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7a767d33d957b4e574756061fc5e19da
+      internalID: 146258041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ed62ac00d500b8fdfaf10b122968819e
+      internalID: 1167807930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8e5e91dcea3c88f917a7e5425c3e2b67
+      internalID: 210742986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8cbe09bf7948ab135811e681d933ed2e
+      internalID: -219616163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0e4888c7494ab971c7e13eaf16e15787
+      internalID: 1365850955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3dd75c56ad4b2ee0abf5b2db8c1d7aaa
+      internalID: -1724217351
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 72310db8b504221c3f8470495eac1ade
+      internalID: 882259326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 64e6fac15a1736bbdb54b1ac7c68ac75
+      internalID: 201121030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cecfe68b075b01e3e5355b888c38cc5a
+      internalID: 1252970139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3b81cfb6f09680168ea20c7bcf2e5fc
+      internalID: 1942306217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3fa76233f0338faf44defe4d5fc8984
+      internalID: 1640082339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 12dde3fea3a40f1f1c55b4f0c742d0b0
+      internalID: 1787830740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 84e0081e7d231ddb78343a80f325ba7f
+      internalID: 817951765
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b25bd43f8f4d64a837062d598440ffa0
+      internalID: -1214850067
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a690be5e7f21658c1197f0f2c3bca77c
+      internalID: -693003141
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e02c92f203c50c73c8b015218a9e5fc4
+      internalID: -292332405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1d5638c0dde3795080809d51b6b7e1c0
+      internalID: -994994971
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b97a58f50dfa0d35699a1483c218c07b
+      internalID: 608294956
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a68819e2e0df0700cf77485fab82c969
+      internalID: -272492264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 70e2564f065755af2a62202126ac6c8b
+      internalID: 1169545262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2e8cacbf83b928888920e2d5d5189cf0
+      internalID: -1148610193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: bab9b3cf99980339f26f59337284979b
+      internalID: 1315801207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3c43c4252f3baf14387e2661cbbd9ca
+      internalID: -1410680523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 73a05b4bebd7015962bddd581ec72083
+      internalID: -1796915583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cfb075a2bd6cb4ad5db8dff165811f1e
+      internalID: -2115723671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5df88b6dc133a698aadb7fb222a5ad5a
+      internalID: -1491720104
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 82eeef220191e58c33b7bfdaf315148a
+      internalID: -952839645
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: be1615e007701da20e07721229738174
+      internalID: 1333721713
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: TinkererFrontArm_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ab21c35d829fff1c4cb849366df34afc
+      internalID: 556208692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: aa98184078355073a303219e51feec9f
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      TinkererFrontArm_Ability_01: 201121030
+      TinkererFrontArm_Ability_02: 1252970139
+      TinkererFrontArm_Ability_03: 1942306217
+      TinkererFrontArm_Ability_04: 1640082339
+      TinkererFrontArm_Aim_01: 29332698
+      TinkererFrontArm_Craft_01: 1365850955
+      TinkererFrontArm_Craft_02: -1724217351
+      TinkererFrontArm_Craft_03: 882259326
+      TinkererFrontArm_Death_01: 41449453
+      TinkererFrontArm_Death_02: -179360196
+      TinkererFrontArm_Death_03: 1283226178
+      TinkererFrontArm_Death_04: 1159324171
+      TinkererFrontArm_Death_05: 1511766040
+      TinkererFrontArm_Death_06: -1723172334
+      TinkererFrontArm_Defeat_01: -1491720104
+      TinkererFrontArm_Defeat_02: -952839645
+      TinkererFrontArm_Defeat_03: 1333721713
+      TinkererFrontArm_Defeat_04: 556208692
+      TinkererFrontArm_Dig_01: 146258041
+      TinkererFrontArm_Dig_02: 1167807930
+      TinkererFrontArm_Dig_03: 210742986
+      TinkererFrontArm_Dig_04: -219616163
+      TinkererFrontArm_Fall_01: -2124565083
+      TinkererFrontArm_Fall_02: -507739953
+      TinkererFrontArm_Fire_01: 2056108868
+      TinkererFrontArm_Fire_02: -894046969
+      TinkererFrontArm_Fire_03: 753505200
+      TinkererFrontArm_Hit_01: -1086049289
+      TinkererFrontArm_Hit_02: 2121182034
+      TinkererFrontArm_Idle_01: 1056057746
+      TinkererFrontArm_Idle_02: -1447520971
+      TinkererFrontArm_Idle_03: 838380527
+      TinkererFrontArm_Idle_04: -389585650
+      TinkererFrontArm_Idle_05: 638037414
+      TinkererFrontArm_Idle_06: -1013943601
+      TinkererFrontArm_Jump_01: -931032866
+      TinkererFrontArm_Jump_02: 701537588
+      TinkererFrontArm_Land_01: 1743252728
+      TinkererFrontArm_Land_02: 1037384295
+      TinkererFrontArm_PickUp_01: 1787830740
+      TinkererFrontArm_PickUp_02: 817951765
+      TinkererFrontArm_PickUp_03: -1214850067
+      TinkererFrontArm_PickUp_04: -693003141
+      TinkererFrontArm_Throw_01: -292332405
+      TinkererFrontArm_Throw_02: -994994971
+      TinkererFrontArm_Throw_03: 608294956
+      TinkererFrontArm_Throw_04: -272492264
+      TinkererFrontArm_Victory_01: 1169545262
+      TinkererFrontArm_Victory_02: -1148610193
+      TinkererFrontArm_Victory_03: 1315801207
+      TinkererFrontArm_Victory_04: -1410680523
+      TinkererFrontArm_Victory_05: -1796915583
+      TinkererFrontArm_Victory_06: -2115723671
+      TinkererFrontArm_Walk_01: 363782462
+      TinkererFrontArm_Walk_02: -2126243075
+      TinkererFrontArm_Walk_03: 632897661
+      TinkererFrontArm_Walk_04: -1274709771
+      TinkererFrontArm_Walk_05: 1225096669
+      TinkererFrontArm_Walk_06: -670160018
+      TinkererFrontArm_Walk_07: -1705797875
+      TinkererFrontArm_Walk_08: -805249197
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

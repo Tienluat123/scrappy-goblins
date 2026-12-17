@@ -20,19 +20,22 @@ namespace ScrappyGoblins.Tests.EditMode
         private static readonly (string Name, int Frames)[] BossClips = { ("Attack", 6), ("Hit", 2), ("Death", 6) };
 
         [Test]
-        public void HeroClipsAnimateEveryLayerAndTheHatAnchor([Values("Bruiser", "Tinkerer", "Sneak", "Digger")] string hero)
+        public void HeroClipsAnimateEveryLayerAndAnchor([Values("Bruiser", "Tinkerer", "Sneak", "Digger")] string hero)
         {
             foreach ((string name, int frames) in HeroClips)
             {
                 AnimationClip clip = Load($"Characters/{hero}/{hero}_{name}");
-                AssertFrames(clip, "", $"{hero}_{name}", frames, 128, 0);
-                AssertFrames(clip, "TeamAccent", $"{hero}Accent_{name}", frames, 128, 0);
-                AssertFrames(clip, "Headgear", $"{hero}Headgear_{name}", frames, 128, 0);
-                AssertFrames(clip, "Headgear/TeamAccent", $"{hero}HeadgearAccent_{name}", frames, 128, 0);
+                AssertFrames(clip, "Back", $"{hero}Back_{name}", frames, 160, 0);
+                AssertFrames(clip, "FrontArm", $"{hero}FrontArm_{name}", frames, 160, 0);
+                AssertFrames(clip, "", $"{hero}_{name}", frames, 160, 0);
+                AssertFrames(clip, "TeamAccent", $"{hero}Accent_{name}", frames, 160, 0);
+                AssertFrames(clip, "Headgear", $"{hero}Headgear_{name}", frames, 160, 0);
+                AssertFrames(clip, "Headgear/TeamAccent", $"{hero}HeadgearAccent_{name}", frames, 160, 0);
+                foreach (string anchor in new[] { "HatAnchor", "WeaponGrip" })
                 foreach (string property in new[] { "m_LocalPosition.x", "m_LocalPosition.y", "localEulerAnglesRaw.z" })
                 {
-                    AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve("HatAnchor", typeof(Transform), property));
-                    Assert.AreEqual(frames, curve?.length, $"{clip.name} HatAnchor {property}");
+                    AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(anchor, typeof(Transform), property));
+                    Assert.AreEqual(frames, curve?.length, $"{clip.name} {anchor} {property}");
                 }
                 Assert.AreEqual(Looping.Contains(name), clip.isLooping, clip.name);
             }
