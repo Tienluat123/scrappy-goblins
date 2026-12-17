@@ -1,0 +1,1991 @@
+fileFormatVersion: 2
+guid: 7a23c7cdc12a12f1652f35f0dd2ebf81
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4406184559907781512
+    second: Sneak_Headgear_0
+  - first:
+      213: -1092761245988736092
+    second: Sneak_Headgear_1
+  - first:
+      213: 6368432306964341114
+    second: Sneak_Headgear_2
+  - first:
+      213: -7159392129267357014
+    second: Sneak_Headgear_3
+  - first:
+      213: 8041435154679386007
+    second: Sneak_Headgear_4
+  - first:
+      213: -3545907780250792433
+    second: Sneak_Headgear_5
+  - first:
+      213: 6298817817165231255
+    second: Sneak_Headgear_6
+  - first:
+      213: 4987297671209511587
+    second: Sneak_Headgear_7
+  - first:
+      213: 1102525933135005440
+    second: Sneak_Headgear_8
+  - first:
+      213: -6245027650172289772
+    second: Sneak_Headgear_9
+  - first:
+      213: 5981581620736612378
+    second: Sneak_Headgear_10
+  - first:
+      213: 7337279482531425240
+    second: Sneak_Headgear_11
+  - first:
+      213: -8408899227907971350
+    second: Sneak_Headgear_12
+  - first:
+      213: -1007117714184026589
+    second: Sneak_Headgear_13
+  - first:
+      213: 7250324825234172676
+    second: Sneak_Headgear_14
+  - first:
+      213: 4875801185196158281
+    second: Sneak_Headgear_15
+  - first:
+      213: 5768639950214810174
+    second: Sneak_Headgear_16
+  - first:
+      213: 7408473975252702810
+    second: Sneak_Headgear_17
+  - first:
+      213: -7453939162009449783
+    second: Sneak_Headgear_18
+  - first:
+      213: -2932935697764916882
+    second: Sneak_Headgear_19
+  - first:
+      213: -7733615808068340382
+    second: Sneak_Headgear_20
+  - first:
+      213: 1425939458551611607
+    second: Sneak_Headgear_21
+  - first:
+      213: 1818963252355564920
+    second: Sneak_Headgear_22
+  - first:
+      213: 6950404851445846093
+    second: Sneak_Headgear_23
+  - first:
+      213: -4334064792200565381
+    second: Sneak_Headgear_24
+  - first:
+      213: 1493282332110784147
+    second: Sneak_Headgear_25
+  - first:
+      213: 135488107864058320
+    second: Sneak_Headgear_26
+  - first:
+      213: -1283677337961194751
+    second: Sneak_Headgear_27
+  - first:
+      213: -8582002915950407127
+    second: Sneak_Headgear_28
+  - first:
+      213: 8278608386507120844
+    second: Sneak_Headgear_29
+  - first:
+      213: 1576830422437539612
+    second: Sneak_Headgear_30
+  - first:
+      213: -7613966742712999166
+    second: Sneak_Headgear_31
+  - first:
+      213: -4413755360345584495
+    second: Sneak_Headgear_32
+  - first:
+      213: 3337382537295131224
+    second: Sneak_Headgear_33
+  - first:
+      213: 2420954172395153798
+    second: Sneak_Headgear_34
+  - first:
+      213: -8475605150135432897
+    second: Sneak_Headgear_35
+  - first:
+      213: -5366720745424685656
+    second: Sneak_Headgear_36
+  - first:
+      213: -1771397650508211194
+    second: Sneak_Headgear_37
+  - first:
+      213: -2831832231159574883
+    second: Sneak_Headgear_38
+  - first:
+      213: -4072850794859949168
+    second: Sneak_Headgear_39
+  - first:
+      213: 1379065504859582715
+    second: Sneak_Headgear_40
+  - first:
+      213: -7107356678794920647
+    second: Sneak_Headgear_41
+  - first:
+      213: 4112180771494241149
+    second: Sneak_Headgear_42
+  - first:
+      213: -3040585331869632371
+    second: Sneak_Headgear_43
+  - first:
+      213: -76962092308895958
+    second: Sneak_Headgear_44
+  - first:
+      213: -129421131861946162
+    second: Sneak_Headgear_45
+  - first:
+      213: -155156872304930568
+    second: Sneak_Headgear_46
+  - first:
+      213: -5468757279168665419
+    second: Sneak_Headgear_47
+  - first:
+      213: 3050938808096240101
+    second: Sneak_Headgear_48
+  - first:
+      213: 8117275675354042839
+    second: Sneak_Headgear_49
+  - first:
+      213: -2280873195374643647
+    second: Sneak_Headgear_50
+  - first:
+      213: 1195350599769451523
+    second: Sneak_Headgear_51
+  - first:
+      213: 7239184520395404927
+    second: Sneak_Headgear_52
+  - first:
+      213: 540954196777843060
+    second: Sneak_Headgear_53
+  - first:
+      213: 6943699833251932206
+    second: Sneak_Headgear_54
+  - first:
+      213: -8520213531615660405
+    second: Sneak_Headgear_55
+  - first:
+      213: 6410698319230732422
+    second: Sneak_Headgear_56
+  - first:
+      213: -1514077624962646265
+    second: Sneak_Headgear_57
+  - first:
+      213: -3209015310049197034
+    second: Sneak_Headgear_58
+  - first:
+      213: 1844396300471293566
+    second: Sneak_Headgear_59
+  - first:
+      213: -5181696370473748711
+    second: Sneak_Headgear_60
+  - first:
+      213: -8453730507566514183
+    second: Sneak_Headgear_61
+  - first:
+      213: 6088409507842257020
+    second: Sneak_Headgear_62
+  - first:
+      213: 6496003711193897473
+    second: Sneak_Headgear_63
+  - first:
+      213: -8147912105550639183
+    second: Sneak_Headgear_64
+  - first:
+      213: -8980819321888490749
+    second: Sneak_Headgear_65
+  - first:
+      213: -79580360813464704
+    second: Sneak_Headgear_66
+  - first:
+      213: -3432557518673644863
+    second: Sneak_Headgear_67
+  - first:
+      213: -5570892731171093250
+    second: Sneak_Headgear_68
+  - first:
+      213: 3460459931033478580
+    second: Sneak_Headgear_69
+  - first:
+      213: -1930247829803646522
+    second: Sneak_Headgear_70
+  - first:
+      213: 5609489367649876584
+    second: Sneak_Headgear_71
+  - first:
+      213: -7835584467460847078
+    second: Sneak_Headgear_72
+  - first:
+      213: -8741924564274644176
+    second: Sneak_Headgear_73
+  - first:
+      213: 4098858300847353963
+    second: Sneak_Headgear_74
+  - first:
+      213: -3747084656758760749
+    second: Sneak_Headgear_75
+  - first:
+      213: 3068758689365609786
+    second: Sneak_Headgear_76
+  - first:
+      213: 8141564382783406466
+    second: Sneak_Headgear_77
+  - first:
+      213: -7797976943113091342
+    second: Sneak_Headgear_78
+  - first:
+      213: -3715667432722255453
+    second: Sneak_Headgear_79
+  - first:
+      213: -3607725774022782679
+    second: Sneak_Headgear_80
+  - first:
+      213: 2610907093261590056
+    second: Sneak_Headgear_81
+  - first:
+      213: 3282321366973357374
+    second: Sneak_Headgear_82
+  - first:
+      213: 8140286273195788813
+    second: Sneak_Headgear_83
+  - first:
+      213: 7024094537620532282
+    second: Sneak_Headgear_84
+  - first:
+      213: -6119497778689440280
+    second: Sneak_Headgear_85
+  - first:
+      213: 4156542754893417201
+    second: Sneak_Headgear_86
+  - first:
+      213: 103062426193428741
+    second: Sneak_Headgear_87
+  - first:
+      213: 2879731027220678617
+    second: Sneak_Headgear_88
+  - first:
+      213: -585621517068318296
+    second: Sneak_Headgear_89
+  - first:
+      213: -8367512462350325516
+    second: Sneak_Headgear_90
+  - first:
+      213: -1660991770197833574
+    second: Sneak_Headgear_91
+  - first:
+      213: -8521169757392237475
+    second: Sneak_Headgear_92
+  - first:
+      213: 5076452103977569717
+    second: Sneak_Headgear_93
+  - first:
+      213: 7144645733523638145
+    second: Sneak_Headgear_94
+  - first:
+      213: 2592145761111106922
+    second: Sneak_Headgear_95
+  - first:
+      213: 3038400952918671891
+    second: Sneak_Headgear_96
+  - first:
+      213: 6182765544918077548
+    second: Sneak_Headgear_97
+  - first:
+      213: 34393874029946497
+    second: Sneak_Headgear_98
+  - first:
+      213: 8835479517876631199
+    second: Sneak_Headgear_99
+  - first:
+      213: -7896829285901417954
+    second: Sneak_Headgear_100
+  - first:
+      213: -6075496079047153911
+    second: Sneak_Headgear_101
+  - first:
+      213: -5211774851176358972
+    second: Sneak_Headgear_102
+  - first:
+      213: -5490782862913150899
+    second: Sneak_Headgear_103
+  - first:
+      213: 2721923279892999572
+    second: Sneak_Headgear_104
+  - first:
+      213: -4696492087324137493
+    second: Sneak_Headgear_105
+  - first:
+      213: -6213136427454945265
+    second: Sneak_Headgear_106
+  - first:
+      213: -3363281305176094788
+    second: Sneak_Headgear_107
+  - first:
+      213: 7233913871361377939
+    second: Sneak_Headgear_108
+  - first:
+      213: -4017742386364556234
+    second: Sneak_Headgear_109
+  - first:
+      213: 358767753894304159
+    second: Sneak_Headgear_110
+  - first:
+      213: -1308268866330798366
+    second: Sneak_Headgear_111
+  - first:
+      213: 7006172306285724766
+    second: Sneak_Headgear_112
+  - first:
+      213: 1483734249470363156
+    second: Sneak_Headgear_113
+  - first:
+      213: -6962755001451183912
+    second: Sneak_Headgear_114
+  - first:
+      213: -5529549817250723308
+    second: Sneak_Headgear_115
+  - first:
+      213: -5281766943736600013
+    second: Sneak_Headgear_116
+  - first:
+      213: -5507620908816340990
+    second: Sneak_Headgear_117
+  - first:
+      213: 6563895655565957139
+    second: Sneak_Headgear_118
+  - first:
+      213: -2802679757353198389
+    second: Sneak_Headgear_119
+  - first:
+      213: -8766925537381315336
+    second: Sneak_Headgear_120
+  - first:
+      213: -4109148982749898786
+    second: Sneak_Headgear_121
+  - first:
+      213: -4582184207560883957
+    second: Sneak_Headgear_122
+  - first:
+      213: -3002705015106192314
+    second: Sneak_Headgear_123
+  - first:
+      213: -2027423018844682622
+    second: Sneak_Headgear_124
+  - first:
+      213: -4265452156787343933
+    second: Sneak_Headgear_125
+  - first:
+      213: 5512273389727319849
+    second: Sneak_Headgear_126
+  - first:
+      213: -8667945841246771634
+    second: Sneak_Headgear_127
+  - first:
+      213: -5594670902525664328
+    second: Sneak_Headgear_128
+  - first:
+      213: 4251898753525812759
+    second: Sneak_Headgear_129
+  - first:
+      213: 508678408105812507
+    second: Sneak_Headgear_130
+  - first:
+      213: 3382395761058439152
+    second: Sneak_Headgear_131
+  - first:
+      213: -8820714955921156555
+    second: Sneak_Headgear_132
+  - first:
+      213: -4485921606683529712
+    second: Sneak_Headgear_133
+  - first:
+      213: 6527652990954731787
+    second: Sneak_Headgear_134
+  - first:
+      213: -9173194209013438093
+    second: Sneak_Headgear_135
+  - first:
+      213: -6448396764081750709
+    second: Sneak_Headgear_136
+  - first:
+      213: -6783042151908905435
+    second: Sneak_Headgear_137
+  - first:
+      213: -7392991170265523304
+    second: Sneak_Headgear_138
+  - first:
+      213: -2303176637405737760
+    second: Sneak_Headgear_139
+  - first:
+      213: -1246500443272817225
+    second: Sneak_Headgear_140
+  - first:
+      213: -6325840394070728495
+    second: Sneak_Headgear_141
+  - first:
+      213: -1097402104839875331
+    second: Sneak_Headgear_142
+  - first:
+      213: 3982846621520227373
+    second: Sneak_Headgear_143
+  - first:
+      213: 617320830600540463
+    second: Sneak_Headgear_144
+  - first:
+      213: -8951262474797016424
+    second: Sneak_Headgear_145
+  - first:
+      213: -1501531792230228693
+    second: Sneak_Headgear_146
+  - first:
+      213: 469983717012644793
+    second: Sneak_Headgear_147
+  - first:
+      213: -1040796531659475314
+    second: Sneak_Headgear_148
+  - first:
+      213: -7029418556655099565
+    second: Sneak_Headgear_149
+  - first:
+      213: -5011230453299175411
+    second: Sneak_Headgear_150
+  - first:
+      213: -139731512693494854
+    second: Sneak_Headgear_151
+  - first:
+      213: -7841224474361388973
+    second: Sneak_Headgear_152
+  - first:
+      213: -2451436877179229595
+    second: Sneak_Headgear_153
+  - first:
+      213: 8431202256462530431
+    second: Sneak_Headgear_154
+  - first:
+      213: -385406257552970593
+    second: Sneak_Headgear_155
+  - first:
+      213: 7558751718188055345
+    second: Sneak_Headgear_156
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: SneakFrontArm_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3f593694b20a3eaa91ad2d827a3a5fae
+      internalID: -1607302192
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d4ace46b98552ac030529b27ca955257
+      internalID: 598912689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d3a18246dbee95f8f5cf8b9b69703589
+      internalID: 2065091373
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e318910112b04bd80d1b5dad01364d55
+      internalID: 918765593
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 07bff08bedb7ad7601c6c49d26836969
+      internalID: 1126231400
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d20ea6df8f169ca5d228796d01fd7163
+      internalID: -436033736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_01
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea7d11a9b9ba5442deb898c629d0c2f2
+      internalID: 1179245191
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_02
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 1120
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ae58050b6a80ff1c3748ea8149d0f33
+      internalID: -1987181158
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_03
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2ced3e0cdaf5970328f71226c68e0722
+      internalID: 502171159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_04
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 828fd53de594d6c06d41021253ab2559
+      internalID: -1834754154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_05
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 405b04379ae7dfc1ee63e1436a066f45
+      internalID: -291851792
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_06
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ec4e4aef6aac00380ef95d8486fe9a39
+      internalID: 2039719338
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_07
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97646a6eeb9f92822478ac70fcdc0bc2
+      internalID: -699868442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Walk_08
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d1f1f8104098e21748df3af88b0509ee
+      internalID: -2045987488
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Jump_01
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79529a03983011fba2ec8e71bc9de60a
+      internalID: -1088563652
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Jump_02
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 960
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 15bb27913379ff0f58303fa1583d3643
+      internalID: -318947339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Fall_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 968174ebba8c84ee4b83c64f8c0dd7d4
+      internalID: -1324775205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Fall_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6e17c33c899e0cdbebfd983b21e6d99
+      internalID: -2022193433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Land_01
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc5785b5890e27069b0e548a6f4eec52
+      internalID: 1507560418
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Land_02
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 919f8e525bbc9007fcbb37f0c99cd2ad
+      internalID: -46036182
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Aim_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 012eaf1d489a3b19ba2f8655cf2c8404
+      internalID: -1150672498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Fire_01
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 17018be68e08a7fad4723305b46e5a9a
+      internalID: 955828342
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Fire_02
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 85007fdbe79cc1524e278c7098ee9890
+      internalID: 1480049298
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Fire_03
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 800
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 79ea1a2d827211fa6bc1544498ddbdd8
+      internalID: -1898120918
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b5f1c42b015a42d558f1cc6aefe8bc78
+      internalID: 431330173
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 66896f5e2c8960fe9a67cb58c5a1d4a9
+      internalID: -1482791283
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Death_01
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2cf71360b220688a6aea818ca9235c74
+      internalID: -1055855837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Death_02
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7ccd390b5114c39d80e6db20c2c01257
+      internalID: -1938366515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Death_03
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7dd40f2620673fb14e440c216895b69e
+      internalID: 2083385267
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Death_04
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c0a44d9326e8b971b1d8890e2c2f3ac2
+      internalID: 1661646761
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Death_05
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 29c0968876d9fecb69aa0a0b13763a79
+      internalID: 1325438445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Death_06
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 640
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 09781a9a47de9ffcb44ad9dd56d17678
+      internalID: -729107379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Dig_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1052bff773c8c96d8d316e4674f101b3
+      internalID: 213284879
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Dig_02
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e6002aa3f5b95752b8f283fcdcab1ebf
+      internalID: -182864214
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Dig_03
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cae7e3ab838668dc6507b8af41016f63
+      internalID: -1825855047
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Dig_04
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8281f2cd092c01e1da794a4ee80a47b9
+      internalID: -561940551
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Craft_01
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0cf5c3b2845829016454d958bbc64d9a
+      internalID: -192809498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Craft_02
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: f8e51500d48428beda0ab6ed69db30b3
+      internalID: 79561810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Craft_03
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a85baf5496ee574a28f0e6ecbb3ddce6
+      internalID: -593765738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Ability_01
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 480
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 187db727fc5f77c298cebff274c2b06d
+      internalID: -765186002
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Ability_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 534c912b33bc3dabea84db625725c9c1
+      internalID: -1549213893
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Ability_03
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e94b9d8a0f39a3bf47e18f68b5cacadc
+      internalID: -1180756262
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Ability_04
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ca7f8e386930eef28c0791965d14eabf
+      internalID: -1190889292
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_PickUp_01
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dc48a92db89f77cd32c60279ca6b96f4
+      internalID: 770842096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_PickUp_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 216dba1d437ac25095136a2fa8024dae
+      internalID: 1060097423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_PickUp_03
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 12ceb7729032936c1a46b9ffc42cdf7a
+      internalID: 683105340
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_PickUp_04
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dce53fed273ee3712644f25b32419404
+      internalID: -1829916162
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Throw_01
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 320
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b5073400a0131d8515a5035c106b446
+      internalID: -1289063632
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Throw_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2585771d6f8c8ae837c412ae0a8f8d76
+      internalID: -362979847
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Throw_03
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 27cd40ea6531b32a2ca3217a3c6843b3
+      internalID: -1890585989
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Throw_04
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 755306626e1aa0d7df710ad76255f077
+      internalID: 484973328
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Victory_01
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 55c7ec6e1b125bcf2fbb5d5996b3d536
+      internalID: -605424612
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Victory_02
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 97f198c72583e7152d86cd814b245d5c
+      internalID: -1736750941
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Victory_03
+      rect:
+        serializedVersion: 2
+        x: 800
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c0313d39c40e42e4672bd6aaad344be
+      internalID: 610135011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Victory_04
+      rect:
+        serializedVersion: 2
+        x: 960
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef0522216ae67718acfa96a08d08a201
+      internalID: 1124679628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Victory_05
+      rect:
+        serializedVersion: 2
+        x: 1120
+        y: 160
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c615015899ca16ffb43a534c64193a00
+      internalID: 1872709837
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Victory_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b635e8ace8b57461259004e4d7bf4331
+      internalID: 2005176670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Defeat_01
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ae8902d441066d7e485021a4303a4d24
+      internalID: 1183470866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Defeat_02
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f872dd4b81fdf92af823099fc9d3fcc
+      internalID: -821778647
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Defeat_03
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 294148b1d8ca753e3fbec180798cb943
+      internalID: -1100790641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: SneakFrontArm_Defeat_04
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 0
+        width: 160
+        height: 160
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7335c715a216fc4041f085a53c61bcb3
+      internalID: 170547748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: d8d89324955b6be637900954e7ef4b7a
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      SneakFrontArm_Ability_01: -765186002
+      SneakFrontArm_Ability_02: -1549213893
+      SneakFrontArm_Ability_03: -1180756262
+      SneakFrontArm_Ability_04: -1190889292
+      SneakFrontArm_Aim_01: -1150672498
+      SneakFrontArm_Craft_01: -192809498
+      SneakFrontArm_Craft_02: 79561810
+      SneakFrontArm_Craft_03: -593765738
+      SneakFrontArm_Death_01: -1055855837
+      SneakFrontArm_Death_02: -1938366515
+      SneakFrontArm_Death_03: 2083385267
+      SneakFrontArm_Death_04: 1661646761
+      SneakFrontArm_Death_05: 1325438445
+      SneakFrontArm_Death_06: -729107379
+      SneakFrontArm_Defeat_01: 1183470866
+      SneakFrontArm_Defeat_02: -821778647
+      SneakFrontArm_Defeat_03: -1100790641
+      SneakFrontArm_Defeat_04: 170547748
+      SneakFrontArm_Dig_01: 213284879
+      SneakFrontArm_Dig_02: -182864214
+      SneakFrontArm_Dig_03: -1825855047
+      SneakFrontArm_Dig_04: -561940551
+      SneakFrontArm_Fall_01: -1324775205
+      SneakFrontArm_Fall_02: -2022193433
+      SneakFrontArm_Fire_01: 955828342
+      SneakFrontArm_Fire_02: 1480049298
+      SneakFrontArm_Fire_03: -1898120918
+      SneakFrontArm_Hit_01: 431330173
+      SneakFrontArm_Hit_02: -1482791283
+      SneakFrontArm_Idle_01: -1607302192
+      SneakFrontArm_Idle_02: 598912689
+      SneakFrontArm_Idle_03: 2065091373
+      SneakFrontArm_Idle_04: 918765593
+      SneakFrontArm_Idle_05: 1126231400
+      SneakFrontArm_Idle_06: -436033736
+      SneakFrontArm_Jump_01: -1088563652
+      SneakFrontArm_Jump_02: -318947339
+      SneakFrontArm_Land_01: 1507560418
+      SneakFrontArm_Land_02: -46036182
+      SneakFrontArm_PickUp_01: 770842096
+      SneakFrontArm_PickUp_02: 1060097423
+      SneakFrontArm_PickUp_03: 683105340
+      SneakFrontArm_PickUp_04: -1829916162
+      SneakFrontArm_Throw_01: -1289063632
+      SneakFrontArm_Throw_02: -362979847
+      SneakFrontArm_Throw_03: -1890585989
+      SneakFrontArm_Throw_04: 484973328
+      SneakFrontArm_Victory_01: -605424612
+      SneakFrontArm_Victory_02: -1736750941
+      SneakFrontArm_Victory_03: 610135011
+      SneakFrontArm_Victory_04: 1124679628
+      SneakFrontArm_Victory_05: 1872709837
+      SneakFrontArm_Victory_06: 2005176670
+      SneakFrontArm_Walk_01: 1179245191
+      SneakFrontArm_Walk_02: -1987181158
+      SneakFrontArm_Walk_03: 502171159
+      SneakFrontArm_Walk_04: -1834754154
+      SneakFrontArm_Walk_05: -291851792
+      SneakFrontArm_Walk_06: 2039719338
+      SneakFrontArm_Walk_07: -699868442
+      SneakFrontArm_Walk_08: -2045987488
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

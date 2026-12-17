@@ -3,8 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ACCENT_FILTER, MASK_EDGE_FILTER, svg } from './lib.mjs';
-import { drawGoblin, hatAnchor, FRAMES, HEROES, CLIPS } from './goblins.mjs';
+import { ACCENT_FILTER, svg } from './lib.mjs';
+import { DRAW } from './heroes.mjs';
+import { CLIPS } from './hero-clips.mjs';
 import { WEAPONS, PROJECTILES, MATERIALS, LOOT } from './props.mjs';
 import { BOSSES } from './bosses.mjs';
 
@@ -20,19 +21,31 @@ function png(path, markup) {
 const cell = (markup, i, columns, size) =>
   `<svg x="${(i % columns) * size}" y="${Math.floor(i / columns) * size}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${markup}</svg>`;
 
+// Heroes: 61 frames in cells of 160 px (2.5 units), feet near the bottom centre. Every layer is cut the same way.
+const HERO_CELL = 160, HERO_COLUMNS = 8, HERO_SHEET = HERO_CELL * HERO_COLUMNS;
+const heroCell = (markup, i) =>
+  `<svg x="${(i % HERO_COLUMNS) * HERO_CELL}" y="${Math.floor(i / HERO_COLUMNS) * HERO_CELL}" width="${HERO_CELL}" height="${HERO_CELL}" viewBox="-32 -64 320 320">${markup}</svg>`;
+
 const anchors = {};
-for (const name of Object.keys(HEROES)) {
-  const sheet = mode => FRAMES.map((f, i) => cell(drawGoblin(name, f.pose, mode), i, 8, 128)).join('');
-  png(`Characters/${name}/${name}_Atlas.png`, svg(1024, 1024, sheet('body')));
-  png(`Characters/${name}/${name}_TeamAccent.png`, svg(1024, 1024, `<g filter="url(#accent)">${sheet('accent')}</g>`, ACCENT_FILTER));
-  png(`Characters/${name}/${name}_Headgear.png`, svg(1024, 1024, `<g filter="url(#edge)"><g mask="url(#gear)">${sheet('scene')}</g></g>`, `${MASK_EDGE_FILTER}<mask id="gear" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">${sheet('mask')}</mask>`));
-  png(`Characters/${name}/${name}_HeadgearAccent.png`, svg(1024, 1024, `<g filter="url(#accent)">${sheet('gearAccent')}</g>`, ACCENT_FILTER));
-  anchors[name] = Object.fromEntries(Object.keys(CLIPS).map(clip => [clip, FRAMES.filter(f => f.clip === clip).map(f => hatAnchor(name, f.pose))]));
-  png(`Characters/${name}/${name}_Portrait.png`, svg(256, 256, drawGoblin(name, { ...CLIPS.Idle.pose(0), y: 0, handF: [13, 12] }), '', '20 25 88 88'));
+for (const [name, draw] of Object.entries(DRAW)) {
+  const clips = CLIPS[name].map(clip => ({ name: clip.name, frames: clip.frames.map(draw) }));
+  const frames = clips.flatMap(clip => clip.frames);
+  const sheet = (layer, mode) => frames.map((frame, i) => heroCell(frame[layer].render(mode), i)).join('');
+  const art = (file, layer) => png(`Characters/${name}/${name}_${file}.png`, svg(HERO_SHEET, HERO_SHEET, sheet(layer)));
+  const accent = (file, layer) => png(`Characters/${name}/${name}_${file}.png`, svg(HERO_SHEET, HERO_SHEET, `<g filter="url(#accent)">${sheet(layer, 'accent')}</g>`, ACCENT_FILTER));
+  art('Back', 'back');
+  art('Atlas', 'body');
+  accent('TeamAccent', 'body');
+  art('Headgear', 'gear');
+  accent('HeadgearAccent', 'gear');
+  art('FrontArm', 'arm');
+  anchors[name] = Object.fromEntries(clips.map(clip => [clip.name, clip.frames.map(({ hat, grip }) => ({ hat, grip }))]));
+  const { back, body, gear, arm } = draw({});
+  png(`Characters/${name}/${name}_Portrait.png`, svg(256, 256, [back, body, gear, arm].map(layer => layer.render()).join(''), '', '-4 0 256 256'));
 }
 
-// The HatAnchor curves in the clips come from here.
-writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'hat-anchors.json'), `${JSON.stringify(anchors, null, 1)}\n`);
+// The HatAnchor and WeaponGrip curves in the clips come from here.
+writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'anchors.json'), `${JSON.stringify(anchors, null, 1)}\n`);
 
 // Props are drawn around (0, 0) in a +-32 box, so one drawing serves the held sprite, the icon and the projectile.
 const centred = (size, box, markup) => svg(size, size, markup, '', `${-box / 2} ${-box / 2} ${box} ${box}`);
