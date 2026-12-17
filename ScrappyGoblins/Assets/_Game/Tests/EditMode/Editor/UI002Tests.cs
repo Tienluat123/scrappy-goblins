@@ -116,6 +116,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 if (AdmitImmediately) Admit();
                 return true;
             }
+            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => StartLocal(checkpoint.Format);
             public bool Stop(string reason) { Assignment = null; Set(MatchSessionMode.None, MatchSessionState.Idle); return true; }
             public void Admit()
             {

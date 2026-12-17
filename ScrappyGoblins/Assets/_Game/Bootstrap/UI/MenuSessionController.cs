@@ -15,6 +15,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         event Action<MatchSessionSnapshot> Changed;
         bool StartOnline(string address, ushort port);
         bool StartLocal(MatchFormat format);
+        bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint);
         bool Stop(string reason);
     }
 
@@ -29,6 +30,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         public static bool IsArena(string scene) => Array.IndexOf(ArenaScenes, scene) >= 0;
         private readonly IMenuSession _session;
         private readonly Action<string> _navigate;
+        private readonly IPersistentDataService _persistence;
         private bool _requested;
         private bool _arenaRequested;
         private bool _disposed;
@@ -39,11 +41,18 @@ namespace ScrappyGoblins.Bootstrap.UI
         public bool IsError { get; private set; }
         public event Action Changed;
 
-        public MenuSessionController(IMenuSession session, Action<string> navigate)
+        public MenuSessionController(IMenuSession session, Action<string> navigate, IPersistentDataService persistence = null)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _navigate = navigate ?? throw new ArgumentNullException(nameof(navigate));
+            _persistence = persistence;
             _session.Changed += OnSession;
+            if (_persistence != null)
+            {
+                _persistence.NoticeRaised += OnPersistenceNotice;
+                if (!string.IsNullOrEmpty(_persistence.LastNotice))
+                    Show(_persistence.LastNotice, false, true);
+            }
             if (_session.Current.IsActive) Show("A session is already active. Cancel it to choose another.", true, false);
         }
 
@@ -69,6 +78,28 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (!IsArena(arena)) throw new ArgumentException($"'{arena}' is not a level.", nameof(arena));
             _arena = arena;
             Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format));
+        }
+
+        /// <summary>Resumes the last saved Offline Practice checkpoint in its recorded arena scene.</summary>
+        public void ResumeOffline()
+        {
+            if (_disposed || Busy || _session.Current.IsActive) return;
+            if (_persistence == null)
+            {
+                Show("Save storage is unavailable.", false, true);
+                return;
+            }
+
+            PersistenceLoadResult<MatchCheckpointData> loaded = _persistence.LoadOfflineCheckpoint();
+            if (loaded.Status != SaveLoadStatus.Loaded || loaded.Value == null)
+            {
+                Show(loaded.HadNotice ? loaded.Notice : "No saved offline match found.", false, true);
+                return;
+            }
+
+            MatchCheckpointData checkpoint = loaded.Value;
+            _arena = string.IsNullOrWhiteSpace(checkpoint.ArenaId) ? ArenaScene : checkpoint.ArenaId;
+            Begin(MatchSessionMode.OfflinePractice, () => _session.StartOfflineFromCheckpoint(checkpoint));
         }
 
         private void Begin(MatchSessionMode mode, Func<bool> start)
@@ -140,6 +171,12 @@ namespace ScrappyGoblins.Bootstrap.UI
             }
         }
 
+        private void OnPersistenceNotice(string notice)
+        {
+            if (_disposed || Busy || string.IsNullOrEmpty(notice)) return;
+            Show(notice, false, true);
+        }
+
         private void Show(string message, bool busy, bool error)
         { Message = message; Busy = busy; IsError = error; Changed?.Invoke(); }
 
@@ -148,6 +185,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (_disposed) return;
             _disposed = true;
             _session.Changed -= OnSession;
+            if (_persistence != null) _persistence.NoticeRaised -= OnPersistenceNotice;
             Changed = null;
         }
     }

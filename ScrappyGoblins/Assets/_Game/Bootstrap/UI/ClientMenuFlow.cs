@@ -36,7 +36,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (_instance != null && _instance != this) { Destroy(gameObject); return; }
             _instance = this;
             DontDestroyOnLoad(gameObject);
-            _controller = new MenuSessionController(new SessionAdapter(MatchSessionManager.EnsureInstance()), Navigate);
+            _controller = new MenuSessionController(new SessionAdapter(MatchSessionManager.EnsureInstance()), Navigate, PersistentDataHost.Current);
             _controller.Changed += Render;
             SceneManager.sceneLoaded += OnSceneLoaded;
             ClientPresentationRoot.Installed += OnClientInstalled;
@@ -49,6 +49,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu = menu;
             _menu.OnlineRequested += Connect;
             _menu.LocalRequested += Practice;
+            _menu.ResumeRequested += ResumeOffline;
             _menu.CancelRequested += ReturnToMenu;
             _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
@@ -57,7 +58,8 @@ namespace ScrappyGoblins.Bootstrap.UI
         public void Detach(MainMenuView menu)
         {
             if (menu == null || _menu != menu) return;
-            _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice; _menu.CancelRequested -= ReturnToMenu;
+            _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice;
+            _menu.ResumeRequested -= ResumeOffline; _menu.CancelRequested -= ReturnToMenu;
             _menu = null;
         }
 
@@ -67,6 +69,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _level = level;
             _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
         }
+        private void ResumeOffline() => _controller.ResumeOffline();
         private void Render()
         {
             if (_menu != null) _menu.Render(_controller.Message, _controller.Busy, _controller.IsError);
@@ -163,6 +166,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             { add => _manager.SessionChanged += value; remove => _manager.SessionChanged -= value; }
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
             public bool StartLocal(MatchFormat format) => _manager.StartOfflinePractice(format);
+            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool Stop(string reason) => _manager.StopSession(reason);
         }
     }
