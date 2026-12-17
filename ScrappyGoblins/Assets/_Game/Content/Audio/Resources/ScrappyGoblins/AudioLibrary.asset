@@ -171,5 +171,14 @@ MonoBehaviour:
   - ArenaId: Arena_Prototype
     Base: {fileID: 8300000, guid: 6e850e2d399f642268135bebca15292f, type: 3}
     Intense: {fileID: 8300000, guid: af242eca0c67a45e7b175fab3d4fe6cd, type: 3}
+  - ArenaId: Arena_Desert
+    Base: {fileID: 8300000, guid: 6e850e2d399f642268135bebca15292f, type: 3}
+    Intense: {fileID: 8300000, guid: af242eca0c67a45e7b175fab3d4fe6cd, type: 3}
+  - ArenaId: Arena_Sea
+    Base: {fileID: 8300000, guid: 0a49c901338514333bf6e5d52b009072, type: 3}
+    Intense: {fileID: 8300000, guid: b9ecea904a80e4ca69fd88121fe6e54d, type: 3}
+  - ArenaId: Arena_Volcano
+    Base: {fileID: 8300000, guid: 624c484f3cd3d42ceb27c53aad4c7fbe, type: 3}
+    Intense: {fileID: 8300000, guid: d56beb22b6fac4669836e219db8f0f58, type: 3}
   _musicVolume: 0.6
   _intenseFromRound: 8

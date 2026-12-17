@@ -1,8 +1,9 @@
 import { RATE, addOsc, decay, drive, filter, glide, metal, noise, osc, pluck, random, tone, voice } from './synth.mjs';
 
-// A junkyard band: banjo, kazoo, tuba and struck scrap. Every battle theme has a second file of the same length,
+// The menu and the sea use a junkyard band: banjo, kazoo, tuba and struck scrap. The desert and the volcano have
+// their own players, so each level sounds like its place. Every battle theme has a second file of the same length,
 // the "intense" layer, which the game fades in over the first one late in a match.
-const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], phrygian: [0, 1, 4, 5, 7, 8, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11] };
+const SCALES = { minor: [0, 2, 3, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], phrygian: [0, 1, 3, 5, 7, 8, 10], mixolydian: [0, 2, 4, 5, 7, 9, 10], major: [0, 2, 4, 5, 7, 9, 11] };
 
 class Band {
   constructor({ bpm, root, scale, bars, swing = 0, loop = true, seed = 1 }) {
@@ -55,6 +56,45 @@ class Band {
     steps.forEach((token, i) => { if (token === '.' || token === '-') return; let n = 1; while (steps[i + n] === '.') n++; play(Number(token), bar * 8 + i, n); });
   }
 
+  // Desert: oud, reed flute, darbuka and sand wind.
+  oud(freq, step, gain, pan = 0) { this.put(this.sound(`o${freq}`, () => filter(pluck(freq, 1.1, 0.5, Math.round(freq) + 3), 'low', 3400, 0.8)), step, gain, pan); }
+  reed(freq, step, steps, gain, pan = 0) {
+    const s = steps * this.eighth;
+    this.put(this.sound(`r${freq}/${steps}`, () => {
+      const length = s + 0.12, level = t => Math.min(1, t / 0.07) * Math.min(1, Math.max(0, (length - t) / 0.12)), bend = t => freq * (1 - 0.055 * Math.exp(-t * 22)) * (1 + 0.009 * Math.min(1, t / 0.5) * Math.sin(t * 32));
+      const o = tone(length);
+      for (const [n, g] of [[1, 0.8], [2, 0.3], [3, 0.22], [5, 0.06]]) addOsc(o, { freq: t => bend(t) * n, level: t => level(t) * g });
+      filter(noise(length, level, 31), 'band', freq * 2, 2.5).forEach((v, i) => { if (i < o.length) o[i] += v * 0.16; });
+      return o;
+    }), step, gain, pan);
+  }
+  drone(freqs, step, steps, gain) {
+    const s = steps * this.eighth;
+    this.put(this.sound(`d${freqs}/${steps}`, () => { const o = tone(s + 0.6); for (const f of freqs) for (const d of [0.997, 1.003]) addOsc(o, { kind: 'saw', freq: () => f * d, level: t => Math.min(1, t / 0.6) * Math.min(1, Math.max(0, (s + 0.6 - t) / 0.6)) / freqs.length }); return filter(o, 'low', t => 420 + 160 * Math.sin(t * 1.7), 0.9); }), step, gain);
+  }
+  doum(step, gain = 1) { this.put(this.sound('doum', () => addOsc(tone(0.42), { freq: t => 74 + 60 * Math.exp(-t * 40), level: t => decay(t, 0.4, 0.002, 5) })), step, gain, -0.1); }
+  tek(step, gain = 1) { this.put(this.sound('tek', () => { const o = filter(noise(0.09, t => decay(t, 0.09, 0.001, 8), 13), 'band', 3100, 1.4); return addOsc(o, { freq: () => 640, level: t => decay(t, 0.08, 0.001, 7) * 0.5 }); }), step, gain * (0.9 + this.rnd() * 0.2), 0.25); }
+  cymbal(step, gain = 1) { this.put(this.sound('zill', () => metal(0.7, 2350, 0.6, 17)), step, gain, -0.5); }
+  gust(step, gain, pan) { this.put(this.sound('gust', () => filter(noise(6, t => Math.sin(Math.PI * Math.min(1, t / 6)) ** 2, 23), 'band', t => 480 + 520 * Math.sin(Math.PI * t / 6) ** 2 + 90 * Math.sin(t * 5), 2.2)), step, gain, pan); }
+
+  // Volcano: war drums, low brass, an anvil, a chant and rumbling ground.
+  taiko(step, gain = 1, freq = 58) { this.put(this.sound(`w${freq}`, () => { const o = addOsc(tone(0.75), { freq: t => freq * (1 + 0.9 * Math.exp(-t * 28)), level: t => decay(t, 0.75, 0.002, 4.5) }); filter(noise(0.12, t => decay(t, 0.12, 0.001, 6), 19), 'low', 900, 0.8).forEach((v, i) => { o[i] += v * 0.7; }); return drive(o, 1.5); }), step, gain, 0); }
+  anvil(step, gain = 1) { this.put(this.sound('anvil', () => metal(0.9, 1120, 0.6, 27)), step, gain, 0.4); }
+  chug(freq, step, gain) { this.put(this.sound(`g${freq}`, () => { const o = tone(0.17); for (const [ratio, g] of [[1, 0.6], [1.5, 0.4], [1.004, 0.4]]) addOsc(o, { kind: 'saw', freq: () => freq * ratio, level: t => decay(t, 0.17, 0.004, 2.5) * g }); return filter(drive(o, 2.5), 'low', t => 380 + 900 * Math.exp(-t * 22), 1); }), step, gain, -0.15); }
+  horn(freq, step, steps, gain, pan = 0) {
+    const s = steps * this.eighth * 0.96;
+    this.put(this.sound(`n${freq}/${steps}`, () => {
+      const o = tone(s + 0.12), level = t => Math.min(1, t / 0.05) * (0.8 + 0.2 * Math.min(1, t / 0.4)) * Math.min(1, Math.max(0, (s + 0.12 - t) / 0.12));
+      for (const [ratio, g] of [[0.997, 0.4], [1.003, 0.4], [0.5, 0.35]]) addOsc(o, { kind: 'saw', freq: () => freq * ratio, level: t => level(t) * g });
+      return drive(filter(o, 'low', t => 500 + 1300 * Math.min(1, t / 0.09) * (0.6 + 0.4 * Math.exp(-t * 3)), 1), 1.5);
+    }), step, gain, pan);
+  }
+  chant(freq, step, steps, gain) {
+    const s = steps * this.eighth;
+    for (const [side, d] of [[-0.6, 0.994], [0, 1], [0.6, 1.007]]) this.put(this.sound(`x${freq}/${steps}/${d}`, () => voice(s, () => freq * d, [[0, 'o'], [s * 0.6, 'o'], [s, 'u']], t => Math.min(1, t / 0.08) * Math.min(1, Math.max(0, (s - t) / 0.12)), Math.round(d * 1000), 0.06)), step, gain, side);
+  }
+  rumble(step, gain, pan) { this.put(this.sound('rumble', () => filter(noise(5, t => Math.sin(Math.PI * Math.min(1, t / 5)) ** 2 * (0.75 + 0.25 * Math.sin(t * 17)), 29), 'low', 130, 0.9)), step, gain, pan); }
+
   /** Short room echo, then scale to the peak. */
   render(peak) {
     for (const [side, taps] of [[this.left, [[1323, 0.16], [2903, 0.11], [5101, 0.07]]], [this.right, [[1571, 0.16], [3271, 0.11], [4759, 0.07]]]]) {
@@ -101,14 +141,78 @@ function battle(song) {
   return { base: base.render(0.62), intense: hot.render(0.5) };
 }
 
+/** Desert: a drone and a walking darbuka beat, with the oud and the reed flute taking turns. */
+function desert(song) {
+  const bars = 32, base = new Band({ ...song, bars }), hot = new Band({ ...song, bars, seed: 2 });
+  for (let b = 0; b < bars; b += 2) base.drone([base.hz(1, -2), base.hz(5, -2), base.hz(1, -1)], b * 8, 16, 0.5);
+  for (let b = 0; b < bars; b += 4) base.gust(b * 8, 0.8, b % 8 ? 0.6 : -0.6);
+  FORM.forEach((part, p) => {
+    base.melody(song[part], p * 8, (d, s, n) => {
+      if (p === 0 || p === 3) {
+        base.oud(base.hz(d, 0), s, 0.8, 0.2); base.oud(base.hz(d, -1), s, 0.4, 0.2);
+        for (let i = 1; i < n * 2 && n >= 3; i++) base.oud(base.hz(d, 0), s + i / 2, 0.3, 0.2); // Tremolo keeps long notes alive.
+      }
+      if (p > 0) base.reed(base.hz(d, p === 2 ? 0 : 1), s, n, p === 3 ? 0.2 : 0.34, -0.2);
+    });
+    song.chords[part].forEach((chord, b) => {
+      const s = (p * 8 + b) * 8, low = chord > 4 ? chord - 7 : chord;
+      for (const [off, d, g] of [[0, 0, 0.8], [3, 0, 0.5], [4, 4, 0.6], [6, 0, 0.55]]) base.oud(base.hz(low + d, -1), s + off, g, -0.3);
+      base.doum(s, 1); base.doum(s + 4, 0.85); for (const off of [1, 3, 6]) base.tek(s + off, 0.5);
+      for (const off of [2, 2.5, 5, 7]) base.tek(s + off, 0.15);
+      for (let i = 0; i < 8; i++) base.shaker(s + i, i % 2 ? 0.14 : 0.07);
+      if (b % 2 === 0) base.cymbal(s, 0.16);
+      if (b === 7) { for (let i = 0; i < 4; i++) base.tek(s + 6 + i / 2, 0.35 + i * 0.07); base.clank(s + 4, 0.16, 640); }
+
+      for (let i = 0; i < 16; i++) hot.tek(s + i / 2, [0.5, 0.18, 0.28, 0.4][i % 4]);
+      for (const off of [0, 1.5, 3, 4, 5.5, 7]) hot.doum(s + off, off % 4 ? 0.45 : 0.7);
+      hot.taiko(s, 0.45); hot.taiko(s + 4, 0.3);
+      for (let i = 0; i < 16; i++) hot.oud(hot.hz(low + [0, 0, 1, 0, 2, 0, 1, 0][i % 8], 0), s + i / 2, i % 4 ? 0.24 : 0.4, 0.45);
+      hot.cymbal(s + 2, 0.15); hot.cymbal(s + 6, 0.15);
+      hot.horn(hot.hz(low, -1), s, 2, 0.4, -0.2); if (b % 2) hot.horn(hot.hz(low + 1, -1), s + 6, 2, 0.35, -0.2);
+      if (b % 4 === 3) { hot.shout(s + 4, 0.4); hot.shout(s + 6, 0.4); }
+    });
+  });
+  return { base: base.render(0.53), intense: hot.render(0.72) };
+}
+
+/** Volcano: a heavy 3+3+2 drum march under a slow horn theme; the chant answers it the second time. */
+function volcano(song) {
+  const bars = 32, base = new Band({ ...song, bars }), hot = new Band({ ...song, bars, seed: 2 });
+  for (let b = 0; b < bars; b += 4) base.rumble(b * 8, 1.1, b % 8 ? 0.4 : -0.4);
+  FORM.forEach((part, p) => {
+    base.melody(song[part], p * 8, (d, s, n) => {
+      if (p === 1) base.chant(base.hz(d, 0), s, n, 0.6);
+      base.horn(base.hz(d, 1), s, n, p === 1 ? 0.26 : 0.42, 0.1);
+      if (p === 3) base.chant(base.hz(d, 0), s, n, 0.2);
+    });
+    song.chords[part].forEach((chord, b) => {
+      const s = (p * 8 + b) * 8, low = chord > 4 ? chord - 7 : chord, root = base.hz(low, 0);
+      base.taiko(s, 1); base.taiko(s + 3, 0.7, 70); base.taiko(s + 6, 0.8, 70);
+      for (const [off, g] of [[0, 0.7], [1, 0.35], [2, 0.35], [3, 0.65], [4, 0.35], [5, 0.35], [6, 0.65], [7, 0.4]]) base.chug(root, s + off, g);
+      base.tuba(root / 2 < 36 ? root : root / 2, s, 3, 0.6);
+      base.anvil(s + 4, b % 2 ? 0.3 : 0.16);
+      if (b === 7) for (let i = 0; i < 4; i++) base.taiko(s + 6 + i / 2, 0.45 + i * 0.1, 92);
+
+      for (let i = 0; i < 16; i++) hot.tom(s + i / 2, i % 6 === 0 ? 0.7 : i % 2 ? 0.2 : 0.34, i % 6 === 0 ? 84 : 110);
+      for (const off of [0, 1.5, 3, 4.5, 6, 7]) hot.taiko(s + off, off ? 0.5 : 0.9, off ? 70 : 58);
+      for (let i = 0; i < 16; i++) hot.chug(hot.hz(low, 1), s + i / 2, i % 6 === 0 ? 0.5 : 0.24);
+      hot.anvil(s + 2, 0.3); hot.anvil(s + 6, 0.36);
+      for (const [off, n] of [[0, 2], [3, 2], [6, 2]]) hot.horn(hot.hz(low + (off === 6 ? 1 : 0), 1), s + off, n, 0.36, 0.3);
+      if (b % 2) { hot.chant(hot.hz(low, 0), s, 3, 0.34); hot.chant(hot.hz(low, 0), s + 3, 3, 0.34); }
+      if (b % 4 === 3) { hot.shout(s + 4, 0.4); hot.shout(s + 6, 0.4); }
+    });
+  });
+  return { base: base.render(0.62), intense: hot.render(0.5) };
+}
+
 const THEMES = {
-  Battle: { bpm: 132, root: 62, scale: 'dorian', seed: 11, chords: { A: [1, 1, 7, 7, 1, 3, 7, 1], B: [6, 3, 6, 7, 4, 3, 4, 5] },
-    A: '1 - 1 3 4 . 5 . | 5 4 3 1 - 0 1 . | 4 - 4 5 4 . 2 . | 0 . 2 . 4 . - . | 1 - 1 3 4 . 5 . | 8 . 7 5 4 . 5 . | 4 2 4 5 2 . 0 . | 0 2 1 . . . - .',
-    B: '6 . . 5 6 . 8 . | 7 . 5 . 3 . 5 . | 6 . . 5 6 . 8 . | 9 . 7 8 9 . . . | 8 . . 6 8 . 6 . | 7 . 5 . 3 . 5 . | 6 . 4 . 8 . 6 . | 5 . . . 5 4 3 2' },
-  Battle_Volcano: { bpm: 118, root: 57, scale: 'phrygian', seed: 12, chords: { A: [1, 1, 2, 1, 1, 4, 2, 1], B: [4, 1, 4, 1, 6, 6, 2, 5] },
-    A: '1 . . 2 3 . 2 1 | 3 . 5 . 3 . - . | 4 . 3 2 4 . 6 . | 5 . 3 . 1 . - . | 1 . . 2 3 . 2 1 | 4 . 6 . 8 . 6 . | 6 5 4 2 4 . 2 . | 1 . . . - 1 2 3',
-    B: '8 . 6 . 4 . 6 . | 5 . . 3 5 . . . | 8 . 6 . 9 . 8 . | 8 . 7 6 5 . . . | 6 . 8 . 10 . 8 . | 8 . 6 . 3 . 6 . | 6 . 4 . 2 . 4 . | 5 . . 4 3 2 1 0' },
-  Battle_Sea: { bpm: 116, root: 60, scale: 'minor', swing: 0.3, waves: true, seed: 15, chords: { A: [1, 1, 4, 1, 6, 3, 7, 1], B: [3, 7, 6, 3, 4, 1, 7, 5] },
+  Battle: { play: desert, bpm: 108, root: 62, scale: 'hijaz', seed: 11, chords: { A: [1, 2, 1, 1, 1, 4, 1, 1], B: [1, 6, 4, 2, 1, 6, 2, 1] },
+    A: '5 . 4 3 4 . 3 2 | 3 . 2 1 2 . . . | 1 . 2 3 4 . 5 . | 4 3 2 3 2 . 1 . | 5 . 6 5 4 . 3 . | 4 . 5 4 3 . 2 . | 3 4 3 2 1 . 0 . | 2 . 1 . . . - .',
+    B: '8 . . 7 6 . 5 . | 6 . 7 6 5 . . . | 6 . 5 4 5 . 4 3 | 4 . 3 . 2 . . . | 8 . 9 8 7 . 6 . | 7 6 5 . 6 . 5 . | 4 . 5 4 3 . 2 3 | 1 . . . - 3 4 5' },
+  Battle_Volcano: { play: volcano, bpm: 126, root: 40, scale: 'phrygian', seed: 12, chords: { A: [1, 1, 1, 2, 1, 2, 7, 1], B: [1, 3, 6, 1, 6, 3, 2, 1] },
+    A: '1 . . . 2 . 1 . | 3 . . 2 1 . . . | 1 . . . 2 . 3 . | 4 . 3 . 2 . . . | 5 . . . 6 . 5 . | 4 . . 3 2 . . . | 3 . 2 . 4 . 2 . | 1 . . . . . - .',
+    B: '8 . . . 7 . 6 . | 5 . . 6 5 . . . | 6 . . . 8 . 9 . | 8 . . . . . - . | 10 . . 9 8 . 6 . | 7 . . 6 5 . . . | 6 . 5 . 4 . 2 . | 5 . . . 4 3 2 .' },
+  Battle_Sea: { play: battle, bpm: 116, root: 60, scale: 'minor', swing: 0.3, waves: true, seed: 15, chords: { A: [1, 1, 4, 1, 6, 3, 7, 1], B: [3, 7, 6, 3, 4, 1, 7, 5] },
     A: '1 . 3 5 . 3 1 . | 5 . 8 . 7 5 3 . | 4 . 6 8 . 6 4 . | 5 . 3 . 1 . - . | 6 . 8 . 6 5 3 . | 5 . 7 . 5 3 5 . | 4 . 2 0 . 2 4 . | 3 2 1 . . . - .',
     B: '7 . . 5 10 . 7 . | 9 . 7 . 4 . 7 . | 8 . . 6 10 . 8 . | 7 . 5 . 3 . - . | 8 . 6 . 4 . 6 . | 5 . 3 . 5 . 8 . | 7 . 9 . 7 . 4 . | 5 . . . 4 3 2 0' },
 };
@@ -140,7 +244,7 @@ export function tracks() {
     BGM_Defeat: () => jingle({ bpm: 92, root: 57, scale: 'minor', bars: 2, tune: '5 . 4 . 3 . 2 . | 1 . . . . . - -', hits: [[0, 1, 2], [2, 7, 2], [4, 6, 2], [6, 5, 2], [8, 1, 6]] }),
   };
   for (const [name, song] of Object.entries(THEMES)) {
-    let made; const get = () => (made ??= battle(song));
+    let made; const get = () => (made ??= song.play(song));
     list[`BGM_${name}`] = () => get().base; list[`BGM_${name}_Intense`] = () => get().intense;
   }
   return list;
