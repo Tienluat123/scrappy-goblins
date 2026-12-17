@@ -21,6 +21,8 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Button _cancel;
         [SerializeField] private Button _shop;
         [SerializeField] private Button _options;
+        [SerializeField] private Button _tutorial;
+        [SerializeField] private Text _tutorialName;
         [SerializeField] private Text _status;
         public event Action<string, string> OnlineRequested;
         /// <summary>Format and index of the chosen level.</summary>
@@ -29,6 +31,7 @@ namespace ScrappyGoblins.Presentation.UI
         public event Action CancelRequested;
         public event Action ShopRequested;
         public event Action OptionsRequested;
+        public event Action TutorialRequested;
         private string[] _levels = Array.Empty<string>();
         private int _chosen;
 
@@ -42,7 +45,10 @@ namespace ScrappyGoblins.Presentation.UI
             _cancel.onClick.AddListener(Cancel);
             _shop.onClick.AddListener(Shop);
             _options.onClick.AddListener(Options);
+            _tutorial.onClick.AddListener(Tutorial);
         }
+
+        public void ShowTutorial(bool canContinue) => _tutorialName.text = canContinue ? "CONTINUE TUTORIAL" : "TUTORIAL";
 
         public void ShowLevels(string[] names, int chosen = 0)
         {
@@ -67,7 +73,7 @@ namespace ScrappyGoblins.Presentation.UI
             _status.color = error ? new Color(1, 0.55f, 0.47f) : new Color(0.7f, 0.78f, 0.8f);
             _online.interactable = _local.interactable = _local2v2.interactable = _level.interactable = _address.interactable = _port.interactable = !busy;
             if (_continue != null) _continue.interactable = !busy;
-            _shop.interactable = _options.interactable = !busy;
+            _shop.interactable = _options.interactable = _tutorial.interactable = !busy;
             _cancel.gameObject.SetActive(busy);
         }
 
@@ -78,6 +84,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void Cancel() => CancelRequested?.Invoke();
         private void Shop() => ShopRequested?.Invoke();
         private void Options() => OptionsRequested?.Invoke();
+        private void Tutorial() => TutorialRequested?.Invoke();
         private void OnDestroy()
         {
             _online.onClick.RemoveListener(Connect);
@@ -88,6 +95,7 @@ namespace ScrappyGoblins.Presentation.UI
             _cancel.onClick.RemoveListener(Cancel);
             _shop.onClick.RemoveListener(Shop);
             _options.onClick.RemoveListener(Options);
+            _tutorial.onClick.RemoveListener(Tutorial);
         }
     }
 }

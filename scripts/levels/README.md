@@ -8,6 +8,7 @@
 | `desert.mjs` | Màn Sa mạc: đường viền đất, hang, màu đất và các lớp nền |
 | `sea.mjs` | Màn Biển: ba rạn san hô, con tàu gãy, xúc tu, hầm và các lớp nền |
 | `volcano.mjs` | Màn Núi lửa: hai khối núi, ống dung nham, đảo treo, cầu xương và các lớp nền |
+| `training.mjs` | Bãi tập của phần hướng dẫn: bậc thép, tường đất, ụ đất và mũi tên chỉ đích |
 | `reach.mjs` | Tô xanh các chỗ goblin tới được bằng đi và nhảy từ một điểm |
 | `build-levels.mjs` | Dựng toàn bộ file |
 

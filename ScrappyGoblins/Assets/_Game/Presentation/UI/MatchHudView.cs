@@ -87,6 +87,9 @@ namespace ScrappyGoblins.Presentation.UI
             _ownedActionReferences.Add(reference); return reference;
         }
 
+        /// <summary>The tutorial puts its card where the list of players is.</summary>
+        public void HidePlayers() => _players.transform.parent.gameObject.SetActive(false);
+
         /// <summary>Camera buttons name their key, which the player may have changed.</summary>
         public void ShowKeys(string overview, string follow)
         {
