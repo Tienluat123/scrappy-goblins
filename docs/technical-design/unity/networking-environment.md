@@ -44,7 +44,7 @@ Asset cấu hình mặc định nằm tại `Assets/_Game/Settings/Networking/Re
 | Biến môi trường | `SG_NET_ADDRESS`, `SG_NET_LISTEN`, `SG_NET_PORT`, `SG_NET_MODE` | `SG_NET_MODE=client SG_NET_ADDRESS=127.0.0.1` |
 | Asset cấu hình | `DefaultNetworkEndpointConfig.asset` | Mặc định `manual`, `127.0.0.1:7777` |
 
-Nếu `-port` hoặc biến môi trường chứa giá trị nằm ngoài `1..65535`, hệ thống ghi cảnh báo `[NET-001][WARN]` và quay về cổng hợp lệ gần nhất thay vì âm thầm dùng giá trị sai. Trong `PlayerSettings`, tùy chọn `insecureHttpOption` tiếp tục giữ `0` (chặn HTTP thuần trên bản build phát hành) theo thống nhất ở [cấu hình project](project-settings.md); khi thử Nakama cục bộ qua Docker ở `BE-001`, nhóm sẽ dùng HTTPS hoặc chính sách riêng cho Editor/Development Build.
+Nếu `-port` hoặc biến môi trường chứa giá trị nằm ngoài `1..65535`, hệ thống ghi cảnh báo `[NET-001][WARN]` và quay về cổng hợp lệ gần nhất thay vì âm thầm dùng giá trị sai. Trong `PlayerSettings`, tùy chọn `insecureHttpOption` dùng `1` (`DevelopmentOnly`, chặn HTTP thuần trên bản build phát hành) theo cập nhật ở `BE-002` và [cấu hình project](project-settings.md); khi thử Nakama cục bộ qua Docker trong Editor hoặc Development Build mới dùng HTTP, còn Release Build bắt buộc HTTPS.
 
 ## Ranh giới giữa Nakama và Match Server
 
