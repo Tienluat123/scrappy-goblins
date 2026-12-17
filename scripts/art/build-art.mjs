@@ -1,4 +1,4 @@
-// Draws the ART-002 art. See README.md.
+// Draws the goblins, props, bosses and shop art. See README.md.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { ACCENT_FILTER, svg } from './lib.mjs';
 import { DRAW } from './heroes.mjs';
 import { CLIPS } from './hero-clips.mjs';
+import { SKINS, dress } from './skins.mjs';
+import { GRAVESTONES, HATS, ICONS, card, gravestone, hat } from './cosmetics.mjs';
 import { WEAPONS, PROJECTILES, MATERIALS, LOOT } from './props.mjs';
 import { BOSSES } from './bosses.mjs';
 
@@ -26,22 +28,28 @@ const HERO_CELL = 160, HERO_COLUMNS = 8, HERO_SHEET = HERO_CELL * HERO_COLUMNS;
 const heroCell = (markup, i) =>
   `<svg x="${(i % HERO_COLUMNS) * HERO_CELL}" y="${Math.floor(i / HERO_COLUMNS) * HERO_CELL}" width="${HERO_CELL}" height="${HERO_CELL}" viewBox="-32 -64 320 320">${markup}</svg>`;
 
+const LAYERS = [['Back', 'back'], ['Atlas', 'body'], ['TeamAccent', 'body', 'accent'], ['Headgear', 'gear'], ['HeadgearAccent', 'gear', 'accent'], ['FrontArm', 'arm']];
+/** One sheet per layer, all cut the same way, so a skin sheet can stand in for the hero's own. */
+function heroSheets(prefix, frames, layers = LAYERS) {
+  for (const [file, layer, mode] of layers) {
+    const cells = frames.map((frame, i) => heroCell(frame[layer].render(mode), i)).join('');
+    const markup = mode === 'accent' ? `<g filter="url(#accent)">${cells}</g>` : cells;
+    png(`${prefix}_${file}.png`, svg(HERO_SHEET, HERO_SHEET, markup, mode === 'accent' ? ACCENT_FILTER : ''));
+  }
+}
+
 const anchors = {};
 for (const [name, draw] of Object.entries(DRAW)) {
-  const clips = CLIPS[name].map(clip => ({ name: clip.name, frames: clip.frames.map(draw) }));
-  const frames = clips.flatMap(clip => clip.frames);
-  const sheet = (layer, mode) => frames.map((frame, i) => heroCell(frame[layer].render(mode), i)).join('');
-  const art = (file, layer) => png(`Characters/${name}/${name}_${file}.png`, svg(HERO_SHEET, HERO_SHEET, sheet(layer)));
-  const accent = (file, layer) => png(`Characters/${name}/${name}_${file}.png`, svg(HERO_SHEET, HERO_SHEET, `<g filter="url(#accent)">${sheet(layer, 'accent')}</g>`, ACCENT_FILTER));
-  art('Back', 'back');
-  art('Atlas', 'body');
-  accent('TeamAccent', 'body');
-  art('Headgear', 'gear');
-  accent('HeadgearAccent', 'gear');
-  art('FrontArm', 'arm');
-  anchors[name] = Object.fromEntries(clips.map(clip => [clip.name, clip.frames.map(({ hat, grip }) => ({ hat, grip }))]));
+  const clips = CLIPS[name].map(clip => ({ name: clip.name, frames: clip.frames.map(pose => draw(pose)) }));
+  heroSheets(`Characters/${name}/${name}`, clips.flatMap(clip => clip.frames));
+  anchors[name] = Object.fromEntries(clips.map(clip => [clip.name, clip.frames.map(({ hat: top, grip }) => ({ hat: top, grip }))]));
   const { back, body, gear, arm } = draw({});
   png(`Characters/${name}/${name}_Portrait.png`, svg(256, 256, [back, body, gear, arm].map(layer => layer.render()).join(''), '', '-4 0 256 256'));
+  // Sneak's hood is part of the body, so a skin has no headgear for him.
+  const layers = LAYERS.filter(([, layer]) => name !== 'Sneak' || layer !== 'gear');
+  for (const skin of Object.keys(SKINS)) {
+    heroSheets(`Characters/${name}/Skins/${name}_${skin}`, CLIPS[name].flatMap(clip => clip.frames.map(pose => draw(pose, dress(skin, name)))), layers);
+  }
 }
 
 // The HatAnchor and WeaponGrip curves in the clips come from here.
@@ -59,4 +67,13 @@ for (const [path, draw] of [...MATERIALS, ...LOOT]) png(`Items/${path}.png`, cen
 for (const [name, boss] of Object.entries(BOSSES)) {
   const frames = Object.values(boss.clips).flatMap(c => Array.from({ length: c.frames }, (_, i) => c.draw(i)));
   png(`Environment/Boss/${name}.png`, svg(boss.columns * boss.size, Math.ceil(frames.length / boss.columns) * boss.size, frames.map((f, i) => cell(f, i, boss.columns, boss.size)).join('')));
+}
+
+// Shop: hats turn about the centre of their cell, gravestones stand like the heroes, 7 units above its bottom edge.
+for (const name of Object.keys(HATS)) png(`Cosmetics/Hats/Hat_${name}.png`, svg(96, 96, hat(name), '', '-96 -96 192 192'));
+for (const name of Object.keys(GRAVESTONES)) png(`Cosmetics/Gravestones/Grave_${name}.png`, svg(96, 96, `<g transform="scale(.9)">${gravestone(name)}</g>`, '', '-96 -185 192 192'));
+for (const [name, box, markup] of ICONS) png(`UI/Icons/Icon_${name}.png`, svg(128, 128, markup, '', box));
+for (const name of Object.keys(DRAW)) {
+  png(`UI/Cards/Card_${name}.png`, svg(256, 320, card(name, false)));
+  png(`UI/Cards/Card_${name}_Locked.png`, svg(256, 320, card(name, true)));
 }

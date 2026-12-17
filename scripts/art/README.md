@@ -1,12 +1,14 @@
-# Bộ sinh hình ART-002
+# Bộ sinh hình
 
-Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu và rương từ code. Đây là nguồn chỉnh sửa của các file PNG tương ứng trong `ScrappyGoblins/Assets/_Game/Content/`; sửa ở đây rồi chạy lại, không sửa thẳng PNG.
+Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu, rương và đồ shop từ code. Đây là nguồn chỉnh sửa của các file PNG tương ứng trong `ScrappyGoblins/Assets/_Game/Content/`; sửa ở đây rồi chạy lại, không sửa thẳng PNG.
 
 | File | Nội dung |
 | --- | --- |
 | `rig.mjs` | Khung xương, tay chân và cách tô dùng chung cho bốn nhân vật |
 | `heroes.mjs` | Hình của từng nhân vật |
 | `hero-clips.mjs` | Pose của 16 clip cho từng nhân vật |
+| `skins.mjs` | Ba skin của shop: cách đổi màu và bộ phận thay thế trên từng nhân vật |
+| `cosmetics.mjs` | Mũ, bia mộ, icon đồ shop, icon Coins và thẻ nhân vật |
 | `props.mjs` | Vũ khí, đạn, nguyên liệu, rương; điểm cầm và điểm ra đạn |
 | `bosses.mjs` | Boss nhỏ và boss lớn |
 | `lib.mjs` | Nét vẽ dùng chung của boss, vũ khí và vật phẩm |
@@ -22,6 +24,10 @@ node scripts/art/build-art.mjs
 ```
 
 File `.meta` giữ cách cắt frame, pivot và PPU, nên chạy lại không làm mất tham chiếu. Nếu đổi số frame hoặc thứ tự clip thì phải cắt lại atlas và cập nhật clip trong Unity. Đổi pose thì chép lại giá trị từ `anchors.json` vào đường `HatAnchor` và `WeaponGrip` của clip tương ứng.
+
+## Thêm skin
+
+Mỗi bộ phận trong `heroes.mjs` mà skin thay được đều có tên ở `part`. Một skin trong `skins.mjs` gồm hàm đổi màu và hàm vẽ cho các bộ phận đó; bộ phận không khai báo thì giữ hình gốc và chỉ đổi màu. Skin dùng chung pose nên tự có đủ 16 clip.
 
 ## Điểm cầm và điểm ra đạn
 
