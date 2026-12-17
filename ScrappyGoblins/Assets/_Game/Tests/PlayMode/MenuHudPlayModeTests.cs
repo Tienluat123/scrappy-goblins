@@ -13,6 +13,8 @@ using ScrappyGoblins.Shared;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -229,6 +231,83 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
             Assert.AreEqual(0, Object.FindObjectsByType<ClientPresentationRoot>(FindObjectsSortMode.None).Length);
+        }
+
+        [UnityTest]
+        public IEnumerator ShopAndOptionsReturnToTheMenuAndANewKeyWorksAtOnceInTheMatch()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var menu = Object.FindFirstObjectByType<MainMenuView>();
+            FindButton(menu.gameObject, "ShopButton").onClick.Invoke();
+            yield return null;
+            var shop = Object.FindFirstObjectByType<ShopScreen>();
+            Assert.IsFalse(menu.gameObject.activeSelf);
+            Assert.AreEqual(4, shop.GetComponentsInChildren<ShopCardView>().Length, "The Heroes tab shows the four heroes.");
+            shop.Close();
+            FindButton(menu.gameObject, "OptionsButton").onClick.Invoke();
+            yield return null;
+            Object.FindFirstObjectByType<OptionsScreen>().Close();
+            Assert.IsTrue(menu.gameObject.activeSelf);
+
+            FindButton(menu.gameObject, "PracticeButton").onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return null;
+            ClientPresentationRoot root = Object.FindFirstObjectByType<OfflineArenaInstaller>().Client.Root;
+            Assert.AreEqual("V", root.Input.KeyName("CameraOverview"));
+            root.Hud.TogglePause();
+            FindButton(root.Hud.gameObject, "OptionsButton").onClick.Invoke();
+            yield return null;
+            var options = Object.FindFirstObjectByType<OptionsScreen>();
+            options.ShowTab(2);
+            KeyRowView map = System.Array.Find(options.GetComponentsInChildren<KeyRowView>(), row => row.Label == "SHOW MAP");
+            map.Button.onClick.Invoke();
+            Assert.AreEqual("PRESS A KEY", map.KeyName);
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.K));
+                for (int i = 0; i < 60 && map.KeyName != "K"; i++) yield return null;
+                Assert.AreEqual("K", map.KeyName);
+                Assert.AreEqual("K", root.Input.KeyName("CameraOverview"), "The running match uses the new key.");
+                StringAssert.Contains("[K]", FindButton(root.Hud.gameObject, "OverviewButton").GetComponentInChildren<Text>().text);
+                StringAssert.Contains("<Keyboard>/k", PersistentDataHost.Current.LoadSettings().Value.InputBindingOverridesJson);
+                KeyRowView backpack = System.Array.Find(options.GetComponentsInChildren<KeyRowView>(), row => row.Label == "BACKPACK");
+                backpack.Button.onClick.Invoke();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.J));
+                for (int i = 0; i < 60 && backpack.KeyName != "J"; i++) yield return null;
+                Assert.IsTrue(System.Array.Exists(root.Items.GetComponentsInChildren<Text>(true), text => text.text == "BACKPACK [J]"),
+                    "The Backpack button shows the new key.");
+                FindButton(options.gameObject, "ResetButton").onClick.Invoke();
+                Assert.AreEqual("V", root.Input.KeyName("CameraOverview"));
+                options.Close();
+                Assert.IsTrue(root.Hud.IsModal, "The match menu is still open under Options.");
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TheMenuRemembersTheLevelLastPlayed()
+        {
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            GameObject menu = Object.FindFirstObjectByType<MainMenuView>().gameObject;
+            FindButton(menu, "LevelButton").onClick.Invoke();
+            string chosen = FindButton(menu, "LevelButton").GetComponentInChildren<Text>().text;
+            FindButton(menu, "PracticeButton").onClick.Invoke();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Sea"; i++) yield return null;
+            yield return null;
+            Assert.AreEqual("Arena_Sea", SceneManager.GetActiveScene().name);
+            Object.FindFirstObjectByType<ClientMenuFlow>().ReturnToMenu();
+            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return null;
+            menu = Object.FindFirstObjectByType<MainMenuView>().gameObject;
+            Assert.AreEqual(chosen, FindButton(menu, "LevelButton").GetComponentInChildren<Text>().text);
         }
 
         private static Button FindButton(GameObject root, string name)

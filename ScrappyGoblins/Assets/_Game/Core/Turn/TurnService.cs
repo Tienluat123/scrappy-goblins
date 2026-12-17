@@ -105,6 +105,32 @@ namespace ScrappyGoblins.Core.Turn
 
         internal void SetStatus(ulong actorId, ActorActionStatus status) => _status[actorId] = status;
 
+        internal void RestoreTurn(uint turnId, int roundNumber, int turnInRound, TeamId activeTeam, int durationMs, Func<ulong, bool> isAlive)
+        {
+            if (turnId == 0) throw new ArgumentOutOfRangeException(nameof(turnId));
+            if (roundNumber < 1) throw new ArgumentOutOfRangeException(nameof(roundNumber));
+            if (turnInRound < 1) throw new ArgumentOutOfRangeException(nameof(turnInRound));
+            if (activeTeam != TeamId.TeamA && activeTeam != TeamId.TeamB) throw new ArgumentOutOfRangeException(nameof(activeTeam));
+
+            TurnId = turnId;
+            RoundNumber = roundNumber;
+            TurnInRound = turnInRound;
+            ActiveTeam = activeTeam;
+            Phase = TurnPhase.ActTogether;
+            ActionDeadlineMs = _clock.NowMs + durationMs;
+            _active.Clear();
+            _status.Clear();
+            var players = new List<PlayerState>();
+            foreach (PlayerState player in _players.Values)
+                if (player.TeamId == activeTeam) players.Add(player);
+            players.Sort((a, b) => a.PlayerId.CompareTo(b.PlayerId));
+            foreach (PlayerState player in players)
+            {
+                _active.Add(player.ActorId);
+                _status.Add(player.ActorId, isAlive(player.ActorId) ? ActorActionStatus.Acting : ActorActionStatus.Eliminated);
+            }
+        }
+
         internal void EnterPhase(TurnPhase phase) => Phase = phase;
 
         /// <summary>The official result exists (or the match aborted): no new gameplay action is accepted.</summary>

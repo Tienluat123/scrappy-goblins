@@ -43,6 +43,22 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
         }
 
         [Test]
+        public void PracticeLoadsTheChosenLevelButOnlineKeepsTheDefaultOne()
+        {
+            var session = new Session { AdmitImmediately = true };
+            var scenes = new List<string>();
+            using (var c = new MenuSessionController(session, scenes.Add))
+            {
+                c.Practice(MatchFormat.TwoVsTwo, "Arena_Volcano");
+                c.Leave();
+                c.Connect("127.0.0.1", "7777"); session.Admit();
+                CollectionAssert.AreEqual(new[] { "Arena_Volcano", "MainMenu", "Arena_Desert" }, scenes);
+                c.Leave();
+                Assert.Throws<ArgumentException>(() => c.Practice(MatchFormat.OneVsOne, "MainMenu"));
+            }
+        }
+
+        [Test]
         public void ConnectionFailureCanRetryAndCancelRejectsLateAdmission()
         {
             var session = new Session(); var scenes = new List<string>();
@@ -100,6 +116,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 if (AdmitImmediately) Admit();
                 return true;
             }
+            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => StartLocal(checkpoint.Format);
             public bool Stop(string reason) { Assignment = null; Set(MatchSessionMode.None, MatchSessionState.Idle); return true; }
             public void Admit()
             {

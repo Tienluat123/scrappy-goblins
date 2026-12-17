@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Characters;
+using ScrappyGoblins.Presentation.Environment;
 using ScrappyGoblins.Presentation.Input;
+using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Presentation.VFX;
 using ScrappyGoblins.Shared;
@@ -32,8 +34,12 @@ namespace ScrappyGoblins.Bootstrap
         private GameplayFeedbackPresenter _feedback;
         private MatchAudioPresenter _audio;
         private GoblinViewPresenter _goblins;
+        private WeatherView _weather;
         private IGameStateReader _state;
         private ulong _actorId;
+        private OptionsScreen _options;
+        private int _optionsClosedFrame = -1;
+        private string _bindings;
 
         public static ClientPresentationRoot Install(MatchComposition composition, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, Camera output, Rect arenaViewBounds, bool sharedScreen = false)
@@ -65,7 +71,10 @@ namespace ScrappyGoblins.Bootstrap
                 root.Input = instance.GetComponent<GameplayInputDriver>();
                 if (root.CameraRig == null || root.Input == null) throw new InvalidOperationException("Client prefab ports are missing.");
                 root.CameraRig.Bind(output, arenaViewBounds);
-                root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig);
+                root._weather = FindAnyObjectByType<WeatherView>(); // Only the levels with weather have one.
+                root._bindings = GameSettings.Current.InputBindingOverridesJson;
+                root.Input.Bind(composition.Presentation, data, identity, playerId, root.CameraRig, root._bindings);
+                GameSettings.Changed += root.ApplyBindings;
                 var hudPrefab = Resources.Load<GameObject>(HudResourcePath);
                 if (hudPrefab == null) throw new InvalidOperationException("Missing Resources/" + HudResourcePath + ".prefab.");
                 root.Hud = Instantiate(hudPrefab, root.transform).GetComponent<MatchHudView>();
@@ -76,12 +85,13 @@ namespace ScrappyGoblins.Bootstrap
                 if (itemsPrefab == null) throw new InvalidOperationException("Missing Resources/" + ItemsScreen.ResourcePath + ".prefab.");
                 root.Items = Instantiate(itemsPrefab, root.transform).GetComponent<ItemsScreen>();
                 root.Items.Bind(new ItemsPresenter(composition.Presentation, data, identity, root.Input.Controller));
-                root.Items.ShowKeys(root.Input.KeyName("Backpack"), root.Input.KeyName("Crafting"));
                 root.Items.OpenChanged += root.OnItemsOpenChanged;
                 root.Input.BackpackRequested += root.ToggleBackpack;
                 root.Input.CraftingRequested += root.ToggleCrafting;
+                root.ShowKeys();
                 root.Hud.ModalChanged += root.OnHudModalChanged;
                 root.Hud.ExitRequested += root.ReturnToMenu;
+                root.Hud.OptionsRequested += root.OpenOptions;
                 root.Hud.ZoomRequested += root.CameraRig.ZoomStep;
                 root.Hud.OverviewRequested += root.CameraRig.ShowOverview;
                 root.Hud.FollowRequested += root.CameraRig.ResetFollow;
@@ -121,7 +131,8 @@ namespace ScrappyGoblins.Bootstrap
             Items.Close(); // The next player must not see this one's items.
             _state = composition.Presentation.State;
             _actorId = identity.ActorId;
-            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig);
+            _bindings = GameSettings.Current.InputBindingOverridesJson;
+            Input.Bind(composition.Presentation, data, identity, playerId, CameraRig, _bindings);
             Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
             Items.Bind(new ItemsPresenter(composition.Presentation, data, identity, Input.Controller));
             if (Hud.IsModal) SetUiBlocked(true);
@@ -135,6 +146,8 @@ namespace ScrappyGoblins.Bootstrap
             if (_state == null) return;
             OperationResult<GameStateSnapshot> read = _state.Read();
             if (!read.IsSuccess || read.Value?.Match.MatchId != _matchId) return;
+            if (_weather != null && read.Value.Turn != null)
+                _weather.Show(read.Value.Turn.RoundNumber, read.Value.Wind.Acceleration.X);
             _audio?.Refresh(read.Value);
             if (_goblins == null || Input?.Controller == null) return;
             GameplayInputController controller = Input.Controller;
@@ -147,13 +160,6 @@ namespace ScrappyGoblins.Bootstrap
         private void ToggleCrafting() => ToggleItems(ItemsPage.Crafting);
         private void ToggleItems(ItemsPage page) { if (!Hud.IsModal) Items.Toggle(page); }
 
-        /// <summary>Escape closes the Backpack or Crafting Book first; only the next press opens the match menu.</summary>
-        private void TogglePause()
-        {
-            if (Items.IsOpen) Items.Close();
-            else Hud.TogglePause();
-        }
-
         private void OnItemsOpenChanged(bool open) => SetUiBlocked(open || Hud.IsModal);
 
         /// <summary>The match menu and the result replace the items window and its buttons.</summary>
@@ -163,6 +169,50 @@ namespace ScrappyGoblins.Bootstrap
             Items.gameObject.SetActive(!modal);
             SetUiBlocked(modal);
         }
+
+        /// <summary>Escape closes Options first, then the Backpack or Crafting Book; only the next press reaches the match menu.</summary>
+        private void TogglePause()
+        {
+            if (_options != null || _optionsClosedFrame == Time.frameCount) return;
+            if (Items != null && Items.IsOpen) Items.Close();
+            else Hud?.TogglePause();
+        }
+
+        /// <summary>Opens over the match menu, which stays open underneath and keeps gameplay input off.</summary>
+        private void OpenOptions()
+        {
+            if (_options != null) return;
+            var prefab = Resources.Load<GameObject>(OptionsScreen.ResourcePath);
+            if (prefab == null) throw new InvalidOperationException("Missing Resources/" + OptionsScreen.ResourcePath + ".prefab.");
+            _options = Instantiate(prefab, transform).GetComponent<OptionsScreen>();
+            _options.Closed += CloseOptions;
+        }
+
+        private void CloseOptions()
+        {
+            if (_options == null) return;
+            _options.gameObject.SetActive(false);
+            if (Application.isPlaying) Destroy(_options.gameObject); else DestroyImmediate(_options.gameObject);
+            _options = null;
+            _optionsClosedFrame = Time.frameCount;
+        }
+
+        private void ApplyBindings()
+        {
+            string bindings = GameSettings.Current.InputBindingOverridesJson;
+            if (bindings == _bindings) return;
+            _bindings = bindings;
+            Input?.ApplyBindingOverrides(bindings);
+            ShowKeys();
+        }
+
+        private void ShowKeys()
+        {
+            if (Input == null) return;
+            if (Hud != null) Hud.ShowKeys(Input.KeyName("CameraOverview"), Input.KeyName("CameraReset"));
+            if (Items != null) Items.ShowKeys(Input.KeyName("Backpack"), Input.KeyName("Crafting"));
+        }
+
         private void PlayCue(FeedbackCue cue)
         {
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
@@ -175,9 +225,14 @@ namespace ScrappyGoblins.Bootstrap
             _releasing = true;
             try
             {
+                GameSettings.Changed -= ApplyBindings;
+                CloseOptions();
+                if (Input != null) Input.PauseRequested -= TogglePause;
                 _feedback?.Dispose(); _feedback = null;
                 _audio?.Dispose(); _audio = null;
                 _goblins = null; _state = null;
+                if (_weather != null) _weather.Hide();
+                _weather = null;
                 if (Feedback != null)
                 {
                     Feedback.Clear();
@@ -194,8 +249,8 @@ namespace ScrappyGoblins.Bootstrap
                 }
                 if (Hud != null)
                 {
-                    if (Input != null) Input.PauseRequested -= TogglePause;
                     Hud.ModalChanged -= OnHudModalChanged; Hud.ExitRequested -= ReturnToMenu;
+                    Hud.OptionsRequested -= OpenOptions;
                     if (CameraRig != null)
                     {
                         Hud.ZoomRequested -= CameraRig.ZoomStep;

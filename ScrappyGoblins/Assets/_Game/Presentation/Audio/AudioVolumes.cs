@@ -1,57 +1,56 @@
 using System;
+using ScrappyGoblins.Presentation.Settings;
+using ScrappyGoblins.Shared;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.Audio
 {
     public enum VolumeKind { Master, Music, Sfx, Voice }
 
-    /// <summary>
-    /// The four volume settings, 0 to 1 as shown on a slider. Kept in PlayerPrefs until BE-004 owns saved settings;
-    /// callers only use this class, so moving the storage changes nothing else.
-    /// </summary>
+    /// <summary>The four volume settings, 0 to 1 as shown on a slider. Stored with the other <see cref="GameSettings"/>.</summary>
     public static class AudioVolumes
     {
-        private const string Prefix = "ScrappyGoblins.Volume.";
-        private static readonly float[] Defaults = { 0.8f, 0.7f, 0.9f, 0.9f };
-        private static readonly float[] Values = new float[4];
-        private static bool _loaded;
-        public static event Action Changed;
+        public static event Action Changed
+        {
+            add => GameSettings.Changed += value;
+            remove => GameSettings.Changed -= value;
+        }
 
         public static float Get(VolumeKind kind)
         {
-            Load();
-            return Values[(int)kind];
+            PlayerSettingsData settings = GameSettings.Current;
+            return kind switch
+            {
+                VolumeKind.Master => settings.MasterVolume,
+                VolumeKind.Music => settings.MusicVolume,
+                VolumeKind.Sfx => settings.SfxVolume,
+                _ => settings.VoiceVolume
+            };
         }
 
         public static void Set(VolumeKind kind, float value)
         {
-            Load();
-            value = float.IsNaN(value) ? Defaults[(int)kind] : Mathf.Clamp01(value);
-            if (Mathf.Approximately(Values[(int)kind], value)) return;
-            Values[(int)kind] = value;
-            PlayerPrefs.SetFloat(Prefix + kind, value);
-            Changed?.Invoke();
+            if (float.IsNaN(value)) return;
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(Get(kind), value)) return;
+            GameSettings.Change(settings =>
+            {
+                switch (kind)
+                {
+                    case VolumeKind.Master: settings.MasterVolume = value; break;
+                    case VolumeKind.Music: settings.MusicVolume = value; break;
+                    case VolumeKind.Sfx: settings.SfxVolume = value; break;
+                    default: settings.VoiceVolume = value; break;
+                }
+            });
         }
 
-        /// <summary>Gain of a channel with the master applied. Squared, because loudness is not heard linearly.</summary>
+        /// <summary>Gain of a channel with the master and mute applied. Squared, because loudness is not heard linearly.</summary>
         public static float Gain(VolumeKind channel)
         {
+            if (GameSettings.Current.Muted) return 0;
             float value = Get(VolumeKind.Master) * (channel == VolumeKind.Master ? 1 : Get(channel));
             return value * value;
-        }
-
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { _loaded = false; Changed = null; }
-
-        private static void Load()
-        {
-            if (_loaded) return;
-            _loaded = true;
-            for (int i = 0; i < Values.Length; i++)
-            {
-                float saved = PlayerPrefs.GetFloat(Prefix + (VolumeKind)i, Defaults[i]);
-                Values[i] = float.IsNaN(saved) ? Defaults[i] : Mathf.Clamp01(saved);
-            }
         }
     }
 }

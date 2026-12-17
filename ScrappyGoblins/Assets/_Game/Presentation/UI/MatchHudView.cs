@@ -26,6 +26,7 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Button _pause;
         [SerializeField] private Button _resume;
         [SerializeField] private Button _leave;
+        [SerializeField] private Button _options;
         [SerializeField] private GameObject _pausePanel;
         [SerializeField] private Transform _slots;
         [SerializeField] private Button _slotTemplate;
@@ -51,6 +52,7 @@ namespace ScrappyGoblins.Presentation.UI
         private const float BannerSeconds = 1.8f;
         public event Action<bool> ModalChanged;
         public event Action ExitRequested;
+        public event Action OptionsRequested;
         public event Action<float> ZoomRequested;
         public event Action OverviewRequested;
         public event Action FollowRequested;
@@ -85,12 +87,20 @@ namespace ScrappyGoblins.Presentation.UI
             _ownedActionReferences.Add(reference); return reference;
         }
 
+        /// <summary>Camera buttons name their key, which the player may have changed.</summary>
+        public void ShowKeys(string overview, string follow)
+        {
+            _overview.GetComponentInChildren<Text>().text = $"MAP [{overview}]";
+            _follow.GetComponentInChildren<Text>().text = $"FOLLOW [{follow}]";
+        }
+
         private void Awake()
         {
             _endTurn.onClick.AddListener(EndTurn);
             _pause.onClick.AddListener(TogglePause);
             _resume.onClick.AddListener(Resume);
             _leave.onClick.AddListener(Leave);
+            _options.onClick.AddListener(Options);
             _zoomIn?.onClick.AddListener(ZoomIn);
             _zoomOut?.onClick.AddListener(ZoomOut);
             _overview?.onClick.AddListener(Overview);
@@ -226,6 +236,7 @@ namespace ScrappyGoblins.Presentation.UI
         }
         private void Resume() => SetModal(false);
         private void Leave() => ExitRequested?.Invoke();
+        private void Options() => OptionsRequested?.Invoke();
         private void ZoomIn() { if (!IsModal) ZoomRequested?.Invoke(1); }
         private void ZoomOut() { if (!IsModal) ZoomRequested?.Invoke(-1); }
         private void Overview() { if (!IsModal) OverviewRequested?.Invoke(); }

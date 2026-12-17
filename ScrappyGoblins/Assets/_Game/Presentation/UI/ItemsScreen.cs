@@ -89,8 +89,9 @@ namespace ScrappyGoblins.Presentation.UI
 
         public void ShowKeys(string backpack, string crafting)
         {
-            _openBackpack.GetComponentInChildren<Text>().text = $"BACKPACK [{backpack}]";
-            _openCrafting.GetComponentInChildren<Text>().text = $"CRAFT [{crafting}]";
+            // The buttons are hidden while Options is open over the match menu.
+            _openBackpack.GetComponentInChildren<Text>(true).text = $"BACKPACK [{backpack}]";
+            _openCrafting.GetComponentInChildren<Text>(true).text = $"CRAFT [{crafting}]";
         }
 
         /// <summary>The key of the page on screen closes the window; the other key changes the page.</summary>

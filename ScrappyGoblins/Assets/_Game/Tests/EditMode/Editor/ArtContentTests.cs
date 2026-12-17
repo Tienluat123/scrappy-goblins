@@ -20,19 +20,22 @@ namespace ScrappyGoblins.Tests.EditMode
         private static readonly (string Name, int Frames)[] BossClips = { ("Attack", 6), ("Hit", 2), ("Death", 6) };
 
         [Test]
-        public void HeroClipsAnimateEveryLayerAndTheHatAnchor([Values("Bruiser", "Tinkerer", "Sneak", "Digger")] string hero)
+        public void HeroClipsAnimateEveryLayerAndAnchor([Values("Bruiser", "Tinkerer", "Sneak", "Digger")] string hero)
         {
             foreach ((string name, int frames) in HeroClips)
             {
                 AnimationClip clip = Load($"Characters/{hero}/{hero}_{name}");
-                AssertFrames(clip, "", $"{hero}_{name}", frames, 128, 0);
-                AssertFrames(clip, "TeamAccent", $"{hero}Accent_{name}", frames, 128, 0);
-                AssertFrames(clip, "Headgear", $"{hero}Headgear_{name}", frames, 128, 0);
-                AssertFrames(clip, "Headgear/TeamAccent", $"{hero}HeadgearAccent_{name}", frames, 128, 0);
+                AssertFrames(clip, "Back", $"{hero}Back_{name}", frames, 160, 0);
+                AssertFrames(clip, "FrontArm", $"{hero}FrontArm_{name}", frames, 160, 0);
+                AssertFrames(clip, "", $"{hero}_{name}", frames, 160, 0);
+                AssertFrames(clip, "TeamAccent", $"{hero}Accent_{name}", frames, 160, 0);
+                AssertFrames(clip, "Headgear", $"{hero}Headgear_{name}", frames, 160, 0);
+                AssertFrames(clip, "Headgear/TeamAccent", $"{hero}HeadgearAccent_{name}", frames, 160, 0);
+                foreach (string anchor in new[] { "HatAnchor", "WeaponGrip" })
                 foreach (string property in new[] { "m_LocalPosition.x", "m_LocalPosition.y", "localEulerAnglesRaw.z" })
                 {
-                    AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve("HatAnchor", typeof(Transform), property));
-                    Assert.AreEqual(frames, curve?.length, $"{clip.name} HatAnchor {property}");
+                    AnimationCurve curve = AnimationUtility.GetEditorCurve(clip, EditorCurveBinding.FloatCurve(anchor, typeof(Transform), property));
+                    Assert.AreEqual(frames, curve?.length, $"{clip.name} {anchor} {property}");
                 }
                 Assert.AreEqual(Looping.Contains(name), clip.isLooping, clip.name);
             }
@@ -45,6 +48,49 @@ namespace ScrappyGoblins.Tests.EditMode
             AssertFrames(Load($"Environment/Boss/{boss}_Idle", idleFps), "", $"{boss}_Idle", idleFrames, size, pivotY);
             foreach ((string name, int frames) in BossClips)
                 AssertFrames(Load($"Environment/Boss/{boss}_{name}"), "", $"{boss}_{name}", frames, size, pivotY);
+        }
+
+        /// <summary>A skin reuses the hero's cells, so its sheets must match the hero's own in size, pivot and scale.</summary>
+        [Test]
+        public void SkinSheetsMatchTheHeroSheets(
+            [Values("Bruiser", "Tinkerer", "Sneak", "Digger")] string hero, [Values("Rust", "Moss", "Gold")] string skin)
+        {
+            foreach (string layer in new[] { "Back", "Atlas", "TeamAccent", "Headgear", "HeadgearAccent", "FrontArm" })
+            {
+                string path = $"{Content}Characters/{hero}/Skins/{hero}_{skin}_{layer}.png";
+                var sheet = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (hero == "Sneak" && layer.StartsWith("Headgear"))
+                {
+                    Assert.IsNull(sheet, "Sneak's hood is part of the body");
+                    continue;
+                }
+                Assert.IsNotNull(sheet, path);
+                var own = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Content}Characters/{hero}/{hero}_{layer}.png");
+                Assert.AreEqual(new Vector2(own.width, own.height), sheet.rect.size, path);
+                Assert.AreEqual(64, sheet.pixelsPerUnit, path);
+            }
+        }
+
+        [TestCase("Cosmetics/Hats/Hat_", new[] { "Goggles", "Helmet", "Crown" }, 96, 96, 64, 0.5f)]
+        [TestCase("Cosmetics/Gravestones/Grave_", new[] { "Wood", "Stone", "Gold" }, 96, 96, 64, 0f)]
+        [TestCase("UI/Cards/Card_", new[]
+        {
+            "Bruiser", "Tinkerer", "Sneak", "Digger", "Bruiser_Locked", "Tinkerer_Locked", "Sneak_Locked", "Digger_Locked"
+        }, 256, 320, 100, 0.5f)]
+        [TestCase("UI/Icons/Icon_", new[]
+        {
+            "Coins", "SkinRust", "SkinMoss", "SkinGold", "HatGoggles", "HatHelmet", "HatCrown", "GraveWood", "GraveStone", "GraveGold"
+        }, 128, 128, 100, 0.5f)]
+        public void ShopSpritesHaveTheirSizeAndPivot(string prefix, string[] names, int width, int height, int pixelsPerUnit, float pivotY)
+        {
+            foreach (string name in names)
+            {
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Content}{prefix}{name}.png");
+                Assert.IsNotNull(sprite, prefix + name);
+                Assert.AreEqual(new Vector2(width, height), sprite.rect.size, sprite.name);
+                Assert.AreEqual(new Vector2(width / 2f, height * pivotY), sprite.pivot, sprite.name);
+                Assert.AreEqual(pixelsPerUnit, sprite.pixelsPerUnit, sprite.name);
+            }
         }
 
         private static AnimationClip Load(string path, int fps = 10)

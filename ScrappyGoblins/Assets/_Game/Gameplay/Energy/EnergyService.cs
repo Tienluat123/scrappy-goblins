@@ -57,6 +57,15 @@ namespace ScrappyGoblins.Gameplay.Energy
             return new EnergyState(actorId, new EnergyAmount(entry.Current), Config.MaxEnergy, entry.LastResetTurnId);
         }
 
+        /// <summary>Restores Energy and reset watermark when resuming from an offline checkpoint.</summary>
+        public void Restore(ulong actorId, EnergyAmount currentEnergy, uint? lastResetTurnId)
+        {
+            if (!_actors.TryGetValue(actorId, out Entry entry))
+                throw new InvalidOperationException($"Actor {actorId} is not registered.");
+            entry.Current = Math.Max(0, Math.Min(Config.MaxEnergy.Value, currentEnergy.Value));
+            entry.LastResetTurnId = lastResetTurnId;
+        }
+
         public OperationResult<EnergyState> Apply(AuthorityContext authority, EnergyChange change)
         {
             if (!_context.Owns(authority)) return OperationResult<EnergyState>.Rejected(ActionError.Unauthorized);

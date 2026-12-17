@@ -55,12 +55,13 @@ Assets/
 │   │   ├── Characters/     Bruiser/, Tinkerer/, Sneak/, Shared/
 │   │   │                  Digger/ (dự kiến)
 │   │   ├── Weapons/        Light/, Heavy/, Tools/
-│   │   ├── Arenas/         Shared/, Prototype/, Desert/, Sandbox/
+│   │   ├── Arenas/         Shared/, Prototype/, Desert/, Sea/, Volcano/, Sandbox/
 │   │   ├── Items/          Scrap/, SupplyCrate/, GoldChest/
 │   │   │                  Materials/ (dự kiến cho MAT-02–07)
 │   │   ├── Environment/    Boss/, Meteor/, PowerRing/
 │   │   │                  TerrainCollapse/ (dự kiến)
-│   │   ├── UI/             Icons/, Fonts/, Textures/, Prefabs/
+│   │   ├── Cosmetics/      Hats/, Gravestones/
+│   │   ├── UI/             Icons/, Cards/, Fonts/, Textures/, Prefabs/
 │   │   ├── Audio/          Music/, SFX/
 │   │   ├── VFX/
 │   │   └── GameData/       Characters/, Weapons/, Projectiles/, Energy/, Physics/,

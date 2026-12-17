@@ -29,7 +29,7 @@ namespace ScrappyGoblins.Presentation.Input
         public event Action AbilityRequested;
 
         public void Bind(PresentationContext context, FirstPlayableGameData data,
-            ClientInputIdentity identity, int playerId, GameplayCameraRig camera)
+            ClientInputIdentity identity, int playerId, GameplayCameraRig camera, string bindingOverridesJson = null)
         {
 #if UNITY_SERVER
             throw new InvalidOperationException("Dedicated Server does not read player input.");
@@ -42,6 +42,7 @@ namespace ScrappyGoblins.Presentation.Input
             Controller = new GameplayInputController(context, data, identity, playerId);
             // Clone Gameplay only: never disable or replace the EventSystem's UI action map.
             _actions = Instantiate(_actionsAsset);
+            if (!string.IsNullOrEmpty(bindingOverridesJson)) ApplyBindingOverrides(bindingOverridesJson);
             _map = _actions.FindActionMap("Gameplay", true);
             foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "ItemSlot", "EndTurn", "Pause",
                 "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview",
@@ -53,9 +54,30 @@ namespace ScrappyGoblins.Presentation.Input
         }
 
         /// <summary>The key that starts an action now, for hints on the HUD.</summary>
-        public string KeyName(string actionName) => _map == null ? string.Empty : InputControlPath.ToHumanReadableString(
-            _map.FindAction(actionName, true).bindings[0].effectivePath, InputControlPath.HumanReadableStringOptions.OmitDevice)
-            .ToUpperInvariant();
+        public string KeyName(string actionName) => _map == null ? string.Empty : KeyBindings.NameOf(_map.FindAction(actionName, true).bindings[0]);
+
+        public bool ApplyBindingOverrides(string overridesJson)
+        {
+            if (_actions == null) return false;
+            if (string.IsNullOrEmpty(overridesJson))
+            {
+                _actions.RemoveAllBindingOverrides(); // The player went back to the default keys.
+                return true;
+            }
+            try
+            {
+                _actions.LoadBindingOverridesFromJson(overridesJson);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[BE-004] Ignored invalid input binding overrides JSON: {ex.Message}", this);
+                return false;
+            }
+        }
+
+        public string ExportBindingOverridesJson()
+            => _actions != null ? _actions.SaveBindingOverridesAsJson() : string.Empty;
 
         public void SetUiBlocked(bool value)
         {

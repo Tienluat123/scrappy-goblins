@@ -15,8 +15,10 @@ namespace ScrappyGoblins.Bootstrap.UI
         private MenuSessionController _controller = null;
         private MainMenuView _menu;
         private MatchHudView _waiting;
+        private GameObject _screen;
         private string _desiredScene;
         private Coroutine _loadRoutine;
+        private int _level; // Kept while matches run, so the menu comes back to the level last played.
         public static ClientMenuFlow EnsureInstance()
         {
 #if UNITY_SERVER
@@ -35,7 +37,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (_instance != null && _instance != this) { Destroy(gameObject); return; }
             _instance = this;
             DontDestroyOnLoad(gameObject);
-            _controller = new MenuSessionController(new SessionAdapter(MatchSessionManager.EnsureInstance()), Navigate);
+            _controller = new MenuSessionController(new SessionAdapter(MatchSessionManager.EnsureInstance()), Navigate, PersistentDataHost.Current);
             _controller.Changed += Render;
             SceneManager.sceneLoaded += OnSceneLoaded;
             ClientPresentationRoot.Installed += OnClientInstalled;
@@ -48,19 +50,64 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu = menu;
             _menu.OnlineRequested += Connect;
             _menu.LocalRequested += Practice;
+            _menu.ResumeRequested += ResumeOffline;
             _menu.CancelRequested += ReturnToMenu;
+            _menu.ShopRequested += OpenShop;
+            _menu.OptionsRequested += OpenOptions;
+            _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
 
         public void Detach(MainMenuView menu)
         {
             if (menu == null || _menu != menu) return;
-            _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice; _menu.CancelRequested -= ReturnToMenu;
+            _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice;
+            _menu.ResumeRequested -= ResumeOffline; _menu.CancelRequested -= ReturnToMenu;
+            _menu.ShopRequested -= OpenShop; _menu.OptionsRequested -= OpenOptions;
             _menu = null;
         }
 
         private void Connect(string address, string port) => _controller.Connect(address, port);
-        private void Practice(MatchFormat format) => _controller.Practice(format);
+        private void Practice(MatchFormat format, int level)
+        {
+            _level = level;
+            _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
+        }
+        private void ResumeOffline() => _controller.ResumeOffline();
+        /// <summary>Opens over the menu and returns to it.</summary>
+        public void OpenShop()
+        {
+            if (_screen != null) return;
+            ShopScreen shop = OpenScreen<ShopScreen>(ShopScreen.ResourcePath);
+            shop.Closed += CloseScreen;
+            shop.Bind(ShopHost.Current);
+        }
+
+        /// <summary>Opens over the menu and returns to it.</summary>
+        public void OpenOptions()
+        {
+            if (_screen != null) return;
+            OpenScreen<OptionsScreen>(OptionsScreen.ResourcePath).Closed += CloseScreen;
+        }
+
+        private T OpenScreen<T>(string path) where T : MonoBehaviour
+        {
+            var prefab = Resources.Load<GameObject>(path);
+            if (prefab == null) throw new InvalidOperationException("Missing Resources/" + path + ".prefab.");
+            _screen = Instantiate(prefab);
+            if (_menu != null) _menu.gameObject.SetActive(false); // The menu under it must not take the keyboard.
+            return _screen.GetComponent<T>();
+        }
+
+        private void CloseScreen()
+        {
+            if (_screen == null) return;
+            _screen.SetActive(false);
+            Destroy(_screen);
+            _screen = null;
+            if (_menu != null) _menu.gameObject.SetActive(true);
+        }
+
         private void Render()
         {
             if (_menu != null) _menu.Render(_controller.Message, _controller.Busy, _controller.IsError);
@@ -114,7 +161,7 @@ namespace ScrappyGoblins.Bootstrap.UI
 
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (scene.name != MenuSessionController.ArenaScene || FindFirstObjectByType<ClientPresentationRoot>() != null) return;
+            if (!MenuSessionController.IsArena(scene.name) || FindFirstObjectByType<ClientPresentationRoot>() != null) return;
             var prefab = Resources.Load<GameObject>(ClientPresentationRoot.HudResourcePath);
             if (prefab == null) return;
             _waiting = Instantiate(prefab).GetComponent<MatchHudView>();
@@ -133,7 +180,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             }
             _waiting = null;
             root.Hud.EnsureEventSystem();
-            if (SceneManager.GetActiveScene().name == MenuSessionController.ArenaScene)
+            if (MenuSessionController.IsArena(SceneManager.GetActiveScene().name))
                 root.ExitRequested += ReturnToMenu;
         }
 
@@ -157,6 +204,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             { add => _manager.SessionChanged += value; remove => _manager.SessionChanged -= value; }
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
             public bool StartLocal(MatchFormat format) => _manager.StartOfflinePractice(format);
+            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool Stop(string reason) => _manager.StopSession(reason);
         }
     }
