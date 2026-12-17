@@ -35,11 +35,11 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
-            FindButton(Object.FindFirstObjectByType<MainMenuView>().gameObject, "PracticeButton2v2").onClick.Invoke();
+            MenuSteps.StartOffline("TwoVsTwoButton");
             for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
-            Assert.IsNotNull(installer?.Match, "LOCAL 2V2 must build the local match.");
+            Assert.IsNotNull(installer?.Match, "Offline 2v2 must build the local match.");
             LocalHotseatMatch match = installer.Match;
             HotseatClient client = installer.Client;
             ClientPresentationRoot root = client.Root;

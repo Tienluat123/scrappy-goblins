@@ -1,4 +1,5 @@
 // The logo, the button and panel plates, and the heroes of the main menu. The letters are strokes, so no font is needed.
+import { readFileSync } from 'node:fs';
 import { DRAW } from './heroes.mjs';
 import { INK, rivets } from './rig.mjs';
 
@@ -65,10 +66,26 @@ const heroes =
   `<path d="M590,885 C660,812 770,786 900,776 C1120,758 1400,758 1620,799" fill="none" stroke="#f3c878" stroke-width="11"/>` +
   hero('Sneak', 1130, 502, 1.1) + hero('Digger', 1310, 482, 1.2) + hero('Tinkerer', 600, 508, 1.25) + hero('Bruiser', 835, 414, 1.42);
 
+/** A level card of the offline setup: the sky, one far layer and the terrain of the level itself. */
+const levelCard = (level, far, farY) => {
+  const layer = (file, x, y, w, h) => {
+    const png = readFileSync(new URL(`../../ScrappyGoblins/Assets/_Game/Content/Arenas/${level}/${file}.png`, import.meta.url));
+    return `<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" href="data:image/png;base64,${png.toString('base64')}"/>`;
+  };
+  return (
+    layer(`Background_${level}_Sky`, 0, -40, 880, 472) +
+    layer(`Background_${level}_${far}`, -120, farY, 1120, 360) +
+    layer(`TerrainColors_${level}`, -220, -24, 1320, 372)
+  );
+};
+
 /** [path, "minX minY width height", markup], one pixel per unit. */
 export const MENU_ART = [
   ['GameLogo', '-24 -60 712 324', logo],
   ...Object.entries(BUTTONS).map(([name, colors]) => [`Button_${name}`, '-8 -8 160 88', button(colors)]),
   ['Panel', '-4 -4 160 160', panel],
   ['MenuHeroes', '544 404 1056 496', heroes],
+  ['Level_Desert', '0 0 880 392', levelCard('Desert', 'Mesas', 100)],
+  ['Level_Sea', '0 0 880 392', levelCard('Sea', 'Horizon', 20)],
+  ['Level_Volcano', '0 0 880 392', levelCard('Volcano', 'Cones', 20)],
 ];

@@ -73,6 +73,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
         [TestCase("UI/Textures/GameLogo", new[] { "" }, 712, 324, 100, 0.5f)]
         [TestCase("UI/Textures/MenuHeroes", new[] { "" }, 1056, 496, 100, 0.5f)]
+        [TestCase("UI/Textures/Level_", new[] { "Desert", "Sea", "Volcano" }, 880, 392, 100, 0.5f)]
         [TestCase("Cosmetics/Hats/Hat_", new[] { "Goggles", "Helmet", "Crown" }, 96, 96, 64, 0.5f)]
         [TestCase("Cosmetics/Gravestones/Grave_", new[] { "Wood", "Stone", "Gold" }, 96, 96, 64, 0f)]
         [TestCase("UI/Cards/Card_", new[]

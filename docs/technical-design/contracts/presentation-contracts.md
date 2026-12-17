@@ -278,7 +278,7 @@ Membership, ready và character chỉ đổi theo backend xác nhận. MatchFoun
 
 UI-004 đề xuất port `ILobbyService`, cần Khôi review trước khi làm BE-003. So với bảng trên, port thêm danh sách phòng công khai, vào bằng mã sáu ký tự, cấu hình phòng của host (màn, thể thức, công khai/riêng) và `MatchAllocated` mang địa chỉ, cổng, màn chơi. `QuickMatchAsync` vào một phòng công khai cùng thể thức hoặc mở phòng mới; tìm trận kiểu ticket và nút hủy chưa có trên UI.
 
-BE-003 gọi `LobbyHost.Use(...)` một lần trước khi menu mở. Trước đó, Editor và development build dùng phòng giả có nhãn DEMO, không bắt đầu được trận; release build ẩn nút ROOMS. `OnlineMenuFlow` đi từ đăng nhập tới danh sách phòng, phòng chờ, rồi gọi kết nối khi nhận `MatchAllocated`.
+BE-003 gọi `LobbyHost.Use(...)` một lần trước khi menu mở. Trước đó, Editor và development build dùng phòng giả có nhãn DEMO, không bắt đầu được trận; release build chỉ còn nối bằng IP. `OnlineMenuFlow` đi từ đăng nhập tới danh sách phòng, phòng chờ, rồi gọi kết nối khi nhận `MatchAllocated`.
 
 Phòng chờ khóa Ready khi người chơi chưa sở hữu tướng đang chọn và dẫn sang Shop. Backend vẫn phải tự từ chối tướng chưa sở hữu.
 
@@ -422,6 +422,12 @@ Trong First Playable, `MainMenuEntry` nối view với `ClientMenuFlow`; flow g�
 Khi thay HUD chờ, flow tắt HUD cũ trước rồi bảo đảm HUD mới có EventSystem hoạt động. `ClientPresentationRoot.ExitRequested` báo yêu cầu về menu; ClientMenuFlow xử lý session trong Arena, MatchSandbox xử lý thoát sandbox. Root không tự tạo menu flow hoặc session. HUD xóa thông báo kết quả hành động khi đổi lượt hoặc mất baseline.
 
 Khoa/Khôi/Luật cần chọn một driver cho mỗi lần chuyển, tránh NGO và local loader cùng load/unload Arena. Server chỉ có Arena trong Scene List nên không mặc định server load Login hoặc Results cho Client.
+
+### Menu chính và chọn trận offline
+
+`MainMenuView` là màn hình gốc của client; mọi màn hình khác mở phủ lên và đóng thì quay lại đây, do `MenuScreens` giữ thứ tự. Play Online mở đăng nhập và phòng; nối bằng IP và cổng nằm sau nút JOIN BY IP. Bản build chưa có lobby service thì Play Online mở thẳng màn hình nối bằng IP.
+
+`OfflineSetupScreen` chọn màn, thể thức và tướng rồi gọi `MenuSessionController.Practice`. Mọi ghế trong trận hot-seat dùng chung tướng đã chọn. Khóa màn theo thứ tự đã có trên giao diện nhưng hiện mở hết, chờ dữ liệu mở khóa của #111; chọn đối thủ AI chờ AI-001. Credits đọc `Content/UI/Credits.txt`; nội dung này phải khớp license register của DOC-001.
 
 ### Shop và Options
 

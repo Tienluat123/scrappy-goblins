@@ -9,19 +9,26 @@ namespace ScrappyGoblins.Bootstrap.UI
     {
         private readonly MenuScreens _screens;
         private readonly Action _openShop;
+        private readonly Action _openDirect;
         private readonly Action<MatchAllocation> _connect;
         private ILobbyService _lobby;
 
-        public OnlineMenuFlow(MenuScreens screens, Action openShop, Action<MatchAllocation> connect)
+        public OnlineMenuFlow(MenuScreens screens, Action openShop, Action openDirect, Action<MatchAllocation> connect)
         {
             _screens = screens;
             _openShop = openShop;
+            _openDirect = openDirect;
             _connect = connect;
         }
 
         public void Open()
         {
-            if (_screens.Top != null || LobbyHost.Current == null) return;
+            if (_screens.Top != null) return;
+            if (LobbyHost.Current == null)
+            {
+                _openDirect(); // No room service in this build yet.
+                return;
+            }
             Dispose();
             _lobby = LobbyHost.Current;
             _lobby.MatchAllocated += OnMatchAllocated;
@@ -32,6 +39,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private void OpenLogin(bool restore)
         {
             var login = _screens.Open<LoginScreen>(LoginScreen.ResourcePath);
+            login.DirectRequested += _openDirect;
             login.Closed += _screens.Close;
             login.SignedIn += () =>
             {
@@ -44,6 +52,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private void OpenLobby()
         {
             var lobby = _screens.Open<LobbyScreen>(LobbyScreen.ResourcePath);
+            lobby.DirectRequested += _openDirect;
             lobby.Closed += _screens.Close;
             lobby.Entered += () => OpenRoom(lobby);
             lobby.SignedOut += () =>

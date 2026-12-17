@@ -217,7 +217,7 @@ UI-HUD-13,Interaction Prompt,HUD,"Nhãn nút và trạng thái tương tác, bin
 UI-HUD-14,Player Action State,HUD,"Hiển thị riêng người còn hành động/đã kết thúc/bị loại trong 2v2, dùng chữ hoặc icon trạng thái chung",P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_PlayerActionState.prefab,S1,AC-UI; không nhầm kết thúc cá nhân với cả đội
 UI-HUD-15,End Turn Prompt,HUD,"Lời nhắc Enter để kết thúc hành động, dùng input hiện có; không tự thêm binding hoặc luật mới",P0,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/HUD_EndTurnPrompt.prefab,S1,AC-UI; đọc được trạng thái có quyền
 UI-MENU-01,Login,UI Screen,Field/button/thông báo trạng thái,P1,Luật,In Progress,Approved,Nút và khung từ scripts/art/menu.mjs,C/UI/Prefabs/Resources/ScrappyGoblins/UI_Login.prefab,S1,AC-UI
-UI-MENU-02,MainMenu,UI Screen,Điều hướng và logo,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/MainMenu_Panel.prefab,S1,AC-UI
+UI-MENU-02,MainMenu,UI Screen,Điều hướng và logo,P1,Luật,In Progress,Approved,"Nút, khung, logo, nhân vật và ảnh màn chơi từ scripts/art/menu.mjs",C/UI/Prefabs/Resources/ScrappyGoblins/UI_MainMenu.prefab,S1,AC-UI
 UI-MENU-03,Lobby,UI Screen,"Slot người chơi, đội, Ready",P1,Luật,In Progress,Approved,Nút và khung từ scripts/art/menu.mjs,C/UI/Prefabs/Resources/ScrappyGoblins/UI_Lobby.prefab,S1,AC-UI
 UI-MENU-04,CharacterSelection,UI Screen,"Portrait/chỉ số/mô tả kỹ năng, panel dùng trong flow hiện có",P1,Luật,In Progress,Approved,Nút và khung từ scripts/art/menu.mjs,C/UI/Prefabs/Resources/ScrappyGoblins/UI_Room.prefab,S1,AC-UI
 UI-MENU-05,Backpack,UI Screen,Ô nguyên liệu và vũ khí,P1,Luật,Backlog,Approved,Chưa chọn nguồn dùng lại,C/UI/Prefabs/Backpack_Panel.prefab,S1,AC-UI

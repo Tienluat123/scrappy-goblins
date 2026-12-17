@@ -430,7 +430,7 @@ namespace ScrappyGoblins.Tests.EditMode
             public event Action<MatchSessionSnapshot> Changed;
 
             public bool StartOnline(string address, ushort port) => false;
-            public bool StartLocal(MatchFormat format) => false;
+            public bool StartLocal(MatchFormat format, string characterId) => false;
             public bool StartTutorial() => false;
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint)
             {

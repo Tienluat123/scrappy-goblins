@@ -161,9 +161,12 @@ namespace ScrappyGoblins.Online.Networking
             Instance = null;
         }
 
+        /// <summary>The hero chosen for the local match, or null for the default of the arena.</summary>
+        public string OfflineCharacterId { get; private set; }
+
         /// <summary>Starts a hot-seat Offline Practice; the arena fills the other seats of <paramref name="format"/>.</summary>
-        public bool StartOfflinePractice(MatchFormat format = MatchFormat.OneVsOne)
-            => StartLocalSession(MatchSessionMode.OfflinePractice, format);
+        public bool StartOfflinePractice(MatchFormat format = MatchFormat.OneVsOne, string characterId = null)
+            => StartLocalSession(MatchSessionMode.OfflinePractice, format, characterId: characterId);
 
         /// <summary>Resumes an Offline Practice match from a saved checkpoint, preserving its MatchId and format.</summary>
         public bool StartOfflinePracticeFromCheckpoint(MatchCheckpointData checkpoint)
@@ -349,7 +352,7 @@ namespace ScrappyGoblins.Online.Networking
             _stateMachine.TryMarkFailed(string.IsNullOrWhiteSpace(reason) ? "Dedicated server failed." : reason);
         }
 
-        private bool StartLocalSession(MatchSessionMode mode, MatchFormat format, string matchIdOverride = null)
+        private bool StartLocalSession(MatchSessionMode mode, MatchFormat format, string matchIdOverride = null, string characterId = null)
         {
             if (!CanStartTransportSession(out string transportError))
             {
@@ -363,6 +366,7 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
+            OfflineCharacterId = characterId;
             // The session admits one seat; the arena fills the roster's other seats for hot-seat play.
             string prefix = mode == MatchSessionMode.Tutorial ? "tutorial-" : "offline-";
             string matchId = string.IsNullOrWhiteSpace(matchIdOverride)

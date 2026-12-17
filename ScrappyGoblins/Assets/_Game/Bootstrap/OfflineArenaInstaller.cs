@@ -113,7 +113,7 @@ namespace ScrappyGoblins.Bootstrap
 
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
             if (_tutorial != null) data = TutorialDirector.LongTurns(data);
-            string characterId = checkpoint != null ? checkpoint.CharacterId : _characterId;
+            string characterId = checkpoint != null ? checkpoint.CharacterId : _session.OfflineCharacterId ?? _characterId;
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
                 new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, characterId);
             // Subscribe before Start/StartFromCheckpoint so Round 1's first TurnStartedEvent saves immediately.

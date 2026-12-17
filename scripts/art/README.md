@@ -13,7 +13,7 @@ Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu, rương, 
 | `bosses.mjs` | Boss nhỏ và boss lớn |
 | `abilities.mjs` | Vật thể của kỹ năng (tường khiên, ụ súng, hình nộm), Meteor, Power Ring và icon kỹ năng |
 | `effects.mjs` | Khung hình của hiệu ứng: nổ, keo, nam châm, luồng gió, tia lửa, chớp nòng, trúng đòn, đất bụi |
-| `menu.mjs` | Logo, nền nút và khung 9-slice, nhóm nhân vật của menu chính |
+| `menu.mjs` | Logo, nền nút và khung 9-slice, nhóm nhân vật của menu chính, ảnh ba màn chơi |
 | `lib.mjs` | Nét vẽ dùng chung của boss, vũ khí và vật phẩm |
 | `build-art.mjs` | Xuất PNG và `anchors.json` |
 | `anchors.json` | Vị trí và góc của đỉnh đầu và bàn tay cầm ở từng frame, nguồn của đường `HatAnchor` và `WeaponGrip` trong clip |

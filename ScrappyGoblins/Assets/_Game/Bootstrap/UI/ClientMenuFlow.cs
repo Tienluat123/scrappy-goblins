@@ -21,7 +21,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private OnlineMenuFlow _online;
         private string _desiredScene;
         private Coroutine _loadRoutine;
-        private int _level; // Kept while matches run, so the menu comes back to the level last played.
+        private readonly OfflineSetup _offline = new OfflineSetup();
         public static ClientMenuFlow EnsureInstance()
         {
 #if UNITY_SERVER
@@ -43,7 +43,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _controller = new MenuSessionController(new SessionAdapter(MatchSessionManager.EnsureInstance()), Navigate, PersistentDataHost.Current);
             _controller.Changed += Render;
             _screens = new MenuScreens(() => _menu != null ? _menu.gameObject : null);
-            _online = new OnlineMenuFlow(_screens, ShowShop,
+            _online = new OnlineMenuFlow(_screens, ShowShop, OpenConnect,
                 match => _controller.Connect(match.Address, match.Port.ToString(CultureInfo.InvariantCulture), match.ArenaId));
             SceneManager.sceneLoaded += OnSceneLoaded;
             ClientPresentationRoot.Installed += OnClientInstalled;
@@ -54,39 +54,79 @@ namespace ScrappyGoblins.Bootstrap.UI
         {
             Detach(_menu);
             _menu = menu;
-            _menu.OnlineRequested += Connect;
-            _menu.RoomsRequested += _online.Open;
-            _menu.LocalRequested += Practice;
-            _menu.ResumeRequested += ResumeOffline;
-            _menu.CancelRequested += ReturnToMenu;
+            _menu.OfflineRequested += OpenOffline;
+            _menu.OnlineRequested += _online.Open;
+            _menu.TutorialRequested += StartTutorial;
             _menu.ShopRequested += OpenShop;
             _menu.OptionsRequested += OpenOptions;
-            _menu.TutorialRequested += StartTutorial;
+            _menu.CreditsRequested += OpenCredits;
+            _menu.QuitRequested += Quit;
+            _menu.CancelRequested += ReturnToMenu;
+            _menu.Bind(ShopHost.Current);
             _menu.ShowTutorial(TutorialLessons.CanContinue(PersistentDataHost.Current?.LoadTutorialProgress().Value));
-            _menu.ShowRooms(LobbyHost.Current != null);
-            _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
 
         public void Detach(MainMenuView menu)
         {
             if (menu == null || _menu != menu) return;
-            _menu.OnlineRequested -= Connect; _menu.RoomsRequested -= _online.Open;
-            _menu.LocalRequested -= Practice; _menu.ResumeRequested -= ResumeOffline;
-            _menu.CancelRequested -= ReturnToMenu;
-            _menu.ShopRequested -= OpenShop; _menu.OptionsRequested -= OpenOptions;
-            _menu.TutorialRequested -= StartTutorial;
+            _menu.OfflineRequested -= OpenOffline; _menu.OnlineRequested -= _online.Open;
+            _menu.TutorialRequested -= StartTutorial; _menu.ShopRequested -= OpenShop;
+            _menu.OptionsRequested -= OpenOptions; _menu.CreditsRequested -= OpenCredits;
+            _menu.QuitRequested -= Quit; _menu.CancelRequested -= ReturnToMenu;
             _menu = null;
         }
 
-        private void Connect(string address, string port) => _controller.Connect(address, port);
-        private void Practice(MatchFormat format, int level)
-        {
-            _level = level;
-            _controller.Practice(format, MenuSessionController.ArenaScenes[level]);
-        }
-        private void ResumeOffline() => _controller.ResumeOffline();
         private void StartTutorial() => _controller.Tutorial();
+
+        private void OpenOffline()
+        {
+            if (_screens.Top != null) return;
+            var setup = _screens.Open<OfflineSetupScreen>(OfflineSetupScreen.ResourcePath);
+            setup.Closed += _screens.Close;
+            setup.ShopRequested += ShowShop;
+            setup.Started += () =>
+            {
+                _screens.CloseAll();
+                _controller.Practice(_offline.Format, MenuSessionController.ArenaScenes[_offline.Level], _offline.HeroId);
+            };
+            setup.ContinueRequested += () =>
+            {
+                _screens.CloseAll();
+                _controller.ResumeOffline();
+            };
+            // Every level is open until the save records which ones were won (#111).
+            setup.Bind(new OfflineSetupPresenter(_offline, ShopHost.Current, _ => true), MenuSessionController.ArenaNames, HasCheckpoint());
+        }
+
+        private static bool HasCheckpoint()
+            => PersistentDataHost.Current?.LoadOfflineCheckpoint().Status == SaveLoadStatus.Loaded;
+
+        private void OpenConnect()
+        {
+            var connect = _screens.Open<ConnectScreen>(ConnectScreen.ResourcePath);
+            connect.Closed += _screens.Close;
+            connect.ConnectRequested += (address, port) =>
+            {
+                _controller.Connect(address, port);
+                if (_controller.IsError) connect.ShowError(_controller.Message);
+                else _screens.CloseAll();
+            };
+        }
+
+        private void OpenCredits()
+        {
+            if (_screens.Top == null) _screens.Open<CreditsScreen>(CreditsScreen.ResourcePath).Closed += _screens.Close;
+        }
+
+        private static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
 
         /// <summary>Opens over the menu and returns to it.</summary>
         public void OpenShop()
@@ -202,7 +242,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             public event Action<MatchSessionSnapshot> Changed
             { add => _manager.SessionChanged += value; remove => _manager.SessionChanged -= value; }
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
-            public bool StartLocal(MatchFormat format) => _manager.StartOfflinePractice(format);
+            public bool StartLocal(MatchFormat format, string characterId) => _manager.StartOfflinePractice(format, characterId);
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool StartTutorial() => _manager.StartTutorial();
             public bool Stop(string reason) => _manager.StopSession(reason);

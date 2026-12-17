@@ -14,7 +14,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         SessionAssignment Assignment { get; }
         event Action<MatchSessionSnapshot> Changed;
         bool StartOnline(string address, ushort port);
-        bool StartLocal(MatchFormat format);
+        bool StartLocal(MatchFormat format, string characterId);
         bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint);
         bool StartTutorial();
         bool Stop(string reason);
@@ -46,7 +46,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private bool _disposed;
         private MatchSessionMode _requestedMode;
         private string _arena = ArenaScene;
-        public string Message { get; private set; } = "Connect to a server or start a local practice session.";
+        public string Message { get; private set; } = string.Empty;
         public bool Busy { get; private set; }
         public bool IsError { get; private set; }
         public event Action Changed;
@@ -82,12 +82,12 @@ namespace ScrappyGoblins.Bootstrap.UI
         }
 
         /// <summary>Hot-seat Offline Practice: every seat of <paramref name="format"/> shares this screen.</summary>
-        public void Practice(MatchFormat format = MatchFormat.OneVsOne, string arena = ArenaScene)
+        public void Practice(MatchFormat format = MatchFormat.OneVsOne, string arena = ArenaScene, string characterId = null)
         {
             if (_disposed || Busy || _session.Current.IsActive) return;
             if (!IsArena(arena)) throw new ArgumentException($"'{arena}' is not a level.", nameof(arena));
             _arena = arena;
-            Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format));
+            Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format, characterId));
         }
 
         /// <summary>Starts the tutorial; the scene itself goes to the last checkpoint.</summary>
@@ -148,7 +148,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _requested = _arenaRequested = false;
             _requestedMode = MatchSessionMode.None;
             _session.Stop("return to menu");
-            Show("Session stopped. Choose how to play.", false, false);
+            Show(string.Empty, false, false);
             if (returnToMenu) _navigate(MenuScene);
         }
 

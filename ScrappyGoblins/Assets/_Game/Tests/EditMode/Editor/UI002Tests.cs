@@ -124,13 +124,13 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public bool StartOnline(string address, ushort port)
             { Starts++; Set(MatchSessionMode.OnlineClient, MatchSessionState.Starting); return true; }
             public MatchFormat LocalFormat;
-            public bool StartLocal(MatchFormat format)
+            public bool StartLocal(MatchFormat format, string characterId)
             {
                 Starts++; LocalFormat = format; Set(MatchSessionMode.OfflinePractice, MatchSessionState.Starting);
                 if (AdmitImmediately) Admit();
                 return true;
             }
-            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => StartLocal(checkpoint.Format);
+            public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => StartLocal(checkpoint.Format, checkpoint.CharacterId);
             public bool StartTutorial()
             {
                 Starts++; Set(MatchSessionMode.Tutorial, MatchSessionState.Starting);
