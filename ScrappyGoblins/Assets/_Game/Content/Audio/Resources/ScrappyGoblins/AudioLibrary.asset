@@ -180,5 +180,8 @@ MonoBehaviour:
   - ArenaId: Arena_Volcano
     Base: {fileID: 8300000, guid: 624c484f3cd3d42ceb27c53aad4c7fbe, type: 3}
     Intense: {fileID: 8300000, guid: d56beb22b6fac4669836e219db8f0f58, type: 3}
+  - ArenaId: Arena_Tutorial
+    Base: {fileID: 8300000, guid: 6e850e2d399f642268135bebca15292f, type: 3}
+    Intense: {fileID: 8300000, guid: af242eca0c67a45e7b175fab3d4fe6cd, type: 3}
   _musicVolume: 0.6
   _intenseFromRound: 8

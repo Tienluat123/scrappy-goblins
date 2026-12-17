@@ -16,6 +16,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         bool StartOnline(string address, ushort port);
         bool StartLocal(MatchFormat format);
         bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint);
+        bool StartTutorial();
         bool Stop(string reason);
     }
 
@@ -27,7 +28,11 @@ namespace ScrappyGoblins.Bootstrap.UI
         public const string ArenaScene = "Arena_Desert";
         public static readonly string[] ArenaScenes = { ArenaScene, "Arena_Sea", "Arena_Volcano" };
         public static readonly string[] ArenaNames = { "Desert", "Sea", "Volcano" };
+        /// <summary>Not a level: it is missing from the level list and only the tutorial loads it.</summary>
+        public const string TutorialScene = "Arena_Tutorial";
         public static bool IsArena(string scene) => Array.IndexOf(ArenaScenes, scene) >= 0;
+        /// <summary>A scene that shows the match HUD.</summary>
+        public static bool HasMatch(string scene) => scene == TutorialScene || IsArena(scene);
         private readonly IMenuSession _session;
         private readonly Action<string> _navigate;
         private readonly IPersistentDataService _persistence;
@@ -78,6 +83,14 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (!IsArena(arena)) throw new ArgumentException($"'{arena}' is not a level.", nameof(arena));
             _arena = arena;
             Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format));
+        }
+
+        /// <summary>Starts the tutorial; the scene itself goes to the last checkpoint.</summary>
+        public void Tutorial()
+        {
+            if (_disposed || Busy || _session.Current.IsActive) return;
+            _arena = TutorialScene;
+            Begin(MatchSessionMode.Tutorial, _session.StartTutorial);
         }
 
         /// <summary>Resumes the last saved Offline Practice checkpoint in its recorded arena scene.</summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Bootstrap.Tutorial;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
@@ -39,6 +40,7 @@ namespace ScrappyGoblins.Bootstrap
         private MatchSessionMode _sessionMode;
         private TeamId _ownTeam;
         private bool _eventsBound;
+        private TutorialDirector _tutorial;
         public LocalHotseatMatch Match { get; private set; }
         public HotseatClient Client { get; private set; }
         public long NowMs => (long)(Time.timeAsDouble * 1000);
@@ -69,11 +71,14 @@ namespace ScrappyGoblins.Bootstrap
             MatchCheckpointData checkpoint = mode == MatchSessionMode.OfflinePractice
                 ? _session.ConsumePendingOfflineCheckpoint()
                 : null;
+            // Only the tutorial scene has one; any other arena plays a Tutorial session as a plain match.
+            if (mode == MatchSessionMode.Tutorial && TryGetComponent(out _tutorial)) _tutorial.Prepare(PersistentDataHost.Current);
 
             int seatCount = own.Format == MatchFormat.TwoVsTwo ? 4 : 2;
             if (_spawnPoints.Length < seatCount) throw new InvalidOperationException($"Arena needs {seatCount} spawn points.");
             if (_goblinPrefab == null) throw new InvalidOperationException("Arena has no goblin prefab.");
             var seats = new List<LocalSeat>(seatCount);
+            LocalSeat ownSeat = null;
             for (int index = 0; index < seatCount; index++)
             {
                 // Same seat → player/team/actor rule as MatchRoster; the session's own seat keeps its revision.
@@ -82,7 +87,7 @@ namespace ScrappyGoblins.Bootstrap
                     ? new PlayerState(own.PlayerId, null, own.Team, own.ActorId)
                     : new PlayerState(index + 1, null, index % 2 == 0 ? TeamId.TeamA : TeamId.TeamB, (ulong)(index + 1));
 
-                Vector3 spawnPos = _spawnPoints[index].position;
+                Vector3 spawnPos = _tutorial != null ? _tutorial.SpawnOf(isOwn) : _spawnPoints[index].position;
                 if (checkpoint != null)
                 {
                     foreach (GoblinCheckpointData g in checkpoint.Goblins)
@@ -97,7 +102,9 @@ namespace ScrappyGoblins.Bootstrap
 
                 GoblinMotor goblin = Instantiate(_goblinPrefab, spawnPos, Quaternion.identity, _characters);
                 goblin.name = $"Goblin_{player.TeamId}_{player.ActorId}";
-                seats.Add(new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1));
+                var seat = new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1);
+                seats.Add(seat);
+                if (isOwn) ownSeat = seat;
             }
             if (checkpoint != null && !string.Equals(checkpoint.ArenaId, _arenaId, StringComparison.Ordinal))
             {
@@ -105,6 +112,7 @@ namespace ScrappyGoblins.Bootstrap
             }
 
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
+            if (_tutorial != null) data = TutorialDirector.LongTurns(data);
             string characterId = checkpoint != null ? checkpoint.CharacterId : _characterId;
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
                 new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, characterId);
@@ -112,7 +120,8 @@ namespace ScrappyGoblins.Bootstrap
             Match.Gameplay.Events.EventReceived += OnMatchEvent;
             _eventsBound = true;
             // Install before Start: round 1's TurnStarted is raised inside Match.Start.
-            Client = new HotseatClient(Match, _camera != null ? _camera : Camera.main, _arenaBounds);
+            Client = new HotseatClient(Match, _camera != null ? _camera : Camera.main, _arenaBounds,
+                _tutorial != null ? ownSeat : null);
 
             if (checkpoint != null)
             {
@@ -122,6 +131,7 @@ namespace ScrappyGoblins.Bootstrap
             {
                 Match.Start("offline-practice-start");
             }
+            if (_tutorial != null) _tutorial.Begin(Match, Client, ownSeat);
         }
 
         public bool SaveCheckpointNow()
@@ -167,7 +177,7 @@ namespace ScrappyGoblins.Bootstrap
                             persistence.ClearOfflineCheckpoint();
                         }
                     }
-                    else if (_sessionMode == MatchSessionMode.Tutorial && !technicalFailure)
+                    else if (_sessionMode == MatchSessionMode.Tutorial && ended.Result.WinnerTeamId == _ownTeam)
                     {
                         persistence.MarkTutorialCompletedOffline();
                     }
@@ -185,7 +195,11 @@ namespace ScrappyGoblins.Bootstrap
                 || snapshot.State == MatchSessionState.Idle) Release();
         }
 
-        private void FixedUpdate() => Match?.Tick();
+        private void FixedUpdate()
+        {
+            Match?.Tick();
+            if (_tutorial != null) _tutorial.Tick();
+        }
 
         private void Update() => Client?.Update();
 
@@ -199,6 +213,7 @@ namespace ScrappyGoblins.Bootstrap
                 match.Gameplay.Events.EventReceived -= OnMatchEvent;
                 _eventsBound = false;
             }
+            if (_tutorial != null) _tutorial.End();
             try { client?.Dispose(); }
             finally { match?.Dispose(); }
         }

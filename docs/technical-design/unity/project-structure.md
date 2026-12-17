@@ -55,7 +55,7 @@ Assets/
 │   │   ├── Characters/     Bruiser/, Tinkerer/, Sneak/, Shared/
 │   │   │                  Digger/ (dự kiến)
 │   │   ├── Weapons/        Light/, Heavy/, Tools/
-│   │   ├── Arenas/         Shared/, Prototype/, Desert/, Sea/, Volcano/, Sandbox/
+│   │   ├── Arenas/         Shared/, Prototype/, Desert/, Sea/, Volcano/, Training/, Sandbox/
 │   │   ├── Items/          Scrap/, SupplyCrate/, GoldChest/
 │   │   │                  Materials/ (dự kiến cho MAT-02–07)
 │   │   ├── Environment/    Boss/, Meteor/, PowerRing/

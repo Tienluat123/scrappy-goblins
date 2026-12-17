@@ -267,17 +267,20 @@ namespace ScrappyGoblins.Bootstrap
     public sealed class HotseatClient : IDisposable
     {
         private readonly LocalHotseatMatch _match;
+        private readonly bool _fixedSeat;
         private bool _swap;
         private bool _disposed;
         public ClientPresentationRoot Root { get; private set; }
         public LocalSeat Controlled { get; private set; }
 
-        public HotseatClient(LocalHotseatMatch match, Camera output, Rect arenaViewBounds)
+        /// <param name="onlySeat">When set, the keyboard stays with this seat and the screen speaks to its player.</param>
+        public HotseatClient(LocalHotseatMatch match, Camera output, Rect arenaViewBounds, LocalSeat onlySeat = null)
         {
             _match = match ?? throw new ArgumentNullException(nameof(match));
-            Controlled = match.ActiveSeat();
+            _fixedSeat = onlySeat != null;
+            Controlled = onlySeat ?? match.ActiveSeat();
             Root = ClientPresentationRoot.Install(Controlled.Composition, match.Data, Controlled.Identity,
-                Controlled.Player.PlayerId, output, arenaViewBounds, sharedScreen: true);
+                Controlled.Player.PlayerId, output, arenaViewBounds, sharedScreen: !_fixedSeat);
             var views = new List<GoblinView>();
             foreach (LocalSeat seat in match.Seats)
                 if (seat.Goblin.TryGetComponent(out GoblinView view))
@@ -297,7 +300,7 @@ namespace ScrappyGoblins.Bootstrap
         /// <summary>Call once per frame; the swap waits for the frame after the commit that raised the change.</summary>
         public void Update()
         {
-            if (_disposed || !_swap) return;
+            if (_disposed || _fixedSeat || !_swap) return;
             _swap = false;
             LocalSeat seat = _match.ActiveSeat(Controlled);
             if (seat == Controlled || Root == null) return;

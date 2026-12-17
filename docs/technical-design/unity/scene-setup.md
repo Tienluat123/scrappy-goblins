@@ -16,6 +16,7 @@ Cả 12 scene nằm trong `ScrappyGoblins/Assets/_Game/Scenes/`:
 | Arenas/Arena_Desert.unity | Màn 1, Sa mạc; màn mặc định và là màn duy nhất Dedicated Server đang dùng | Luật |
 | Arenas/Arena_Sea.unity | Màn 2, Biển; chọn được khi chơi local | Luật |
 | Arenas/Arena_Volcano.unity | Màn 3, Núi lửa; chọn được khi chơi local | Luật |
+| Arenas/Arena_Tutorial.unity | Bãi tập của phần hướng dẫn, mở bằng nút TUTORIAL; không nằm trong danh sách màn | Luật |
 | Menus/Results.unity | Giao diện kết quả mẫu | Luật |
 | Sandbox/Sandbox_Movement.unity | Thử movement, vật lý, pickup và bổ sung Energy/input sau này | Khoa |
 | Sandbox/Sandbox_Combat.unity | Thử vật lý đạn, sau đó bổ sung ngắm và sát thương | Khoa |
@@ -96,6 +97,8 @@ Nền nhiều lớp dùng `ParallaxLayer`, `Distance` càng lớn thì lớp cà
 
 Thời tiết nằm trong `[World]/Weather`, mỗi màn một prefab `Weather_Desert`, `Weather_Sea` hoặc `Weather_Volcano`; trong scene chỉ gán thêm `Camera`. `WeatherView` nhận round và gió từ `ClientPresentationRoot`: ô X, Y, Z của `Density` và `Drift` là mức nhẹ, vừa, mạnh, `Stage Rounds` là round bắt đầu mức vừa và mạnh. Phần này chỉ để nhìn, không đổi gió hay damage, và không chạy trên Dedicated Server.
 
+Riêng `Arena_Tutorial` chỉ chơi offline nên không có `OnlineArenaInstaller`, thời tiết và `[Level]`. `TutorialDirector` trên `[Gameplay]` giữ chỗ đứng của từng bài trong `[Lessons]`; thứ tự và lời hướng dẫn nằm ở `TutorialLessons.cs`. Số `Stage` là số được lưu trong `TutorialProgressData`, nên không đổi số của bài đã có. `Stage` 3 (nhặt đồ) và 4 (chế tạo) đang để trống, chờ #47 và #48.
+
 `Background_Scenery` vẽ vách hang và phần trang trí phía sau như xương sườn robot, cột buồm, xích. Hình tối màu này không va chạm; chỉ phần trong `Shape` là đất.
 
 `ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở, mực nước sau từng lần thủy triều và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
@@ -124,7 +127,7 @@ CollectTrigger loại mọi layer trừ Player, giới hạn Contact Capture và
 
 ## Danh sách scene trong bản build
 
-Global Scene List là danh sách chung cho Client, cả chín scene đều bật:
+Global Scene List là danh sách chung cho Client, cả mười scene đều bật:
 
 | Index | Scene |
 | --- | --- |
@@ -137,6 +140,7 @@ Global Scene List là danh sách chung cho Client, cả chín scene đều bật
 | 6 | Arena_Sea |
 | 7 | Arena_Volcano |
 | 8 | Results |
+| 9 | Arena_Tutorial |
 
 Từ M02-TEST-002, MainMenu đứng ở index 0 vì Bootstrap chưa có script nạp scene tiếp theo nên bản build client dừng ở màn hình trống; khi Bootstrap có luồng Bootstrap → Login → MainMenu thì đưa Bootstrap trở lại index 0. Client_Windows, Client_macOS và Client_Linux tắt Override Global Scene List để dùng danh sách chung. Server_Linux bật override và chỉ có Arena_Desert ở index 0. Server_Linux khởi động qua `DedicatedServerBootstrap` (NET-002, xem [dedicated-server-setup.md](dedicated-server-setup.md)) mà không sửa scene arena.
 
