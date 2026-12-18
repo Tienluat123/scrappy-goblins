@@ -1,0 +1,222 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68e0df9a824904a088431d8eb15addb5, type: 3}
+  m_Name: VfxLibrary
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.VFX.VfxLibrary
+  _effects:
+  - Id: 1
+    Frames:
+    - {fileID: -1668226706119857623, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    - {fileID: -8902585049248957596, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    - {fileID: 3432458296187470739, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    - {fileID: -1837151135236084763, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    - {fileID: 467596984399086280, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    - {fileID: 7245298677861591566, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    - {fileID: -5867108728249923408, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 2
+    Frames:
+    - {fileID: -7935957951999659624, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    - {fileID: -7354564758788670127, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    - {fileID: 3670703477487577608, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    - {fileID: -6073887419998333574, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    - {fileID: -7420755662309073917, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    - {fileID: -7373798101388541278, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    - {fileID: -8949993449230020135, guid: ac2f623fab18b4cf5b41ac2197d6f5c6, type: 3}
+    FramesPerSecond: 14
+    Scale: 1
+  - Id: 3
+    Frames:
+    - {fileID: 3368667932140440096, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    - {fileID: -4514618724018189880, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    - {fileID: -791677341291713645, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    - {fileID: -1091547113049139382, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    - {fileID: -3009808365511899282, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    - {fileID: -5949762818673592519, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    - {fileID: 3385902614043148885, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 4
+    Frames:
+    - {fileID: -2415379991271053965, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    - {fileID: -2601721854170326792, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    - {fileID: 4973888837008090627, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    - {fileID: 4417250966341018994, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    - {fileID: 8542963639842495476, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    - {fileID: -1881170741158270619, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    - {fileID: 5476812538352106589, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 5
+    Frames:
+    - {fileID: -4523201214410436585, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    - {fileID: -3861275598762723136, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    - {fileID: 3329176314745080221, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    - {fileID: 8521835442176075463, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    - {fileID: 8018215516062076191, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    - {fileID: -1696357630753278116, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    - {fileID: 245637652483938246, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 6
+    Frames:
+    - {fileID: -7668656989239806453, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    - {fileID: 8000056890993488283, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    - {fileID: -876073963151087008, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    - {fileID: 5945301648604267935, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    - {fileID: 6794021802251744759, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    - {fileID: 6870475135745861297, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    - {fileID: -6385633900182672170, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 10
+    Frames:
+    - {fileID: -4214874209979498031, guid: 3b96f6f49cf734298a6084a62e519888, type: 3}
+    - {fileID: 251871375352687221, guid: 3b96f6f49cf734298a6084a62e519888, type: 3}
+    - {fileID: 5063393867768571626, guid: 3b96f6f49cf734298a6084a62e519888, type: 3}
+    FramesPerSecond: 24
+    Scale: 1
+  - Id: 11
+    Frames:
+    - {fileID: 3992829911247151401, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
+    - {fileID: 6481527841000939589, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
+    - {fileID: -1087497831791425148, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
+    - {fileID: -2909653222290060665, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
+    - {fileID: -8909143994569885292, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 12
+    Frames:
+    - {fileID: -8380392599083891194, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
+    - {fileID: 2513270974586016625, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
+    - {fileID: -4361893011824943536, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
+    - {fileID: 3976168139106978928, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
+    FramesPerSecond: 20
+    Scale: 1
+  - Id: 13
+    Frames:
+    - {fileID: 1813978609571329657, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
+    - {fileID: -7575988170598135393, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
+    - {fileID: -8074813064263900232, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
+    - {fileID: -5381599026686620397, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+  - Id: 20
+    Frames:
+    - {fileID: 4457663794195168306, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
+    - {fileID: -5364657433725072944, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
+    - {fileID: -4947864620551752270, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
+    - {fileID: 8733631668352107246, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
+    FramesPerSecond: 16
+    Scale: 1
+  - Id: 21
+    Frames:
+    - {fileID: -7331653458233764394, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
+    - {fileID: 7252809430802225111, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
+    - {fileID: 2691288367594598681, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
+    - {fileID: 6806368357428132507, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
+    - {fileID: 7349520135090233679, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
+    FramesPerSecond: 14
+    Scale: 1
+  - Id: 30
+    Frames:
+    - {fileID: -2806852335527442378, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
+    - {fileID: -401508543968496785, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
+    - {fileID: -1012142723544495899, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
+    - {fileID: 7642871783319117174, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
+    - {fileID: 1493516123765895726, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
+    FramesPerSecond: 12
+    Scale: 1
+  - Id: 31
+    Frames:
+    - {fileID: -864184588271081616, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
+    - {fileID: 3952114707647691904, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
+    - {fileID: -5469076914441804142, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
+    - {fileID: 6457619347144247404, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
+    - {fileID: -5987255593898377157, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
+    - {fileID: 373246292401696749, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
+    FramesPerSecond: 10
+    Scale: 1
+  _weapons:
+  - WeaponId: slingshot
+    Fire: 0
+    Trail: 0
+    Explosion: 1
+    ExplosionScale: 1.4
+    Shake: 0
+  - WeaponId: scrap-bomb
+    Fire: 0
+    Trail: 13
+    Explosion: 1
+    ExplosionScale: 1.43
+    Shake: 0.25
+  - WeaponId: bouncy-grenade
+    Fire: 0
+    Trail: 13
+    Explosion: 1
+    ExplosionScale: 1.71
+    Shake: 0.28
+  - WeaponId: scrap-shotgun
+    Fire: 10
+    Trail: 0
+    Explosion: 1
+    ExplosionScale: 1.4
+    Shake: 0
+  - WeaponId: saw-disc
+    Fire: 12
+    Trail: 0
+    Explosion: 1
+    ExplosionScale: 1.4
+    Shake: 0
+  - WeaponId: scrap-mine
+    Fire: 0
+    Trail: 0
+    Explosion: 1
+    ExplosionScale: 1.43
+    Shake: 0.25
+  - WeaponId: air-blaster
+    Fire: 11
+    Trail: 0
+    Explosion: 1
+    ExplosionScale: 1.4
+    Shake: 0
+  - WeaponId: glue-bomb
+    Fire: 0
+    Trail: 0
+    Explosion: 3
+    ExplosionScale: 1
+    Shake: 0.05
+  - WeaponId: rusty-rocket
+    Fire: 10
+    Trail: 13
+    Explosion: 2
+    ExplosionScale: 1.4
+    Shake: 0.45
+  - WeaponId: cluster-bomb
+    Fire: 0
+    Trail: 13
+    Explosion: 1
+    ExplosionScale: 1.14
+    Shake: 0.2
+  - WeaponId: drill-rocket
+    Fire: 10
+    Trail: 13
+    Explosion: 1
+    ExplosionScale: 1.43
+    Shake: 0.28
+  - WeaponId: magnet-bomb
+    Fire: 0
+    Trail: 0
+    Explosion: 4
+    ExplosionScale: 1.43
+    Shake: 0.25
