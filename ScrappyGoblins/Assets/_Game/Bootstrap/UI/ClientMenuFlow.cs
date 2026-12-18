@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Globalization;
 using ScrappyGoblins.Bootstrap.Tutorial;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Presentation.UI;
@@ -16,7 +17,8 @@ namespace ScrappyGoblins.Bootstrap.UI
         private MenuSessionController _controller = null;
         private MainMenuView _menu;
         private MatchHudView _waiting;
-        private GameObject _screen;
+        private MenuScreens _screens;
+        private OnlineMenuFlow _online;
         private string _desiredScene;
         private Coroutine _loadRoutine;
         private int _level; // Kept while matches run, so the menu comes back to the level last played.
@@ -40,6 +42,9 @@ namespace ScrappyGoblins.Bootstrap.UI
             DontDestroyOnLoad(gameObject);
             _controller = new MenuSessionController(new SessionAdapter(MatchSessionManager.EnsureInstance()), Navigate, PersistentDataHost.Current);
             _controller.Changed += Render;
+            _screens = new MenuScreens(() => _menu != null ? _menu.gameObject : null);
+            _online = new OnlineMenuFlow(_screens, ShowShop,
+                match => _controller.Connect(match.Address, match.Port.ToString(CultureInfo.InvariantCulture), match.ArenaId));
             SceneManager.sceneLoaded += OnSceneLoaded;
             ClientPresentationRoot.Installed += OnClientInstalled;
 #endif
@@ -50,6 +55,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             Detach(_menu);
             _menu = menu;
             _menu.OnlineRequested += Connect;
+            _menu.RoomsRequested += _online.Open;
             _menu.LocalRequested += Practice;
             _menu.ResumeRequested += ResumeOffline;
             _menu.CancelRequested += ReturnToMenu;
@@ -57,6 +63,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.OptionsRequested += OpenOptions;
             _menu.TutorialRequested += StartTutorial;
             _menu.ShowTutorial(TutorialLessons.CanContinue(PersistentDataHost.Current?.LoadTutorialProgress().Value));
+            _menu.ShowRooms(LobbyHost.Current != null);
             _menu.ShowLevels(MenuSessionController.ArenaNames, _level);
             Render();
         }
@@ -64,8 +71,9 @@ namespace ScrappyGoblins.Bootstrap.UI
         public void Detach(MainMenuView menu)
         {
             if (menu == null || _menu != menu) return;
-            _menu.OnlineRequested -= Connect; _menu.LocalRequested -= Practice;
-            _menu.ResumeRequested -= ResumeOffline; _menu.CancelRequested -= ReturnToMenu;
+            _menu.OnlineRequested -= Connect; _menu.RoomsRequested -= _online.Open;
+            _menu.LocalRequested -= Practice; _menu.ResumeRequested -= ResumeOffline;
+            _menu.CancelRequested -= ReturnToMenu;
             _menu.ShopRequested -= OpenShop; _menu.OptionsRequested -= OpenOptions;
             _menu.TutorialRequested -= StartTutorial;
             _menu = null;
@@ -83,35 +91,20 @@ namespace ScrappyGoblins.Bootstrap.UI
         /// <summary>Opens over the menu and returns to it.</summary>
         public void OpenShop()
         {
-            if (_screen != null) return;
-            ShopScreen shop = OpenScreen<ShopScreen>(ShopScreen.ResourcePath);
-            shop.Closed += CloseScreen;
+            if (_screens.Top == null) ShowShop();
+        }
+
+        private void ShowShop()
+        {
+            ShopScreen shop = _screens.Open<ShopScreen>(ShopScreen.ResourcePath);
+            shop.Closed += _screens.Close;
             shop.Bind(ShopHost.Current);
         }
 
         /// <summary>Opens over the menu and returns to it.</summary>
         public void OpenOptions()
         {
-            if (_screen != null) return;
-            OpenScreen<OptionsScreen>(OptionsScreen.ResourcePath).Closed += CloseScreen;
-        }
-
-        private T OpenScreen<T>(string path) where T : MonoBehaviour
-        {
-            var prefab = Resources.Load<GameObject>(path);
-            if (prefab == null) throw new InvalidOperationException("Missing Resources/" + path + ".prefab.");
-            _screen = Instantiate(prefab);
-            if (_menu != null) _menu.gameObject.SetActive(false); // The menu under it must not take the keyboard.
-            return _screen.GetComponent<T>();
-        }
-
-        private void CloseScreen()
-        {
-            if (_screen == null) return;
-            _screen.SetActive(false);
-            Destroy(_screen);
-            _screen = null;
-            if (_menu != null) _menu.gameObject.SetActive(true);
+            if (_screens.Top == null) _screens.Open<OptionsScreen>(OptionsScreen.ResourcePath).Closed += _screens.Close;
         }
 
         private void Render()
@@ -194,7 +187,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         {
             if (_instance != this) return;
             Detach(_menu);
-            _controller.Changed -= Render; _controller.Dispose();
+            _controller.Changed -= Render; _controller.Dispose(); _online.Dispose();
             SceneManager.sceneLoaded -= OnSceneLoaded;
             ClientPresentationRoot.Installed -= OnClientInstalled;
             _instance = null;

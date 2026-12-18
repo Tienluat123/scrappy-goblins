@@ -44,8 +44,7 @@ Nếu chạy `docker compose` khi chưa tạo file `.env`, Docker Compose sẽ d
 
 ### Follow-up
 
-Unity mặc định `insecureHttpOption=0` chặn HTTP thuần tới Nakama (`http://`). Task xác thực đầu tiên
-phải xử lý việc này: chỉ cho phép HTTP trong development build, release build dùng HTTPS.
+Unity mặc định `insecureHttpOption=0` chặn HTTP thuần tới Nakama (`http://`). Từ `BE-002`, `PlayerSettings` dùng `insecureHttpOption=1` (`DevelopmentOnly`): chỉ cho phép HTTP trong Editor và Development Build để thử với Docker cục bộ, còn Release Build vẫn bắt buộc HTTPS.
 
 ## Thứ tự khởi động, Migration và các Endpoint
 
@@ -63,7 +62,7 @@ Khi khởi chạy project Docker Compose `scrappy-goblins-backend`, các contain
 | Nakama Admin Console | `http://127.0.0.1:7351` | Giao diện quản trị web (đăng nhập bằng `NAKAMA_CONSOLE_USER` / `NAKAMA_CONSOLE_PASSWORD` trong `.env`) |
 | PostgreSQL | `127.0.0.1:5432` | Kết nối công cụ kiểm tra DB cục bộ (container nội bộ luôn giao tiếp qua `postgres:5432`) |
 
-Các cổng TCP `7349`–`7351` và `5432` hoàn toàn tách biệt với cổng `UDP 7777` của Unity Match Server đã quy định ở bước `NET-001`. Trong Unity `PlayerSettings`, `insecureHttpOption` vẫn giữ giá trị mặc định `0` theo [cấu hình project](project-settings.md); môi trường triển khai thực tế sau này cần đi qua HTTPS, còn khi phát triển cục bộ với Docker HTTP sẽ cấu hình chính sách phù hợp theo phạm vi Editor/Development Build.
+Các cổng TCP `7349`–`7351` và `5432` hoàn toàn tách biệt với cổng `UDP 7777` của Unity Match Server đã quy định ở bước `NET-001`. Trong Unity `PlayerSettings`, `insecureHttpOption` đặt ở mức `1` (`DevelopmentOnly`) để Editor và Development Build kết nối được Nakama cục bộ qua HTTP, còn môi trường triển khai và Release Build vẫn bắt buộc HTTPS.
 
 ## Hướng dẫn khởi chạy, dừng và kiểm tra lưu trữ bền vững
 

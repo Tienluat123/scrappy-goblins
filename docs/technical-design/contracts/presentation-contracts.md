@@ -256,7 +256,7 @@ Luật viết giao diện, adapter MOD-20/22 của Khôi cung cấp operation lo
 
 Form thể hiện idle, pending, success và failure. Login thất bại giữ Login, cho thử lại khi request trước được xử lý. Khôi phục session cục bộ không chứng minh backend đã chấp nhận. Token không đưa vào gameplay state hoặc log.
 
-Các tên IAuthenticationService và service backend khác chưa có chữ ký C# trong 3.6. Cần thống nhất request/result trước khi triển khai, không coi là interface đã tồn tại hoặc tạo wrapper trùng SDK.
+Port là `IAuthService` của BE-002. `LoginScreen` đăng nhập, đăng ký, vào bằng khách và thử khôi phục phiên khi mở; chưa có phiên đã lưu thì không báo lỗi. Đóng màn hình sẽ hủy request đang chờ. UI sửa profile chưa làm.
 
 ## PC-08: Lobby và Matchmaking UI
 
@@ -275,6 +275,12 @@ Luật viết giao diện, MOD-21 của Khôi cung cấp dữ liệu và operati
 | Hủy tìm | CancelMatchmaking |
 
 Membership, ready và character chỉ đổi theo backend xác nhận. MatchFound mới báo tìm được người, chưa đồng nghĩa MatchAllocated và server sẵn sàng.
+
+UI-004 đề xuất port `ILobbyService`, cần Khôi review trước khi làm BE-003. So với bảng trên, port thêm danh sách phòng công khai, vào bằng mã sáu ký tự, cấu hình phòng của host (màn, thể thức, công khai/riêng) và `MatchAllocated` mang địa chỉ, cổng, màn chơi. `QuickMatchAsync` vào một phòng công khai cùng thể thức hoặc mở phòng mới; tìm trận kiểu ticket và nút hủy chưa có trên UI.
+
+BE-003 gọi `LobbyHost.Use(...)` một lần trước khi menu mở. Trước đó, Editor và development build dùng phòng giả có nhãn DEMO, không bắt đầu được trận; release build ẩn nút ROOMS. `OnlineMenuFlow` đi từ đăng nhập tới danh sách phòng, phòng chờ, rồi gọi kết nối khi nhận `MatchAllocated`.
+
+Phòng chờ khóa Ready khi người chơi chưa sở hữu tướng đang chọn và dẫn sang Shop. Backend vẫn phải tự từ chối tướng chưa sở hữu.
 
 UI ghép ticket/allocation với lần tìm hiện tại. Hủy/nhận kết quả đồng thời theo 3.6; callback cũ không tự đưa vào trận. Trạng thái chờ/lỗi dùng quy ước yêu cầu UI, không tự tạo membership khi request chưa được xác nhận.
 

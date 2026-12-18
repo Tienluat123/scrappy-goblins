@@ -22,7 +22,7 @@ Ba nhóm tiến trình trong môi trường phát triển cục bộ chạy đ�
 | Unity Dedicated Match Server (`NET-002`) | `UDP 7777` (mặc định bind `0.0.0.0`) | Chạy headless (`IsServer=true, IsClient=false`), khóa nhịp mô phỏng (`vSyncCount = 0`, `targetFrameRate = 30`), kiểm tra `ConnectionApproval` (mã giao thức, giới hạn `maxClients` và số ghế còn trống), cấp ghế cho Client (`NET-003`) và sau này điều phối `Core`/`Gameplay` |
 | Unity Game Client | Kết nối tới `TCP 7350` (Nakama) và `UDP 7777` (Match Server) | Đăng nhập/tìm trận qua Nakama, sau đó kết nối UDP vào Match Server để gửi yêu cầu hành động và hiển thị state đã xác nhận |
 
-Chính sách `insecureHttpOption = 0` trong `PlayerSettings` tiếp tục được giữ nguyên làm mặc định an toàn theo [cấu hình project](project-settings.md). Dedicated Server chạy độc lập ở tầng UDP `UnityTransport` nên không cần hạ mức bảo mật HTTP của Client.
+Chính sách `insecureHttpOption = 1` (`DevelopmentOnly`) trong `PlayerSettings` cho phép Editor và Development Build kết nối HTTP tới Nakama cục bộ trong khi Release Build vẫn bắt buộc HTTPS. Dedicated Server chạy độc lập ở tầng UDP `UnityTransport` nên không dùng HTTP của Client.
 
 ## Cấu hình lắng nghe và nguyên tắc Fail-Fast
 
