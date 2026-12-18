@@ -71,6 +71,8 @@ namespace ScrappyGoblins.Tests.EditMode
             }
         }
 
+        [TestCase("UI/Textures/GameLogo", new[] { "" }, 712, 324, 100, 0.5f)]
+        [TestCase("UI/Textures/MenuHeroes", new[] { "" }, 1056, 496, 100, 0.5f)]
         [TestCase("Cosmetics/Hats/Hat_", new[] { "Goggles", "Helmet", "Crown" }, 96, 96, 64, 0.5f)]
         [TestCase("Cosmetics/Gravestones/Grave_", new[] { "Wood", "Stone", "Gold" }, 96, 96, 64, 0f)]
         [TestCase("UI/Cards/Card_", new[]
@@ -88,6 +90,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [TestCase("Characters/Bruiser/ShieldWall", new[] { "", "_Broken" }, 96, 192, 64, 16f / 192)]
         [TestCase("Characters/Tinkerer/ScrapTurret", new[] { "" }, 64, 64, 64, 4f / 64)]
         [TestCase("Characters/Tinkerer/ScrapTurret_Gun", new[] { "" }, 96, 96, 64, 0.5f)]
+        [TestCase("Characters/Tinkerer/Turret_Projectile", new[] { "" }, 48, 48, 128, 0.5f)]
         [TestCase("Characters/Sneak/Decoy", new[] { "", "_TeamAccent" }, 128, 128, 64, 15.5f / 128)]
         [TestCase("Environment/Meteor/Meteor", new[] { "" }, 80, 136, 64, 36f / 136)]
         [TestCase("Environment/PowerRing/PowerRing", new[] { "" }, 144, 144, 64, 0.5f)]
@@ -102,6 +105,41 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(height * pivotY, sprite.pivot.y, 0.01f, sprite.name);
                 Assert.AreEqual(pixelsPerUnit, sprite.pixelsPerUnit, sprite.name);
             }
+        }
+
+        [TestCase("ExplosionSmall", 7, 232, 232, 0.5f, 0.5f)]
+        [TestCase("ExplosionSmall_Glue", 7, 232, 232, 0.5f, 0.5f)]
+        [TestCase("ExplosionSmall_Magnet", 7, 232, 232, 0.5f, 0.5f)]
+        [TestCase("ExplosionSmall_PowerRing", 7, 232, 232, 0.5f, 0.5f)]
+        [TestCase("ExplosionSmall_Turret", 7, 232, 232, 0.5f, 0.5f)]
+        [TestCase("ExplosionLarge", 7, 336, 336, 0.5f, 0.5f)]
+        [TestCase("GlueArea", 4, 192, 64, 0.5f, 4f / 64)]
+        [TestCase("MagnetPull", 6, 192, 192, 0.5f, 0.5f)]
+        [TestCase("AirBlast", 5, 208, 128, 8f / 208, 0.5f)]
+        [TestCase("SawSparks", 4, 192, 128, 0.5f, 0.25f)]
+        [TestCase("MuzzleFlash", 3, 96, 72, 4f / 96, 0.5f)]
+        [TestCase("Hit", 4, 144, 144, 0.5f, 0.5f)]
+        [TestCase("TerrainDebris", 5, 176, 176, 0.5f, 0.5f)]
+        public void EffectSheetsHaveEveryFrame(string sheet, int frames, int width, int height, float pivotX, float pivotY)
+        {
+            Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath($"{Content}VFX/Textures/{sheet}.png").OfType<Sprite>().ToArray();
+            CollectionAssert.AreEquivalent(Enumerable.Range(0, frames).Select(i => $"{sheet}_{i}"), sprites.Select(s => s.name));
+            foreach (Sprite sprite in sprites)
+            {
+                Assert.AreEqual(new Vector2(width, height), sprite.rect.size, sprite.name);
+                Assert.AreEqual(width * pivotX, sprite.pivot.x, 0.01f, sprite.name);
+                Assert.AreEqual(height * pivotY, sprite.pivot.y, 0.01f, sprite.name);
+                Assert.AreEqual(64, sprite.pixelsPerUnit, sprite.name);
+            }
+        }
+
+        [Test]
+        public void MenuPlatesStretchAsNineSlices(
+            [Values("Button_Green", "Button_Teal", "Button_Yellow", "Button_Steel", "Button_Red", "Button_Disabled", "Panel")] string plate)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{Content}UI/Textures/{plate}.png");
+            Assert.IsNotNull(sprite, plate);
+            for (int side = 0; side < 4; side++) Assert.Greater(sprite.border[side], 0f, plate);
         }
 
         private static AnimationClip Load(string path, int fps = 10)
