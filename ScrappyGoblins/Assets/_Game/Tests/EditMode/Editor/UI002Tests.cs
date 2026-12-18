@@ -28,6 +28,19 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
         }
 
         [Test]
+        public void AnUnknownLevelFromTheServerIsRefusedInsteadOfFallingBackToDesert()
+        {
+            var session = new Session();
+            using (var c = new MenuSessionController(session, _ => Assert.Fail("No navigation")))
+            {
+                c.Connect("127.0.0.1", "7777", "Arena_Moon");
+                Assert.IsFalse(c.Busy); Assert.IsTrue(c.IsError); Assert.AreEqual(0, session.Starts);
+                StringAssert.Contains("Arena_Moon", c.Message);
+            }
+            CollectionAssert.IsSubsetOf(MenuSessionController.OnlineArenaScenes, MenuSessionController.ArenaScenes);
+        }
+
+        [Test]
         public void SynchronousLocalAdmissionNavigatesOnceAndDuplicateClicksDoNothing()
         {
             var session = new Session { AdmitImmediately = true };

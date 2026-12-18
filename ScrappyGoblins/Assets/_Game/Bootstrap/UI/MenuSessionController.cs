@@ -24,12 +24,19 @@ namespace ScrappyGoblins.Bootstrap.UI
     public sealed class MenuSessionController : IDisposable
     {
         public const string MenuScene = "MainMenu";
-        /// <summary>Played online until the pre-match room (NET-006) can choose a level.</summary>
+        /// <summary>The first level. Connecting by address always plays it; a room chooses its own.</summary>
         public const string ArenaScene = "Arena_Desert";
         public static readonly string[] ArenaScenes = { ArenaScene, "Arena_Sea", "Arena_Volcano" };
         public static readonly string[] ArenaNames = { "Desert", "Sea", "Volcano" };
+        /// <summary>The levels an online room may pick. The dedicated server build has only Desert (NET-002); add a level here once the server can load it.</summary>
+        public static readonly string[] OnlineArenaScenes = { ArenaScene };
         /// <summary>Not a level: it is missing from the level list and only the tutorial loads it.</summary>
         public const string TutorialScene = "Arena_Tutorial";
+        public static string ArenaName(string scene)
+        {
+            int index = Array.IndexOf(ArenaScenes, scene);
+            return index >= 0 ? ArenaNames[index] : scene;
+        }
         public static bool IsArena(string scene) => Array.IndexOf(ArenaScenes, scene) >= 0;
         /// <summary>A scene that shows the match HUD.</summary>
         public static bool HasMatch(string scene) => scene == TutorialScene || IsArena(scene);
@@ -61,7 +68,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (_session.Current.IsActive) Show("A session is already active. Cancel it to choose another.", true, false);
         }
 
-        public void Connect(string address, string portText)
+        public void Connect(string address, string portText, string arena = ArenaScene)
         {
             if (_disposed || Busy || _session.Current.IsActive) return;
             address = address?.Trim();
@@ -72,7 +79,12 @@ namespace ScrappyGoblins.Bootstrap.UI
                 Show("Enter an IPv4 address and a port from 1 to 65535.", false, true);
                 return;
             }
-            _arena = ArenaScene;
+            if (!IsArena(arena))
+            {
+                Show($"The server chose an unknown level: {arena}.", false, true);
+                return;
+            }
+            _arena = arena;
             Begin(MatchSessionMode.OnlineClient, () => _session.StartOnline(address, port));
         }
 

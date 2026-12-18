@@ -11,6 +11,8 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private InputField _address;
         [SerializeField] private InputField _port;
         [SerializeField] private Button _online;
+        [Tooltip("Accounts and rooms; hidden while no lobby service exists.")]
+        [SerializeField] private Button _rooms;
         [SerializeField] private Button _local;
         [Tooltip("Hot-seat 2v2 on this screen; _local starts the 1v1.")]
         [SerializeField] private Button _local2v2;
@@ -25,6 +27,7 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Text _tutorialName;
         [SerializeField] private Text _status;
         public event Action<string, string> OnlineRequested;
+        public event Action RoomsRequested;
         /// <summary>Format and index of the chosen level.</summary>
         public event Action<MatchFormat, int> LocalRequested;
         public event Action ResumeRequested;
@@ -38,6 +41,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void Awake()
         {
             _online.onClick.AddListener(Connect);
+            _rooms.onClick.AddListener(Rooms);
             _local.onClick.AddListener(Practice);
             _local2v2.onClick.AddListener(Practice2v2);
             _level.onClick.AddListener(NextLevel);
@@ -49,6 +53,8 @@ namespace ScrappyGoblins.Presentation.UI
         }
 
         public void ShowTutorial(bool canContinue) => _tutorialName.text = canContinue ? "CONTINUE TUTORIAL" : "TUTORIAL";
+
+        public void ShowRooms(bool available) => _rooms.gameObject.SetActive(available);
 
         public void ShowLevels(string[] names, int chosen = 0)
         {
@@ -71,13 +77,14 @@ namespace ScrappyGoblins.Presentation.UI
         {
             _status.text = message;
             _status.color = error ? new Color(1, 0.55f, 0.47f) : new Color(0.7f, 0.78f, 0.8f);
-            _online.interactable = _local.interactable = _local2v2.interactable = _level.interactable = _address.interactable = _port.interactable = !busy;
+            _online.interactable = _rooms.interactable = _local.interactable = _local2v2.interactable = _level.interactable = _address.interactable = _port.interactable = !busy;
             if (_continue != null) _continue.interactable = !busy;
             _shop.interactable = _options.interactable = _tutorial.interactable = !busy;
             _cancel.gameObject.SetActive(busy);
         }
 
         private void Connect() => OnlineRequested?.Invoke(_address.text, _port.text);
+        private void Rooms() => RoomsRequested?.Invoke();
         private void Practice() => LocalRequested?.Invoke(MatchFormat.OneVsOne, _chosen);
         private void Practice2v2() => LocalRequested?.Invoke(MatchFormat.TwoVsTwo, _chosen);
         private void Resume() => ResumeRequested?.Invoke();
@@ -88,6 +95,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void OnDestroy()
         {
             _online.onClick.RemoveListener(Connect);
+            _rooms.onClick.RemoveListener(Rooms);
             _local.onClick.RemoveListener(Practice);
             _local2v2.onClick.RemoveListener(Practice2v2);
             _level.onClick.RemoveListener(NextLevel);

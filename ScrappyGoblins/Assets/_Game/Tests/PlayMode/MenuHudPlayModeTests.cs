@@ -1,8 +1,10 @@
 #if UNITY_EDITOR && !UNITY_SERVER
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using NUnit.Framework;
 using ScrappyGoblins.Bootstrap;
+using ScrappyGoblins.Bootstrap.Demo;
 using ScrappyGoblins.Bootstrap.Sandbox;
 using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Online.Networking;
@@ -231,6 +233,73 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
             Assert.AreEqual(0, Object.FindObjectsByType<ClientPresentationRoot>(FindObjectsSortMode.None).Length);
+        }
+
+        [UnityTest]
+        public IEnumerator OnlineScreensGoFromLoginToTheAllocatedServerAndBack()
+        {
+            var lobby = new AllocatingLobby();
+            LobbyHost.Use(lobby, new DemoAuthService());
+            try
+            {
+                yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                    new LoadSceneParameters(LoadSceneMode.Single));
+                yield return null;
+                var menu = Object.FindFirstObjectByType<MainMenuView>();
+                FindButton(menu.gameObject, "RoomsButton").onClick.Invoke();
+                yield return null;
+                Assert.IsFalse(menu.gameObject.activeSelf);
+                FindButton(Object.FindFirstObjectByType<LoginScreen>().gameObject, "GuestButton").onClick.Invoke();
+                yield return null;
+                var rooms = Object.FindFirstObjectByType<LobbyScreen>();
+                FindButton(rooms.gameObject, "CreateButton").onClick.Invoke();
+                yield return null;
+                var room = Object.FindFirstObjectByType<RoomScreen>();
+                Assert.IsFalse(rooms.gameObject.activeSelf, "The room covers the list.");
+
+                FindButton(room.gameObject, "ShopButton").onClick.Invoke();
+                yield return null;
+                Object.FindFirstObjectByType<ShopScreen>().Close();
+                Assert.IsTrue(room.gameObject.activeSelf, "The shop returns to the room, not to the menu.");
+                FindButton(room.gameObject, "LeaveButton").onClick.Invoke();
+                yield return null;
+                Assert.IsTrue(rooms.gameObject.activeSelf);
+
+                FindButton(rooms.gameObject, "CreateButton").onClick.Invoke();
+                yield return null;
+                lobby.Allocate(new MatchAllocation("127.0.0.1", 7999, "Arena_Sea"));
+                yield return null;
+                Assert.IsTrue(menu.gameObject.activeSelf, "The menu shows the connection.");
+                Assert.IsNull(Object.FindFirstObjectByType<RoomScreen>());
+                Assert.IsTrue(MatchSessionManager.Instance.Current.IsActive, "The client connects to the allocated server.");
+                FindButton(menu.gameObject, "CancelButton").onClick.Invoke();
+                yield return null;
+            }
+            finally
+            {
+                LobbyHost.Use(null);
+            }
+        }
+
+        /// <summary>A lobby that answers at once and can hand out a server.</summary>
+        private sealed class AllocatingLobby : ILobbyService
+        {
+            private readonly DemoLobbyService _rooms = new DemoLobbyService(_ => Task.CompletedTask);
+            public LobbyState Current => _rooms.Current;
+            public string LocalUserId => _rooms.LocalUserId;
+            public event System.Action Changed { add => _rooms.Changed += value; remove => _rooms.Changed -= value; }
+            public event System.Action<MatchAllocation> MatchAllocated;
+            public void Allocate(MatchAllocation match) => MatchAllocated?.Invoke(match);
+            public Task<IReadOnlyList<LobbySummary>> ListPublicAsync() => _rooms.ListPublicAsync();
+            public Task<LobbyError> CreateAsync(LobbySettings settings) => _rooms.CreateAsync(settings);
+            public Task<LobbyError> JoinAsync(string lobbyId) => _rooms.JoinAsync(lobbyId);
+            public Task<LobbyError> JoinByCodeAsync(string code) => _rooms.JoinByCodeAsync(code);
+            public Task<LobbyError> QuickMatchAsync(MatchFormat format) => _rooms.QuickMatchAsync(format);
+            public Task LeaveAsync() => _rooms.LeaveAsync();
+            public Task<LobbyError> SetReadyAsync(bool ready) => _rooms.SetReadyAsync(ready);
+            public Task<LobbyError> SelectCharacterAsync(string characterId) => _rooms.SelectCharacterAsync(characterId);
+            public Task<LobbyError> ConfigureAsync(LobbySettings settings) => _rooms.ConfigureAsync(settings);
+            public Task<LobbyError> StartMatchAsync() => _rooms.StartMatchAsync();
         }
 
         [UnityTest]
