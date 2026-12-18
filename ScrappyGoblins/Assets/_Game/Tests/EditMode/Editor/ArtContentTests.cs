@@ -120,6 +120,9 @@ namespace ScrappyGoblins.Tests.EditMode
         [TestCase("MuzzleFlash", 3, 96, 72, 4f / 96, 0.5f)]
         [TestCase("Hit", 4, 144, 144, 0.5f, 0.5f)]
         [TestCase("TerrainDebris", 5, 176, 176, 0.5f, 0.5f)]
+        [TestCase("Trail", 4, 64, 64, 0.5f, 28f / 64)]
+        [TestCase("ItemPickup", 5, 128, 128, 0.5f, 48f / 128)]
+        [TestCase("ChestOpening", 6, 208, 128, 0.5f, 16f / 128)]
         public void EffectSheetsHaveEveryFrame(string sheet, int frames, int width, int height, float pivotX, float pivotY)
         {
             Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath($"{Content}VFX/Textures/{sheet}.png").OfType<Sprite>().ToArray();

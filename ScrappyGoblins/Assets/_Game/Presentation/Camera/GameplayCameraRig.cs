@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Presentation.Settings;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -18,6 +19,10 @@ namespace ScrappyGoblins.Presentation.Camera
         [SerializeField, Min(0)] private float _edgeMargin = 5;
         [SerializeField, Min(0.01f)] private float _zoomDamping = 0.18f;
         [SerializeField, Min(0)] private float _impactHoldSeconds = 0.65f;
+        [SerializeField, Min(0.01f)] private float _shakeSeconds = 0.35f;
+        private readonly ShakeSignal[] _shakes = { new ShakeSignal(), new ShakeSignal(), new ShakeSignal(), new ShakeSignal() };
+        private int _nextShake;
+        private const int ShakeChannel = 1;
         private UnityEngine.Camera _output;
         private CinemachineBrain _brain;
         private CinemachineBrain.UpdateMethods _previousUpdateMethod;
@@ -95,12 +100,40 @@ namespace ScrappyGoblins.Presentation.Camera
             composition.HardLimits.Enabled = true;
             composition.HardLimits.Size = new Vector2(0.6f, 0.6f);
             composer.Composition = composition;
+            var listener = _cameraObject.AddComponent<CinemachineImpulseListener>();
+            listener.ChannelMask = ShakeChannel;
+            listener.Gain = 1;
+            listener.Use2DDistance = true;
             _follow = bounds.center;
             _manualSize = InitialSize;
             VirtualCamera.Lens.OrthographicSize = Mathf.Clamp(output.orthographicSize, _minimumSize, MaximumSize);
             UpdateFraming();
             VirtualCamera.ForceCameraPosition(output.transform.position, output.transform.rotation);
 #endif
+        }
+
+        /// <summary>
+        /// Shakes the view by up to <paramref name="strength"/> world units, scaled by the Options setting (0 is off).
+        /// The signals are reused, because CinemachineImpulseSource allocates one for every impulse.
+        /// </summary>
+        public void Shake(float strength)
+        {
+            strength *= GameSettings.Current.ScreenShakeIntensity;
+            if (VirtualCamera == null || !Finite(strength) || strength <= 0) return;
+            ShakeSignal signal = _shakes[_nextShake];
+            _nextShake = (_nextShake + 1) % _shakes.Length;
+            signal.Strength = strength;
+            signal.Seconds = _shakeSeconds;
+            CinemachineImpulseManager.ImpulseEvent impulse = CinemachineImpulseManager.Instance.NewImpulseEvent();
+            impulse.Envelope = new CinemachineImpulseManager.EnvelopeDefinition { SustainTime = _shakeSeconds };
+            impulse.SignalSource = signal;
+            impulse.Position = FocusPosition;
+            impulse.Radius = float.MaxValue; // The same everywhere: the explosion is what the camera is watching.
+            impulse.Channel = ShakeChannel;
+            impulse.DirectionMode = CinemachineImpulseManager.ImpulseEvent.DirectionModes.Fixed;
+            impulse.DissipationDistance = 0;
+            impulse.PropagationSpeed = float.MaxValue;
+            CinemachineImpulseManager.Instance.AddImpulseEvent(impulse);
         }
 
         public void SetFollowPosition(Vector2 position) { if (Finite(position)) _follow = position; }
@@ -255,5 +288,21 @@ namespace ScrappyGoblins.Presentation.Camera
             if (Application.isPlaying) Destroy(value); else DestroyImmediate(value);
         }
         private void OnDestroy() => Release();
+
+        /// <summary>A quick sideways and vertical wobble that dies out.</summary>
+        private sealed class ShakeSignal : ISignalSource6D
+        {
+            public float Strength;
+            public float Seconds;
+            public float SignalDuration => Seconds;
+
+            public void GetSignal(float timeSinceSignalStart, out Vector3 pos, out Quaternion rot)
+            {
+                float left = Mathf.Clamp01(1 - timeSinceSignalStart / Seconds);
+                float size = Strength * left * left;
+                pos = new Vector3(Mathf.Sin(timeSinceSignalStart * 61) * size, Mathf.Cos(timeSinceSignalStart * 47) * size, 0);
+                rot = Quaternion.identity;
+            }
+        }
     }
 }

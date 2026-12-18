@@ -1,131 +1,199 @@
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.VFX
 {
-    /// <summary>Placeholder world-space hit/explosion visuals (First Playable); owns every object it spawns.</summary>
+    /// <summary>
+    /// Plays effects and damage numbers in the world. Everything it draws with is created once in <see cref="Bind"/>
+    /// and reused, so playing an effect allocates nothing. When all slots are busy, the oldest one is taken over.
+    /// </summary>
     public sealed class GameplayFeedbackView : MonoBehaviour
     {
-        private const int SortingOrder = 200;
-        private const float ExplosionSeconds = 0.4f;
-        private const float ExplosionRadius = 1.6f;
-        private const float HitSeconds = 0.9f;
-        private static readonly Color ExplosionColor = new Color(1f, 0.62f, 0.15f, 0.85f);
-        private static readonly Color HitColor = new Color(1f, 0.25f, 0.2f, 1f);
-        private readonly List<Effect> _active = new List<Effect>();
-        private Texture2D _ringTexture;
-        private Sprite _ring;
-        private Font _font;
+        public const string SortingLayer = "Effects";
+        private const int EffectSlots = 48;
+        private const int LabelSlots = 12;
+        private const float LabelSeconds = 0.9f;
+        private const float LabelSpeed = 1.2f;
+        private static readonly Color LabelColor = new Color(1f, 0.25f, 0.2f, 1f);
+        private VfxLibrary _library;
+        private EffectSlot[] _effects = Array.Empty<EffectSlot>();
+        private LabelSlot[] _labels = Array.Empty<LabelSlot>();
 
-        public int ActiveCount => _active.Count;
+        public int ActiveCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (EffectSlot slot in _effects) if (slot.Effect != null) count++;
+                foreach (LabelSlot slot in _labels) if (slot.Active) count++;
+                return count;
+            }
+        }
+
+        public void Bind(VfxLibrary library)
+        {
+            if (_library != null) throw new InvalidOperationException("The effects are already bound.");
+            _library = library != null ? library : throw new ArgumentNullException(nameof(library));
+            _effects = new EffectSlot[EffectSlots];
+            for (int i = 0; i < EffectSlots; i++) _effects[i] = new EffectSlot(transform);
+            _labels = new LabelSlot[LabelSlots];
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            for (int i = 0; i < LabelSlots; i++) _labels[i] = new LabelSlot(transform, font);
+        }
 
         public void Play(FeedbackCue cue)
         {
+            if (_library == null) return;
             var at = new Vector3(cue.Position.X, cue.Position.Y, 0);
-            if (cue.Kind == FeedbackKind.Explosion) Spawn(Ring(at, ExplosionColor), ExplosionSeconds, ExplosionRadius, Vector3.zero);
-            else if (cue.Kind == FeedbackKind.Hit)
+            switch (cue.Kind)
             {
-                Spawn(Ring(at, HitColor), HitSeconds * 0.4f, 0.6f, Vector3.zero);
-                Spawn(Label(at + Vector3.up * 0.4f, cue.Text), HitSeconds, 0, Vector3.up * 1.2f);
+                case FeedbackKind.Explosion:
+                    VfxLibrary.WeaponEffects weapon = _library.Weapon(cue.WeaponId);
+                    Play(weapon.Explosion, at, 0, weapon.ExplosionScale);
+                    break;
+                case FeedbackKind.Shot: Play(_library.Weapon(cue.WeaponId).Fire, at, cue.Degrees); break;
+                case FeedbackKind.Trail: Play(_library.Weapon(cue.WeaponId).Trail, at); break;
+                case FeedbackKind.Digging: Play(VfxId.TerrainDebris, at); break;
+                case FeedbackKind.Hit:
+                    Play(VfxId.Hit, at);
+                    ShowLabel(at + Vector3.up * 0.4f, cue.Text);
+                    break;
             }
+        }
+
+        /// <summary>For effects without a weapon, such as a pickup. <see cref="VfxId.None"/> draws nothing.</summary>
+        public void Play(VfxId id, Vector3 at, float degrees = 0, float scale = 1)
+        {
+            VfxLibrary.Effect effect = _library != null ? _library.Find(id) : null;
+            if (effect == null || effect.Frames.Length == 0) return;
+            EffectSlot slot = _effects[0];
+            foreach (EffectSlot candidate in _effects)
+            {
+                if (candidate.Effect == null) { slot = candidate; break; }
+                if (candidate.Elapsed > slot.Elapsed) slot = candidate;
+            }
+            slot.Show(effect, at, degrees, scale);
+        }
+
+        private void ShowLabel(Vector3 at, string text)
+        {
+            LabelSlot slot = _labels[0];
+            foreach (LabelSlot candidate in _labels)
+            {
+                if (!candidate.Active) { slot = candidate; break; }
+                if (candidate.Elapsed > slot.Elapsed) slot = candidate;
+            }
+            slot.Show(at, text);
         }
 
         public void Clear()
         {
-            foreach (var effect in _active) if (effect.Target != null) DestroyOwned(effect.Target);
-            _active.Clear();
+            foreach (EffectSlot slot in _effects) slot.Hide();
+            foreach (LabelSlot slot in _labels) slot.Hide();
         }
 
-        private void Spawn(GameObject target, float seconds, float growTo, Vector3 velocity)
-            => _active.Add(new Effect { Target = target, Start = Time.unscaledTime, Seconds = seconds, GrowTo = growTo, Velocity = velocity });
+        private void Update() => Advance(Time.unscaledDeltaTime);
 
-        private GameObject Ring(Vector3 at, Color color)
+        public void Advance(float seconds)
         {
-            var go = new GameObject("FeedbackRing");
-            go.transform.SetParent(transform, false);
-            go.transform.position = at;
-            go.transform.localScale = Vector3.one * 0.2f;
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = RingSprite();
-            renderer.color = color;
-            renderer.sortingOrder = SortingOrder;
-            return go;
+            foreach (EffectSlot slot in _effects) slot.Advance(seconds);
+            foreach (LabelSlot slot in _labels) slot.Advance(seconds);
         }
 
-        private GameObject Label(Vector3 at, string text)
+        private sealed class EffectSlot
         {
-            var go = new GameObject("FeedbackLabel");
-            go.transform.SetParent(transform, false);
-            go.transform.position = at;
-            if (_font == null) _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var mesh = go.AddComponent<TextMesh>();
-            mesh.font = _font; mesh.text = text; mesh.fontSize = 64; mesh.characterSize = 0.06f;
-            mesh.anchor = TextAnchor.MiddleCenter; mesh.alignment = TextAlignment.Center;
-            mesh.fontStyle = FontStyle.Bold; mesh.color = HitColor;
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial = _font.material;
-            renderer.sortingOrder = SortingOrder + 1;
-            return go;
-        }
+            private readonly SpriteRenderer _renderer;
+            public VfxLibrary.Effect Effect { get; private set; }
+            public float Elapsed { get; private set; }
 
-        private Sprite RingSprite()
-        {
-            if (_ring != null) return _ring;
-            const int size = 64;
-            _ringTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "FeedbackRing", wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[size * size];
-            float c = (size - 1) / 2f;
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c)) / c;
-                    float a = d > 1f ? 0f : Mathf.Clamp01(1f - Mathf.Abs(d - 0.82f) / 0.18f) + (d < 0.82f ? 0.25f : 0f);
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255));
-                }
-            _ringTexture.SetPixels32(pixels);
-            _ringTexture.Apply(false, true);
-            // Pixels per unit = size / 2 so a scale of 1 is a one-unit radius.
-            _ring = Sprite.Create(_ringTexture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size / 2f);
-            return _ring;
-        }
-
-        private void Update()
-        {
-            for (int i = _active.Count - 1; i >= 0; i--)
+            public EffectSlot(Transform parent)
             {
-                var effect = _active[i];
-                float t = (Time.unscaledTime - effect.Start) / effect.Seconds;
-                if (effect.Target == null || t >= 1f)
-                {
-                    if (effect.Target != null) DestroyOwned(effect.Target);
-                    _active.RemoveAt(i);
-                    continue;
-                }
-                effect.Target.transform.position += effect.Velocity * Time.unscaledDeltaTime;
-                if (effect.GrowTo > 0) effect.Target.transform.localScale = Vector3.one * Mathf.Lerp(0.2f, effect.GrowTo, Mathf.Sqrt(t));
-                float alpha = 1f - t * t;
-                if (effect.Target.TryGetComponent(out SpriteRenderer sprite)) { var col = sprite.color; col.a = alpha * 0.85f; sprite.color = col; }
-                else if (effect.Target.TryGetComponent(out TextMesh text)) { var col = text.color; col.a = alpha; text.color = col; }
+                var go = new GameObject("Effect");
+                go.transform.SetParent(parent, false);
+                _renderer = go.AddComponent<SpriteRenderer>();
+                _renderer.sortingLayerName = SortingLayer;
+                _renderer.enabled = false;
+            }
+
+            public void Show(VfxLibrary.Effect effect, Vector3 at, float degrees, float scale)
+            {
+                Effect = effect;
+                Elapsed = 0;
+                Transform place = _renderer.transform;
+                place.SetPositionAndRotation(at, Quaternion.Euler(0, 0, degrees));
+                place.localScale = new Vector3(effect.Scale * scale, effect.Scale * scale, 1);
+                _renderer.sprite = effect.Frames[0];
+                _renderer.enabled = true;
+            }
+
+            public void Advance(float seconds)
+            {
+                if (Effect == null) return;
+                Elapsed += seconds;
+                int frame = (int)(Elapsed * Effect.FramesPerSecond);
+                if (frame >= Effect.Frames.Length) Hide();
+                else _renderer.sprite = Effect.Frames[frame];
+            }
+
+            public void Hide()
+            {
+                Effect = null;
+                if (_renderer != null) _renderer.enabled = false;
             }
         }
 
-        private void OnDestroy()
+        private sealed class LabelSlot
         {
-            Clear();
-            if (_ring != null) DestroyOwned(_ring);
-            if (_ringTexture != null) DestroyOwned(_ringTexture);
-        }
+            private readonly TextMesh _mesh;
+            private readonly MeshRenderer _renderer;
+            public bool Active { get; private set; }
+            public float Elapsed { get; private set; }
 
-        private static void DestroyOwned(Object value)
-        { if (Application.isPlaying) Destroy(value); else DestroyImmediate(value); }
+            public LabelSlot(Transform parent, Font font)
+            {
+                var go = new GameObject("DamageLabel");
+                go.transform.SetParent(parent, false);
+                _mesh = go.AddComponent<TextMesh>();
+                _mesh.font = font;
+                _mesh.fontSize = 64;
+                _mesh.characterSize = 0.06f;
+                _mesh.anchor = TextAnchor.MiddleCenter;
+                _mesh.alignment = TextAlignment.Center;
+                _mesh.fontStyle = FontStyle.Bold;
+                _renderer = go.GetComponent<MeshRenderer>();
+                _renderer.sharedMaterial = font.material;
+                _renderer.sortingLayerName = SortingLayer;
+                _renderer.sortingOrder = 1;
+                _renderer.enabled = false;
+            }
 
-        private sealed class Effect
-        {
-            public GameObject Target;
-            public float Start;
-            public float Seconds;
-            public float GrowTo;
-            public Vector3 Velocity;
+            public void Show(Vector3 at, string text)
+            {
+                Active = true;
+                Elapsed = 0;
+                _mesh.transform.position = at;
+                _mesh.text = text;
+                _mesh.color = LabelColor;
+                _renderer.enabled = true;
+            }
+
+            public void Advance(float seconds)
+            {
+                if (!Active) return;
+                Elapsed += seconds;
+                float t = Elapsed / LabelSeconds;
+                if (t >= 1) { Hide(); return; }
+                _mesh.transform.position += Vector3.up * (LabelSpeed * seconds);
+                Color color = LabelColor;
+                color.a = 1 - t * t;
+                _mesh.color = color;
+            }
+
+            public void Hide()
+            {
+                Active = false;
+                if (_renderer != null) _renderer.enabled = false;
+            }
         }
     }
 }

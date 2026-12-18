@@ -5,6 +5,7 @@ using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
 using UnityEditor.SceneManagement;
@@ -248,6 +249,64 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 for (int i = 0; i < 900 && _arena.Client.Controlled == seat; i++) yield return new WaitForFixedUpdate();
                 Assert.AreNotSame(seat, _arena.Client.Controlled, "The turn passes to the other team.");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AScrapBombLeavesATrailExplodesAndShakesTheCameraUnlessTurnedOff()
+        {
+            yield return EnterArena();
+            LocalSeat seat = _arena.Client.Controlled;
+            _root.Input.SendMessage("OnApplicationFocus", true);
+            for (int i = 0; i < 300 && !_root.Input.Controller.CanAct; i++) yield return null;
+            _root.Input.Controller.SelectWeapon(FirstPlayableIds.ScrapBomb);
+            for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
+            Rigidbody2D goblin = seat.Goblin.GetComponent<Rigidbody2D>();
+            // Almost straight up, so it lands beside the thrower and no wind carries it into the abyss.
+            yield return PointAt(goblin, new Vector2(goblin.position.x < 0 ? 0.4f : -0.4f, 3));
+            yield return Click(_mouse.leftButton);
+            yield return new WaitForSecondsRealtime(0.4f);
+            yield return Click(_mouse.leftButton);
+            for (int i = 0; i < 60 && _arena.Match.Projectiles.ActiveCount == 0; i++) yield return null;
+            Assert.AreEqual(1, _arena.Match.Projectiles.ActiveCount, FeedbackText());
+
+            int trail = 0;
+            for (int i = 0; i < 900 && _arena.Match.Projectiles.ActiveCount > 0; i++)
+            {
+                trail = Mathf.Max(trail, _root.Feedback.ActiveCount);
+                yield return null;
+            }
+            Assert.Greater(trail, 0, "The flying bomb leaves a trail.");
+            yield return null;
+            Assert.Greater(_root.Feedback.ActiveCount, 0, "The explosion is drawn.");
+            yield return new WaitForSecondsRealtime(2);
+            Assert.AreEqual(0, _root.Feedback.ActiveCount, "Every effect ends.");
+
+            float on = 0;
+            yield return ShakeAndMeasure(1, moved => on = moved);
+            Assert.Greater(on, 0.2f, "An explosion moves the view.");
+            float off = 0;
+            yield return ShakeAndMeasure(0, moved => off = moved);
+            Assert.Less(off, 0.01f, "Screen shake off in Options keeps the view still.");
+        }
+
+        private IEnumerator ShakeAndMeasure(float setting, System.Action<float> done)
+        {
+            float saved = GameSettings.Current.ScreenShakeIntensity;
+            Transform view = Camera.main.transform;
+            float moved = 0;
+            try
+            {
+                GameSettings.Current.ScreenShakeIntensity = setting;
+                Vector3 rest = view.position;
+                _root.CameraRig.Shake(1);
+                for (float start = Time.realtimeSinceStartup; Time.realtimeSinceStartup - start < 0.6f;)
+                {
+                    yield return null;
+                    moved = Mathf.Max(moved, Vector2.Distance(rest, view.position));
+                }
+            }
+            finally { GameSettings.Current.ScreenShakeIntensity = saved; }
+            done(moved);
         }
 
         /// <summary>Puts the pointer at a world offset from the goblin, then lets the input read it.</summary>

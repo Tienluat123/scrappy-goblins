@@ -1,4 +1,4 @@
-// Effect frames: explosions, glue, magnet, air, sparks, muzzle flash, hit and dirt.
+// Effect frames: explosions, glue, magnet, air, sparks, muzzle flash, hit, dirt, trail, pickup and chest.
 // 128 units are one Unity unit, like the heroes. Every frame is drawn around (0, 0).
 import { INK, line, mix } from './rig.mjs';
 
@@ -161,6 +161,32 @@ const dirt = [
   at(puffs(3, 76, 24, DIRT, 37, 36), 0, 0, 0.5),
 ];
 
+/** A small puff left behind a flying projectile. */
+const trail = range(4, i => at(cloud(5, 15 + i * 4, 13 + i * 2, PALE, 41 + i), 0, -i * 5, [0.9, 0.75, 0.5, 0.25][i]));
+
+const spark = (x, y, r, color) =>
+  `<path d="M${x},${y - r} Q${x},${y} ${x + r},${y} Q${x},${y} ${x},${y + r} Q${x},${y} ${x - r},${y} Q${x},${y} ${x},${y - r} Z" fill="${color}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`;
+
+/** Sparks that rise from a collected item. */
+const pickup = range(5, i => {
+  const size = [0.6, 1, 1, 0.8, 0.5][i];
+  const sparks = [[-44, 20, 30], [40, 6, 36], [-8, -34, 42]].map(([x, y, r], k) => spark(x, round(y - i * (12 + k * 4)), round(r * size), k === 1 ? '#8df3ff' : '#ffd23f')).join('');
+  return at(ring(30 + i * 14, 9, 0.8 - i * 0.16) + sparks, 0, 0, i === 4 ? 0.6 : 1);
+});
+
+/** Gold light and coins that fly out of an opened chest. The chest stands at (0, 0). */
+const chest = range(6, i => {
+  const reach = [60, 130, 170, 180, 180, 180][i];
+  const light = rays(7, 30, reach, ['#fff3b0', '#ffd23f'], [-2.7, -0.45], 51);
+  const coins = range(6, k => {
+    const t = (i + 1) / 6;
+    const x = (k - 2.5) * 62 * t;
+    const y = -(300 - Math.abs(k - 2.5) * 34) * t + 190 * t * t;
+    return `<circle cx="${round(x)}" cy="${round(y)}" r="13" fill="#ffc94d" stroke="${INK}" stroke-width="6"/><circle cx="${round(x - 3)}" cy="${round(y - 3)}" r="5" fill="#fff3b0"/>`;
+  }).join('');
+  return at(light, 0, 0, [1, 1, 1, 0.7, 0.4, 0.15][i]) + at(coins, 0, 0, i === 5 ? 0.5 : 1);
+});
+
 const small = (colors, seed) => explosion(128, 9, colors, seed, colors === FIRE ? SCRAP : ['#9a9da8', colors[1]]);
 
 /** [file, columns, "minX minY width height" of one cell, frames]. Cut left to right, then top to bottom. */
@@ -178,4 +204,7 @@ export const EFFECTS = [
   ['MuzzleFlash', 3, '-8 -72 192 144', range(3, muzzle)],
   ['Hit', 4, '-144 -144 288 288', hit],
   ['TerrainDebris', 5, '-176 -176 352 352', dirt],
+  ['Trail', 4, '-64 -72 128 128', trail],
+  ['ItemPickup', 5, '-128 -160 256 256', pickup],
+  ['ChestOpening', 6, '-208 -224 416 256', chest],
 ];
