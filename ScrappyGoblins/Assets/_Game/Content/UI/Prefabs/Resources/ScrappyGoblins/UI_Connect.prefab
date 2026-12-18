@@ -1029,7 +1029,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: JOIN BY IP
+  m_Text: CONNECT TO SERVER
 --- !u!1 &4781353167953998836
 GameObject:
   m_ObjectHideFlags: 0

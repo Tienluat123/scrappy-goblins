@@ -23,17 +23,43 @@ namespace ScrappyGoblins.Tests.EditMode.UI008
             presenter.ChooseHero(FirstPlayableIds.Bruiser);
             Assert.IsEmpty(presenter.Message, "A valid choice clears the message.");
             presenter.ChooseHero(FirstPlayableIds.Sneak);
-            Assert.AreEqual(FirstPlayableIds.Bruiser, setup.HeroId);
+            Assert.AreEqual(FirstPlayableIds.Bruiser, setup.HeroIds[0]);
             StringAssert.Contains("shop", presenter.Message);
         }
 
         [Test]
         public void ARememberedSetupFallsBackWhenItIsNoLongerAllowed()
         {
-            var setup = new OfflineSetup { Level = 2, HeroId = FirstPlayableIds.Digger };
+            var setup = new OfflineSetup { Level = 2, HeroIds = new[] { FirstPlayableIds.Digger, FirstPlayableIds.Digger, FirstPlayableIds.Digger, FirstPlayableIds.Digger }, Seat = 3 };
             using var presenter = new OfflineSetupPresenter(setup, new Shop(), level => level == 0);
             Assert.AreEqual(0, presenter.Level);
             Assert.IsTrue(presenter.Heroes().Single(hero => hero.Selected).Owned);
+            Assert.AreEqual(0, presenter.Seat, "Seat 4 does not play 1 V 1.");
+        }
+
+        [Test]
+        public void EachSeatPicksItsOwnHero()
+        {
+            var setup = new OfflineSetup();
+            using var presenter = new OfflineSetupPresenter(setup, new Shop(), _ => true);
+            presenter.ChooseHero(FirstPlayableIds.Bruiser);
+            presenter.ChooseSeat(1);
+            presenter.ChooseHero(FirstPlayableIds.Sneak);
+            Assert.AreEqual(FirstPlayableIds.Tinkerer, setup.HeroIds[1], "A hero not owned is refused.");
+            presenter.ChooseSeat(2);
+            Assert.AreEqual(1, presenter.Seat, "1 V 1 has two seats.");
+            CollectionAssert.AreEqual(new[] { FirstPlayableIds.Bruiser, FirstPlayableIds.Tinkerer }, setup.Heroes);
+
+            presenter.Choose(MatchFormat.TwoVsTwo);
+            presenter.ChooseSeat(3);
+            presenter.ChooseHero(FirstPlayableIds.Bruiser);
+            Assert.AreEqual(FirstPlayableIds.Bruiser, presenter.Heroes().Single(hero => hero.Selected).HeroId);
+            Assert.AreEqual(4, setup.Heroes.Count);
+            Assert.AreEqual(FirstPlayableIds.Bruiser, setup.Heroes[3]);
+            Assert.AreEqual(TeamId.TeamB, OfflineSetup.SeatTeam(3));
+
+            presenter.Choose(MatchFormat.OneVsOne);
+            Assert.AreEqual(0, presenter.Seat, "Going back to 1 V 1 leaves seat 4.");
         }
 
         private sealed class Shop : IShopService

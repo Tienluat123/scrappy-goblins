@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace ScrappyGoblins.Presentation.UI
 {
-    /// <summary>Joins a server by IPv4 address and port, without an account or a room.</summary>
+    /// <summary>CONNECT TO SERVER for testers: the configured server, whose address and port can be changed. Editor and development builds only.</summary>
     public sealed class ConnectScreen : MonoBehaviour
     {
         public const string ResourcePath = "ScrappyGoblins/UI_Connect";
@@ -27,6 +27,12 @@ namespace ScrappyGoblins.Presentation.UI
         private void Start() => EventSystem.current?.SetSelectedGameObject(_address.gameObject);
 
         private void Connect() => ConnectRequested?.Invoke(_address.text, _port.text);
+
+        public void Fill(string address, string port)
+        {
+            _address.text = address;
+            _port.text = port;
+        }
 
         public void ShowError(string message) => _message.text = message;
 

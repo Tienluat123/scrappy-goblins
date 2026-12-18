@@ -16,6 +16,8 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Button _back;
         [SerializeField] private Text _coins;
         [SerializeField] private LevelCardView[] _levels;
+        [Tooltip("One per seat, in seat order: P1 and P3 are Team A, P2 and P4 Team B.")]
+        [SerializeField] private Button[] _seats;
         [SerializeField] private HeroPickView[] _heroes;
         [SerializeField] private Button _shopButton;
         [SerializeField] private Button _oneVsOne;
@@ -37,6 +39,11 @@ namespace ScrappyGoblins.Presentation.UI
             {
                 int level = i;
                 _levels[i].Pressed += () => _presenter.ChooseLevel(level);
+            }
+            for (int i = 0; i < _seats.Length; i++)
+            {
+                int seat = i;
+                _seats[i].onClick.AddListener(() => _presenter.ChooseSeat(seat));
             }
             foreach (HeroPickView hero in _heroes) hero.Pressed += id => _presenter.ChooseHero(id);
             _shopButton.onClick.AddListener(() => ShopRequested?.Invoke());
@@ -65,6 +72,7 @@ namespace ScrappyGoblins.Presentation.UI
                 _levels[i].gameObject.SetActive(i < _levelNames.Length);
                 if (i < _levelNames.Length) _levels[i].Show(i, _levelNames[i], i == _presenter.Level, _presenter.IsUnlocked(i));
             }
+            RenderSeats();
             List<HeroChoice> heroes = _presenter.Heroes();
             for (int i = 0; i < _heroes.Length; i++)
             {
@@ -75,6 +83,21 @@ namespace ScrappyGoblins.Presentation.UI
             _look.Option(_twoVsTwo, _presenter.Format == MatchFormat.TwoVsTwo, true);
             _message.text = _presenter.Message;
         }
+
+        private void RenderSeats()
+        {
+            for (int i = 0; i < _seats.Length; i++)
+            {
+                bool plays = i < _presenter.SeatCount;
+                _seats[i].gameObject.SetActive(plays);
+                if (!plays) continue;
+                _seats[i].GetComponentInChildren<Text>().text = SeatLabel(i);
+                _look.Option(_seats[i], i == _presenter.Seat, true);
+            }
+        }
+
+        private string SeatLabel(int seat)
+            => $"P{seat + 1} · TEAM {(OfflineSetup.SeatTeam(seat) == TeamId.TeamA ? "A" : "B")} · {_look.Title(_presenter.SeatHero(seat))}";
 
         private void Update()
         {

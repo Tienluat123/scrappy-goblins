@@ -64,6 +64,21 @@ namespace ScrappyGoblins.Bootstrap
 #endif
         }
 
+        /// <summary>A resumed match keeps each goblin's hero; a new one uses the hero picked for the seat.</summary>
+        private string SeatHero(int index, ulong actorId, MatchCheckpointData checkpoint)
+        {
+            if (checkpoint != null)
+            {
+                foreach (GoblinCheckpointData g in checkpoint.Goblins)
+                {
+                    if (g.ActorId == actorId) return g.CharacterId;
+                }
+                return checkpoint.CharacterId;
+            }
+            IReadOnlyList<string> picked = _session.OfflineCharacterIds;
+            return picked != null && index < picked.Count && !string.IsNullOrEmpty(picked[index]) ? picked[index] : _characterId;
+        }
+
         private void Install(SessionAssignment own, MatchSessionMode mode)
         {
             _sessionMode = mode;
@@ -78,6 +93,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_spawnPoints.Length < seatCount) throw new InvalidOperationException($"Arena needs {seatCount} spawn points.");
             if (_goblinPrefab == null) throw new InvalidOperationException("Arena has no goblin prefab.");
             var seats = new List<LocalSeat>(seatCount);
+            var heroes = new string[seatCount];
             LocalSeat ownSeat = null;
             for (int index = 0; index < seatCount; index++)
             {
@@ -102,6 +118,7 @@ namespace ScrappyGoblins.Bootstrap
 
                 GoblinMotor goblin = Instantiate(_goblinPrefab, spawnPos, Quaternion.identity, _characters);
                 goblin.name = $"Goblin_{player.TeamId}_{player.ActorId}";
+                heroes[index] = SeatHero(index, player.ActorId, checkpoint);
                 var seat = new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1);
                 seats.Add(seat);
                 if (isOwn) ownSeat = seat;
@@ -113,9 +130,8 @@ namespace ScrappyGoblins.Bootstrap
 
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
             if (_tutorial != null) data = TutorialDirector.LongTurns(data);
-            string characterId = checkpoint != null ? checkpoint.CharacterId : _session.OfflineCharacterId ?? _characterId;
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
-                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, characterId);
+                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, heroes);
             // Subscribe before Start/StartFromCheckpoint so Round 1's first TurnStartedEvent saves immediately.
             Match.Gameplay.Events.EventReceived += OnMatchEvent;
             _eventsBound = true;

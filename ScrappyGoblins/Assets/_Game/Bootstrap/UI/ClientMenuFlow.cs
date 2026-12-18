@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections;
 using System.Globalization;
 using ScrappyGoblins.Bootstrap.Tutorial;
@@ -88,7 +89,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             setup.Started += () =>
             {
                 _screens.CloseAll();
-                _controller.Practice(_offline.Format, MenuSessionController.ArenaScenes[_offline.Level], _offline.HeroId);
+                _controller.Practice(_offline.Format, MenuSessionController.ArenaScenes[_offline.Level], _offline.Heroes);
             };
             setup.ContinueRequested += () =>
             {
@@ -102,9 +103,16 @@ namespace ScrappyGoblins.Bootstrap.UI
         private static bool HasCheckpoint()
             => PersistentDataHost.Current?.LoadOfflineCheckpoint().Status == SaveLoadStatus.Loaded;
 
+        /// <summary>Players connect straight to the configured server. Editor and development builds can change the address, to test against a local or Azure server.</summary>
         private void OpenConnect()
         {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            _screens.CloseAll();
+            _controller.ConnectToServer();
+#else
             var connect = _screens.Open<ConnectScreen>(ConnectScreen.ResourcePath);
+            ResolvedNetworkEndpoint server = MatchSessionManager.EnsureInstance().ResolveEndpoint();
+            connect.Fill(server.ConnectAddress, server.Port.ToString(CultureInfo.InvariantCulture));
             connect.Closed += _screens.Close;
             connect.ConnectRequested += (address, port) =>
             {
@@ -112,6 +120,7 @@ namespace ScrappyGoblins.Bootstrap.UI
                 if (_controller.IsError) connect.ShowError(_controller.Message);
                 else _screens.CloseAll();
             };
+#endif
         }
 
         private void OpenCredits()
@@ -241,8 +250,9 @@ namespace ScrappyGoblins.Bootstrap.UI
             public SessionAssignment Assignment => _manager.LocalAssignment;
             public event Action<MatchSessionSnapshot> Changed
             { add => _manager.SessionChanged += value; remove => _manager.SessionChanged -= value; }
+            public bool StartOnline() => _manager.StartOnlineClient();
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
-            public bool StartLocal(MatchFormat format, string characterId) => _manager.StartOfflinePractice(format, characterId);
+            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds) => _manager.StartOfflinePractice(format, characterIds);
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool StartTutorial() => _manager.StartTutorial();
             public bool Stop(string reason) => _manager.StopSession(reason);
