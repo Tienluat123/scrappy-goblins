@@ -21,10 +21,10 @@ namespace ScrappyGoblins.Bootstrap.Demo
         private readonly Func<int, Task> _wait;
         private readonly List<LobbySummary> _rooms = new List<LobbySummary>
         {
-            Room("rusty", "Rusty", FirstPlayableIds.Bruiser, MatchFormat.OneVsOne, 0, 1),
-            Room("nettle", "Nettle", FirstPlayableIds.Sneak, MatchFormat.TwoVsTwo, 1, 3),
-            Room("mudfoot", "Mudfoot", FirstPlayableIds.Digger, MatchFormat.TwoVsTwo, 2, 4),
-            Room("sparks", "Sparks", FirstPlayableIds.Tinkerer, MatchFormat.OneVsOne, 2, 1)
+            Room("rusty", "Rusty", FirstPlayableIds.Bruiser, MatchFormat.OneVsOne, 1),
+            Room("nettle", "Nettle", FirstPlayableIds.Sneak, MatchFormat.TwoVsTwo, 3),
+            Room("mudfoot", "Mudfoot", FirstPlayableIds.Digger, MatchFormat.TwoVsTwo, 4),
+            Room("sparks", "Sparks", FirstPlayableIds.Tinkerer, MatchFormat.OneVsOne, 1)
         };
         private static readonly string[] Names = { "Rusty", "Nettle", "Mudfoot" };
         private static readonly string[] HeroIds = { FirstPlayableIds.Bruiser, FirstPlayableIds.Sneak, FirstPlayableIds.Digger };
@@ -38,8 +38,8 @@ namespace ScrappyGoblins.Bootstrap.Demo
         /// <param name="wait">Waits the given milliseconds; tests answer at once.</param>
         public DemoLobbyService(Func<int, Task> wait) => _wait = wait;
 
-        private static LobbySummary Room(string id, string host, string hero, MatchFormat format, int arena, int members)
-            => new LobbySummary(id, host, hero, new LobbySettings(format, MenuSessionController.ArenaScenes[arena], true), members);
+        private static LobbySummary Room(string id, string host, string hero, MatchFormat format, int members)
+            => new LobbySummary(id, host, hero, new LobbySettings(format, MenuSessionController.ArenaScene, true), members);
 
         public async Task<IReadOnlyList<LobbySummary>> ListPublicAsync()
         {

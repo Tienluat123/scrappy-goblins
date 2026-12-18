@@ -105,7 +105,7 @@ namespace ScrappyGoblins.Shared
         }
     }
 
-    /// <summary>The game server that is ready for this room.</summary>
+    /// <summary>The game server that is ready for this room. It must already run <see cref="ArenaId"/>: the client loads that scene and refuses an unknown one.</summary>
     public readonly struct MatchAllocation
     {
         public string Address { get; }

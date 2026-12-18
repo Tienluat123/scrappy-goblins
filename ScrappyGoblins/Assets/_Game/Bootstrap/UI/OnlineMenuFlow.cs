@@ -65,7 +65,7 @@ namespace ScrappyGoblins.Bootstrap.UI
                 while (_screens.Top != null && _screens.Top != lobby.gameObject) _screens.Close();
                 lobby.Refresh(reason);
             };
-            room.Bind(_lobby, ShopHost.Current, MenuSessionController.ArenaScenes, MenuSessionController.ArenaName, LobbyHost.IsDemo);
+            room.Bind(_lobby, ShopHost.Current, MenuSessionController.OnlineArenaScenes, MenuSessionController.ArenaName, LobbyHost.IsDemo);
         }
 
         private void OnMatchAllocated(MatchAllocation match)

@@ -167,7 +167,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI004
             {
                 Assert.IsFalse(room.IsHost);
                 room.ChooseLevel("Arena_Volcano");
-                Assert.AreEqual("Arena_Sea", room.State.Settings.ArenaId);
+                Assert.AreEqual("Arena_Desert", room.State.Settings.ArenaId);
                 Assert.AreEqual(2, room.Slots(TeamId.TeamA).Count(slot => slot.Member != null));
                 Assert.IsTrue(room.Slots(TeamId.TeamB).Any(slot => slot.IsYou));
             }
