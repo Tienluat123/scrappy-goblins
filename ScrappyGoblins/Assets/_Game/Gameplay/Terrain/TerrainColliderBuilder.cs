@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Shared;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Terrain
@@ -15,6 +16,10 @@ namespace ScrappyGoblins.Gameplay.Terrain
     [DisallowMultipleComponent]
     public sealed class TerrainColliderBuilder : MonoBehaviour
     {
+        /// <summary>Profiler sample around each collider rebuild, for the one-carve frame budget (GP-005).</summary>
+        public const string RebuildMarkerName = "Terrain.RebuildColliders";
+        private static readonly ProfilerMarker RebuildMarker = new ProfilerMarker(RebuildMarkerName);
+
         [Tooltip("Chunk edge length in cells; a carve rebuilds only the chunks it touched.")]
         [SerializeField, Min(4)] private int _chunkSize = 32;
 
@@ -59,6 +64,7 @@ namespace ScrappyGoblins.Gameplay.Terrain
         public void Rebuild()
         {
             if (!_anyDirty) return;
+            using ProfilerMarker.AutoScope sample = RebuildMarker.Auto();
             try
             {
                 for (int i = 0; i < _chunks.Length; i++)

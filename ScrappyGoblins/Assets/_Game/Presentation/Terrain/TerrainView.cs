@@ -1,5 +1,7 @@
 using System;
 using ScrappyGoblins.Shared;
+using Unity.Collections;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.Terrain
@@ -7,16 +9,24 @@ namespace ScrappyGoblins.Presentation.Terrain
     /// <summary>
     /// Draws the terrain: the authored colours where cells remain, transparent where they were removed. Colours may be
     /// a whole multiple of the mask size; edges are then rounded between cells and get a dark rim, also in new craters.
-    /// Reads the mask only; never carves it.
+    /// Reads the mask only; never carves it. After the first upload only the repainted block of a carve goes to the GPU
+    /// (through a small staging texture), so a carve costs the same on a large arena as on a small one.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(SpriteRenderer))]
     public sealed class TerrainView : MonoBehaviour
     {
+        /// <summary>Profiler samples for the one-carve frame budget (GP-005): repainting the carved cells and uploading
+        /// that block, and the whole-texture upload used only when the GPU cannot copy texture regions.</summary>
+        public const string DrawMarkerName = "Terrain.Draw";
+        public const string UploadMarkerName = "Terrain.Upload";
+        private static readonly ProfilerMarker DrawMarker = new ProfilerMarker(DrawMarkerName);
+        private static readonly ProfilerMarker UploadMarker = new ProfilerMarker(UploadMarkerName);
         private const float RimWidth = 0.36f; // How far above the visible half the share of ground around a pixel still counts as edge.
         private const int RimShade = 110; // Of 256.
         private TerrainMask _mask;
         private Texture2D _texture;
+        private Texture2D _staging; // Null when region copies are unsupported: then the whole texture is re-uploaded.
         private Color32[] _source;
         private Color32[] _block;
         private float[] _density; // Share of ground around each cell, which turns steps between cells into slopes.
@@ -42,8 +52,15 @@ namespace ScrappyGoblins.Presentation.Terrain
                 name = $"{colors.name} (runtime)"
             };
             Draw(new TerrainCellRect(0, 0, mask.Width, mask.Height));
-            _texture.Apply(false);
+            bool copyRegions = (SystemInfo.copyTextureSupport & UnityEngine.Rendering.CopyTextureSupport.Basic) != 0;
+            // Later carves reach the GPU copy only, so the CPU copy of the full texture can go.
+            _texture.Apply(false, copyRegions);
             _dirty = false;
+            if (copyRegions)
+            {
+                _block = null;
+                _staging = new Texture2D(1, 1, TextureFormat.RGBA32, false) { name = $"{colors.name} (carve staging)" };
+            }
             var sprite = Sprite.Create(_texture, new Rect(0, 0, _texture.width, _texture.height), Vector2.zero, _scale / mask.CellSize,
                 0, SpriteMeshType.FullRect);
             sprite.name = _texture.name;
@@ -54,12 +71,14 @@ namespace ScrappyGoblins.Presentation.Terrain
         private void LateUpdate()
         {
             if (!_dirty) return;
+            using ProfilerMarker.AutoScope sample = UploadMarker.Auto();
             _texture.Apply(false);
             _dirty = false;
         }
 
         private void Draw(TerrainCellRect cells)
         {
+            using ProfilerMarker.AutoScope sample = DrawMarker.Auto();
             int border = _scale > 1 ? 2 : 0; // Neighbouring cells shape each other's edge.
             if (_scale > 1)
                 for (int y = Mathf.Max(0, cells.YMin - 1); y < Mathf.Min(_mask.Height, cells.YMax + 1); y++)
@@ -69,13 +88,26 @@ namespace ScrappyGoblins.Presentation.Terrain
             int yMin = Mathf.Max(0, cells.YMin - border) * _scale, yMax = Mathf.Min(_mask.Height, cells.YMax + border) * _scale;
             int width = xMax - xMin, height = yMax - yMin;
             if (width <= 0 || height <= 0) return;
+            if (_staging != null)
+            {
+                if (_staging.width != width || _staging.height != height) _staging.Reinitialize(width, height);
+                NativeArray<Color32> pixels = _staging.GetPixelData<Color32>(0);
+                for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
+                    pixels[y * width + x] = Pixel(xMin + x, yMin + y);
+                _staging.Apply(false);
+                Graphics.CopyTexture(_staging, 0, 0, 0, 0, width, height, _texture, 0, 0, xMin, yMin);
+                return;
+            }
             if (_block == null || _block.Length != width * height) _block = new Color32[width * height];
             for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++)
-                _block[y * width + x] = _scale > 1 ? Smooth(xMin + x, yMin + y) : Plain(xMin + x, yMin + y);
+                _block[y * width + x] = Pixel(xMin + x, yMin + y);
             _texture.SetPixels32(xMin, yMin, width, height, _block);
             _dirty = true;
         }
+
+        private Color32 Pixel(int x, int y) => _scale > 1 ? Smooth(x, y) : Plain(x, y);
 
         private Color32 Plain(int x, int y) => _mask.IsSolid(x, y) ? _source[y * _texture.width + x] : default;
 
@@ -106,6 +138,7 @@ namespace ScrappyGoblins.Presentation.Terrain
         private void OnDestroy()
         {
             if (_mask != null) _mask.Changed -= Draw;
+            if (_staging != null) Destroy(_staging);
             if (_texture == null) return;
             Sprite sprite = GetComponent<SpriteRenderer>().sprite;
             if (sprite != null && sprite.texture == _texture) Destroy(sprite);
