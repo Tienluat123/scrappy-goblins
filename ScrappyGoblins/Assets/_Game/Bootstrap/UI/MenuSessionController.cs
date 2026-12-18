@@ -28,6 +28,8 @@ namespace ScrappyGoblins.Bootstrap.UI
         public const string ArenaScene = "Arena_Desert";
         public static readonly string[] ArenaScenes = { ArenaScene, "Arena_Sea", "Arena_Volcano" };
         public static readonly string[] ArenaNames = { "Desert", "Sea", "Volcano" };
+        /// <summary>The levels an online room may pick. The dedicated server build has only Desert (NET-002); add a level here once the server can load it.</summary>
+        public static readonly string[] OnlineArenaScenes = { ArenaScene };
         /// <summary>Not a level: it is missing from the level list and only the tutorial loads it.</summary>
         public const string TutorialScene = "Arena_Tutorial";
         public static string ArenaName(string scene)
@@ -77,7 +79,12 @@ namespace ScrappyGoblins.Bootstrap.UI
                 Show("Enter an IPv4 address and a port from 1 to 65535.", false, true);
                 return;
             }
-            _arena = IsArena(arena) ? arena : ArenaScene;
+            if (!IsArena(arena))
+            {
+                Show($"The server chose an unknown level: {arena}.", false, true);
+                return;
+            }
+            _arena = arena;
             Begin(MatchSessionMode.OnlineClient, () => _session.StartOnline(address, port));
         }
 
