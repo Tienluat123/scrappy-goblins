@@ -72,6 +72,10 @@ namespace ScrappyGoblins.Presentation.Audio
                     _output.Play(SoundId.CharacterDeath);
                     Speak(SoundId.VoiceDeath, lost.ActorId);
                     break;
+                case LootCollectedEvent taken:
+                    // A shared screen (viewer 0) hears every pickup; a player hears only their own.
+                    if (_viewerActorId == 0 || taken.ActorId == _viewerActorId) _output.Play(SoundId.ItemPickup);
+                    break;
                 case TurnStartedEvent turn:
                     _output.Play(SoundId.TurnTransition);
                     _output.SetIntense(turn.RoundNumber >= _library.IntenseFromRound);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Shared;
@@ -17,7 +18,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
     /// <see cref="HoldSliceMs"/> and pays for that slice of its per-second cost. A use checks everything first, then
     /// spends the item's Energy and applies its effect in the caller's operation.
     /// </summary>
-    /// <remarks>Ownership stays here until Inventory (GP-006) takes it over; for now every goblin owns the Basic weapons.</remarks>
+    /// <remarks>Which items a goblin owns is Inventory's (MOD-11); this service only reads it.</remarks>
     public sealed class WeaponService
     {
         /// <summary>How often a held item applies; finer slices would only rebuild terrain more often.</summary>
@@ -25,6 +26,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
+        private readonly InventoryService _inventory;
         private readonly EnergyService _energy;
         private readonly MovementService _movement;
         private readonly ProjectileService _projectiles;
@@ -36,13 +38,14 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <param name="projectiles">Null where the arena has no projectiles: its projectile items are not usable.</param>
         /// <param name="dig">Null where the arena has no terrain: its dig items are not usable.</param>
-        public WeaponService(GameplayContext context, CharacterService characters, EnergyService energy,
-            MovementService movement, ProjectileService projectiles, PhysicsConfig physics,
+        public WeaponService(GameplayContext context, CharacterService characters, InventoryService inventory,
+            EnergyService energy, MovementService movement, ProjectileService projectiles, PhysicsConfig physics,
             IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectileDefinitions,
             DigService dig = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+            _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
             _energy = energy ?? throw new ArgumentNullException(nameof(energy));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _projectiles = projectiles;
@@ -58,17 +61,18 @@ namespace ScrappyGoblins.Gameplay.Weapons
             }
         }
 
-        /// <summary>Gives the goblin its starting weapons (4.4: the Basic ones) and selects the first.</summary>
-        public void Register(ulong actorId, IEnumerable<string> weaponIds)
+        /// <summary>Selects the first weapon the goblin's inventory holds; register the inventory first.</summary>
+        public void Register(ulong actorId)
         {
             if (_actors.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already has weapons.");
+            if (!_inventory.IsRegistered(actorId)) throw new InvalidOperationException($"Actor {actorId} has no inventory.");
             var actor = new Actor(actorId);
-            foreach (string id in weaponIds ?? throw new ArgumentNullException(nameof(weaponIds)))
+            foreach (string id in _inventory.ReadWeapons(actorId))
             {
-                if (!_weapons.ContainsKey(id)) throw new ArgumentException($"Unknown weapon {id}.", nameof(weaponIds));
-                if (actor.Owned.Add(id) && actor.Selected == null) actor.Selected = id;
+                if (!_weapons.ContainsKey(id)) throw new InvalidOperationException($"Weapon {id} has no definition.");
+                actor.Selected ??= id;
             }
-            if (actor.Selected == null) throw new ArgumentException("A goblin needs at least one weapon.", nameof(weaponIds));
+            if (actor.Selected == null) throw new InvalidOperationException("A goblin needs at least one weapon.");
             _actors.Add(actorId, actor);
         }
 
@@ -81,45 +85,20 @@ namespace ScrappyGoblins.Gameplay.Weapons
         /// <summary>The goblin's latest charge, terminal ones included; null before its first charge.</summary>
         public ChargeState ReadCharge(ulong actorId) => _actors[actorId].Charge?.State(actorId);
 
-        public IReadOnlyList<string> ReadOwnedWeapons(ulong actorId) => new List<string>(_actors[actorId].Owned).AsReadOnly();
-
-        /// <summary>Restores owned and selected weapons when resuming from an offline checkpoint.</summary>
-        public void Restore(ulong actorId, IEnumerable<string> ownedWeapons, string selectedWeaponId)
+        /// <summary>Restores the selection when resuming from an offline checkpoint, after the inventory.</summary>
+        public void Restore(ulong actorId, string selectedWeaponId)
         {
             if (!_actors.TryGetValue(actorId, out Actor actor))
                 throw new InvalidOperationException($"Actor {actorId} is not registered.");
-
             CancelCharging(actor);
-            var validOwned = new HashSet<string>(StringComparer.Ordinal);
-            if (ownedWeapons != null)
-            {
-                foreach (string id in ownedWeapons)
-                {
-                    if (!string.IsNullOrEmpty(id) && _weapons.ContainsKey(id))
+            if (Owns(actorId, selectedWeaponId)) actor.Selected = selectedWeaponId;
+            else if (!Owns(actorId, actor.Selected))
+                foreach (string id in _inventory.ReadWeapons(actorId))
+                    if (_weapons.ContainsKey(id))
                     {
-                        validOwned.Add(id);
+                        actor.Selected = id;
+                        break;
                     }
-                }
-            }
-
-            if (validOwned.Count > 0)
-            {
-                actor.Owned.Clear();
-                foreach (string id in validOwned) actor.Owned.Add(id);
-            }
-
-            if (!string.IsNullOrEmpty(selectedWeaponId) && actor.Owned.Contains(selectedWeaponId))
-            {
-                actor.Selected = selectedWeaponId;
-            }
-            else if (!actor.Owned.Contains(actor.Selected))
-            {
-                foreach (string id in actor.Owned)
-                {
-                    actor.Selected = id;
-                    break;
-                }
-            }
         }
 
         /// <summary>A successful change of weapon cancels the charge (4.3.1), even when it selects the same one.</summary>
@@ -128,7 +107,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (command == null) throw new ArgumentNullException(nameof(command));
             OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
             if (!acting.IsSuccess) return Fail<WeaponSelectionState>(acting);
-            if (!actor.Owned.Contains(command.WeaponId))
+            if (!Owns(command.ActorId, command.WeaponId))
                 return OperationResult<WeaponSelectionState>.Rejected(ActionError.ItemUnavailable);
             CancelCharging(actor);
             actor.Selected = command.WeaponId;
@@ -144,7 +123,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (command == null) throw new ArgumentNullException(nameof(command));
             OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
             if (!acting.IsSuccess) return Fail<ChargeState>(acting);
-            if (!actor.Owned.Contains(command.WeaponId)) return OperationResult<ChargeState>.Rejected(ActionError.ItemUnavailable);
+            if (!Owns(command.ActorId, command.WeaponId)) return OperationResult<ChargeState>.Rejected(ActionError.ItemUnavailable);
             WeaponDefinition weapon = _weapons[command.WeaponId];
             if (command.WeaponId != actor.Selected || !Aim.InRange(command.AimDegrees, weapon.AimRangeDegrees))
                 return OperationResult<ChargeState>.Rejected(ActionError.InvalidArgument);
@@ -261,7 +240,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (command == null) throw new ArgumentNullException(nameof(command));
             OperationResult<TurnState> acting = CheckActing(authority, command, out Actor actor);
             if (!acting.IsSuccess) return Fail<WeaponSelectionState>(acting);
-            if (!actor.Owned.Contains(command.WeaponId)) return OperationResult<WeaponSelectionState>.Rejected(ActionError.ItemUnavailable);
+            if (!Owns(command.ActorId, command.WeaponId)) return OperationResult<WeaponSelectionState>.Rejected(ActionError.ItemUnavailable);
             WeaponDefinition weapon = _weapons[command.WeaponId];
             if (command.WeaponId != actor.Selected || !Aim.InRange(command.AimDegrees, weapon.AimRangeDegrees))
                 return OperationResult<WeaponSelectionState>.Rejected(ActionError.InvalidArgument);
@@ -311,6 +290,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (_actors.TryGetValue(actorId, out Actor actor)) CancelCharging(actor);
         }
 
+        /// <summary>Owned by the inventory and usable in this match: the data defines it.</summary>
+        private bool Owns(ulong actorId, string weaponId) => _inventory.Owns(actorId, weaponId) && _weapons.ContainsKey(weaponId);
+
         private bool HasEffectOwner(WeaponDefinition weapon)
             => weapon.Effect == ItemEffect.Projectile ? _projectiles != null : _dig != null;
 
@@ -332,7 +314,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private OperationResult<IReadOnlyList<ProjectileState>> Shoot(ulong actorId, Actor actor, WeaponDefinition weapon,
             float aim, Facing facing, float power, Charge charge)
         {
-            if (!actor.Owned.Contains(weapon.WeaponId) || !_movement.TryRead(actorId, out MovementState goblin))
+            if (!Owns(actorId, weapon.WeaponId) || !_movement.TryRead(actorId, out MovementState goblin))
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.ActionNotAllowed);
             EnergyChange cost = EnergyChange.Spend(actorId, weapon.EnergyCost);
             ActionError? error = _energy.Validate(cost);
@@ -400,7 +382,6 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private sealed class Actor
         {
             public readonly ulong Id;
-            public readonly HashSet<string> Owned = new HashSet<string>(StringComparer.Ordinal);
             // ChargeIds used in UsedChargesTurn; a ChargeId never starts twice in one turn.
             public readonly HashSet<string> UsedCharges = new HashSet<string>(StringComparer.Ordinal);
             public uint UsedChargesTurn;

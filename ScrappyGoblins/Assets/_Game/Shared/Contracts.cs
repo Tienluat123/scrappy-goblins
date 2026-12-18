@@ -204,6 +204,24 @@ namespace ScrappyGoblins.Shared
             ActorActionState state) : base(matchId, eventId, matchRevision) { TurnId = turnId; State = state; }
     }
 
+    /// <summary>A goblin's materials or weapons changed (MOD-11); read the new inventory from state.</summary>
+    public sealed class InventoryChangedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ActorId { get; }
+        public ulong Revision { get; }
+        public InventoryChangedEvent(string matchId, ulong eventId, ulong matchRevision, ulong actorId, ulong revision)
+            : base(matchId, eventId, matchRevision) { ActorId = actorId; Revision = revision; }
+    }
+
+    /// <summary>A goblin took a piece of loot (MOD-14), after its inventory received it.</summary>
+    public sealed class LootCollectedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ActorId { get; }
+        public ulong LootId { get; }
+        public LootCollectedEvent(string matchId, ulong eventId, ulong matchRevision, ulong actorId, ulong lootId)
+            : base(matchId, eventId, matchRevision) { ActorId = actorId; LootId = lootId; }
+    }
+
     /// <summary>Wind for the whole round (4.5.6), chosen once when the round starts.</summary>
     public sealed class WindChangedEvent : ConfirmedGameplayEvent
     {
