@@ -56,6 +56,7 @@ namespace ScrappyGoblins.Presentation.UI
         private readonly List<ItemCardView> _weaponCards = new List<ItemCardView>();
         private readonly List<ItemCardView> _recipeCards = new List<ItemCardView>();
         private readonly List<ItemCardView> _ingredientCards = new List<ItemCardView>();
+        private readonly Dictionary<GridLayoutGroup, Vector2> _authoredCells = new Dictionary<GridLayoutGroup, Vector2>();
         private ItemsPresenter _presenter;
         private string _recipeId;
 
@@ -215,7 +216,7 @@ namespace ScrappyGoblins.Presentation.UI
             _ => "CRAFT & EQUIP"
         };
 
-        private static void Fill(List<ItemCardView> cards, int count, ItemCardView template, Transform parent, Action<string> pressed)
+        private void Fill(List<ItemCardView> cards, int count, ItemCardView template, Transform parent, Action<string> pressed)
         {
             while (cards.Count < count)
             {
@@ -224,6 +225,24 @@ namespace ScrappyGoblins.Presentation.UI
                 cards.Add(card);
             }
             for (int i = 0; i < cards.Count; i++) cards[i].gameObject.SetActive(i < count);
+            if (parent.TryGetComponent(out GridLayoutGroup grid)) Fit(grid, count);
+        }
+
+        /// <summary>
+        /// Shrinks a fixed-column grid's cards, keeping their shape, until every row fits its area: on a screen
+        /// shorter than 16:9 they would otherwise spill over the message line below the page.
+        /// </summary>
+        private void Fit(GridLayoutGroup grid, int count)
+        {
+            if (!_authoredCells.TryGetValue(grid, out Vector2 cell)) _authoredCells[grid] = cell = grid.cellSize;
+            int columns = grid.constraint == GridLayoutGroup.Constraint.FixedColumnCount ? grid.constraintCount : 1;
+            int rows = Mathf.Max(1, (count + columns - 1) / columns);
+            Rect area = ((RectTransform)grid.transform).rect;
+            if (area.width <= 0 || area.height <= 0) return; // not laid out yet
+            float width = area.width - grid.padding.horizontal - grid.spacing.x * (columns - 1);
+            float height = area.height - grid.padding.vertical - grid.spacing.y * (rows - 1);
+            float scale = Mathf.Min(1, width / (columns * cell.x), height / (rows * cell.y));
+            grid.cellSize = cell * Mathf.Max(0.1f, scale);
         }
 
         /// <summary>The name players see for a material or weapon, as on its card.</summary>

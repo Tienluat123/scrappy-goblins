@@ -188,9 +188,14 @@ OperationResult<EnergyState> Apply(
 OperationResult<ImpactResult> ResolveImpact(
     AuthorityContext authority,
     ImpactRequest impact);
+
+OperationResult<ImpactResult> ResolveBlast(
+    AuthorityContext authority,
+    BlastRequest blast);
 ```
 
 - Nhận tác động đã xác minh, tính damage rồi gọi Character/Movement/Terrain/Loot áp dụng.
+- `ResolveBlast` xét mọi goblin còn sống khác người bắn có điểm collider gần nhất nằm trong tầm và nón, không bị đất chắn; mỗi goblin nhận damage một lần và bị đẩy theo hướng ngắm, không phá đất hay rương.
 - Không ghi state nội bộ của họ.
 - Phát `DamageApplied` sau khi owner Health xác nhận: Character cho goblin, Ability cho tường/turret, Environment cho boss.
 
@@ -288,7 +293,8 @@ OperationResult<InventoryState> Craft(
 ```
 
 - Kiểm tra công thức/quyền mở, phối hợp Inventory/Energy tiêu hao và cấp sản phẩm thống nhất.
-- Thành công mới phát `WeaponCrafted` nếu là vũ khí.
+- Từ chối `RecipeUnavailable` khi không có công thức, vũ khí đầu ra chưa có trong dữ liệu trận hoặc goblin đã sở hữu nó; `InsufficientMaterials` và `InsufficientEnergy` khi thiếu. Từ chối thì không đổi gì.
+- Thành công mới phát `WeaponCrafted` nếu là vũ khí. Bản C# hiện tại chưa phát event riêng này: client biết kết quả qua `CommandResult`, `InventoryChanged` và `EnergyChanged`.
 - Không giữ kho tài nguyên riêng.
 
 #### IAbilityService

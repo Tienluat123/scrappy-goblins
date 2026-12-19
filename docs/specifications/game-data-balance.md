@@ -125,14 +125,14 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 | Nguyên liệu | Nguồn đã chọn cho prototype |
 | --- | --- |
 | Metal Scrap | Điểm tài nguyên hữu hạn, phần thưởng nền của rương/boss, gói bổ sung và đồ rơi |
-| Wood | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
-| Rubber | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
+| Wood | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
+| Rubber | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Gunpowder | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Mechanical Gear | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Energy Crystal | Gói nguyên liệu bổ sung của rương/boss và đồ rơi, giữ tỷ lệ từng giai đoạn |
 | Ancient Core | Không sinh trong trận của bộ 12 vũ khí, chưa có công thức sử dụng |
 
-Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
+Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm giữ một loại nguyên liệu: Metal Scrap 50%, Wood 25%, Rubber 25% (provisional sau playtest 2026-12-20), có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; Gunpowder, Mechanical Gear, Energy Crystal và Ancient Core không nằm trong điểm tài nguyên. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
 Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure theo baseline đã chọn tại 4.6.3.4.
 
@@ -237,16 +237,16 @@ Các bảng sau là **baseline prototype**. Luật quyền nhận, chống lặp
 
 | Material | Round 1–3 | Round 4–7 | Round 8–10 |
 | --- | --- | --- | --- |
-| Metal Scrap | 25% | 20% | 15% |
-| Wood | 20% | 15% | 10% |
-| Rubber | 20% | 15% | 10% |
-| Gunpowder | 15% | 20% | 25% |
-| Mechanical Gear | 15% | 20% | 25% |
-| Energy Crystal | 5% | 10% | 15% |
+| Metal Scrap | 30% | 25% | 10% |
+| Wood | 30% | 25% | 10% |
+| Rubber | 30% | 25% | 10% |
+| Gunpowder | 5% | 10% | 30% |
+| Mechanical Gear | 5% | 10% | 30% |
+| Energy Crystal | 0% | 5% | 10% |
 | Ancient Core | 0% | 0% | 0% |
 | Tổng | 100% | 100% | 100% |
 
-Nhóm Common giảm từ 65% xuống 50% rồi 35%; Uncommon tăng 30% → 40% → 50%; Rare tăng 5% → 10% → 15%. Common vẫn xuất hiện cuối trận để người chơi còn ghép các công thức cần Wood/Rubber/Metal Scrap.
+Nhóm Common giảm từ 90% xuống 75% rồi 30%; Uncommon tăng 10% → 20% → 60%; Rare 0% → 5% → 10%. Cả ba cột là số provisional sau playtest 2026-12-20. Common vẫn xuất hiện cuối trận để người chơi còn ghép các công thức cần Wood/Rubber/Metal Scrap.
 
 Ancient Core tạm không rơi vì bộ 12 vũ khí chưa có công thức sử dụng. Khi đưa Core Prism vào phạm vi, cần duyệt lại công thức và bảng tỷ lệ; không tự bật Epic chỉ vì đã tới round 8.
 
