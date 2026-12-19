@@ -49,6 +49,22 @@ namespace ScrappyGoblins.Gameplay.Combat
         }
     }
 
+    /// <summary>A verified pull towards a point (Magnet Bomb, 4.6.5.2); it does no damage.</summary>
+    public readonly struct PullRequest
+    {
+        public ulong SourceActorId { get; }
+        public Vector2Data Center { get; }
+        public float Radius { get; }
+        public float Impulse { get; }
+        public PullRequest(ulong sourceActorId, Vector2Data center, float radius, float impulse)
+        {
+            SourceActorId = sourceActorId;
+            Center = center;
+            Radius = radius > 0 ? radius : throw new ArgumentOutOfRangeException(nameof(radius));
+            Impulse = impulse >= 0 ? impulse : throw new ArgumentOutOfRangeException(nameof(impulse));
+        }
+    }
+
     public readonly struct ImpactResult
     {
         public int TargetsDamaged { get; }
@@ -56,10 +72,10 @@ namespace ScrappyGoblins.Gameplay.Combat
     }
 
     /// <summary>
-    /// MOD-08: turns a verified impact or blast into damage, knockback and terrain destruction (4.3.6–4.3.7). Every target
+    /// MOD-08: turns a verified impact, blast or pull into damage, knockback and terrain destruction (4.3.6–4.3.7). Every target
     /// and its cover are worked out before anything changes, then Character applies Health, Movement the push,
     /// Terrain the carve and Loot breaks the Supply Crates hit, all in the caller's operation. Self Damage and
-    /// Friendly Fire are always on.
+    /// Friendly Fire are always on. <see cref="Struck"/> then tells the map's effects what the impact reached.
     /// </summary>
     public sealed class CombatService
     {
@@ -78,6 +94,12 @@ namespace ScrappyGoblins.Gameplay.Combat
         private readonly List<RaycastHit2D> _cover = new List<RaycastHit2D>();
         private readonly ContactFilter2D _goblinFilter;
         private readonly ContactFilter2D _coverFilter;
+
+        /// <summary>
+        /// Raised last for every impact or hit, in its operation, with how far from its point it struck: the
+        /// explosion's radius, or the projectile's own. Mines it reaches go off and a zone projectile leaves its zone.
+        /// </summary>
+        public event Action<AuthorityContext, ImpactRequest, float> Struck;
 
         public CombatService(GameplayContext context, CharacterService characters, MovementService movement,
             PhysicsConfig physics, TerrainService terrain = null, LootService loot = null)
@@ -116,9 +138,47 @@ namespace ScrappyGoblins.Gameplay.Combat
             if (_terrain != null && projectile.TerrainDestructionRadius > 0)
                 _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius * _terrain.BlastScale));
             // A crate the projectile struck, or one inside the blast, breaks open on the ground left after the carve (4.4.5).
-            float reach = projectile.DamageApplication == DamageApplication.Explosion ? projectile.DamageRadius : 0;
-            _loot?.Break(authority, center, Math.Max(reach, projectile.CollisionRadius));
+            float reach = Math.Max(projectile.DamageApplication == DamageApplication.Explosion ? projectile.DamageRadius : 0,
+                projectile.CollisionRadius);
+            _loot?.Break(authority, center, reach);
+            Struck?.Invoke(authority, impact, reach);
             return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
+        }
+
+        /// <summary>
+        /// A projectile that keeps going after this contact (Saw Disc): only the goblin it touched takes its direct
+        /// damage and push, and a Supply Crate it touched breaks. It carves nothing; the projectile cuts its own path.
+        /// </summary>
+        public OperationResult<ImpactResult> ResolveHit(AuthorityContext authority, ImpactRequest impact)
+        {
+            if (!_context.Owns(authority)) return OperationResult<ImpactResult>.Rejected(ActionError.Unauthorized);
+            var point = new Vector2(impact.Position.X, impact.Position.Y);
+            List<Hit> hits = DirectHits(impact, impact.Projectile, point, new Vector2(impact.Direction.X, impact.Direction.Y));
+            int damaged = Apply(authority, impact.SourceActorId, hits);
+            _loot?.Break(authority, point, impact.Projectile.CollisionRadius);
+            Struck?.Invoke(authority, impact, impact.Projectile.CollisionRadius);
+            return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
+        }
+
+        /// <summary>
+        /// Pulls every living goblin of both teams whose nearest collider point lies within the radius towards the
+        /// centre, weaker with distance like a blast's push (4.6.9.2), unless terrain lies between (4.3.6).
+        /// </summary>
+        public OperationResult<ImpactResult> ResolvePull(AuthorityContext authority, PullRequest pull)
+        {
+            if (!_context.Owns(authority)) return OperationResult<ImpactResult>.Rejected(ActionError.Unauthorized);
+            var center = new Vector2(pull.Center.X, pull.Center.Y);
+            var hits = new List<Hit>();
+            foreach (var pair in Nearest(center, pull.Radius, null))
+            {
+                (float distance, Vector2 point, Vector2 body) = pair.Value;
+                float falloff = Math.Max(0, 1 - distance / pull.Radius);
+                Vector2 towards = center - body;
+                if (falloff <= 0 || towards.sqrMagnitude <= MinimumDirection * MinimumDirection || Covered(center, point)) continue;
+                hits.Add(new Hit(pair.Key, 0, point, towards.normalized * (pull.Impulse * falloff)));
+            }
+            Apply(authority, pull.SourceActorId, hits);
+            return OperationResult<ImpactResult>.Success(new ImpactResult(0));
         }
 
         /// <summary>
@@ -131,25 +191,10 @@ namespace ScrappyGoblins.Gameplay.Combat
             if (!_context.Owns(authority)) return OperationResult<ImpactResult>.Rejected(ActionError.Unauthorized);
             var origin = new Vector2(blast.Origin.X, blast.Origin.Y);
             Vector2 aim = Normalized(new Vector2(blast.Direction.X, blast.Direction.Y));
-            var nearest = new SortedDictionary<ulong, (float Distance, Vector2 Point)>();
-            _overlaps.Clear();
-            Physics2D.OverlapCircle(origin, blast.Range, _goblinFilter, _overlaps);
-            foreach (Collider2D collider in _overlaps)
-            {
-                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
-                if (motor == null || motor.ActorId == blast.SourceActorId || !_characters.IsAlive(motor.ActorId)
-                    || !_movement.TryRead(motor.ActorId, out _))
-                    continue;
-                Vector2 point = collider.ClosestPoint(origin);
-                float distance = Vector2.Distance(origin, point);
-                if (nearest.TryGetValue(motor.ActorId, out var known) && known.Distance <= distance) continue;
-                nearest[motor.ActorId] = (distance, point);
-            }
-
             var hits = new List<Hit>();
-            foreach (var pair in nearest)
+            foreach (var pair in Nearest(origin, blast.Range, blast.SourceActorId))
             {
-                (float distance, Vector2 point) = pair.Value;
+                (float distance, Vector2 point, _) = pair.Value;
                 if (distance > blast.Range || distance > MinimumDirection
                     && Vector2.Angle(aim, point - origin) > blast.Profile.ConeDegrees / 2 || Covered(origin, point))
                     continue;
@@ -197,21 +242,8 @@ namespace ScrappyGoblins.Gameplay.Combat
         private List<Hit> ExplosionHits(ulong source, ProjectileDefinition projectile, Vector2 center, Vector2 flight)
         {
             float radius = projectile.DamageRadius;
-            var nearest = new SortedDictionary<ulong, (float Distance, Vector2 Point, Vector2 Body)>();
-            _overlaps.Clear();
-            Physics2D.OverlapCircle(center, radius, _goblinFilter, _overlaps);
-            foreach (Collider2D collider in _overlaps)
-            {
-                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
-                if (motor == null || !_characters.IsAlive(motor.ActorId) || !_movement.TryRead(motor.ActorId, out _)) continue;
-                Vector2 point = collider.ClosestPoint(center);
-                float distance = Vector2.Distance(center, point);
-                if (nearest.TryGetValue(motor.ActorId, out var known) && known.Distance <= distance) continue;
-                nearest[motor.ActorId] = (distance, point, motor.Body.position);
-            }
-
             var hits = new List<Hit>();
-            foreach (var pair in nearest)
+            foreach (var pair in Nearest(center, radius, null))
             {
                 (float distance, Vector2 point, Vector2 body) = pair.Value;
                 float falloff = Math.Max(0, 1 - distance / radius);
@@ -223,6 +255,30 @@ namespace ScrappyGoblins.Gameplay.Combat
                 hits.Add(new Hit(pair.Key, damage, point, direction * (projectile.MaxImpulse * falloff)));
             }
             return hits;
+        }
+
+        /// <summary>
+        /// Each living goblin with a collider within the radius, by ActorId, with its nearest collider point to the
+        /// centre (4.3.6), the distance to it and its body's position.
+        /// </summary>
+        private SortedDictionary<ulong, (float Distance, Vector2 Point, Vector2 Body)> Nearest(Vector2 center, float radius,
+            ulong? except)
+        {
+            var nearest = new SortedDictionary<ulong, (float Distance, Vector2 Point, Vector2 Body)>();
+            _overlaps.Clear();
+            Physics2D.OverlapCircle(center, radius, _goblinFilter, _overlaps);
+            foreach (Collider2D collider in _overlaps)
+            {
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor == null || motor.ActorId == except || !_characters.IsAlive(motor.ActorId)
+                    || !_movement.TryRead(motor.ActorId, out _))
+                    continue;
+                Vector2 point = collider.ClosestPoint(center);
+                float distance = Vector2.Distance(center, point);
+                if (nearest.TryGetValue(motor.ActorId, out var known) && known.Distance <= distance) continue;
+                nearest[motor.ActorId] = (distance, point, motor.Body.position);
+            }
+            return nearest;
         }
 
         private bool Covered(Vector2 center, Vector2 point)

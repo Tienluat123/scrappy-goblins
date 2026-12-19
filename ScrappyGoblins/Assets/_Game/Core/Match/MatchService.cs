@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ScrappyGoblins.Core.Turn;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
@@ -17,8 +18,9 @@ namespace ScrappyGoblins.Core.Match
     /// Initial Max Health, picks the first team at random and opens round 1. The host calls <see cref="Tick"/>
     /// every fixed step: Act Together closes at the deadline (an active charge fires once) or when nobody on
     /// the team can still act; Resolve waits for projectiles, movement and terrain colliders within the
-    /// Resolution Timeout; Hand Over decides the result or gives the turn to the other team. Each transition
-    /// is one committed operation; the result is published once.
+    /// Resolution Timeout; Hand Over first removes the mines and glue whose last team turn this was (4.5.1), then
+    /// decides the result or gives the turn to the other team. Each transition is one committed operation; the
+    /// result is published once.
     /// </summary>
     public sealed class MatchService : IMatchService
     {
@@ -33,6 +35,7 @@ namespace ScrappyGoblins.Core.Match
         private readonly TerrainService _terrain;
         private readonly PhysicsConfig _physics;
         private readonly LootService _loot;
+        private readonly EffectService _effects;
         private readonly Random _random;
         private readonly List<PlayerState> _roster = new List<PlayerState>();
         private readonly Dictionary<ulong, int> _initialMaxHealth = new Dictionary<ulong, int>();
@@ -48,7 +51,8 @@ namespace ScrappyGoblins.Core.Match
 
         public MatchService(GameplayContext gameplay, TurnService turn, GameMode mode, CharacterService characters,
             EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
-            TerrainService terrain, PhysicsConfig physics, Random random, LootService loot = null)
+            TerrainService terrain, PhysicsConfig physics, Random random, LootService loot = null,
+            EffectService effects = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _turn = turn ?? throw new ArgumentNullException(nameof(turn));
@@ -64,6 +68,7 @@ namespace ScrappyGoblins.Core.Match
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             _random = random ?? throw new ArgumentNullException(nameof(random));
             _loot = loot;
+            _effects = effects;
         }
 
         public TurnService Turn => _turn;
@@ -156,6 +161,7 @@ namespace ScrappyGoblins.Core.Match
                 _turn.RestoreTurn(checkpoint.TurnId, checkpoint.RoundNumber, checkpoint.TurnInRound,
                     checkpoint.ActiveTeam, _setup.Config.TeamTurnDurationMs, _characters.IsAlive);
                 uint turnId = _turn.TurnId;
+                _effects?.BeginTurn(turnId);
                 _gameplay.Events.Record((id, revision) =>
                     new TurnStartedEvent(matchId, id, revision, turnId, checkpoint.ActiveTeam, checkpoint.RoundNumber));
 
@@ -200,6 +206,8 @@ namespace ScrappyGoblins.Core.Match
                 SyncEliminated();
                 // Materials are taken on contact in any phase, in or out of the goblin's turn (4.4.4).
                 bool lootMoved = _loot != null && _loot.Tick(new AuthorityContext(_gameplay.MatchId, $"loot-{_turn.TurnId}"));
+                // Mines go off when a goblin comes near in any phase, in or out of its owner's turn (4.6.5.2).
+                bool effectsChanged = _effects != null && _effects.Tick(new AuthorityContext(_gameplay.MatchId, $"effects-{_turn.TurnId}"));
                 if (_turn.Phase == TurnPhase.ActTogether)
                 {
                     if (_gameplay.Clock.NowMs >= _turn.ActionDeadlineMs) CloseAct(atDeadline: true);
@@ -216,7 +224,7 @@ namespace ScrappyGoblins.Core.Match
                     if (Resolution.Status == ResolutionStatus.Ready) HandOver();
                     else if (Resolution.Status != ResolutionStatus.Pending) EndMatch(TechnicalFailure());
                 }
-                _gameplay.Events.Commit(forceStateChanged: lootMoved);
+                _gameplay.Events.Commit(forceStateChanged: lootMoved || effectsChanged);
             }
             catch
             {
@@ -305,6 +313,7 @@ namespace ScrappyGoblins.Core.Match
             _turn.BeginTurn(team, roundNumber, turnInRound, _setup.Config.TeamTurnDurationMs, _characters.IsAlive);
             Resolution = null;
             uint turnId = _turn.TurnId;
+            _effects?.BeginTurn(turnId);
             var authority = new AuthorityContext(_gameplay.MatchId, $"turn-{turnId}");
             foreach (ulong actorId in _turn.ActiveActors)
                 if (_characters.IsAlive(actorId)) _energy.Apply(authority, EnergyChange.Reset(actorId, turnId));
@@ -363,8 +372,9 @@ namespace ScrappyGoblins.Core.Match
         /// <summary>Decides the result only after Resolve (4.1.5); otherwise the other team takes the next turn.</summary>
         private void HandOver()
         {
-            ChangePhase(TurnPhase.HandOver);
             uint turnId = _turn.TurnId;
+            _effects?.EndTurn(turnId);
+            ChangePhase(TurnPhase.HandOver);
             TeamId team = _turn.ActiveTeam;
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new TurnEndedEvent(matchId, id, revision, turnId, team));

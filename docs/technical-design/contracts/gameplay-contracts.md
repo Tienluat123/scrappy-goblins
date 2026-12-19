@@ -192,10 +192,21 @@ OperationResult<ImpactResult> ResolveImpact(
 OperationResult<ImpactResult> ResolveBlast(
     AuthorityContext authority,
     BlastRequest blast);
+
+OperationResult<ImpactResult> ResolveHit(
+    AuthorityContext authority,
+    ImpactRequest impact);
+
+OperationResult<ImpactResult> ResolvePull(
+    AuthorityContext authority,
+    PullRequest pull);
 ```
 
 - Nhận tác động đã xác minh, tính damage rồi gọi Character/Movement/Terrain/Loot áp dụng.
 - `ResolveBlast` xét mọi goblin còn sống khác người bắn có điểm collider gần nhất nằm trong tầm và nón, không bị đất chắn; mỗi goblin nhận damage một lần và bị đẩy theo hướng ngắm, không phá đất hay rương.
+- `ResolveHit` dành cho projectile còn bay tiếp sau va chạm (Saw Disc): chỉ goblin bị chạm nhận damage trực tiếp và lực đẩy, rương bị chạm thì vỡ; không phá đất vì projectile tự cắt đường. Mỗi goblin chỉ bị một Saw Disc gọi một lần.
+- `ResolvePull` kéo mọi goblin còn sống của cả hai đội có điểm collider gần nhất trong `PullRequest.Radius` về phía tâm, lực giảm theo khoảng cách như lực nổ và bị đất chắn; không gây damage.
+- Sau mỗi `ResolveImpact`/`ResolveHit`, event C# `Struck(authority, impact, reach)` báo điểm và tầm tác động cho `EffectService` (vùng keo, mìn bị bắn trúng) mà Combat không phụ thuộc ngược vào nó.
 - Không ghi state nội bộ của họ.
 - Phát `DamageApplied` sau khi owner Health xác nhận: Character cho goblin, Ability cho tường/turret, Environment cho boss.
 
@@ -241,8 +252,34 @@ OperationResult<ImpactResult> ResolveContact(
 ```
 
 - Xác minh contact, vòng đời và [quy tắc đạn](../../game-design/projectile-interactions.md), chống lặp trước khi gọi Combat.
+- Mìn là trigger trên layer Hazard: projectile chạm vào thì tác động như chạm rương; goblin đi xuyên qua và không đứng lên được. `Explode` cho mìn nổ tại chỗ bằng thông số projectile của nó, phát `ProjectileExploded` với id mới.
 - Phát `ProjectileExploded` khi có nổ thật, không lặp tác động do nhiều callback.
 - Cần theo dõi tiến độ lỗi, không bỏ dấu đã xử lý rồi chạy lại toàn bộ.
+
+#### EffectService
+
+**Provider:** MOD-09 · **Consumers:** `WeaponService` (Place), `MatchService` (lượt và bước authority), host (checkpoint) gọi.
+
+```csharp
+OperationResult<EffectState> Place(
+    AuthorityContext authority,
+    EntityId actorId,
+    ProjectileDefinitionId projectileDefinitionId,
+    float aimDegrees,
+    Facing facing,
+    EnergyAmount cost);
+
+bool Tick(AuthorityContext authority);
+void BeginTurn(TurnId turnId);
+void EndTurn(TurnId turnId);
+IReadOnlyList<EffectState> Read();
+void Restore(IEnumerable<EffectState> effects);
+```
+
+- Sở hữu mìn và vùng keo (`EffectState`). `Place` đặt mìn nơi tia ngắm từ tâm goblin đầu tiên chạm đất trong `placeRange` rồi trừ phí; đủ `maxPerOwner` trả `ActionNotAllowed`, tia không chạm đất trả `InvalidTarget`, cả hai không trừ Energy.
+- `Tick` chạy mỗi bước authority ở mọi phase: mìn sẵn sàng sau `armMs`, nổ khi goblin sống bất kỳ (kể cả người đặt) có collider trong `triggerRadius`; goblin trong vùng keo đi ngang với hệ số nhỏ nhất của các vùng đang chồng lên (không cộng dồn) qua `MovementService.SetControlScale`. Trả true khi state đổi mà không có event.
+- Đòn có damage chạm tới mìn thì mìn nổ một lần; vụ nổ của mìn có thể kích nổ mìn khác. Mỗi mìn được gỡ trước khi nổ nên không nổ hai lần.
+- `MatchService` gọi `BeginTurn` khi bắt đầu lượt và `EndTurn` sau Resolve, trước Hand Over, để gỡ hiệu ứng hết `expiresAfterTurnId`. `GameStateSnapshot`, checkpoint offline và state sync mang danh sách đầy đủ; `StateSyncCodec.WireVersion` tăng vì layout đổi.
 
 #### ITerrainService
 

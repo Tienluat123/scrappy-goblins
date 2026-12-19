@@ -6,6 +6,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
@@ -19,8 +20,9 @@ using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
 namespace ScrappyGoblins.Tests.EditMode
 {
     /// <summary>
-    /// GP-007 part 1: crafting through the dispatcher (4.4.2–4.4.3), and the Bouncy Grenade, Scrap Shotgun,
-    /// Cluster Bomb and Air Blaster behaviors of 4.6.5.2 with the 4.6.9.2 numbers.
+    /// GP-007: crafting through the dispatcher (4.4.2–4.4.3), and the Bouncy Grenade, Scrap Shotgun, Cluster Bomb,
+    /// Air Blaster, Saw Disc, Drill Rocket, Magnet Bomb, Scrap Mine and Glue Bomb behaviors of 4.6.5.2 with the
+    /// 4.6.9.2 numbers.
     /// </summary>
     public sealed class GP007Tests
     {
@@ -38,8 +40,10 @@ namespace ScrappyGoblins.Tests.EditMode
         private EnergyService _energy;
         private MovementService _movement;
         private TerrainColliderBuilder _colliders;
+        private TerrainService _terrain;
         private CombatService _combat;
         private ProjectileService _projectiles;
+        private EffectService _effects;
         private InventoryService _inventory;
         private WeaponService _weapons;
         private ActionDispatcher _dispatcher;
@@ -70,24 +74,35 @@ namespace ScrappyGoblins.Tests.EditMode
             var ground = new GameObject("Terrain") { layer = LayerMask.NameToLayer("Terrain") };
             _objects.Add(ground);
             ground.transform.position = new Vector3(-8, -4, 0);
-            var terrain = new TerrainService(_context, "terrain", mask);
+            _terrain = new TerrainService(_context, "terrain", mask);
             _colliders = ground.AddComponent<TerrainColliderBuilder>();
-            _colliders.Bind(mask, terrain.MarkCollidersBuilt, terrain.MarkCollidersFaulted);
+            _colliders.Bind(mask, _terrain.MarkCollidersBuilt, _terrain.MarkCollidersFaulted);
 
             var prefab = new GameObject("ProjectilePrefab") { layer = LayerMask.NameToLayer("Projectile") };
             _objects.Add(prefab);
             prefab.AddComponent<Rigidbody2D>();
             WeaponDefinition[] weapons =
             {
-                SlingshotWeapon(), BouncyGrenadeWeapon(), ShotgunWeapon(), ClusterBombWeapon(), AirBlasterWeapon()
+                SlingshotWeapon(), BouncyGrenadeWeapon(), ShotgunWeapon(), ClusterBombWeapon(), AirBlasterWeapon(),
+                Weapon("saw-disc", "saw-disc-projectile", 30, WeaponCategory.Light),
+                Weapon("drill-rocket", "drill-rocket-projectile", 45, WeaponCategory.Heavy),
+                Weapon("magnet-bomb", "magnet-bomb-projectile", 45, WeaponCategory.Heavy),
+                ScrapMineWeapon(),
+                Weapon("glue-bomb", "glue-bomb-projectile", 25, WeaponCategory.Light)
             };
             _inventory = new InventoryService(_context, weapons);
-            _combat = new CombatService(_context, _characters, _movement, Physics(), terrain);
+            _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain);
             _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
-                new Rect(-8, -6, 16, 12));
+                new Rect(-8, -6, 16, 12), terrain: _terrain);
+            ProjectileDefinition[] projectiles =
+            {
+                SlingshotProjectile(), BouncyGrenade(), ShotgunPellet(), ClusterBomb(), SawDisc(), DrillRocket(),
+                MagnetBomb(), ScrapMine(), GlueBomb()
+            };
+            _effects = new EffectService(_context, _characters, _energy, _movement, _projectiles, _combat, projectiles);
+            _effects.BeginTurn(1);
             _weapons = new WeaponService(_context, _characters, _inventory, _energy, _movement, _projectiles, Physics(),
-                weapons, new[] { SlingshotProjectile(), BouncyGrenade(), ShotgunPellet(), ClusterBomb() },
-                combat: _combat);
+                weapons, projectiles, combat: _combat, effects: _effects);
             var crafting = new CraftingService(_context, _characters, _inventory, _energy, RecipeCatalog.Prototype, weapons);
             _dispatcher = new ActionDispatcher(_context, _movement, _weapons, crafting: crafting);
 
@@ -102,6 +117,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            _effects?.Dispose();
             foreach (ProjectileBody body in Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None))
                 Object.DestroyImmediate(body.gameObject);
             foreach (var value in _objects) if (value != null) Object.DestroyImmediate(value);
@@ -141,7 +157,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(1, Count(MaterialIds.Rubber), "materials are kept when the Energy is short");
             Assert.AreEqual(5, EnergyOf(Shooter), 1e-6);
 
-            Assert.AreEqual(ActionError.RecipeUnavailable, Craft("glue-bomb").Error, "its weapon is not in this match yet");
+            Assert.AreEqual(ActionError.RecipeUnavailable, Craft("rusty-rocket").Error, "its weapon is not in this match");
             Assert.AreEqual(ActionError.RecipeUnavailable, Craft("core-prism").Error, "no such recipe");
             Assert.IsFalse(_inventory.Owns(Shooter, "bouncy-grenade"));
             Assert.IsEmpty(_events.Events.OfType<InventoryChangedEvent>().Skip(1), "only the Give changed the inventory");
@@ -309,8 +325,381 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>());
         }
 
+        [Test]
+        public void TheSawDiscStrikesAGoblinOnceAndFliesOnForThirtyEnergy()
+        {
+            Place(Target, new Vector2(-1.5f, 0.61f));
+            Own("saw-disc");
+            Assert.AreEqual(ActionStatus.Accepted, Fire(StartCharge("saw-disc", 0), "saw-disc", 0).Status);
+            Assert.AreEqual(70, EnergyOf(Shooter), 1e-6, "30 Energy");
+
+            bool passed = false;
+            for (int i = 0; i < 200 && _projectiles.ActiveCount > 0; i++)
+            {
+                Step();
+                passed |= _projectiles.ActiveCount > 0 && _projectiles.Read().Single().Position.X > -0.5f;
+            }
+
+            Assert.IsTrue(passed, "it keeps going after the goblin");
+            Assert.AreEqual(1, _events.Events.OfType<DamageAppliedEvent>().Count(e => e.TargetId == Target), "once per goblin");
+            Assert.AreEqual(80, HealthOf(Target), "20 HP");
+            Assert.AreEqual(100, HealthOf(Shooter));
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+        }
+
+        [Test]
+        public void TheSawDiscCutsAPathThirteenTenthsWideForFiveUnits()
+        {
+            Launch(SawDisc(), new Vector2(-6, -1.5f), new Vector2(10, 0), Shooter);
+            RunUntilLanded();
+
+            Assert.AreEqual(TerrainCell.Empty, Cell(-3, -1.5f));
+            Assert.AreEqual(TerrainCell.Empty, Cell(-3, -2.1f), "0.65 below the line is cut");
+            Assert.AreEqual(TerrainCell.Destructible, Cell(-3, -2.4f), "beyond the 0.65 half-width");
+            Assert.AreEqual(TerrainCell.Empty, Cell(-1.2f, -1.5f));
+            Assert.AreEqual(TerrainCell.Destructible, Cell(0.5f, -1.5f), "it stops 5 u from where it started");
+        }
+
+        [Test]
+        public void TheSawDiscStopsAtIndestructibleGround()
+        {
+            Launch(SawDisc(), new Vector2(2, -1.5f), new Vector2(10, 0), Shooter);
+            int steps = 0;
+            for (; steps < 40 && _projectiles.ActiveCount > 0; steps++) Step();
+
+            Assert.AreEqual(0, _projectiles.ActiveCount);
+            Assert.Less(steps, 15, "stopped by the pillar, well short of its 5 u range");
+            Assert.AreEqual(TerrainCell.Empty, Cell(3.4f, -1.5f));
+            Assert.AreEqual(TerrainCell.Destructible, Cell(4.8f, -1.5f), "nothing is cut past the pillar");
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+        }
+
+        [Test]
+        public void TheDrillRocketDrillsTwoUnitsIntoTheGroundThenExplodes()
+        {
+            Launch(DrillRocket(), new Vector2(-2, 2), new Vector2(0, -8), Shooter);
+            RunUntilLanded();
+
+            ProjectileExplodedEvent exploded = _events.Events.OfType<ProjectileExplodedEvent>().Single();
+            Assert.That(exploded.Position.Y, Is.InRange(-2.0f, -1.7f), "2 u below where it touched the ground");
+            Assert.AreEqual(TerrainCell.Empty, Cell(-2, -0.9f), "its tunnel");
+            Assert.AreEqual(TerrainCell.Destructible, Cell(-1.4f, -0.9f), "the 0.3 tunnel is narrow");
+            Assert.AreEqual(TerrainCell.Empty, Cell(-2, -2.5f), "the 0.8 blast at the bottom");
+        }
+
+        [Test]
+        public void TheDrillRocketBreaksIntoACaveAndHurtsTheGoblinHidingThere()
+        {
+            _context.Events.BeginOperation();
+            _terrain.Destroy(Trusted("cave"), new TerrainCarve(new Vector2Data(0, -2.6f), 1));
+            _context.Events.Commit();
+            _colliders.Rebuild();
+            Place(Target, new Vector2(0, -2.95f));
+            for (int i = 0; i < 30; i++) Step();
+
+            Launch(DrillRocket(), new Vector2(0, 2), new Vector2(0, -8), Shooter);
+            RunUntilLanded();
+
+            ProjectileExplodedEvent exploded = _events.Events.OfType<ProjectileExplodedEvent>().Single();
+            Assert.That(exploded.Position.Y, Is.InRange(-1.7f, -1.45f), "where it came out through the cave's roof");
+            Assert.Less(HealthOf(Target), 100, "no roof is left between the blast and the goblin");
+        }
+
+        [Test]
+        public void TheDrillRocketExplodesOnIndestructibleGroundAtOnce()
+        {
+            Launch(DrillRocket(), new Vector2(2, 1), new Vector2(10, 0), Shooter);
+            RunUntilLanded();
+
+            ProjectileExplodedEvent exploded = _events.Events.OfType<ProjectileExplodedEvent>().Single();
+            Assert.That(exploded.Position.X, Is.InRange(3.6f, 4f), "at the pillar's face");
+            Assert.AreEqual(TerrainCell.Indestructible, Cell(4.1f, 1));
+        }
+
+        [Test]
+        public void TheMagnetBombAnchorsWarnsPullsOnceThenExplodes()
+        {
+            Place(Target, new Vector2(1, 0.61f));
+            Launch(MagnetBomb(), new Vector2(2.5f, 3), new Vector2(0, -8), Shooter);
+            for (int i = 0; i < 60 && _projectiles.Read().Single().Velocity.Y < 0; i++) Step();
+            long anchored = _clock.NowMs;
+            ProjectileState magnet = _projectiles.Read().Single();
+            Assert.AreEqual(0, Speed(magnet), "anchored where it touched the ground");
+
+            while (_clock.NowMs - anchored < 1980) Step();
+            Assert.AreEqual(0, Body(Target).linearVelocity.x, 1e-3, "nothing happens during the 2 s warning");
+            Assert.AreEqual(1, _projectiles.ActiveCount, "Resolve waits for it");
+            while (Body(Target).linearVelocity.x <= 0.1f && _clock.NowMs - anchored < 2100) Step();
+            Assert.That(_clock.NowMs - anchored, Is.InRange(2000, 2040), "pulled at 2 s");
+            Assert.AreEqual(100, HealthOf(Target), "the pull does no damage");
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+
+            RunUntilLanded();
+            Assert.That(_clock.NowMs - anchored, Is.InRange(2480, 2540), "it explodes 0.5 s after the pull");
+            Assert.AreEqual(1, _events.Events.OfType<ProjectileExplodedEvent>().Count());
+        }
+
+        [Test]
+        public void TheMagnetBombsPullIsBlockedByTerrainAndStopsAtItsRadius()
+        {
+            Place(Shooter, new Vector2(-6, 0.61f)); // 7 u away: outside the 3 u pull
+            Place(Target, new Vector2(5, 0.61f));   // behind the bedrock pillar
+            Launch(MagnetBomb(), new Vector2(3.5f, 3), new Vector2(0, -8), Shooter);
+            for (int i = 0; i < 400 && _events.Events.OfType<ProjectileExplodedEvent>().Count() == 0; i++)
+            {
+                Step();
+                Assert.AreEqual(0, Body(Target).linearVelocity.x, 1e-3);
+                Assert.AreEqual(0, Body(Shooter).linearVelocity.x, 1e-3);
+            }
+            Assert.AreEqual(100, HealthOf(Target));
+        }
+
+        [Test]
+        public void DrillRocketAndMagnetBombCostFortyFiveEnergyEach()
+        {
+            Own("drill-rocket");
+            Assert.AreEqual(ActionStatus.Accepted, Fire(StartCharge("drill-rocket", 45), "drill-rocket", 45).Status);
+            Assert.AreEqual(55, EnergyOf(Shooter), 1e-6);
+            Own("magnet-bomb");
+            Assert.AreEqual(ActionStatus.Accepted, Fire(StartCharge("magnet-bomb", 45), "magnet-bomb", 45).Status);
+            Assert.AreEqual(10, EnergyOf(Shooter), 1e-6);
+            Own("saw-disc");
+            CommandResult broke = Dispatch(new StartChargeCommand(MatchId, Shooter, 1, ++_request, $"charge-{++_charge}",
+                "saw-disc", 0, Facing.Right));
+            Assert.AreEqual(ActionError.InsufficientEnergy, broke.Error, "30 Energy is more than the 10 left");
+        }
+
+        [Test]
+        public void TheScrapMineLiesOnTheGroundItsAimMeetsForThirtyFiveEnergy()
+        {
+            Own("scrap-mine");
+            Assert.AreEqual(ActionStatus.Accepted, Use("scrap-mine", -60).Status);
+
+            EffectState mine = _effects.Read().Single();
+            Assert.AreEqual((EffectKind.Mine, Shooter, false), (mine.Kind, mine.OwnerActorId, mine.Armed));
+            Assert.That(mine.Position.X, Is.InRange(-3.7f, -3.3f), "where a 60° downward aim meets the ground");
+            Assert.AreEqual(0.2f, mine.Position.Y, 0.02f, "resting on the ground");
+            Assert.AreEqual(65, EnergyOf(Shooter), 1e-6, "35 Energy");
+            Assert.AreEqual(0, _projectiles.ActiveCount, "nothing is launched");
+        }
+
+        [Test]
+        public void AScrapMineWithNoGroundInReachOrAThirdOneIsRejectedForFree()
+        {
+            Own("scrap-mine");
+            Assert.AreEqual(ActionError.InvalidTarget, Use("scrap-mine", 0).Error, "level aim: no ground within 1.5 u");
+            Assert.AreEqual(100, EnergyOf(Shooter), 1e-6);
+
+            Assert.AreEqual(ActionStatus.Accepted, Use("scrap-mine", -60).Status);
+            Assert.AreEqual(ActionStatus.Accepted, Use("scrap-mine", -85).Status);
+            Assert.AreEqual(ActionError.ActionNotAllowed, Use("scrap-mine", -70).Error, "at most 2 per goblin");
+            Assert.AreEqual(30, EnergyOf(Shooter), 1e-6, "two mines paid, the third not");
+            Assert.AreEqual(2, _effects.Read().Count);
+        }
+
+        [Test]
+        public void AScrapMineArmsAfterOneSecondThenAGoblinWithinOneUnitSetsItOff()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            Vector2 at = MinePosition();
+            Place(Shooter, new Vector2(-7, 0.61f)); // its owner walks off: it would set it off too
+            Place(Target, at + new Vector2(0.9f, 0.41f)); // its collider within the 1 u trigger
+            for (int i = 0; i < 10; i++) Step();
+
+            while (_clock.NowMs < 980)
+            {
+                Tick();
+                Assert.AreEqual(1, _effects.Read().Count, "unarmed: nothing sets it off");
+                Step();
+            }
+            while (_clock.NowMs < 1100 && _effects.Read().Count > 0)
+            {
+                Tick();
+                Step();
+            }
+
+            Assert.IsEmpty(_effects.Read(), "armed at 1 s and set off by the goblin");
+            ProjectileExplodedEvent exploded = _events.Events.OfType<ProjectileExplodedEvent>().Single();
+            Assert.AreEqual(at.x, exploded.Position.X, 1e-3);
+            Assert.That(HealthOf(Target), Is.InRange(60, 99), "up to 40 HP, less with distance");
+            Assert.AreEqual(100, HealthOf(Shooter), "its owner was beyond the 1.5 u blast");
+        }
+
+        [Test]
+        public void AScrapMineIsVisibleToBothTeamsAndAGoblinOutsideItsTriggerLeavesItBe()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            Place(Shooter, new Vector2(-7, 0.61f));
+            Place(Target, MinePosition() + new Vector2(2.5f, 0.41f));
+            for (int i = 0; i < 80; i++)
+            {
+                Tick();
+                Step();
+            }
+            Assert.IsTrue(_effects.Read().Single().Armed);
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+        }
+
+        [Test]
+        public void AScrapMineIsSetOffByItsOwnerToo()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            for (int i = 0; i < 60 && _effects.Read().Count > 0; i++)
+            {
+                Tick();
+                Step();
+            }
+            Assert.IsEmpty(_effects.Read(), "any living goblin within 1 u, its owner included");
+            Assert.Less(HealthOf(Shooter), 100);
+        }
+
+        [Test]
+        public void AShotScrapMineExplodesAndSetsOffTheMinesItsBlastReaches()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            Use("scrap-mine", -85);
+            Assert.AreEqual(2, _effects.Read().Count);
+            Vector2 first = MinePosition();
+            Place(Shooter, new Vector2(-7, 0.61f));
+
+            Launch(SlingshotProjectile(), first + new Vector2(0, 2), new Vector2(0, -10));
+            RunUntilLanded();
+
+            Assert.IsEmpty(_effects.Read(), "the shot set one off, whose blast set off the other");
+            Assert.AreEqual(2, _events.Events.OfType<ProjectileExplodedEvent>().Count(), "each mine once");
+        }
+
+        [Test]
+        public void AScrapMineLastsFourTeamTurnsCountingTheOneItWasLaidIn()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            Assert.AreEqual(4u, _effects.Read().Single().ExpiresAfterTurnId);
+            _effects.EndTurn(3);
+            Assert.AreEqual(1, _effects.Read().Count);
+            _effects.EndTurn(4);
+            Assert.IsEmpty(_effects.Read());
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>(), "it goes away without exploding");
+        }
+
+        [Test]
+        public void AScrapMineIsRestoredWhereItLayWithItsLifetime()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            EffectState saved = _effects.Read().Single();
+            _effects.Restore(new EffectState[0]);
+            Assert.IsEmpty(_effects.Read());
+
+            _effects.Restore(new[] { saved });
+
+            EffectState restored = _effects.Read().Single();
+            Assert.AreEqual((saved.EffectId, saved.Position.X, saved.Position.Y, saved.ExpiresAfterTurnId),
+                (restored.EffectId, restored.Position.X, restored.Position.Y, restored.ExpiresAfterTurnId));
+        }
+
+        [Test]
+        public void TheGlueBombCostsTwentyFiveEnergyAndLeavesGlueWhereItLands()
+        {
+            Own("glue-bomb");
+            Assert.AreEqual(ActionStatus.Accepted, Fire(StartCharge("glue-bomb", 45), "glue-bomb", 45).Status);
+            Assert.AreEqual(75, EnergyOf(Shooter), 1e-6, "25 Energy");
+            RunUntilLanded();
+            Assert.AreEqual(EffectKind.Glue, _effects.Read().Single().Kind);
+        }
+
+        [Test]
+        public void TheGlueBombLeavesAGlueZoneThatSlowsBothTeamsWithoutDamage()
+        {
+            Place(Target, new Vector2(1, 0.61f));
+            Launch(GlueBomb(), new Vector2(0, 2), new Vector2(0, -8), Shooter);
+            RunUntilGlued();
+
+            EffectState glue = _effects.Read().Single(e => e.Kind == EffectKind.Glue);
+            Assert.IsTrue(glue.Armed);
+            Assert.AreEqual(4u, glue.ExpiresAfterTurnId, "4 team turns");
+            Tick();
+            Assert.AreEqual(0.6f, _movement.ReadControlScale(Target), 1e-6, "60% horizontal control");
+            Assert.AreEqual(1f, _movement.ReadControlScale(Shooter), "outside the 1.5 u zone");
+            Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>());
+            Assert.IsEmpty(_events.Events.OfType<ProjectileExplodedEvent>());
+            Assert.AreEqual(TerrainCell.Destructible, Cell(0, -0.1f), "it carves nothing");
+        }
+
+        [Test]
+        public void OverlappingGlueZonesDoNotStackAndTheSlowEndsWithTheZone()
+        {
+            Place(Target, new Vector2(1, 0.61f));
+            Launch(GlueBomb(), new Vector2(0, 2), new Vector2(0, -8), Shooter);
+            RunUntilGlued();
+            Launch(GlueBomb(), new Vector2(2, 2), new Vector2(0, -8), Shooter);
+            RunUntilGlued();
+            Assert.AreEqual(2, _effects.Read().Count);
+            Tick();
+            Assert.AreEqual(0.6f, _movement.ReadControlScale(Target), 1e-6, "the slowest zone, not 0.36");
+
+            _effects.EndTurn(4);
+            Assert.IsEmpty(_effects.Read());
+            Assert.AreEqual(1f, _movement.ReadControlScale(Target));
+        }
+
+        [Test]
+        public void GlueSlowsAGoblinsWalk()
+        {
+            Launch(GlueBomb(), new Vector2(-3, 2), new Vector2(0, -8), Shooter);
+            RunUntilGlued();
+            Tick();
+            float slowed = WalkSpeed();
+            _effects.EndTurn(4);
+            Place(Shooter, new Vector2(-4, 0.61f));
+            float free = WalkSpeed();
+            Assert.AreEqual(0.6f, slowed / free, 0.05f);
+        }
+
         private CommandResult Craft(string recipeId)
             => Dispatch(new CraftCommand(MatchId, Shooter, 1, ++_request, recipeId));
+
+        private CommandResult Use(string weaponId, float aim)
+            => Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request, weaponId, aim, Facing.Right));
+
+        private void Tick()
+        {
+            _context.Events.BeginOperation();
+            _effects.Tick(Trusted("tick"));
+            _context.Events.Commit();
+        }
+
+        private Vector2 MinePosition()
+        {
+            EffectState mine = _effects.Read().First(e => e.Kind == EffectKind.Mine);
+            return new Vector2(mine.Position.X, mine.Position.Y);
+        }
+
+        private void RunUntilGlued()
+        {
+            int before = _effects.Read().Count;
+            for (int i = 0; i < 200 && _effects.Read().Count == before; i++) Step();
+            Assert.AreEqual(before + 1, _effects.Read().Count, "the glue bomb landed");
+            Assert.AreEqual(0, _projectiles.ActiveCount);
+        }
+
+        /// <summary>The shooter's speed after walking right for 0.4 s, at its top speed and still inside a 1.5 u zone.</summary>
+        private float WalkSpeed()
+        {
+            for (int i = 0; i < 10; i++) Step();
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.IsTrue(_dispatcher.SubmitMoveInput(Caller,
+                    new MoveInput(MatchId, Shooter, 1, ++_request, 1, Facing.Right)).IsSuccess);
+                Tick();
+                Step();
+            }
+            return Mathf.Abs(Body(Shooter).linearVelocity.x);
+        }
 
         private void Give(params (string Id, int Quantity)[] materials)
         {
@@ -348,10 +737,10 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private CommandResult Dispatch(GameplayCommand command) => _dispatcher.Dispatch(Caller, command).Value;
 
-        private void Launch(ProjectileDefinition projectile, Vector2 from, Vector2 velocity)
+        private void Launch(ProjectileDefinition projectile, Vector2 from, Vector2 velocity, ulong source = Target)
         {
             _context.Events.BeginOperation();
-            _projectiles.Spawn(Target, "test", projectile, from, velocity);
+            _projectiles.Spawn(source, "test", projectile, from, velocity);
             _context.Events.Commit();
         }
 
@@ -384,6 +773,7 @@ namespace ScrappyGoblins.Tests.EditMode
         private int Count(string materialId) => _inventory.Read(Shooter).Materials.Single(m => m.MaterialId == materialId).Quantity;
         private double EnergyOf(ulong actorId) => _energy.Read(actorId).CurrentEnergy.Value;
         private int HealthOf(ulong actorId) => _characters.Read(actorId).CurrentHealth;
+        private TerrainCell Cell(float x, float y) => _terrain.Mask.CellAt(new Vector2Data(x, y));
         private static Vector2 Velocity(ProjectileState state) => new Vector2(state.Velocity.X, state.Velocity.Y);
         private static float Speed(ProjectileState state) => Velocity(state).magnitude;
 
@@ -417,6 +807,30 @@ namespace ScrappyGoblins.Tests.EditMode
             new FloatRange(3, 12), 1, true, 1000, 0, DamageApplication.None, 0, 0, 0, 0.15f, detonatesOnExpiry: true,
             submunitions: new Submunitions(new ProjectileDefinition("cluster-bomblet-projectile", new FloatRange(5, 5), 1,
                 true, 2000, 20, DamageApplication.Explosion, 1.2f, 0.5f, 2, 0.1f, detonatesOnExpiry: true), 3, 60));
+
+        private static ProjectileDefinition SawDisc() => new ProjectileDefinition("saw-disc-projectile",
+            new FloatRange(6, 10), 0, false, 1000, 20, DamageApplication.Direct, 0, 0.65f, 1, 0.65f,
+            pierce: new PierceProfile(5));
+
+        private static ProjectileDefinition DrillRocket() => new ProjectileDefinition("drill-rocket-projectile",
+            new FloatRange(6, 14), 0.4f, true, 12000, 45, DamageApplication.Explosion, 1.5f, 0.8f, 4, 0.15f,
+            drill: new DrillProfile(6, 2, 0.3f));
+
+        private static ProjectileDefinition MagnetBomb() => new ProjectileDefinition("magnet-bomb-projectile",
+            new FloatRange(3, 10), 1, true, 6000, 20, DamageApplication.Explosion, 1.5f, 0, 0, 0.15f,
+            anchor: new AnchorProfile(2000, 3, 6, 500));
+
+        private static ProjectileDefinition ScrapMine() => new ProjectileDefinition("scrap-mine-projectile",
+            new FloatRange(0, 0), 0, false, 1000, 40, DamageApplication.Explosion, 1.5f, 0.6f, 5, 0.2f,
+            mine: new MineProfile(1.5f, 1000, 1, 2, 4));
+
+        private static ProjectileDefinition GlueBomb() => new ProjectileDefinition("glue-bomb-projectile",
+            new FloatRange(3, 10), 1, true, 6000, 0, DamageApplication.None, 0, 0, 0, 0.15f,
+            zone: new ZoneProfile(1.5f, 4, 0.6f));
+
+        private static WeaponDefinition ScrapMineWeapon() => new WeaponDefinition("scrap-mine", "scrap-mine-projectile",
+            new EnergyAmount(35), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Light,
+            ItemUse.Click, ItemEffect.Place);
 
         private static WeaponDefinition BouncyGrenadeWeapon() => Weapon("bouncy-grenade", "bouncy-grenade-projectile", 35,
             WeaponCategory.Light);

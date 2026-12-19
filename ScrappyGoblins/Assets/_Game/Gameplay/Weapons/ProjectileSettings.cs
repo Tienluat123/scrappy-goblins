@@ -27,6 +27,27 @@ namespace ScrappyGoblins.Gameplay.Weapons
         [SerializeField] private ProjectileSettings _submunition;
         [SerializeField, Min(1)] private int _submunitionCount = 1;
         [SerializeField, Min(0)] private float _submunitionSpreadDegrees;
+        [Tooltip("Above 0: cuts straight through destructible ground and goblins up to this distance.")]
+        [SerializeField, Min(0)] private float _pierceRange;
+        [Tooltip("Above 0: drills into destructible ground it hits at this speed, then explodes.")]
+        [SerializeField, Min(0)] private float _drillSpeed;
+        [SerializeField, Min(0)] private float _drillDepth;
+        [SerializeField, Min(0)] private float _drillTunnelRadius;
+        [Tooltip("Above 0: anchors on its first contact, pulls within this radius after the warning, then explodes.")]
+        [SerializeField, Min(0)] private float _anchorPullRadius;
+        [SerializeField, Min(0)] private float _anchorPullImpulse;
+        [SerializeField, Min(0)] private int _anchorWarningMs;
+        [SerializeField, Min(0)] private int _anchorDetonateDelayMs;
+        [Tooltip("Above 0: never launched; a Place item lays it as a mine on ground within this range.")]
+        [SerializeField, Min(0)] private float _minePlaceRange;
+        [SerializeField, Min(0)] private int _mineArmMs;
+        [SerializeField, Min(0)] private float _mineTriggerRadius;
+        [SerializeField, Min(0)] private int _mineMaxPerOwner;
+        [SerializeField, Min(0)] private int _mineTeamTurns;
+        [Tooltip("Above 0: its impact leaves a zone of this radius that slows goblins in it.")]
+        [SerializeField, Min(0)] private float _zoneRadius;
+        [SerializeField, Min(0)] private int _zoneTeamTurns;
+        [SerializeField, Range(0, 1)] private float _zoneControlScale;
 
         /// <summary>The projectile this one splits into, if any.</summary>
         public ProjectileSettings Submunition => _submunition;
@@ -35,6 +56,15 @@ namespace ScrappyGoblins.Gameplay.Weapons
             new FloatRange(_speedRange.x, _speedRange.y), _gravityScale, _affectedByWind, _lifetimeMs,
             _damagePerHit, _damageApplication, _damageRadius, _terrainDestructionRadius, _maxImpulse, _collisionRadius,
             _restitution, _detonatesOnExpiry,
-            _submunition != null ? new Submunitions(_submunition.CreateSnapshot(), _submunitionCount, _submunitionSpreadDegrees) : null);
+            _submunition != null ? new Submunitions(_submunition.CreateSnapshot(), _submunitionCount, _submunitionSpreadDegrees) : null,
+            _pierceRange > 0 ? new PierceProfile(_pierceRange) : null,
+            _drillSpeed > 0 ? new DrillProfile(_drillSpeed, _drillDepth, _drillTunnelRadius) : null,
+            _anchorPullRadius > 0
+                ? new AnchorProfile(_anchorWarningMs, _anchorPullRadius, _anchorPullImpulse, _anchorDetonateDelayMs)
+                : null,
+            _minePlaceRange > 0
+                ? new MineProfile(_minePlaceRange, _mineArmMs, _mineTriggerRadius, _mineMaxPerOwner, _mineTeamTurns)
+                : null,
+            _zoneRadius > 0 ? new ZoneProfile(_zoneRadius, _zoneTeamTurns, _zoneControlScale) : null);
     }
 }

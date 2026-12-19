@@ -337,6 +337,35 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void OfflineCheckpoint_KeepsMinesAndGlueZones()
+        {
+            var service = new PersistentDataService(_tempDir);
+            var goblin = new GoblinCheckpointData(1, TeamId.TeamA, 1, FirstPlayableIds.Tinkerer, 100, 100,
+                CharacterStatus.Alive, new Vector2Data(-2, 2), Facing.Right, true, 100, 3,
+                new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>());
+            var other = new GoblinCheckpointData(2, TeamId.TeamB, 2, FirstPlayableIds.Tinkerer, 100, 100,
+                CharacterStatus.Alive, new Vector2Data(2, 2), Facing.Left, true, 100, 2,
+                new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>());
+            var effects = new[]
+            {
+                new EffectState(4, EffectKind.Mine, "scrap-mine-projectile", 1, new Vector2Data(-1.5f, 0.2f), true, 6),
+                new EffectState(5, EffectKind.Glue, "glue-bomb-projectile", 2, new Vector2Data(3, 0.1f), true, 7)
+            };
+            service.SaveOfflineCheckpoint(new MatchCheckpointData("cp-effects", "Arena_Desert", MatchFormat.OneVsOne,
+                FirstPlayableIds.Tinkerer, 2, 1, 3, TeamId.TeamA, new WindState(2, new Vector2Data(0.5f, 0f)), "main",
+                Array.Empty<TerrainCarve>(), new[] { goblin, other }, effects: effects));
+
+            PersistenceLoadResult<MatchCheckpointData> loaded = new PersistentDataService(_tempDir).LoadOfflineCheckpoint();
+            Assert.AreEqual(SaveLoadStatus.Loaded, loaded.Status);
+            Assert.IsNull(loaded.Value.Loot, "saved without loot");
+            CollectionAssert.AreEqual(
+                effects.Select(e => (e.EffectId, e.Kind, e.ProjectileDefinitionId, e.OwnerActorId, e.Position.X, e.Position.Y,
+                    e.Armed, e.ExpiresAfterTurnId)),
+                loaded.Value.Effects.Select(e => (e.EffectId, e.Kind, e.ProjectileDefinitionId, e.OwnerActorId, e.Position.X,
+                    e.Position.Y, e.Armed, e.ExpiresAfterTurnId)));
+        }
+
+        [Test]
         public void MenuSessionController_DisplaysPersistenceNoticeAndResumesCheckpointArena()
         {
             var service = new PersistentDataService(_tempDir);

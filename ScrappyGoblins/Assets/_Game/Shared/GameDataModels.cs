@@ -13,10 +13,11 @@ namespace ScrappyGoblins.Shared
     public enum ItemUse { Charged, Click, Hold }
 
     /// <summary>
-    /// What an item does when used: spawns its projectile, digs terrain along the aim, or pushes every goblin in a
-    /// cone in front of it at once (<see cref="BlastProfile"/>).
+    /// What an item does when used: spawns its projectile, digs terrain along the aim, pushes every goblin in a
+    /// cone in front of it at once (<see cref="BlastProfile"/>), or places its projectile on the ground as a mine
+    /// (<see cref="MineProfile"/>).
     /// </summary>
-    public enum ItemEffect { Projectile, Dig, Blast }
+    public enum ItemEffect { Projectile, Dig, Blast, Place }
     public enum DamageApplication { None, Direct, Explosion }
 
     public static class FirstPlayableIds
@@ -130,10 +131,29 @@ namespace ScrappyGoblins.Shared
         public bool DetonatesOnExpiry { get; }
         /// <summary>When set, the effect releases these projectiles instead of a damage impact.</summary>
         public Submunitions Submunitions { get; }
+        /// <summary>
+        /// When set, it cuts straight through destructible terrain and goblins instead of acting on contact
+        /// (Saw Disc): its path is <see cref="TerrainDestructionRadius"/> wide each side, each goblin takes its
+        /// direct damage once, and it stops without effect at its range, its lifetime or indestructible ground.
+        /// </summary>
+        public PierceProfile Pierce { get; }
+        /// <summary>When set, destructible ground it hits is drilled into before it explodes (Drill Rocket).</summary>
+        public DrillProfile Drill { get; }
+        /// <summary>When set, its first contact anchors it, and it pulls then explodes on a timer (Magnet Bomb).</summary>
+        public AnchorProfile Anchor { get; }
+        /// <summary>
+        /// When set, it is never launched: a Place item lays it on the ground as a mine, which explodes with this
+        /// definition's damage when it is triggered or hit (Scrap Mine). Its speed and lifetime are not used.
+        /// </summary>
+        public MineProfile Mine { get; }
+        /// <summary>When set, its impact leaves a lasting zone instead of doing damage (Glue Bomb).</summary>
+        public ZoneProfile Zone { get; }
         public ProjectileDefinition(string projectileDefinitionId, FloatRange speed, float gravityScale,
             bool affectedByWind, int lifetimeMs, int damagePerHit, DamageApplication damageApplication,
             float damageRadius, float terrainDestructionRadius, float maxImpulse, float collisionRadius,
-            float restitution = 0, bool detonatesOnExpiry = false, Submunitions submunitions = null)
+            float restitution = 0, bool detonatesOnExpiry = false, Submunitions submunitions = null,
+            PierceProfile pierce = null, DrillProfile drill = null, AnchorProfile anchor = null, MineProfile mine = null,
+            ZoneProfile zone = null)
         {
             ProjectileDefinitionId = ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId));
             DataGuard.NonNegative(speed.Min, nameof(speed));
@@ -157,6 +177,114 @@ namespace ScrappyGoblins.Shared
             Restitution = restitution;
             DetonatesOnExpiry = detonatesOnExpiry;
             Submunitions = submunitions;
+            Pierce = pierce;
+            Drill = drill;
+            Anchor = anchor;
+            Mine = mine;
+            Zone = zone;
+            // One way to act on contact: bounce, split, cut through, drill in, anchor, lie as a mine or leave a zone.
+            int behaviors = (restitution > 0 ? 1 : 0) + (submunitions != null ? 1 : 0) + (pierce != null ? 1 : 0)
+                + (drill != null ? 1 : 0) + (anchor != null ? 1 : 0) + (mine != null ? 1 : 0) + (zone != null ? 1 : 0);
+            if (behaviors > 1) throw new ArgumentException("A projectile has at most one special behavior.", nameof(projectileDefinitionId));
+            if (pierce != null && damageApplication == DamageApplication.Explosion)
+                throw new ArgumentException("A piercing projectile hits directly.", nameof(damageApplication));
+            if ((drill != null || anchor != null || mine != null) && damageApplication != DamageApplication.Explosion)
+                throw new ArgumentException("A drilling, anchoring or mine projectile explodes.", nameof(damageApplication));
+            if (zone != null && damageApplication == DamageApplication.Explosion)
+                throw new ArgumentException("A zone projectile does not explode.", nameof(damageApplication));
+        }
+    }
+
+    /// <summary>How far a piercing projectile travels before it stops (Saw Disc, 4.6.5.2).</summary>
+    public sealed class PierceProfile
+    {
+        public float Range { get; }
+        public PierceProfile(float range) { Range = DataGuard.Positive(range, nameof(range)); }
+    }
+
+    /// <summary>
+    /// Drilling after its flight touches destructible ground (Drill Rocket, 4.6.5.2): straight on at
+    /// <see cref="Speed"/>, without gravity or wind, carving a tunnel of <see cref="TunnelRadius"/>. It explodes
+    /// when it breaks out of the ground or has drilled <see cref="MaxDepth"/>.
+    /// </summary>
+    public sealed class DrillProfile
+    {
+        public float Speed { get; }
+        public float MaxDepth { get; }
+        public float TunnelRadius { get; }
+        public DrillProfile(float speed, float maxDepth, float tunnelRadius)
+        {
+            Speed = DataGuard.Positive(speed, nameof(speed));
+            MaxDepth = DataGuard.Positive(maxDepth, nameof(maxDepth));
+            TunnelRadius = DataGuard.Positive(tunnelRadius, nameof(tunnelRadius));
+        }
+    }
+
+    /// <summary>
+    /// Anchoring where it first touches something solid (Magnet Bomb, 4.6.5.2): after <see cref="WarningMs"/> it
+    /// pulls every goblin within <see cref="PullRadius"/> towards it once, with up to <see cref="PullImpulse"/>,
+    /// then explodes <see cref="DetonateDelayMs"/> later. Its lifetime only limits the flight.
+    /// </summary>
+    public sealed class AnchorProfile
+    {
+        public int WarningMs { get; }
+        public float PullRadius { get; }
+        public float PullImpulse { get; }
+        public int DetonateDelayMs { get; }
+        public AnchorProfile(int warningMs, float pullRadius, float pullImpulse, int detonateDelayMs)
+        {
+            if (warningMs < 0) throw new ArgumentOutOfRangeException(nameof(warningMs));
+            if (detonateDelayMs < 0) throw new ArgumentOutOfRangeException(nameof(detonateDelayMs));
+            WarningMs = warningMs;
+            PullRadius = DataGuard.Positive(pullRadius, nameof(pullRadius));
+            PullImpulse = DataGuard.NonNegative(pullImpulse, nameof(pullImpulse));
+            DetonateDelayMs = detonateDelayMs;
+        }
+    }
+
+    /// <summary>
+    /// A mine a Place item lays (Scrap Mine, 4.6.5.2): on the ground where the aim first meets it within
+    /// <see cref="PlaceRange"/>. It arms <see cref="ArmMs"/> later; then any living goblin within
+    /// <see cref="TriggerRadius"/> sets it off, in or out of turn. A goblin has at most <see cref="MaxPerOwner"/>;
+    /// each lasts <see cref="TeamTurns"/> team turns, counting the one it was placed in. Any damaging hit sets it off.
+    /// </summary>
+    public sealed class MineProfile
+    {
+        public float PlaceRange { get; }
+        public int ArmMs { get; }
+        public float TriggerRadius { get; }
+        public int MaxPerOwner { get; }
+        public int TeamTurns { get; }
+        public MineProfile(float placeRange, int armMs, float triggerRadius, int maxPerOwner, int teamTurns)
+        {
+            PlaceRange = DataGuard.Positive(placeRange, nameof(placeRange));
+            if (armMs < 0) throw new ArgumentOutOfRangeException(nameof(armMs));
+            ArmMs = armMs;
+            TriggerRadius = DataGuard.Positive(triggerRadius, nameof(triggerRadius));
+            if (maxPerOwner <= 0) throw new ArgumentOutOfRangeException(nameof(maxPerOwner));
+            MaxPerOwner = maxPerOwner;
+            if (teamTurns <= 0) throw new ArgumentOutOfRangeException(nameof(teamTurns));
+            TeamTurns = teamTurns;
+        }
+    }
+
+    /// <summary>
+    /// A zone an impact leaves (Glue Bomb, 4.6.5.2): for <see cref="TeamTurns"/> team turns, counting the one it was
+    /// made in, every goblin whose collider reaches within <see cref="Radius"/> of its centre walks and steers at
+    /// <see cref="ControlScale"/> of its speed. Overlapping zones slow no further.
+    /// </summary>
+    public sealed class ZoneProfile
+    {
+        public float Radius { get; }
+        public int TeamTurns { get; }
+        public float ControlScale { get; }
+        public ZoneProfile(float radius, int teamTurns, float controlScale)
+        {
+            Radius = DataGuard.Positive(radius, nameof(radius));
+            if (teamTurns <= 0) throw new ArgumentOutOfRangeException(nameof(teamTurns));
+            TeamTurns = teamTurns;
+            if (DataGuard.Positive(controlScale, nameof(controlScale)) > 1) throw new ArgumentOutOfRangeException(nameof(controlScale));
+            ControlScale = controlScale;
         }
     }
 
@@ -203,12 +331,13 @@ namespace ScrappyGoblins.Shared
 
     /// <summary>
     /// An item the goblin uses from its inventory. A Charged item fires from a charge; a Click item fires at the top
-    /// of its power range. Only Projectile items have a projectile and only Blast items a blast; a held item can only dig.
+    /// of its power range. Only Projectile and Place items have a projectile and only Blast items a blast; a held item
+    /// can only dig and a Place item is a click.
     /// </summary>
     public sealed class WeaponDefinition
     {
         public string WeaponId { get; }
-        /// <summary>Null unless <see cref="Effect"/> is Projectile.</summary>
+        /// <summary>Null unless <see cref="Effect"/> is Projectile or Place (the mine it lays).</summary>
         public string ProjectileDefinitionId { get; }
         /// <summary>Per shot or use; per second while a Hold item is held.</summary>
         public EnergyAmount EnergyCost { get; }
@@ -229,11 +358,12 @@ namespace ScrappyGoblins.Shared
             WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
             if (!Enum.IsDefined(typeof(ItemUse), use)) throw new ArgumentOutOfRangeException(nameof(use));
             if (!Enum.IsDefined(typeof(ItemEffect), effect)) throw new ArgumentOutOfRangeException(nameof(effect));
-            if (use == ItemUse.Hold && effect != ItemEffect.Dig || use == ItemUse.Charged && effect == ItemEffect.Dig)
+            if (use == ItemUse.Hold && effect != ItemEffect.Dig || use == ItemUse.Charged && effect == ItemEffect.Dig
+                || effect == ItemEffect.Place && use != ItemUse.Click)
                 throw new ArgumentException($"{use} items cannot have the {effect} effect.", nameof(effect));
             Use = use;
             Effect = effect;
-            ProjectileDefinitionId = effect == ItemEffect.Projectile
+            ProjectileDefinitionId = effect == ItemEffect.Projectile || effect == ItemEffect.Place
                 ? ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId))
                 : projectileDefinitionId == null ? null
                 : throw new ArgumentException("Only a projectile item has a projectile.", nameof(projectileDefinitionId));

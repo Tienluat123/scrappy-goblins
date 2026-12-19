@@ -163,7 +163,7 @@ ItemEffect effect
 BlastProfile? blast
 ```
 
-Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. `use` là Charged (góc và lực), Click (một lần, theo góc) hoặc Hold (liên tục khi giữ); `effect` là Projectile, Dig hoặc Blast. Hold chỉ đi với Dig, Charged không đi với Dig. `projectileDefinitionId` bắt buộc với Projectile và bỏ trống với Dig/Blast. Các projectile của một phát chia đều trong `spreadDegrees`, tính giữa hai viên ngoài cùng và đối xứng quanh góc ngắm. `blast` bắt buộc với Blast: `FloatRange range` là tầm ở lực thấp nhất và cao nhất, `float coneDegrees` là độ mở toàn phần của nón, cùng `int damage` và `float impulse` đẩy theo hướng ngắm; Blast không tạo projectile. Với Hold, `energyCost` là phí mỗi giây giữ. Nhóm Basic/Light/Heavy không phải rarity nguyên liệu.
+Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. `use` là Charged (góc và lực), Click (một lần, theo góc) hoặc Hold (liên tục khi giữ); `effect` là Projectile, Dig, Blast hoặc Place. Hold chỉ đi với Dig, Charged không đi với Dig, Place chỉ đi với Click. `projectileDefinitionId` bắt buộc với Projectile và Place, bỏ trống với Dig/Blast; projectile của Place phải có `mine` và không được bắn ra: Place đặt mìn nơi tia ngắm đầu tiên chạm đất trong `placeRange`. Các projectile của một phát chia đều trong `spreadDegrees`, tính giữa hai viên ngoài cùng và đối xứng quanh góc ngắm. `blast` bắt buộc với Blast: `FloatRange range` là tầm ở lực thấp nhất và cao nhất, `float coneDegrees` là độ mở toàn phần của nón, cùng `int damage` và `float impulse` đẩy theo hướng ngắm; Blast không tạo projectile. Với Hold, `energyCost` là phí mỗi giây giữ. Nhóm Basic/Light/Heavy không phải rarity nguyên liệu.
 
 ### ProjectileDefinition
 
@@ -195,12 +195,12 @@ Damage lưu trên mỗi projectile/thành phần, không lưu thêm tổng damag
 | Shotgun | Góc tỏa và cách rải các viên |
 | Cluster, nổ trễ | Hướng từng bom con, fuse và điều kiện tách/nổ |
 | Air Blaster | Góc hình nón, tầm tối thiểu/tối đa và truy vấn vật chắn |
-| Scrap Mine | Bán kính kích hoạt, thời gian sẵn sàng, giới hạn mỗi goblin, tầm đặt, Health và trigger/collider |
-| Nảy/khoan/hút/keo | Hệ số nảy, độ sâu khoan, bán kính/thời điểm hút, vùng và hệ số chậm |
 
 Giá trị lấy từ Special Behavior/Physics Configuration; encoding còn TBD, không chép thành một bộ balance thứ hai.
 
 Tập con C# hiện tại đã có tham số cho nảy, fuse và tách bom con, chưa dùng `childProjectileDefinitionId`, `durationTeamTurns`, `behaviorId` hay `effectParameters`. `float restitution` lớn hơn 0 làm projectile nảy khỏi vật rắn và goblin, giữ phần vận tốc này theo pháp tuyến, thay vì tác động ở lần chạm đầu. `bool detonatesOnExpiry` là fuse: hết lifetime trong vùng mô phỏng thì tác động tại chỗ thay vì biến mất. `Submunitions? submunitions` gồm `ProjectileDefinition projectile`, `int count` và `float spreadDegrees`; khi có, tác động của projectile là tách thành các viên con ở tốc độ tối đa của chúng, chia đều quanh hướng bay, và bom mẹ không gây damage. Góc tỏa Shotgun và nón Air Blaster nằm ở `WeaponDefinition`.
+
+Mỗi projectile có tối đa một cơ chế đặc biệt trong các cơ chế nảy, tách, xuyên, khoan, neo, mìn và vùng. `PierceProfile? pierce` gồm `float range`: projectile xuyên qua đất có thể phá và goblin, cắt đường rộng `terrainDestructionRadius` mỗi bên, gây damage trực tiếp một lần cho mỗi goblin rồi dừng không tác động khi hết tầm, hết lifetime hoặc gặp đất không thể phá; projectile xuyên phải là `Direct`. `DrillProfile? drill` gồm `float speed`, `float maxDepth` và `float tunnelRadius`: chạm đất có thể phá thì đi thẳng ở `speed`, không gravity/gió, khoét đường hầm phía sau tâm và nổ khi tâm đã vào đất rồi ra khỏi đất, khi đủ `maxDepth` hoặc khi chạm goblin, rương, vật rắn khác hay đất không thể phá. `AnchorProfile? anchor` gồm `int warningMs`, `float pullRadius`, `float pullImpulse` và `int detonateDelayMs`: chạm vật rắn thì đứng yên tại điểm chạm, sau `warningMs` kéo goblin một lần rồi nổ sau `detonateDelayMs`; lifetime chỉ giới hạn lúc bay. `MineProfile? mine` gồm `float placeRange`, `int armMs`, `float triggerRadius`, `int maxPerOwner` và `int teamTurns`: mìn nằm yên, sẵn sàng sau `armMs`, nổ theo các thông số damage của projectile khi goblin sống bất kỳ vào `triggerRadius` hoặc khi bị đòn có damage chạm tới. `ZoneProfile? zone` gồm `float radius`, `int teamTurns` và `float controlScale` trong (0, 1]: khi projectile chạm vật rắn, tại điểm chạm để lại vùng bán kính `radius` nhân tốc độ di chuyển ngang của goblin bên trong với `controlScale`. Projectile khoan, neo hoặc mìn phải là `Explosion`; projectile vùng không được là `Explosion`.
 
 ### RecipeDefinition
 
@@ -497,6 +497,22 @@ TBD containerState
 
 Gói nguyên liệu/giai đoạn lưu lúc nguồn xuất hiện; vũ khí rương chọn khi mở/phá hợp lệ. Trạng thái cấp thưởng chưa rõ phải giữ pending, không cấp lại hoặc bốc lại. Đồ rơi liên kết một lần bị loại.
 
+### EffectState
+
+**Sở hữu:** MOD-09.
+
+```text
+EntityId effectId
+Mine | Glue kind
+ProjectileDefinitionId projectileDefinitionId
+EntityId ownerActorId
+Vector2Data position
+bool armed
+TurnId expiresAfterTurnId
+```
+
+Mìn và vùng keo đang nằm trên bản đồ, cả hai đội đều thấy. Thông số lấy từ `mine`/`zone` của projectile. Vùng keo luôn `armed`. Hiệu ứng bị gỡ sau Resolve của `expiresAfterTurnId`, trước Hand Over, kể cả khi người đặt đã bị loại. Checkpoint offline và mọi bản đồng bộ đều mang danh sách đầy đủ; mìn chưa sẵn sàng khi khôi phục tính lại thời gian sẵn sàng từ đầu.
+
 ### HazardState
 
 **Sở hữu:** MOD-15.
@@ -652,6 +668,7 @@ Bản tổng hợp chỉ đọc của MOD-04.
 | `resolution` | `ResolutionState` |
 | Projectile | Danh sách projectile |
 | Loot | Danh sách loot |
+| Effects | `EffectState[]`: mìn và vùng keo |
 | Terrain | Các terrain revision |
 | `result` | `MatchResult?` |
 

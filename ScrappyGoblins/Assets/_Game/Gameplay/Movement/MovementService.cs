@@ -162,6 +162,18 @@ namespace ScrappyGoblins.Gameplay.Movement
         }
 
         /// <summary>
+        /// The share of its speed the goblin walks and steers at (a glue zone, 4.6.5.2); 1 is full control. Jumping,
+        /// gravity and knockback do not change.
+        /// </summary>
+        internal void SetControlScale(ulong actorId, float scale)
+        {
+            if (!float.IsFinite(scale) || scale <= 0 || scale > 1) throw new ArgumentOutOfRangeException(nameof(scale));
+            if (_actors.TryGetValue(actorId, out Actor actor)) actor.ControlScale = scale;
+        }
+
+        internal float ReadControlScale(ulong actorId) => _actors.TryGetValue(actorId, out Actor actor) ? actor.ControlScale : 1;
+
+        /// <summary>
         /// Trusted, for the owner of an aim (weapons): the goblin faces <paramref name="facing"/> and walking no
         /// longer turns it until <see cref="ReleaseFacing"/>. The caller has already authorized the aim.
         /// </summary>
@@ -376,6 +388,7 @@ namespace ScrappyGoblins.Gameplay.Movement
         private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, bool held, float dt)
         {
             MovementConfig config = actor.Config;
+            float speed = config.Speed * actor.ControlScale;
             float braking = config.Speed / config.InputReleaseSeconds * dt;
             Vector2 velocity = body.linearVelocity;
             // A wall or collision may have removed speed: each tracked part cannot exceed what remains.
@@ -384,8 +397,8 @@ namespace ScrappyGoblins.Gameplay.Movement
 
             float next;
             if (axis == 0) next = Mathf.MoveTowards(controlled, 0, braking);
-            else if (grounded) next = axis * config.Speed;
-            else next = Mathf.MoveTowards(controlled, axis * config.Speed, config.AirControlAcceleration * dt);
+            else if (grounded) next = axis * speed;
+            else next = Mathf.MoveTowards(controlled, axis * speed, config.AirControlAcceleration * dt);
             float nextKnockback = held ? Mathf.MoveTowards(knockback, 0, braking) : knockback;
 
             float change = next - controlled + nextKnockback - knockback;
@@ -434,6 +447,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             public bool LeavingGround;
             public Facing Facing;
             public bool FacingHeld;
+            public float ControlScale = 1;
 
             public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)
             { ActorId = actorId; Motor = motor; Config = config; }
