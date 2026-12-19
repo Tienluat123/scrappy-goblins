@@ -40,6 +40,7 @@ namespace ScrappyGoblins.Bootstrap
         private IGameStateReader _state;
         private ulong _actorId;
         private LootViewPresenter _loot;
+        private string _interactKey;
         private OptionsScreen _options;
         private int _optionsClosedFrame = -1;
         private string _bindings;
@@ -109,9 +110,9 @@ namespace ScrappyGoblins.Bootstrap
                 if (lootLibrary == null) throw new InvalidOperationException("Missing Resources/" + LootLibrary.ResourcePath + ".asset.");
                 var loot = new GameObject("Loot");
                 loot.transform.SetParent(root.transform, false);
-                root._loot = new LootViewPresenter(loot.transform, lootLibrary);
+                root._loot = new LootViewPresenter(loot.transform, lootLibrary, data.Loot.InteractionRange);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
-                    sharedScreen ? 0 : identity.ActorId); // A shared screen names every team in banners.
+                    sharedScreen ? 0 : identity.ActorId, root.Items.TitleOf); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
                 AudioManager audio = AudioManager.Ensure();
                 if (audio != null)
@@ -160,10 +161,11 @@ namespace ScrappyGoblins.Bootstrap
             if (_weather != null && read.Value.Turn != null)
                 _weather.Show(read.Value.Turn.RoundNumber, read.Value.Wind.Acceleration.X);
             _audio?.Refresh(read.Value);
-            _loot?.Refresh(read.Value, Time.deltaTime);
+            GameplayInputController controller = Input?.Controller;
+            _loot?.Refresh(read.Value, Time.deltaTime, _actorId,
+                controller != null && controller.CanAct ? _interactKey : null);
             _feedback?.Refresh(read.Value);
-            if (_goblins == null || Input?.Controller == null) return;
-            GameplayInputController controller = Input.Controller;
+            if (_goblins == null || controller == null) return;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
         }
 
@@ -222,6 +224,7 @@ namespace ScrappyGoblins.Bootstrap
         private void ShowKeys()
         {
             if (Input == null) return;
+            _interactKey = Input.KeyName("Interact");
             if (Hud != null) Hud.ShowKeys(Input.KeyName("CameraOverview"), Input.KeyName("CameraReset"));
             if (Items != null) Items.ShowKeys(Input.KeyName("Backpack"), Input.KeyName("Crafting"));
         }

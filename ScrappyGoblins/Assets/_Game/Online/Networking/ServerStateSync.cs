@@ -137,6 +137,12 @@ namespace ScrappyGoblins.Online.Networking
                     if (value is EnergyChangedEvent energyEvent && energyEvent.ActorId != recipient.ActorId) continue;
                     // Like the inventory itself (N3), its change notices go to the owner only.
                     if (value is InventoryChangedEvent inventoryEvent && inventoryEvent.ActorId != recipient.ActorId) continue;
+                    // Everyone sees a pickup; only the taker learns what it gave.
+                    if (value is LootCollectedEvent lootEvent && lootEvent.ActorId != recipient.ActorId)
+                    {
+                        recipient.BufferEvent(lootEvent.WithoutReward());
+                        continue;
+                    }
                     recipient.BufferEvent(value);
                 }
 

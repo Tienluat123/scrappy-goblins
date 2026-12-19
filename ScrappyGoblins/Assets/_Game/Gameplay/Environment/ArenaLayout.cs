@@ -52,15 +52,23 @@ namespace ScrappyGoblins.Gameplay.Environment
         public IReadOnlyList<float> TideHeights => _tideHeights;
         public IReadOnlyList<ArenaEvent> Events => _events;
 
-        /// <summary>The scrap points a match of this format uses: the first 12 in 1v1, all 24 in 2v2 (4.6.4.1).</summary>
-        public IReadOnlyList<Vector2Data> ScrapPointsFor(MatchFormat format)
+        /// <summary>
+        /// Where a match of this format puts its loot: the first 12 scrap points in 1v1, all 24 in 2v2 (4.6.4.1), every
+        /// crate point split by half, and the Gold Chest.
+        /// </summary>
+        public LootSites LootSitesFor(MatchFormat format)
         {
             int count = Math.Min(_scrapPoints.Length, format == MatchFormat.TwoVsTwo ? ScrapPoints2v2 : ScrapPoints1v1);
-            var points = new List<Vector2Data>(count);
-            for (int i = 0; i < count; i++)
-                if (_scrapPoints[i] != null) points.Add(new Vector2Data(_scrapPoints[i].position.x, _scrapPoints[i].position.y));
-            return points;
+            var scrap = new List<Vector2Data>(count);
+            for (int i = 0; i < count; i++) if (_scrapPoints[i] != null) scrap.Add(Data(_scrapPoints[i]));
+            var left = new List<Vector2Data>();
+            var right = new List<Vector2Data>();
+            for (int i = 0; i < _cratePoints.Length; i++)
+                if (_cratePoints[i] != null) (i % 2 == 0 ? left : right).Add(Data(_cratePoints[i]));
+            return new LootSites(format, scrap, left, right, _goldChestPoint != null ? Data(_goldChestPoint) : (Vector2Data?)null);
         }
+
+        private static Vector2Data Data(Transform point) => new Vector2Data(point.position.x, point.position.y);
 
         private void OnDrawGizmosSelected()
         {

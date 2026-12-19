@@ -283,7 +283,10 @@ namespace ScrappyGoblins.Core.Match
             return teamA == perTeam && teamB == perTeam && aliveA > 0 && aliveB > 0;
         }
 
-        /// <summary>Wind is chosen once per round (4.5.6), uniformly within the configured range (4.6, proposal).</summary>
+        /// <summary>
+        /// Wind is chosen once per round (4.5.6), uniformly within the configured range (4.6, proposal); the round's
+        /// Supply Crates appear (4.4.5).
+        /// </summary>
         private void StartRound(int roundNumber)
         {
             FloatRange range = _physics.WindAcceleration;
@@ -293,6 +296,7 @@ namespace ScrappyGoblins.Core.Match
             _projectiles.SetWind(wind);
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new WindChangedEvent(matchId, id, revision, wind));
+            _loot?.StartRound(new AuthorityContext(matchId, $"round-{roundNumber}"), roundNumber);
         }
 
         /// <summary>A turn starts in Act Together: Plan has no separate time (4.1.2). Living goblins of the team refill Energy once per TurnId.</summary>

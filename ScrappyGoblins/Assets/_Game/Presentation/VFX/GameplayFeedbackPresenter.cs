@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Presentation.VFX
 {
-    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging }
+    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened }
 
     public readonly struct FeedbackCue
     {
@@ -34,18 +35,23 @@ namespace ScrappyGoblins.Presentation.VFX
         private readonly PresentationContext _context;
         private readonly string _matchId;
         private readonly ulong _viewerActorId;
+        private readonly Func<string, string> _titleOf;
         private const float TrailSpacing = 0.6f;
         private const float SameSpot = 0.05f;
         private static readonly string[] DamageTexts = new string[256];
         private readonly HashSet<ulong> _played = new HashSet<ulong>();
+        private readonly Dictionary<ulong, LootState> _loot = new Dictionary<ulong, LootState>(); // As last drawn: a crate is gone from the state once opened.
         private readonly Dictionary<ulong, Flight> _flights = new Dictionary<ulong, Flight>(); // Kept all match: an explosion may be announced after its projectile left the state.
         private Vector2Data? _lastExplosion;
         private bool _ended;
         private bool _disposed;
         public event Action<FeedbackCue> CueRaised;
 
-        public GameplayFeedbackPresenter(PresentationContext context, string matchId, ulong viewerActorId)
+        /// <param name="titleOf">The name players see for a material or weapon ID; null shows the ID, tidied.</param>
+        public GameplayFeedbackPresenter(PresentationContext context, string matchId, ulong viewerActorId,
+            Func<string, string> titleOf = null)
         {
+            _titleOf = titleOf;
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _matchId = string.IsNullOrWhiteSpace(matchId) ? throw new ArgumentException("Match ID is required.", nameof(matchId)) : matchId;
             _viewerActorId = viewerActorId;
@@ -56,6 +62,11 @@ namespace ScrappyGoblins.Presentation.VFX
         {
             if (_disposed || _ended || value == null || value.MatchId != _matchId) return;
             if (value is MatchEndedEvent) { _ended = true; return; }
+            if (value is LootCollectedEvent taken)
+            {
+                if (_played.Add(value.EventId)) Collected(taken);
+                return;
+            }
             FeedbackCue? cue = value switch
             {
                 DamageAppliedEvent hit => new FeedbackCue(FeedbackKind.Hit, hit.EventId, hit.ImpactPosition,
@@ -75,6 +86,8 @@ namespace ScrappyGoblins.Presentation.VFX
         public void Refresh(GameStateSnapshot snapshot)
         {
             if (_disposed || _ended || snapshot == null || snapshot.Match.MatchId != _matchId) return;
+            _loot.Clear();
+            foreach (LootState piece in snapshot.Loot) _loot[piece.LootId] = piece;
             for (int i = 0; i < snapshot.Projectiles.Count; i++)
             {
                 ProjectileState now = snapshot.Projectiles[i];
@@ -120,6 +133,47 @@ namespace ScrappyGoblins.Presentation.VFX
                 return null;
             }
             return new FeedbackCue(FeedbackKind.Digging, terrain.EventId, terrain.Carve.Center, 0, "");
+        }
+
+        /// <summary>
+        /// Everyone sees a crate or chest burst open where it stood. Over the taker's head goes what it received: the
+        /// weapon, then each material. A player sees only their own; a shared screen (viewer 0) sees everyone's.
+        /// Online, nobody else is told what it was.
+        /// </summary>
+        private void Collected(LootCollectedEvent taken)
+        {
+            if (_loot.TryGetValue(taken.LootId, out LootState source)
+                && (source.Kind == LootKind.SupplyCrate || source.Kind == LootKind.GoldChest))
+                CueRaised?.Invoke(new FeedbackCue(FeedbackKind.Opened, taken.EventId, source.Position, 0, "", degrees: source.Tilt));
+            FeedbackCue? reward = Reward(taken);
+            if (reward.HasValue) CueRaised?.Invoke(reward.Value);
+        }
+
+        private FeedbackCue? Reward(LootCollectedEvent taken)
+        {
+            if (_viewerActorId != 0 && taken.ActorId != _viewerActorId) return null;
+            if (taken.WeaponId == null && taken.Materials.Count == 0) return null;
+            OperationResult<GameStateSnapshot> read = _context.State.Read();
+            if (!read.IsSuccess || read.Value == null) return null;
+            foreach (MovementState goblin in read.Value.Movement)
+            {
+                if (goblin.ActorId != taken.ActorId) continue;
+                var text = new StringBuilder();
+                if (taken.WeaponId != null) text.Append('+').Append(Title(taken.WeaponId));
+                foreach (MaterialStack stack in taken.Materials)
+                {
+                    if (text.Length > 0) text.Append('\n');
+                    text.Append('+').Append(stack.Quantity).Append(' ').Append(Title(stack.MaterialId));
+                }
+                return new FeedbackCue(FeedbackKind.Reward, taken.EventId, goblin.Position, 0, text.ToString());
+            }
+            return null;
+        }
+
+        private string Title(string itemId)
+        {
+            string title = _titleOf?.Invoke(itemId);
+            return string.IsNullOrEmpty(title) ? itemId.Replace('-', ' ').ToUpperInvariant() : title;
         }
 
         /// <summary>Cached, so a hit does not allocate.</summary>

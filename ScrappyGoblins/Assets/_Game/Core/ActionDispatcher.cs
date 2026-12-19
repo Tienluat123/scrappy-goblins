@@ -1,6 +1,7 @@
 using System;
 using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Shared;
@@ -10,7 +11,7 @@ namespace ScrappyGoblins.Core
     /// <summary>
     /// Routes admitted requests to their gameplay owner and commits each one as a single operation (D1):
     /// events are published under one revision only when the owner accepted the request.
-    /// Commands whose owner the match does not have (items or EndTurn in a sandbox without them) are rejected
+    /// Commands whose owner the match does not have (items, EndTurn or Interact in a sandbox without them) are rejected
     /// without changing state.
     /// </summary>
     public sealed class ActionDispatcher : IActionDispatcher
@@ -19,14 +20,16 @@ namespace ScrappyGoblins.Core
         private readonly MovementService _movement;
         private readonly WeaponService _weapons;
         private readonly MatchService _match;
+        private readonly LootService _loot;
 
         public ActionDispatcher(GameplayContext gameplay, MovementService movement, WeaponService weapons = null,
-            MatchService match = null)
+            MatchService match = null, LootService loot = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _weapons = weapons;
             _match = match;
+            _loot = loot;
         }
 
         public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
@@ -53,6 +56,8 @@ namespace ScrappyGoblins.Core
                         return Complete(command, _weapons.CancelCharge(authority, cancel));
                     case UseItemCommand use when _weapons != null:
                         return Complete(command, _weapons.Use(authority, use));
+                    case InteractCommand interact when _loot != null:
+                        return Complete(command, _loot.Interact(authority, interact));
                     case EndTurnCommand end when _match != null:
                         return Complete(command, _match.EndTurn(authority, end));
                     default:

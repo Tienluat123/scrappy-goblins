@@ -50,7 +50,7 @@ namespace ScrappyGoblins.Bootstrap
             System.Random random = null,
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
             float blastScale = 1,
-            IReadOnlyList<Vector2Data> scrapPoints = null)
+            LootSites lootSites = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -73,17 +73,17 @@ namespace ScrappyGoblins.Bootstrap
                     _colliders = colliders;
                 }
 
-                var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain);
+                var inventory = new InventoryService(gameplay, data.Weapons);
+                random ??= new System.Random();
+                _loot = new LootService(gameplay, characters, movement, inventory, Terrain, data.Loot, data.Weapons, random);
+                var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain, _loot);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
                     : null;
-                var inventory = new InventoryService(gameplay, data.Weapons);
                 var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles, dig);
-                random ??= new System.Random();
-                _loot = new LootService(gameplay, characters, movement, inventory, Terrain, data.Loot, random);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -107,11 +107,11 @@ namespace ScrappyGoblins.Bootstrap
                     inventory.Register(player.ActorId, basicWeapons);
                     weapons.Register(player.ActorId);
                 }
-                _loot.SpawnScrapPoints(scrapPoints ?? Array.Empty<Vector2Data>());
+                _loot.Prepare(lootSites ?? LootSites.None);
 
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot);
-                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match);
+                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot);
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot);

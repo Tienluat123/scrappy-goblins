@@ -19,7 +19,7 @@ namespace ScrappyGoblins.Online.Networking
         public const string TerrainBaselineMessageName = "SG.TerrainBaseline";
         public const string BaselineRequestMessageName = "SG.BaselineRequest";
 
-        public const byte WireVersion = 2;
+        public const byte WireVersion = 3;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -592,15 +592,23 @@ namespace ScrappyGoblins.Online.Networking
             WriteVector2(writer, value.Position);
             WriteList(writer, value.Materials, (w, m) => { w.Write(m.MaterialId); w.Write(m.Quantity); });
             writer.Write(value.Buried);
+            writer.Write(value.WeaponId ?? string.Empty);
+            writer.Write(value.Opened);
+            writer.Write(value.Tilt);
         }
 
         private static LootState ReadLoot(BinaryReader reader)
         {
             ulong id = reader.ReadUInt64();
-            var kind = (LootKind)ReadEnum(reader, (byte)LootKind.MaterialPack, (byte)LootKind.MaterialPack);
+            var kind = (LootKind)ReadEnum(reader, (byte)LootKind.MaterialPack, (byte)LootKind.Weapon);
             Vector2Data position = ReadVector2(reader);
             List<MaterialStack> materials = ReadList(reader, r => new MaterialStack(ReadRequiredId(r), r.ReadInt32()));
-            return new LootState(id, kind, position, materials, reader.ReadBoolean());
+            bool buried = reader.ReadBoolean();
+            string weaponId = ReadOptionalString(reader);
+            bool opened = reader.ReadBoolean();
+            float tilt = reader.ReadSingle();
+            if (!float.IsFinite(tilt) || Math.Abs(tilt) >= 90) throw new InvalidDataException("Loot tilt is out of range.");
+            return new LootState(id, kind, position, materials, buried, string.IsNullOrEmpty(weaponId) ? null : weaponId, opened, tilt);
         }
 
         private static void WriteProjectile(BinaryWriter writer, ProjectileState value)
@@ -809,6 +817,8 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)EventKind.LootCollected);
                     writer.Write(e.ActorId);
                     writer.Write(e.LootId);
+                    writer.Write(e.WeaponId ?? string.Empty);
+                    WriteList(writer, e.Materials, (w, m) => { w.Write(m.MaterialId); w.Write(m.Quantity); });
                     break;
                 case WindChangedEvent e:
                     writer.Write((byte)EventKind.WindChanged);
@@ -865,7 +875,13 @@ namespace ScrappyGoblins.Online.Networking
                 case EventKind.InventoryChanged:
                     return new InventoryChangedEvent(matchId, eventId, matchRevision, reader.ReadUInt64(), reader.ReadUInt64());
                 case EventKind.LootCollected:
-                    return new LootCollectedEvent(matchId, eventId, matchRevision, reader.ReadUInt64(), reader.ReadUInt64());
+                {
+                    ulong actorId = reader.ReadUInt64(), lootId = reader.ReadUInt64();
+                    string weaponId = ReadOptionalString(reader);
+                    List<MaterialStack> materials = ReadList(reader, r => new MaterialStack(ReadRequiredId(r), r.ReadInt32()));
+                    return new LootCollectedEvent(matchId, eventId, matchRevision, actorId, lootId,
+                        string.IsNullOrEmpty(weaponId) ? null : weaponId, materials);
+                }
                 default:
                     throw new InvalidDataException($"Unknown event kind {kind}.");
             }

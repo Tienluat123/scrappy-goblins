@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Shared;
@@ -38,8 +39,9 @@ namespace ScrappyGoblins.Gameplay.Combat
 
     /// <summary>
     /// MOD-08: turns a verified impact into damage, knockback and terrain destruction (4.3.6–4.3.7). Every target
-    /// and its cover are worked out before anything changes, then Character applies Health, Movement the push
-    /// and Terrain the carve, all in the caller's operation. Self Damage and Friendly Fire are always on.
+    /// and its cover are worked out before anything changes, then Character applies Health, Movement the push,
+    /// Terrain the carve and Loot breaks the Supply Crates hit, all in the caller's operation. Self Damage and
+    /// Friendly Fire are always on.
     /// </summary>
     public sealed class CombatService
     {
@@ -51,6 +53,7 @@ namespace ScrappyGoblins.Gameplay.Combat
         private readonly CharacterService _characters;
         private readonly MovementService _movement;
         private readonly TerrainService _terrain;
+        private readonly LootService _loot;
         private readonly PhysicsConfig _physics;
         private readonly Dictionary<ulong, TeamId> _teams = new Dictionary<ulong, TeamId>();
         private readonly List<Collider2D> _overlaps = new List<Collider2D>();
@@ -59,13 +62,14 @@ namespace ScrappyGoblins.Gameplay.Combat
         private readonly ContactFilter2D _coverFilter;
 
         public CombatService(GameplayContext context, CharacterService characters, MovementService movement,
-            PhysicsConfig physics, TerrainService terrain = null)
+            PhysicsConfig physics, TerrainService terrain = null, LootService loot = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             _terrain = terrain;
+            _loot = loot;
             _goblinFilter = Filter("Player");
             // Terrain is the only cover in the First Playable; Shield Wall joins it with GP-008.
             _coverFilter = Filter("Terrain");
@@ -105,6 +109,9 @@ namespace ScrappyGoblins.Gameplay.Combat
             // Cover was decided above, before the blast removes any of it (4.3.6).
             if (_terrain != null && projectile.TerrainDestructionRadius > 0)
                 _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius * _terrain.BlastScale));
+            // A crate the projectile struck, or one inside the blast, breaks open on the ground left after the carve (4.4.5).
+            float reach = projectile.DamageApplication == DamageApplication.Explosion ? projectile.DamageRadius : 0;
+            _loot?.Break(authority, center, Math.Max(reach, projectile.CollisionRadius));
             return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
         }
 

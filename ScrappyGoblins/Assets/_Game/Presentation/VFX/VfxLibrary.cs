@@ -11,7 +11,7 @@ namespace ScrappyGoblins.Presentation.VFX
         ExplosionSmall = 1, ExplosionLarge = 2, ExplosionGlue = 3, ExplosionMagnet = 4, ExplosionPowerRing = 5, ExplosionTurret = 6,
         MuzzleFlash = 10, AirBlast = 11, SawSparks = 12, Trail = 13,
         Hit = 20, TerrainDebris = 21,
-        ItemPickup = 30, ChestOpening = 31
+        ItemPickup = 30
     }
 
     /// <summary>Frames and per-weapon choices for <see cref="GameplayFeedbackView"/>; loaded from Resources.</summary>
@@ -46,11 +46,14 @@ namespace ScrappyGoblins.Presentation.VFX
         private static readonly WeaponEffects Unlisted = new WeaponEffects();
         [SerializeField] private Effect[] _effects = Array.Empty<Effect>();
         [SerializeField] private WeaponEffects[] _weapons = Array.Empty<WeaponEffects>();
+        [Tooltip("Particles played where a Supply Crate or Gold Chest opens, its bottom centre at the origin. Must not loop.")]
+        [SerializeField] private ParticleSystem _chestOpening;
         private Dictionary<VfxId, Effect> _byId;
         private Dictionary<string, WeaponEffects> _byWeapon;
 
         public IReadOnlyList<Effect> Effects => _effects;
         public IReadOnlyList<WeaponEffects> Weapons => _weapons;
+        public ParticleSystem ChestOpening => _chestOpening;
 
         public Effect Find(VfxId id)
         {

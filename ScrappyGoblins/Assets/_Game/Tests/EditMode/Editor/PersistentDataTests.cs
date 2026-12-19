@@ -305,6 +305,38 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void OfflineCheckpoint_KeepsCratesChestAndDroppedWeapons()
+        {
+            var service = new PersistentDataService(_tempDir);
+            var loot = new[]
+            {
+                new LootState(3, LootKind.SupplyCrate, new Vector2Data(-4, 0),
+                    new[] { new MaterialStack(MaterialIds.MetalScrap, 2), new MaterialStack(MaterialIds.Rubber, 1) }),
+                new LootState(4, LootKind.GoldChest, new Vector2Data(0, 0), Array.Empty<MaterialStack>(), opened: true),
+                new LootState(5, LootKind.Weapon, new Vector2Data(3, 1), Array.Empty<MaterialStack>(), weaponId: "glue-bomb")
+            };
+            var goblin = new GoblinCheckpointData(1, TeamId.TeamA, 1, FirstPlayableIds.Tinkerer, 100, 100,
+                CharacterStatus.Alive, new Vector2Data(-2, 2), Facing.Right, true, 100, 3,
+                new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>());
+            var other = new GoblinCheckpointData(2, TeamId.TeamB, 2, FirstPlayableIds.Tinkerer, 100, 100,
+                CharacterStatus.Alive, new Vector2Data(2, 2), Facing.Left, true, 100, 2,
+                new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>());
+            service.SaveOfflineCheckpoint(new MatchCheckpointData("cp-loot", "Arena_Desert", MatchFormat.OneVsOne,
+                FirstPlayableIds.Tinkerer, 2, 1, 3, TeamId.TeamA, new WindState(2, new Vector2Data(0.5f, 0f)), "main",
+                Array.Empty<TerrainCarve>(), new[] { goblin, other }, loot));
+
+            PersistenceLoadResult<MatchCheckpointData> loaded = new PersistentDataService(_tempDir).LoadOfflineCheckpoint();
+            Assert.AreEqual(SaveLoadStatus.Loaded, loaded.Status);
+            IReadOnlyList<LootState> restored = loaded.Value.Loot;
+            CollectionAssert.AreEqual(new[] { LootKind.SupplyCrate, LootKind.GoldChest, LootKind.Weapon }, restored.Select(l => l.Kind));
+            CollectionAssert.AreEqual(new[] { (MaterialIds.MetalScrap, 2), (MaterialIds.Rubber, 1) },
+                restored[0].Materials.Select(m => (m.MaterialId, m.Quantity)), "a closed crate keeps what it holds");
+            Assert.IsNull(restored[0].WeaponId);
+            Assert.IsTrue(restored[1].Opened);
+            Assert.AreEqual("glue-bomb", restored[2].WeaponId);
+        }
+
+        [Test]
         public void MenuSessionController_DisplaysPersistenceNoticeAndResumesCheckpointArena()
         {
             var service = new PersistentDataService(_tempDir);
