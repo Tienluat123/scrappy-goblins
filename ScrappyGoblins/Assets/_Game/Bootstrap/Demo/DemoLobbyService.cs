@@ -19,6 +19,7 @@ namespace ScrappyGoblins.Bootstrap.Demo
         public static DemoLobbyService Instance => _instance ??= new DemoLobbyService(Task.Delay);
 
         private readonly Func<int, Task> _wait;
+        private readonly Random _random;
         private readonly List<LobbySummary> _rooms = new List<LobbySummary>
         {
             Room("rusty", "Rusty", FirstPlayableIds.Bruiser, MatchFormat.OneVsOne, 1),
@@ -36,7 +37,11 @@ namespace ScrappyGoblins.Bootstrap.Demo
         public event Action<MatchAllocation> MatchAllocated { add { } remove { } }
 
         /// <param name="wait">Waits the given milliseconds; tests answer at once.</param>
-        public DemoLobbyService(Func<int, Task> wait) => _wait = wait;
+        public DemoLobbyService(Func<int, Task> wait, Random random = null)
+        {
+            _wait = wait;
+            _random = random ?? new Random();
+        }
 
         private static LobbySummary Room(string id, string host, string hero, MatchFormat format, int members)
             => new LobbySummary(id, host, hero, new LobbySettings(format, MenuSessionController.ArenaScene, true), members);
@@ -71,8 +76,17 @@ namespace ScrappyGoblins.Bootstrap.Demo
 
         public Task<LobbyError> JoinByCodeAsync(string code) => code == "GB7K2M" ? JoinAsync("rusty") : JoinAsync("unknown");
 
-        public Task<LobbyError> QuickMatchAsync(MatchFormat format)
-            => JoinAsync(_rooms.First(room => room.Settings.Format == format && !room.IsFull).LobbyId);
+        public async Task<LobbyError> QuickMatchAsync(MatchFormat format)
+        {
+            LobbySummary room = _rooms.First(item => item.Settings.Format == format && !item.IsFull);
+            LobbyError error = await JoinAsync(room.LobbyId);
+            if (error == LobbyError.None && Current != null)
+            {
+                string arena = MenuSessionController.PickRandomOnlineArena(_random);
+                Set(Next(new LobbySettings(Current.Settings.Format, arena, Current.Settings.IsPublic), Current.Members));
+            }
+            return error;
+        }
 
         public Task LeaveAsync()
         {

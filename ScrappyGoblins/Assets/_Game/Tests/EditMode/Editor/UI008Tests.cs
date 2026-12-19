@@ -93,6 +93,31 @@ namespace ScrappyGoblins.Tests.EditMode.UI008
             Assert.IsEmpty(presenter.Message);
         }
 
+        [Test]
+        public void DevMode_UnlocksAllLevelsWithoutMutatingProgress_AndFallsBackWhenDisabled()
+        {
+            var progress = LevelProgressData.CreateDefault();
+            var setup = new OfflineSetup();
+            using var presenter = new OfflineSetupPresenter(setup, new Shop(), progress.IsUnlocked);
+
+            Assert.IsFalse(presenter.DevMode);
+            Assert.IsFalse(presenter.IsUnlocked(2));
+
+            presenter.ToggleDevMode();
+            Assert.IsTrue(presenter.DevMode);
+            Assert.IsTrue(presenter.IsUnlocked(1));
+            Assert.IsTrue(presenter.IsUnlocked(2));
+
+            presenter.ChooseLevel(2);
+            Assert.AreEqual(2, setup.Level);
+            Assert.AreEqual(0, progress.HighestUnlockedLevel, "DevMode must not persist level unlocks.");
+
+            presenter.ToggleDevMode();
+            Assert.IsFalse(presenter.DevMode);
+            Assert.AreEqual(0, setup.Level, "Disabling DevMode resets a locked selection back to level 0.");
+            Assert.IsFalse(presenter.IsUnlocked(2));
+        }
+
         private sealed class Shop : IShopService
         {
             public EconomyConfig Economy => EconomyConfig.Default;

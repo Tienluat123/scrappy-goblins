@@ -192,7 +192,7 @@ namespace ScrappyGoblins.Bootstrap
                         if (!technicalFailure)
                         {
                             persistence.ClearOfflineCheckpoint();
-                            if (ended.Result.Outcome == MatchOutcome.Winner && ended.Result.WinnerTeamId == _ownTeam)
+                            if (ended.Result.Outcome == MatchOutcome.Winner)
                             {
                                 int levelIndex = MenuSessionController.ArenaIndex(_arenaId);
                                 if (levelIndex >= 0)

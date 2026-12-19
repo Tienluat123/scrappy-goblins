@@ -37,7 +37,12 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 Assert.IsFalse(c.Busy); Assert.IsTrue(c.IsError); Assert.AreEqual(0, session.Starts);
                 StringAssert.Contains("Arena_Moon", c.Message);
             }
-            CollectionAssert.IsSubsetOf(MenuSessionController.OnlineArenaScenes, MenuSessionController.ArenaScenes);
+            CollectionAssert.AreEqual(MenuSessionController.ArenaScenes, MenuSessionController.OnlineArenaScenes);
+            var picked = new HashSet<string>();
+            var rng = new Random(42);
+            for (int i = 0; i < 30; i++) picked.Add(MenuSessionController.PickRandomOnlineArena(rng));
+            CollectionAssert.IsSubsetOf(picked, MenuSessionController.OnlineArenaScenes);
+            Assert.Greater(picked.Count, 1, "Quick match random arena selection should pick across arenas.");
         }
 
         [Test]

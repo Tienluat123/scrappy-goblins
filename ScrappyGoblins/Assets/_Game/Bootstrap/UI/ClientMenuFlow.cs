@@ -22,7 +22,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private OnlineMenuFlow _online;
         private string _desiredScene;
         private Coroutine _loadRoutine;
-        private readonly OfflineSetup _offline = new OfflineSetup();
+        private readonly OfflineSetup _offline = new OfflineSetup { DevMode = OfflineSetup.IsDevModeFromEnvironment() };
         public static ClientMenuFlow EnsureInstance()
         {
 #if UNITY_SERVER
