@@ -65,7 +65,7 @@ namespace ScrappyGoblins.Online.Lobby
             }
 
             bool allowInsecureHttp = Debug.isDebugBuild || Application.isEditor;
-            ResolvedNakamaEndpoint endpoint = NakamaConfig.Resolve(allowInsecureHttp: allowInsecureHttp);
+            ResolvedNakamaEndpoint endpoint = NakamaConfig.ResolveDefault(allowInsecureHttp: allowInsecureHttp);
             return new NakamaLobbyService(sessionProvider, new NakamaLobbyBackend(endpoint), onBeforeMatchAllocated);
         }
 

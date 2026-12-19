@@ -62,7 +62,7 @@ namespace ScrappyGoblins.Online.Auth
         public static NakamaAuthService CreateDefault(string storageRoot = null)
         {
             bool allowInsecureHttp = Debug.isDebugBuild || Application.isEditor;
-            ResolvedNakamaEndpoint endpoint = NakamaConfig.Resolve(allowInsecureHttp: allowInsecureHttp);
+            ResolvedNakamaEndpoint endpoint = NakamaConfig.ResolveDefault(allowInsecureHttp: allowInsecureHttp);
             return new NakamaAuthService(
                 new NakamaAuthBackend(endpoint),
                 new FileAuthTokenStore(storageRoot));
