@@ -128,11 +128,13 @@ namespace ScrappyGoblins.Shared
         public WindState Wind { get; }
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
+        /// <summary>Uncovered loot on the map; buried loot is not listed.</summary>
+        public IReadOnlyList<LootState> Loot { get; }
         public GameStateSnapshot(MatchState match, TurnState turn, IEnumerable<PlayerState> players,
             IEnumerable<CharacterState> characters, IEnumerable<MovementState> movement,
             IEnumerable<EnergyState> energy, IEnumerable<InventoryState> inventories,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result)
+            WindState wind, ResolutionState resolution, MatchResult result, IEnumerable<LootState> loot = null)
         {
             Match = match ?? throw new ArgumentNullException(nameof(match));
             Turn = turn;
@@ -146,6 +148,7 @@ namespace ScrappyGoblins.Shared
             Wind = wind;
             Resolution = resolution;
             Result = result;
+            Loot = ContractGuard.Copy(loot);
         }
     }
 

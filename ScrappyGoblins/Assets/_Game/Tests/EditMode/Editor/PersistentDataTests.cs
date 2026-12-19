@@ -11,6 +11,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -237,7 +238,7 @@ namespace ScrappyGoblins.Tests.EditMode
                     goblins.Add(new GoblinCheckpointData(
                         p.PlayerId, p.TeamId, p.ActorId, ch.CharacterId, ch.CurrentHealth, ch.InitialMaxHealth, ch.Status,
                         mv.Position, mv.Facing, true, en.CurrentEnergy.Value, en.LastResetTurnId,
-                        rig.Weapons.ReadOwnedWeapons(p.ActorId), sel.SelectedWeaponId, Array.Empty<MaterialStack>()));
+                        rig.Inventory.ReadWeapons(p.ActorId), sel.SelectedWeaponId, Array.Empty<MaterialStack>()));
                 }
 
                 saved = new MatchCheckpointData(
@@ -279,7 +280,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 restored.Characters.Restore(g.ActorId, g.CurrentHealth, g.Status);
                 restored.Movement.Restore(g.ActorId, g.Position, g.Facing, g.Simulated);
                 restored.Energy.Restore(g.ActorId, new EnergyAmount(g.CurrentEnergy), g.LastResetTurnId);
-                restored.Weapons.Restore(g.ActorId, g.OwnedWeapons, g.SelectedWeaponId);
+                restored.Inventory.Restore(g.ActorId, g.OwnedWeapons, g.Materials);
+                restored.Weapons.Restore(g.ActorId, g.SelectedWeaponId);
             }
             Assert.IsTrue(restored.Match.StartFromCheckpoint(
                 new AuthorityContext("offline-cp-1", "resume"), restored.Setup, cp).IsSuccess);
@@ -371,9 +373,10 @@ namespace ScrappyGoblins.Tests.EditMode
             var combat = new CombatService(context, characters, movement, physics, terrain);
             var projectiles = new ProjectileService(context, combat, physics, projPrefab, new Rect(-16, -9, 32, 18));
             var dig = new DigService(context, characters, energy, movement, terrain, physics);
-            var weapons = new WeaponService(context, characters, energy, movement, projectiles, physics,
-                new[] { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() },
-                new[] { SlingshotProjectile(), ScrapBombProjectile() },
+            WeaponDefinition[] definitions = { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() };
+            var inventory = new InventoryService(context, definitions);
+            var weapons = new WeaponService(context, characters, inventory, energy, movement, projectiles, physics,
+                definitions, new[] { SlingshotProjectile(), ScrapBombProjectile() },
                 dig);
 
             var roster = new[]
@@ -398,7 +401,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 energy.Register(p.ActorId);
                 movement.Register(p.ActorId, motor, Movement(), p.TeamId == TeamId.TeamA ? Facing.Right : Facing.Left);
                 combat.Register(p.ActorId, p.TeamId);
-                weapons.Register(p.ActorId, new[] { Slingshot, ScrapBomb, Shovel });
+                inventory.Register(p.ActorId, new[] { Slingshot, ScrapBomb, Shovel });
+                weapons.Register(p.ActorId);
             }
 
             var matchConfig = new MatchConfig(MatchFormat.OneVsOne, 10, 2, 50000, 15000, 10000, 60000, "1");
@@ -414,6 +418,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Energy = energy,
                 Movement = movement,
                 Terrain = terrain,
+                Inventory = inventory,
                 Weapons = weapons,
                 Match = match,
                 Roster = roster,
@@ -458,6 +463,7 @@ namespace ScrappyGoblins.Tests.EditMode
             public EnergyService Energy;
             public MovementService Movement;
             public TerrainService Terrain;
+            public InventoryService Inventory;
             public WeaponService Weapons;
             public MatchService Match;
             public PlayerState[] Roster;

@@ -31,6 +31,7 @@ namespace ScrappyGoblins.Online.Networking
         private WindState _wind;
         private ResolutionState _resolution;
         private MatchResult _result;
+        private IReadOnlyList<LootState> _loot = Array.Empty<LootState>();
 
         public string MatchId { get; }
         public ulong LocalActorId { get; }
@@ -80,7 +81,8 @@ namespace ScrappyGoblins.Online.Networking
                 Terrain.ReadStates().Count > 0 ? Terrain.ReadStates() : _terrainStates,
                 _wind,
                 _resolution,
-                _result));
+                _result,
+                _loot));
         }
 
         public OperationResult<MatchReadModel> ReadHud()
@@ -113,7 +115,7 @@ namespace ScrappyGoblins.Online.Networking
             ApplyStateCore(message.MatchRevision, message.ServerTick, message.IsReady, message.Match, message.Turn,
                 message.Players, message.VisibleCharacters, message.Movement, message.PermittedEnergy,
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
-                message.Terrain, message.Wind, message.Resolution, message.Result);
+                message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot);
 
             HasBaseline = true;
             NotifyStateChanged();
@@ -133,7 +135,7 @@ namespace ScrappyGoblins.Online.Networking
             ApplyStateCore(message.MatchRevision, message.ServerTick, message.IsReady, message.Match, message.Turn,
                 message.Players, message.VisibleCharacters, message.Movement, message.PermittedEnergy,
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
-                message.Terrain, message.Wind, message.Resolution, message.Result);
+                message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot);
 
             IReadOnlyList<ConfirmedGameplayEvent> events = message.Events;
             for (int i = 0; i < events.Count; i++)
@@ -191,7 +193,7 @@ namespace ScrappyGoblins.Online.Networking
             IReadOnlyList<MovementState> movement, IReadOnlyList<EnergyState> permittedEnergy,
             InventoryState ownInventory, WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IReadOnlyList<ProjectileState> projectiles, IReadOnlyList<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result)
+            WindState wind, ResolutionState resolution, MatchResult result, IReadOnlyList<LootState> loot)
         {
             bool acceptMotion = !HasBaseline || serverTick >= _lastMotionTick;
             MatchRevision = matchRevision;
@@ -212,6 +214,7 @@ namespace ScrappyGoblins.Online.Networking
             _wind = wind;
             _resolution = resolution;
             if (_result == null && result != null) _result = result;
+            _loot = loot ?? Array.Empty<LootState>();
 
             ReconcileProjectiles(projectiles, acceptMotion);
             for (int i = 0; i < _terrainStates.Count; i++)

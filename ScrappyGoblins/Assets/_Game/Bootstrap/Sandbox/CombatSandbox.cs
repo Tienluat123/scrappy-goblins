@@ -4,6 +4,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -84,12 +85,14 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             combat.Register(TargetId, TeamId.TeamB);
             var projectiles = new ProjectileService(gameplay, combat, _data.Physics, _projectile, _arenaBounds);
             var dig = new DigService(gameplay, characters, energy, movement, Terrain, _data.Physics);
-            var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, _data.Physics,
+            var inventory = new InventoryService(gameplay, _data.Weapons);
+            var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, _data.Physics,
                 _data.Weapons, _data.Projectiles, dig);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
-            weapons.Register(ShooterId, basic);
+            inventory.Register(ShooterId, basic);
+            weapons.Register(ShooterId);
             _turn.Bind(gameplay.Events, characters, energy, movement, weapons, projectiles);
             gameplay.Events.EventReceived += Log;
 

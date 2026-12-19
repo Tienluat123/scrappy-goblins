@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Shared;
 using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Environment
@@ -50,6 +51,16 @@ namespace ScrappyGoblins.Gameplay.Environment
         public IReadOnlyList<Rect> LandslideZones => _landslideZones;
         public IReadOnlyList<float> TideHeights => _tideHeights;
         public IReadOnlyList<ArenaEvent> Events => _events;
+
+        /// <summary>The scrap points a match of this format uses: the first 12 in 1v1, all 24 in 2v2 (4.6.4.1).</summary>
+        public IReadOnlyList<Vector2Data> ScrapPointsFor(MatchFormat format)
+        {
+            int count = Math.Min(_scrapPoints.Length, format == MatchFormat.TwoVsTwo ? ScrapPoints2v2 : ScrapPoints1v1);
+            var points = new List<Vector2Data>(count);
+            for (int i = 0; i < count; i++)
+                if (_scrapPoints[i] != null) points.Add(new Vector2Data(_scrapPoints[i].position.x, _scrapPoints[i].position.y));
+            return points;
+        }
 
         private void OnDrawGizmosSelected()
         {

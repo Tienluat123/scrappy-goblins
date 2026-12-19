@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6acd3ca5e7d641adb50bc038c73bc75e, type: 3}
+  m_Name: LootLibrary
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Loot.LootLibrary
+  _materials:
+  - MaterialId: MAT-01
+    Picture: {fileID: 21300000, guid: 8bb520a2bce8148caa2912839f485fe9, type: 3}
+  - MaterialId: MAT-02
+    Picture: {fileID: 21300000, guid: 2e071e38ee04f43df8b8225eacee9d40, type: 3}
+  - MaterialId: MAT-03
+    Picture: {fileID: 21300000, guid: 3905455c859b64d3c88fd4c29bfbee25, type: 3}
+  - MaterialId: MAT-04
+    Picture: {fileID: 21300000, guid: 3f3b6af8b0c4d46d29637c772abfea98, type: 3}
+  - MaterialId: MAT-05
+    Picture: {fileID: 21300000, guid: d7a1a413d68af46f4a1d4eaeb88afa1c, type: 3}
+  - MaterialId: MAT-06
+    Picture: {fileID: 21300000, guid: a6f8141fae7114c7bbda68e2aa7b24fe, type: 3}
+  - MaterialId: MAT-07
+    Picture: {fileID: 21300000, guid: d623452bb6f5640f0b95a619868808e5, type: 3}
+  _size: 0.6

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Bootstrap.Tutorial;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -24,6 +25,8 @@ namespace ScrappyGoblins.Bootstrap
         [SerializeField] private TerrainAuthoring _terrain;
         [SerializeField] private TerrainColliderBuilder _colliders;
         [SerializeField] private TerrainView _view;
+        [Tooltip("Where this level puts its loot; empty on arenas without any.")]
+        [SerializeField] private ArenaLayout _layout;
         [SerializeField] private ProjectileBody _projectile;
         [Tooltip("One body per Basic weapon projectile; others use the projectile above.")]
         [SerializeField] private ProjectileBody[] _weaponProjectiles = Array.Empty<ProjectileBody>();
@@ -131,7 +134,8 @@ namespace ScrappyGoblins.Bootstrap
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
             if (_tutorial != null) data = TutorialDirector.LongTurns(data);
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
-                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, heroes);
+                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles,
+                    _layout != null ? _layout.ScrapPointsFor(own.Format) : null), seats, heroes);
             // Subscribe before Start/StartFromCheckpoint so Round 1's first TurnStartedEvent saves immediately.
             Match.Gameplay.Events.EventReceived += OnMatchEvent;
             _eventsBound = true;

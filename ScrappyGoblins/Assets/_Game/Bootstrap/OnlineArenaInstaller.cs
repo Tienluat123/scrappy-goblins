@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -23,6 +24,8 @@ namespace ScrappyGoblins.Bootstrap
         [SerializeField] private TerrainAuthoring _terrain;
         [SerializeField] private TerrainColliderBuilder _colliders;
         [SerializeField] private TerrainView _view;
+        [Tooltip("Where this level puts its loot; empty on arenas without any.")]
+        [SerializeField] private ArenaLayout _layout;
         [SerializeField] private GoblinMotor _goblinPrefab;
         [SerializeField] private ProjectileBody _projectilePrefab;
         [Tooltip("One body per Basic weapon projectile; others use the projectile above.")]
@@ -124,7 +127,8 @@ namespace ScrappyGoblins.Bootstrap
                 this,
                 _colliders,
                 weaponProjectiles: _weaponProjectiles,
-                blastScale: _terrain != null ? _terrain.BlastScale : 1);
+                blastScale: _terrain != null ? _terrain.BlastScale : 1,
+                scrapPoints: _layout != null ? _layout.ScrapPointsFor(setup.Config.Format) : null);
         }
 
         private void HandleCompositionCreated(MatchComposition composition)

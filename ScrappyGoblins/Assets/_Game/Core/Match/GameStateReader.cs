@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -12,7 +14,7 @@ namespace ScrappyGoblins.Core.Match
 {
     /// <summary>
     /// MOD-04 for the local authority: copies of the owners' current state, never a second mutable source.
-    /// The HUD view is scoped to one viewer goblin (its own Energy, weapon and charge); online clients read
+    /// The HUD view is scoped to one viewer goblin (its own Energy, inventory, weapon and charge); online clients read
     /// MOD-19's filtered replica instead.
     /// </summary>
     public sealed class GameStateReader : IGameStateReader
@@ -25,11 +27,14 @@ namespace ScrappyGoblins.Core.Match
         private readonly WeaponService _weapons;
         private readonly ProjectileService _projectiles;
         private readonly TerrainService _terrain;
+        private readonly InventoryService _inventory;
+        private readonly LootService _loot;
         private readonly ulong _viewerActorId;
 
         public GameStateReader(GameplayContext gameplay, MatchService match, CharacterService characters,
             EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
-            ulong viewerActorId = 0, TerrainService terrain = null)
+            ulong viewerActorId = 0, TerrainService terrain = null, InventoryService inventory = null,
+            LootService loot = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _match = match ?? throw new ArgumentNullException(nameof(match));
@@ -39,6 +44,8 @@ namespace ScrappyGoblins.Core.Match
             _weapons = weapons ?? throw new ArgumentNullException(nameof(weapons));
             _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
             _terrain = terrain;
+            _inventory = inventory;
+            _loot = loot;
             _viewerActorId = viewerActorId;
         }
 
@@ -49,8 +56,9 @@ namespace ScrappyGoblins.Core.Match
                 : null;
             return OperationResult<GameStateSnapshot>.Success(
                 new GameStateSnapshot(_match.ReadMatch(), _match.Turn.Read(), _match.Players, ForEachActor(_characters.Read),
-                    ForEachActor(_movement.Read), ForEachActor(_energy.Read), null, _projectiles.Read(), terrains,
-                    _match.Wind, _match.Resolution, _match.Result));
+                    ForEachActor(_movement.Read), ForEachActor(_energy.Read),
+                    _inventory != null ? ForEachActor(_inventory.Read) : null, _projectiles.Read(), terrains,
+                    _match.Wind, _match.Resolution, _match.Result, _loot?.Read()));
         }
 
         public OperationResult<MatchReadModel> ReadHud() => ReadHudFor(_viewerActorId, 0);
@@ -61,7 +69,8 @@ namespace ScrappyGoblins.Core.Match
             foreach (PlayerState player in _match.Players) viewer |= player.ActorId == viewerActorId;
             return OperationResult<MatchReadModel>.Success(new MatchReadModel(_gameplay.Events.Revision, serverTick,
                 _match.Status != MatchStatus.Waiting, _match.ReadMatch(), _match.Turn.Read(), _match.Players,
-                ForEachActor(_characters.Read), viewer ? new[] { _energy.Read(viewerActorId) } : null, null,
+                ForEachActor(_characters.Read), viewer ? new[] { _energy.Read(viewerActorId) } : null,
+                viewer && _inventory != null ? _inventory.Read(viewerActorId) : null,
                 viewer ? _weapons.ReadSelection(viewerActorId) : (WeaponSelectionState?)null,
                 viewer ? _weapons.ReadCharge(viewerActorId) : null, _match.Wind, _match.Resolution, _match.Result));
         }

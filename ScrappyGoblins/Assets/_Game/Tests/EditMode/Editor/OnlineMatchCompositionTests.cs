@@ -212,6 +212,9 @@ namespace ScrappyGoblins.Tests.EditMode
                     Assert.AreEqual(0, baselineRequests);
                     Assert.AreEqual(seat1.ActorId, client1.ReadHud().Value.PermittedEnergy.Single().ActorId);
                     Assert.AreEqual(seat2.ActorId, client2.ReadHud().Value.PermittedEnergy.Single().ActorId);
+                    Assert.AreEqual(seat1.ActorId, client1.ReadHud().Value.OwnInventory.ActorId, "each client gets its own inventory");
+                    Assert.AreEqual(seat2.ActorId, client2.ReadHud().Value.OwnInventory.ActorId);
+                    Assert.AreEqual(MaterialIds.All.Count, client1.ReadHud().Value.OwnInventory.Materials.Count);
 
                     // Execute a real EndTurnCommand on the active team through ActionDispatcher -> both clients converge.
                     TeamId activeTeam = authority.Match.Turn.Read().ActiveTeam;

@@ -6,6 +6,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -38,6 +39,7 @@ namespace ScrappyGoblins.Tests.EditMode
         private TerrainColliderBuilder _colliders;
         private CombatService _combat;
         private ProjectileService _projectiles;
+        private InventoryService _inventory;
         private WeaponService _weapons;
         private ActionDispatcher _dispatcher;
         private EventRecorder _events;
@@ -78,12 +80,15 @@ namespace ScrappyGoblins.Tests.EditMode
             _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain);
             _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
                 new Rect(-8, -6, 16, 12));
-            _weapons = new WeaponService(_context, _characters, _energy, _movement, _projectiles, Physics(),
-                new[] { SlingshotWeapon(), ScrapBombWeapon(), Pebble() }, new[] { SlingshotProjectile(), ScrapBombProjectile() });
+            WeaponDefinition[] weapons = { SlingshotWeapon(), ScrapBombWeapon(), Pebble() };
+            _inventory = new InventoryService(_context, weapons);
+            _weapons = new WeaponService(_context, _characters, _inventory, _energy, _movement, _projectiles, Physics(),
+                weapons, new[] { SlingshotProjectile(), ScrapBombProjectile() });
             _dispatcher = new ActionDispatcher(_context, _movement, _weapons);
 
             Goblin(Shooter, ShooterSpawn, TeamId.TeamA);
-            _weapons.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble" });
+            _inventory.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble" });
+            _weapons.Register(Shooter);
             Goblin(Target, new Vector2(6, 0.61f), TeamId.TeamB);
             for (int i = 0; i < 10; i++) Step();
             _clock.NowMs = 0; // charge timings below are measured from here

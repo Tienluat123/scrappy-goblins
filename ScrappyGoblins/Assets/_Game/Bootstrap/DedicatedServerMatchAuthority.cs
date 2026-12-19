@@ -7,6 +7,8 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -24,6 +26,7 @@ namespace ScrappyGoblins.Bootstrap
     {
         private readonly MatchSetup _setup;
         private readonly TerrainColliderBuilder _colliders;
+        private readonly LootService _loot;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
         private bool _disposed;
 
@@ -46,7 +49,8 @@ namespace ScrappyGoblins.Bootstrap
             string defaultCharacterId = FirstPlayableIds.Tinkerer,
             System.Random random = null,
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
-            float blastScale = 1)
+            float blastScale = 1,
+            IReadOnlyList<Vector2Data> scrapPoints = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -75,8 +79,11 @@ namespace ScrappyGoblins.Bootstrap
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
                     : null;
-                var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, data.Physics,
+                var inventory = new InventoryService(gameplay, data.Weapons);
+                var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles, dig);
+                random ??= new System.Random();
+                _loot = new LootService(gameplay, characters, movement, inventory, Terrain, data.Loot, random);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -97,20 +104,23 @@ namespace ScrappyGoblins.Bootstrap
                     Facing facing = LocalHotseatMatch.SpawnFacing(spawnPos.X, arenaBounds);
                     movement.Register(player.ActorId, motor, character.Movement, facing);
                     combat.Register(player.ActorId, player.TeamId);
-                    weapons.Register(player.ActorId, basicWeapons);
+                    inventory.Register(player.ActorId, basicWeapons);
+                    weapons.Register(player.ActorId);
                 }
+                _loot.SpawnScrapPoints(scrapPoints ?? Array.Empty<Vector2Data>());
 
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
-                    projectiles, Terrain, data.Physics, random ?? new System.Random());
+                    projectiles, Terrain, data.Physics, random, _loot);
                 Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match);
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
-                    viewerActorId: 0, terrain: Terrain);
+                    viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
             }
             catch
             {
+                _loot?.Dispose();
                 _colliders?.Unbind();
                 DestroySpawnedGoblins();
                 throw;
@@ -131,6 +141,7 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_disposed) return;
             _disposed = true;
+            _loot?.Dispose();
             _colliders?.Unbind();
             DestroySpawnedGoblins();
             Authority?.Dispose();
