@@ -39,12 +39,19 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(ResolutionStatus.Pending, decoded.Resolution.Status);
             Assert.AreEqual(MatchOutcome.Winner, decoded.Result.Outcome);
             Assert.AreEqual(TeamId.TeamA, decoded.Result.WinnerTeamId);
-            LootState loot = decoded.Loot.Single();
+            Assert.AreEqual(3, decoded.Loot.Count);
+            LootState loot = decoded.Loot[0];
             Assert.AreEqual(5UL, loot.LootId);
             Assert.AreEqual(-1.5f, loot.Position.X, 1e-5f);
             Assert.AreEqual(MaterialIds.MetalScrap, loot.Materials.Single().MaterialId);
             Assert.AreEqual(2, loot.Materials.Single().Quantity);
             Assert.IsTrue(loot.Buried);
+            Assert.IsNull(loot.WeaponId);
+            Assert.AreEqual(LootKind.Weapon, decoded.Loot[1].Kind);
+            Assert.AreEqual("glue-bomb", decoded.Loot[1].WeaponId);
+            Assert.AreEqual(LootKind.GoldChest, decoded.Loot[2].Kind);
+            Assert.IsTrue(decoded.Loot[2].Opened);
+            Assert.AreEqual(-12.5f, decoded.Loot[2].Tilt, 1e-5f);
         }
 
         [Test]
@@ -68,7 +75,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 new ActorActionChangedEvent(Match, 13, 2, 4, new ActorActionState(10, ActorActionStatus.Finished)),
                 new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0))),
                 new InventoryChangedEvent(Match, 15, 2, 10, 3),
-                new LootCollectedEvent(Match, 16, 2, 10, 5)
+                new LootCollectedEvent(Match, 16, 2, 10, 5, "glue-bomb", new[] { new MaterialStack(MaterialIds.Rubber, 3) })
             };
 
             var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
@@ -87,7 +94,10 @@ namespace ScrappyGoblins.Tests.EditMode
             }
             Assert.AreEqual(85.25, ((EnergyChangedEvent)decoded.Events[1]).Current.Value, 1e-9);
             Assert.AreEqual(0.8f, ((TerrainChangedEvent)decoded.Events[3]).Carve.Radius, 1e-5f);
-            Assert.AreEqual(5UL, ((LootCollectedEvent)decoded.Events[15]).LootId);
+            var taken = (LootCollectedEvent)decoded.Events[15];
+            Assert.AreEqual(5UL, taken.LootId);
+            Assert.AreEqual("glue-bomb", taken.WeaponId);
+            Assert.AreEqual((MaterialIds.Rubber, 3), (taken.Materials.Single().MaterialId, taken.Materials.Single().Quantity));
             Assert.AreEqual(3UL, ((InventoryChangedEvent)decoded.Events[14]).Revision);
         }
 
@@ -169,8 +179,13 @@ namespace ScrappyGoblins.Tests.EditMode
 
             return new StateBaselineMessage(Match, 12, 44, true, match, turn, players, chars, moves, energy,
                 inv, sel, chg, proj, terr, wind, res, result,
-                new[] { new LootState(5, LootKind.MaterialPack, new Vector2Data(-1.5f, 0.25f),
-                    new[] { new MaterialStack(MaterialIds.MetalScrap, 2) }, buried: true) });
+                new[]
+                {
+                    new LootState(5, LootKind.MaterialPack, new Vector2Data(-1.5f, 0.25f),
+                        new[] { new MaterialStack(MaterialIds.MetalScrap, 2) }, buried: true),
+                    new LootState(6, LootKind.Weapon, new Vector2Data(2, 0), Array.Empty<MaterialStack>(), weaponId: "glue-bomb"),
+                    new LootState(7, LootKind.GoldChest, new Vector2Data(0, 0), Array.Empty<MaterialStack>(), opened: true, tilt: -12.5f)
+                });
         }
     }
 }

@@ -4,20 +4,29 @@ using UnityEngine;
 namespace ScrappyGoblins.Presentation.VFX
 {
     /// <summary>
-    /// Plays effects and damage numbers in the world. Everything it draws with is created once in <see cref="Bind"/>
-    /// and reused, so playing an effect allocates nothing. When all slots are busy, the oldest one is taken over.
+    /// Plays effects, particle bursts and damage numbers in the world. Everything it draws with is created once in
+    /// <see cref="Bind"/> and reused, so playing an effect allocates nothing. When all slots are busy, the oldest one is
+    /// taken over.
     /// </summary>
     public sealed class GameplayFeedbackView : MonoBehaviour
     {
         public const string SortingLayer = "Effects";
         private const int EffectSlots = 48;
         private const int LabelSlots = 12;
+        private const int BurstSlots = 4;
         private const float LabelSeconds = 0.9f;
         private const float LabelSpeed = 1.2f;
         private static readonly Color LabelColor = new Color(1f, 0.25f, 0.2f, 1f);
+        // Loot lines stay longer and rise slower than damage: there is more to read.
+        private const float RewardSeconds = 2f;
+        private const float RewardSpeed = 0.5f;
+        private const float RewardHeight = 1.3f;
+        private static readonly Color RewardColor = new Color(1f, 0.84f, 0.3f, 1f);
         private VfxLibrary _library;
         private EffectSlot[] _effects = Array.Empty<EffectSlot>();
         private LabelSlot[] _labels = Array.Empty<LabelSlot>();
+        private ParticleSystem[] _bursts = Array.Empty<ParticleSystem>();
+        private int _nextBurst;
 
         public int ActiveCount
         {
@@ -39,6 +48,24 @@ namespace ScrappyGoblins.Presentation.VFX
             _labels = new LabelSlot[LabelSlots];
             var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             for (int i = 0; i < LabelSlots; i++) _labels[i] = new LabelSlot(transform, font);
+            if (library.ChestOpening == null) return;
+            _bursts = new ParticleSystem[BurstSlots];
+            for (int i = 0; i < BurstSlots; i++)
+            {
+                _bursts[i] = Instantiate(library.ChestOpening, transform);
+                _bursts[i].Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            }
+        }
+
+        /// <summary>Bursts that still have particles on screen; they end by themselves, as they never loop.</summary>
+        public int BurstCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (ParticleSystem burst in _bursts) if (burst.IsAlive(true)) count++;
+                return count;
+            }
         }
 
         public void Play(FeedbackCue cue)
@@ -56,7 +83,12 @@ namespace ScrappyGoblins.Presentation.VFX
                 case FeedbackKind.Digging: Play(VfxId.TerrainDebris, at); break;
                 case FeedbackKind.Hit:
                     Play(VfxId.Hit, at);
-                    ShowLabel(at + Vector3.up * 0.4f, cue.Text);
+                    ShowLabel(at + Vector3.up * 0.4f, cue.Text, LabelColor, LabelSeconds, LabelSpeed);
+                    break;
+                case FeedbackKind.Opened: Burst(at, cue.Degrees); break;
+                case FeedbackKind.Reward:
+                    Play(VfxId.ItemPickup, at + Vector3.up * 0.5f);
+                    ShowLabel(at + Vector3.up * RewardHeight, cue.Text, RewardColor, RewardSeconds, RewardSpeed);
                     break;
             }
         }
@@ -75,7 +107,20 @@ namespace ScrappyGoblins.Presentation.VFX
             slot.Show(effect, at, degrees, scale);
         }
 
-        private void ShowLabel(Vector3 at, string text)
+        /// <summary>A crate or chest opening, leaning with it; a free slot first, else the one used longest ago.</summary>
+        private void Burst(Vector3 at, float degrees)
+        {
+            if (_bursts.Length == 0) return;
+            ParticleSystem burst = _bursts[_nextBurst];
+            foreach (ParticleSystem candidate in _bursts)
+                if (!candidate.IsAlive(true)) { burst = candidate; break; }
+            _nextBurst = (Array.IndexOf(_bursts, burst) + 1) % _bursts.Length;
+            burst.transform.SetPositionAndRotation(at, Quaternion.Euler(0, 0, degrees));
+            burst.Clear(true);
+            burst.Play(true);
+        }
+
+        private void ShowLabel(Vector3 at, string text, Color color, float seconds, float speed)
         {
             LabelSlot slot = _labels[0];
             foreach (LabelSlot candidate in _labels)
@@ -83,13 +128,14 @@ namespace ScrappyGoblins.Presentation.VFX
                 if (!candidate.Active) { slot = candidate; break; }
                 if (candidate.Elapsed > slot.Elapsed) slot = candidate;
             }
-            slot.Show(at, text);
+            slot.Show(at, text, color, seconds, speed);
         }
 
         public void Clear()
         {
             foreach (EffectSlot slot in _effects) slot.Hide();
             foreach (LabelSlot slot in _labels) slot.Hide();
+            foreach (ParticleSystem burst in _bursts) burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
         private void Update() => Advance(Time.unscaledDeltaTime);
@@ -146,6 +192,9 @@ namespace ScrappyGoblins.Presentation.VFX
         {
             private readonly TextMesh _mesh;
             private readonly MeshRenderer _renderer;
+            private Color _color;
+            private float _seconds;
+            private float _speed;
             public bool Active { get; private set; }
             public float Elapsed { get; private set; }
 
@@ -167,13 +216,16 @@ namespace ScrappyGoblins.Presentation.VFX
                 _renderer.enabled = false;
             }
 
-            public void Show(Vector3 at, string text)
+            public void Show(Vector3 at, string text, Color color, float seconds, float speed)
             {
                 Active = true;
                 Elapsed = 0;
+                _color = color;
+                _seconds = seconds;
+                _speed = speed;
                 _mesh.transform.position = at;
                 _mesh.text = text;
-                _mesh.color = LabelColor;
+                _mesh.color = color;
                 _renderer.enabled = true;
             }
 
@@ -181,10 +233,10 @@ namespace ScrappyGoblins.Presentation.VFX
             {
                 if (!Active) return;
                 Elapsed += seconds;
-                float t = Elapsed / LabelSeconds;
+                float t = Elapsed / _seconds;
                 if (t >= 1) { Hide(); return; }
-                _mesh.transform.position += Vector3.up * (LabelSpeed * seconds);
-                Color color = LabelColor;
+                _mesh.transform.position += Vector3.up * (_speed * seconds);
+                Color color = _color;
                 color.a = 1 - t * t;
                 _mesh.color = color;
             }

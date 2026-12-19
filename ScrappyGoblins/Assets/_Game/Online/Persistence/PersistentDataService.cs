@@ -336,6 +336,8 @@ namespace ScrappyGoblins.Online.Persistence
                     LootDto l = dto.loot[i];
                     if (l == null || !Enum.IsDefined(typeof(LootKind), l.kind) || !IsFinite(l.x) || !IsFinite(l.y)
                         || l.materials == null) return false;
+                    if (((LootKind)l.kind == LootKind.Weapon) == string.IsNullOrWhiteSpace(l.weaponId)) return false;
+                    if (l.opened && (LootKind)l.kind != LootKind.GoldChest) return false;
                     for (int m = 0; m < l.materials.Count; m++)
                         if (string.IsNullOrWhiteSpace(l.materials[m].materialId) || l.materials[m].quantity < 0) return false;
                 }
@@ -478,7 +480,8 @@ namespace ScrappyGoblins.Online.Persistence
             {
                 var materials = new List<MaterialStack>(l.materials.Count);
                 foreach (MaterialStackDto m in l.materials) materials.Add(new MaterialStack(m.materialId, m.quantity));
-                loot.Add(new LootState(l.lootId, (LootKind)l.kind, new Vector2Data(l.x, l.y), materials));
+                loot.Add(new LootState(l.lootId, (LootKind)l.kind, new Vector2Data(l.x, l.y), materials,
+                    weaponId: string.IsNullOrEmpty(l.weaponId) ? null : l.weaponId, opened: l.opened));
             }
             return loot;
         }
@@ -554,7 +557,11 @@ namespace ScrappyGoblins.Online.Persistence
                 var materials = new List<MaterialStackDto>(l.Materials.Count);
                 foreach (MaterialStack m in l.Materials)
                     materials.Add(new MaterialStackDto { materialId = m.MaterialId, quantity = m.Quantity });
-                saved.Add(new LootDto { lootId = l.LootId, kind = (int)l.Kind, x = l.Position.X, y = l.Position.Y, materials = materials });
+                saved.Add(new LootDto
+                {
+                    lootId = l.LootId, kind = (int)l.Kind, x = l.Position.X, y = l.Position.Y, materials = materials,
+                    weaponId = l.WeaponId ?? string.Empty, opened = l.Opened
+                });
             }
             return saved;
         }
@@ -668,6 +675,9 @@ namespace ScrappyGoblins.Online.Persistence
             public float x;
             public float y;
             public List<MaterialStackDto> materials;
+            /// <summary>Empty unless the piece is a weapon; absent in saves from before weapons dropped.</summary>
+            public string weaponId;
+            public bool opened;
         }
     }
 }

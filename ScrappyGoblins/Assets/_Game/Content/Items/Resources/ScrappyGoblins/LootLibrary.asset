@@ -27,4 +27,31 @@ MonoBehaviour:
     Picture: {fileID: 21300000, guid: a6f8141fae7114c7bbda68e2aa7b24fe, type: 3}
   - MaterialId: MAT-07
     Picture: {fileID: 21300000, guid: d623452bb6f5640f0b95a619868808e5, type: 3}
+  _weapons:
+  - WeaponId: bouncy-grenade
+    Picture: {fileID: 21300000, guid: 4361fba98d8a94d3e8d915db69b13f0a, type: 3}
+  - WeaponId: scrap-shotgun
+    Picture: {fileID: 21300000, guid: 023b0589e372744f28037f91c6a1e0e1, type: 3}
+  - WeaponId: saw-disc
+    Picture: {fileID: 21300000, guid: eddb22844a2964ad283bcb77b33b49ea, type: 3}
+  - WeaponId: scrap-mine
+    Picture: {fileID: 21300000, guid: 95b2a4e7e0bf240eb8da50a5865a7fd2, type: 3}
+  - WeaponId: air-blaster
+    Picture: {fileID: 21300000, guid: 7f2f82efb18f04ba38c88ff760bd1e36, type: 3}
+  - WeaponId: glue-bomb
+    Picture: {fileID: 21300000, guid: be6df638be26f48408e90e9d666593c0, type: 3}
+  - WeaponId: rusty-rocket
+    Picture: {fileID: 21300000, guid: 12d0511368d654e9196d5cfa10296189, type: 3}
+  - WeaponId: cluster-bomb
+    Picture: {fileID: 21300000, guid: b4ec99c6f712f4507b4c520776205954, type: 3}
+  - WeaponId: drill-rocket
+    Picture: {fileID: 21300000, guid: 71e99f0f6ffe24a68af2f544a0b3766a, type: 3}
+  - WeaponId: magnet-bomb
+    Picture: {fileID: 21300000, guid: 41543b41e903f4c9d903f38fb645c2f5, type: 3}
+  _anyWeapon: {fileID: 21300000, guid: 74d71659740a641bc94fd0e74a5d7e3b, type: 3}
+  _supplyCrate: {fileID: 21300000, guid: b61cfde327c814c5ab87d9cc179b2585, type: 3}
+  _goldChest: {fileID: 21300000, guid: dde4b258a0e3c4c2bbbb28e23c7e451c, type: 3}
+  _goldChestOpened: {fileID: 21300000, guid: 82a47d529d072435fb8f601a06e7a9a4, type: 3}
   _size: 0.6
+  _crateSize: 0.8
+  _chestSize: 1
