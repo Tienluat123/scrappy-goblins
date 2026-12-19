@@ -11,6 +11,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -237,7 +238,7 @@ namespace ScrappyGoblins.Tests.EditMode
                     goblins.Add(new GoblinCheckpointData(
                         p.PlayerId, p.TeamId, p.ActorId, ch.CharacterId, ch.CurrentHealth, ch.InitialMaxHealth, ch.Status,
                         mv.Position, mv.Facing, true, en.CurrentEnergy.Value, en.LastResetTurnId,
-                        rig.Weapons.ReadOwnedWeapons(p.ActorId), sel.SelectedWeaponId, Array.Empty<MaterialStack>()));
+                        rig.Inventory.ReadWeapons(p.ActorId), sel.SelectedWeaponId, Array.Empty<MaterialStack>()));
                 }
 
                 saved = new MatchCheckpointData(
@@ -279,7 +280,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 restored.Characters.Restore(g.ActorId, g.CurrentHealth, g.Status);
                 restored.Movement.Restore(g.ActorId, g.Position, g.Facing, g.Simulated);
                 restored.Energy.Restore(g.ActorId, new EnergyAmount(g.CurrentEnergy), g.LastResetTurnId);
-                restored.Weapons.Restore(g.ActorId, g.OwnedWeapons, g.SelectedWeaponId);
+                restored.Inventory.Restore(g.ActorId, g.OwnedWeapons, g.Materials);
+                restored.Weapons.Restore(g.ActorId, g.SelectedWeaponId);
             }
             Assert.IsTrue(restored.Match.StartFromCheckpoint(
                 new AuthorityContext("offline-cp-1", "resume"), restored.Setup, cp).IsSuccess);
@@ -300,6 +302,38 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(g.Facing, mv.Facing);
                 Assert.AreEqual(g.SelectedWeaponId, restored.Weapons.ReadSelection(g.ActorId).SelectedWeaponId);
             }
+        }
+
+        [Test]
+        public void OfflineCheckpoint_KeepsCratesChestAndDroppedWeapons()
+        {
+            var service = new PersistentDataService(_tempDir);
+            var loot = new[]
+            {
+                new LootState(3, LootKind.SupplyCrate, new Vector2Data(-4, 0),
+                    new[] { new MaterialStack(MaterialIds.MetalScrap, 2), new MaterialStack(MaterialIds.Rubber, 1) }),
+                new LootState(4, LootKind.GoldChest, new Vector2Data(0, 0), Array.Empty<MaterialStack>(), opened: true),
+                new LootState(5, LootKind.Weapon, new Vector2Data(3, 1), Array.Empty<MaterialStack>(), weaponId: "glue-bomb")
+            };
+            var goblin = new GoblinCheckpointData(1, TeamId.TeamA, 1, FirstPlayableIds.Tinkerer, 100, 100,
+                CharacterStatus.Alive, new Vector2Data(-2, 2), Facing.Right, true, 100, 3,
+                new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>());
+            var other = new GoblinCheckpointData(2, TeamId.TeamB, 2, FirstPlayableIds.Tinkerer, 100, 100,
+                CharacterStatus.Alive, new Vector2Data(2, 2), Facing.Left, true, 100, 2,
+                new[] { FirstPlayableIds.Slingshot }, FirstPlayableIds.Slingshot, Array.Empty<MaterialStack>());
+            service.SaveOfflineCheckpoint(new MatchCheckpointData("cp-loot", "Arena_Desert", MatchFormat.OneVsOne,
+                FirstPlayableIds.Tinkerer, 2, 1, 3, TeamId.TeamA, new WindState(2, new Vector2Data(0.5f, 0f)), "main",
+                Array.Empty<TerrainCarve>(), new[] { goblin, other }, loot));
+
+            PersistenceLoadResult<MatchCheckpointData> loaded = new PersistentDataService(_tempDir).LoadOfflineCheckpoint();
+            Assert.AreEqual(SaveLoadStatus.Loaded, loaded.Status);
+            IReadOnlyList<LootState> restored = loaded.Value.Loot;
+            CollectionAssert.AreEqual(new[] { LootKind.SupplyCrate, LootKind.GoldChest, LootKind.Weapon }, restored.Select(l => l.Kind));
+            CollectionAssert.AreEqual(new[] { (MaterialIds.MetalScrap, 2), (MaterialIds.Rubber, 1) },
+                restored[0].Materials.Select(m => (m.MaterialId, m.Quantity)), "a closed crate keeps what it holds");
+            Assert.IsNull(restored[0].WeaponId);
+            Assert.IsTrue(restored[1].Opened);
+            Assert.AreEqual("glue-bomb", restored[2].WeaponId);
         }
 
         [Test]
@@ -371,9 +405,10 @@ namespace ScrappyGoblins.Tests.EditMode
             var combat = new CombatService(context, characters, movement, physics, terrain);
             var projectiles = new ProjectileService(context, combat, physics, projPrefab, new Rect(-16, -9, 32, 18));
             var dig = new DigService(context, characters, energy, movement, terrain, physics);
-            var weapons = new WeaponService(context, characters, energy, movement, projectiles, physics,
-                new[] { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() },
-                new[] { SlingshotProjectile(), ScrapBombProjectile() },
+            WeaponDefinition[] definitions = { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() };
+            var inventory = new InventoryService(context, definitions);
+            var weapons = new WeaponService(context, characters, inventory, energy, movement, projectiles, physics,
+                definitions, new[] { SlingshotProjectile(), ScrapBombProjectile() },
                 dig);
 
             var roster = new[]
@@ -398,7 +433,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 energy.Register(p.ActorId);
                 movement.Register(p.ActorId, motor, Movement(), p.TeamId == TeamId.TeamA ? Facing.Right : Facing.Left);
                 combat.Register(p.ActorId, p.TeamId);
-                weapons.Register(p.ActorId, new[] { Slingshot, ScrapBomb, Shovel });
+                inventory.Register(p.ActorId, new[] { Slingshot, ScrapBomb, Shovel });
+                weapons.Register(p.ActorId);
             }
 
             var matchConfig = new MatchConfig(MatchFormat.OneVsOne, 10, 2, 50000, 15000, 10000, 60000, "1");
@@ -414,6 +450,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Energy = energy,
                 Movement = movement,
                 Terrain = terrain,
+                Inventory = inventory,
                 Weapons = weapons,
                 Match = match,
                 Roster = roster,
@@ -429,8 +466,9 @@ namespace ScrappyGoblins.Tests.EditMode
             public MatchCheckpointData ResumedCheckpoint { get; private set; }
             public event Action<MatchSessionSnapshot> Changed;
 
+            public bool StartOnline() => false;
             public bool StartOnline(string address, ushort port) => false;
-            public bool StartLocal(MatchFormat format) => false;
+            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds) => false;
             public bool StartTutorial() => false;
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint)
             {
@@ -457,6 +495,7 @@ namespace ScrappyGoblins.Tests.EditMode
             public EnergyService Energy;
             public MovementService Movement;
             public TerrainService Terrain;
+            public InventoryService Inventory;
             public WeaponService Weapons;
             public MatchService Match;
             public PlayerState[] Roster;

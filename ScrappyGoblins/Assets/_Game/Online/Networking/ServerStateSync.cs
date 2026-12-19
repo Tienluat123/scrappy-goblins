@@ -135,6 +135,14 @@ namespace ScrappyGoblins.Online.Networking
                 foreach (Recipient recipient in _recipients.Values)
                 {
                     if (value is EnergyChangedEvent energyEvent && energyEvent.ActorId != recipient.ActorId) continue;
+                    // Like the inventory itself (N3), its change notices go to the owner only.
+                    if (value is InventoryChangedEvent inventoryEvent && inventoryEvent.ActorId != recipient.ActorId) continue;
+                    // Everyone sees a pickup; only the taker learns what it gave.
+                    if (value is LootCollectedEvent lootEvent && lootEvent.ActorId != recipient.ActorId)
+                    {
+                        recipient.BufferEvent(lootEvent.WithoutReward());
+                        continue;
+                    }
                     recipient.BufferEvent(value);
                 }
 
@@ -235,7 +243,8 @@ namespace ScrappyGoblins.Online.Networking
                     hud.Wind,
                     hud.Resolution,
                     hud.Result,
-                    recipient.DrainEvents());
+                    recipient.DrainEvents(),
+                    snapshot.Loot);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
                 _send(recipient.ClientId, StateSyncCodec.StateDeltaMessageName, payload, StateSyncChannel.ReliableState);
@@ -292,7 +301,8 @@ namespace ScrappyGoblins.Online.Networking
                 snapshot.Terrain,
                 hud.Wind,
                 hud.Resolution,
-                hud.Result);
+                hud.Result,
+                snapshot.Loot);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);
             _send(recipient.ClientId, StateSyncCodec.StateBaselineMessageName, payload, StateSyncChannel.ReliableState);

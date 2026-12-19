@@ -55,7 +55,7 @@ namespace ScrappyGoblins.Online.Networking
         public const string CommandMessageName = "SG.Command";
         public const string InputMessageName = "SG.Input";
         public const string ResultMessageName = "SG.CommandResult";
-        public const byte WireVersion = 2;
+        public const byte WireVersion = 3;
 
         /// <summary>Gateway limit for one encoded discrete command (interface contracts: 4 KiB).</summary>
         public const int MaxCommandBytes = 4096;
@@ -83,6 +83,7 @@ namespace ScrappyGoblins.Online.Networking
                 {
                     case JumpCommand _:
                     case EndTurnCommand _:
+                    case InteractCommand _:
                         break;
                     case SelectWeaponCommand select:
                         writer.Write(select.WeaponId);
@@ -151,6 +152,9 @@ namespace ScrappyGoblins.Online.Networking
                             break;
                         case ActionType.EndTurn:
                             command = new EndTurnCommand(matchId, actorId, turnId, requestId);
+                            break;
+                        case ActionType.Interact:
+                            command = new InteractCommand(matchId, actorId, turnId, requestId);
                             break;
                         case ActionType.SelectWeapon:
                             command = new SelectWeaponCommand(matchId, actorId, turnId, requestId, ReadClientId(reader));

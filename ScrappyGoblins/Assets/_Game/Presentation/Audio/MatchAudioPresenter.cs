@@ -26,6 +26,7 @@ namespace ScrappyGoblins.Presentation.Audio
         private readonly HashSet<ulong> _flying = new HashSet<ulong>();
         private readonly HashSet<ulong> _exploded = new HashSet<ulong>();
         private readonly HashSet<ulong> _pushed = new HashSet<ulong>();
+        private readonly HashSet<ulong> _containers = new HashSet<ulong>(); // Closed crates and chests as last drawn; an opened crate leaves the state.
         private readonly List<ulong> _gone = new List<ulong>();
         private Vector2Data? _lastExplosion;
         private bool _musicStarted;
@@ -72,6 +73,12 @@ namespace ScrappyGoblins.Presentation.Audio
                     _output.Play(SoundId.CharacterDeath);
                     Speak(SoundId.VoiceDeath, lost.ActorId);
                     break;
+                case LootCollectedEvent taken:
+                    // Everyone hears a crate or chest open, as everyone sees it. Of other pickups a shared screen
+                    // (viewer 0) hears every one, a player only their own.
+                    if (_containers.Contains(taken.LootId)) _output.Play(SoundId.ChestOpening);
+                    else if (_viewerActorId == 0 || taken.ActorId == _viewerActorId) _output.Play(SoundId.ItemPickup);
+                    break;
                 case TurnStartedEvent turn:
                     _output.Play(SoundId.TurnTransition);
                     _output.SetIntense(turn.RoundNumber >= _library.IntenseFromRound);
@@ -104,6 +111,9 @@ namespace ScrappyGoblins.Presentation.Audio
             }
             foreach (MovementState movement in snapshot.Movement) Move(movement);
             _pushed.Clear();
+            _containers.Clear();
+            foreach (LootState loot in snapshot.Loot)
+                if ((loot.Kind == LootKind.SupplyCrate || loot.Kind == LootKind.GoldChest) && !loot.Opened) _containers.Add(loot.LootId);
             TrackProjectiles(snapshot.Projectiles);
         }
 

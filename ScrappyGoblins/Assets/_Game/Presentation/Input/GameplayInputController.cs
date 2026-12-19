@@ -223,6 +223,12 @@ namespace ScrappyGoblins.Presentation.Input
             if (CanAct) Send(new JumpCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
         }
 
+        /// <summary>E: the authority opens the nearest crate or chest, or takes the nearest weapon, in reach.</summary>
+        public void Interact()
+        {
+            if (CanAct) Send(new InteractCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
+        }
+
         private void UseItem()
         {
             if (!CanAct || Weapon() == null) return;

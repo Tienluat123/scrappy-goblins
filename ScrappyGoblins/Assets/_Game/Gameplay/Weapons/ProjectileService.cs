@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -160,9 +161,12 @@ namespace ScrappyGoblins.Gameplay.Weapons
             {
                 if (hit.collider.isTrigger)
                 {
-                    // Effect zones are passed through (projectile-interactions.md); only the cleanup zone acts.
+                    // Effect zones are passed through (projectile-interactions.md); the cleanup zone removes the
+                    // projectile and a Supply Crate's box stops it, which breaks the crate (the Gold Chest has none).
                     if (hit.collider.GetComponent<ProjectileCleanupZone>() != null) return Contact.Cleanup;
-                    continue;
+                    if (hit.collider.GetComponent<LootBody>() == null) continue;
+                    contact = hit;
+                    return Contact.Impact;
                 }
                 GoblinMotor motor = hit.rigidbody != null ? hit.rigidbody.GetComponent<GoblinMotor>() : null;
                 if (motor != null && motor.ActorId == projectile.SourceActorId && !projectile.ClearOfSource) continue;

@@ -45,6 +45,7 @@ namespace ScrappyGoblins.Presentation.Input
             Add("CANCEL SHOT", "Cancel");
             Add("LOCK AIM", "AimLock");
             Add("ABILITY", "Ability");
+            Add("OPEN / PICK UP", "Interact");
             Add("BACKPACK", "Backpack");
             Add("CRAFTING", "Crafting");
             Add("END TURN", "EndTurn");

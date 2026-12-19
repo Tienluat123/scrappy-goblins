@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Bootstrap.Tutorial;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -24,6 +25,8 @@ namespace ScrappyGoblins.Bootstrap
         [SerializeField] private TerrainAuthoring _terrain;
         [SerializeField] private TerrainColliderBuilder _colliders;
         [SerializeField] private TerrainView _view;
+        [Tooltip("Where this level puts its loot; empty on arenas without any.")]
+        [SerializeField] private ArenaLayout _layout;
         [SerializeField] private ProjectileBody _projectile;
         [Tooltip("One body per Basic weapon projectile; others use the projectile above.")]
         [SerializeField] private ProjectileBody[] _weaponProjectiles = Array.Empty<ProjectileBody>();
@@ -64,6 +67,21 @@ namespace ScrappyGoblins.Bootstrap
 #endif
         }
 
+        /// <summary>A resumed match keeps each goblin's hero; a new one uses the hero picked for the seat.</summary>
+        private string SeatHero(int index, ulong actorId, MatchCheckpointData checkpoint)
+        {
+            if (checkpoint != null)
+            {
+                foreach (GoblinCheckpointData g in checkpoint.Goblins)
+                {
+                    if (g.ActorId == actorId) return g.CharacterId;
+                }
+                return checkpoint.CharacterId;
+            }
+            IReadOnlyList<string> picked = _session.OfflineCharacterIds;
+            return picked != null && index < picked.Count && !string.IsNullOrEmpty(picked[index]) ? picked[index] : _characterId;
+        }
+
         private void Install(SessionAssignment own, MatchSessionMode mode)
         {
             _sessionMode = mode;
@@ -78,6 +96,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_spawnPoints.Length < seatCount) throw new InvalidOperationException($"Arena needs {seatCount} spawn points.");
             if (_goblinPrefab == null) throw new InvalidOperationException("Arena has no goblin prefab.");
             var seats = new List<LocalSeat>(seatCount);
+            var heroes = new string[seatCount];
             LocalSeat ownSeat = null;
             for (int index = 0; index < seatCount; index++)
             {
@@ -102,6 +121,7 @@ namespace ScrappyGoblins.Bootstrap
 
                 GoblinMotor goblin = Instantiate(_goblinPrefab, spawnPos, Quaternion.identity, _characters);
                 goblin.name = $"Goblin_{player.TeamId}_{player.ActorId}";
+                heroes[index] = SeatHero(index, player.ActorId, checkpoint);
                 var seat = new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1);
                 seats.Add(seat);
                 if (isOwn) ownSeat = seat;
@@ -113,9 +133,9 @@ namespace ScrappyGoblins.Bootstrap
 
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(own.Format);
             if (_tutorial != null) data = TutorialDirector.LongTurns(data);
-            string characterId = checkpoint != null ? checkpoint.CharacterId : _characterId;
             Match = new LocalHotseatMatch(own.MatchId, _arenaId, data, this,
-                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles), seats, characterId);
+                new LocalArenaParts(_terrain, _colliders, _view, _projectile, _arenaBounds, _weaponProjectiles,
+                    _layout != null ? _layout.LootSitesFor(own.Format) : null), seats, heroes);
             // Subscribe before Start/StartFromCheckpoint so Round 1's first TurnStartedEvent saves immediately.
             Match.Gameplay.Events.EventReceived += OnMatchEvent;
             _eventsBound = true;
