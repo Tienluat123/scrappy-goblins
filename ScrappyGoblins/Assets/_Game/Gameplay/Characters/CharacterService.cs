@@ -20,6 +20,12 @@ namespace ScrappyGoblins.Gameplay.Characters
         private readonly GameplayContext _context;
         private readonly Dictionary<ulong, Entry> _actors = new Dictionary<ulong, Entry>();
 
+        /// <summary>
+        /// A goblin was just eliminated, inside the operation that eliminated it; the flag says it fell into the abyss.
+        /// For gameplay owners whose part of the elimination happens in the same change (4.4.7 drops).
+        /// </summary>
+        internal event Action<ulong, bool> Eliminated;
+
         public CharacterService(GameplayContext context)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
@@ -53,7 +59,9 @@ namespace ScrappyGoblins.Gameplay.Characters
         }
 
         /// <summary>Applies damage to a living goblin, clamped to remaining Health; eliminates at 0.</summary>
-        internal void CommitDamage(ulong actorId, int damage)
+        internal void CommitDamage(ulong actorId, int damage) => CommitDamage(actorId, damage, inAbyss: false);
+
+        private void CommitDamage(ulong actorId, int damage, bool inAbyss)
         {
             Entry entry = _actors[actorId];
             int previous = entry.Health;
@@ -61,14 +69,14 @@ namespace ScrappyGoblins.Gameplay.Characters
             entry.Health = current;
             string matchId = _context.MatchId;
             _context.Events.Record((id, revision) => new HealthChangedEvent(matchId, id, revision, actorId, previous, current));
-            if (current == 0) Eliminate(actorId, entry);
+            if (current == 0) Eliminate(actorId, entry, inAbyss);
         }
 
         /// <summary>Falling into the abyss eliminates at once; Health drops to 0 so scoring sees no survivor.</summary>
         internal bool TryEliminateInAbyss(ulong actorId)
         {
             if (!IsAlive(actorId)) return false;
-            CommitDamage(actorId, _actors[actorId].Health);
+            CommitDamage(actorId, _actors[actorId].Health, inAbyss: true);
             return true;
         }
 
@@ -82,11 +90,12 @@ namespace ScrappyGoblins.Gameplay.Characters
             entry.Status = clamped == 0 ? CharacterStatus.Eliminated : status;
         }
 
-        private void Eliminate(ulong actorId, Entry entry)
+        private void Eliminate(ulong actorId, Entry entry, bool inAbyss)
         {
             entry.Status = CharacterStatus.Eliminated;
             string matchId = _context.MatchId;
             _context.Events.Record((id, revision) => new PlayerEliminatedEvent(matchId, id, revision, actorId));
+            Eliminated?.Invoke(actorId, inAbyss);
         }
 
         private sealed class Entry

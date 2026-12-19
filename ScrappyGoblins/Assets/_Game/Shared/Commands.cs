@@ -61,6 +61,16 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// E (4.4.5–4.4.7): opens the Supply Crate or Gold Chest, or takes the weapon, nearest to the goblin within the
+    /// interaction range. The authority picks the target, so the client names none.
+    /// </summary>
+    public sealed class InteractCommand : GameplayCommand
+    {
+        public InteractCommand(string matchId, ulong actorId, uint turnId, uint requestId)
+            : base(matchId, actorId, turnId, requestId, ActionType.Interact) { }
+    }
+
     /// <summary>Crafts one recipe. The client never sends a price; the authority reads it from the recipe.</summary>
     public sealed class CraftCommand : GameplayCommand
     {

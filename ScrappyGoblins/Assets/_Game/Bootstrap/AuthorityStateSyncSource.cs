@@ -58,13 +58,5 @@ namespace ScrappyGoblins.Bootstrap
             checksum = _terrain.Mask.ComputeChecksum();
             return true;
         }
-
-        public bool TryReadTerrainCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> history)
-        {
-            history = null;
-            if (_terrain == null || terrainId != _terrain.TerrainId) return false;
-            history = _terrain.CarveHistory;
-            return true;
-        }
     }
 }

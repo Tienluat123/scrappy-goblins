@@ -328,6 +328,21 @@ namespace ScrappyGoblins.Online.Persistence
                 }
             }
 
+            if (dto.hasLoot)
+            {
+                if (dto.loot == null) return false;
+                for (int i = 0; i < dto.loot.Count; i++)
+                {
+                    LootDto l = dto.loot[i];
+                    if (l == null || !Enum.IsDefined(typeof(LootKind), l.kind) || !IsFinite(l.x) || !IsFinite(l.y)
+                        || l.materials == null) return false;
+                    if (((LootKind)l.kind == LootKind.Weapon) == string.IsNullOrWhiteSpace(l.weaponId)) return false;
+                    if (l.opened && (LootKind)l.kind != LootKind.GoldChest) return false;
+                    for (int m = 0; m < l.materials.Count; m++)
+                        if (string.IsNullOrWhiteSpace(l.materials[m].materialId) || l.materials[m].quantity < 0) return false;
+                }
+            }
+
             return true;
         }
 
@@ -454,7 +469,21 @@ namespace ScrappyGoblins.Online.Persistence
                 new WindState(dto.windRoundNumber, new Vector2Data(dto.windX, dto.windY)),
                 dto.terrainId,
                 carves,
-                goblins);
+                goblins,
+                dto.hasLoot ? Loot(dto.loot) : null);
+        }
+
+        private static List<LootState> Loot(List<LootDto> saved)
+        {
+            var loot = new List<LootState>(saved.Count);
+            foreach (LootDto l in saved)
+            {
+                var materials = new List<MaterialStack>(l.materials.Count);
+                foreach (MaterialStackDto m in l.materials) materials.Add(new MaterialStack(m.materialId, m.quantity));
+                loot.Add(new LootState(l.lootId, (LootKind)l.kind, new Vector2Data(l.x, l.y), materials,
+                    weaponId: string.IsNullOrEmpty(l.weaponId) ? null : l.weaponId, opened: l.opened));
+            }
+            return loot;
         }
 
         private static CheckpointDto ToDto(MatchCheckpointData data)
@@ -514,8 +543,27 @@ namespace ScrappyGoblins.Online.Persistence
                 windY = data.Wind.Acceleration.Y,
                 terrainId = data.TerrainId,
                 terrainCarves = carves,
-                goblins = goblins
+                goblins = goblins,
+                hasLoot = data.Loot != null,
+                loot = data.Loot != null ? Loot(data.Loot) : new List<LootDto>()
             };
+        }
+
+        private static List<LootDto> Loot(IReadOnlyList<LootState> loot)
+        {
+            var saved = new List<LootDto>(loot.Count);
+            foreach (LootState l in loot)
+            {
+                var materials = new List<MaterialStackDto>(l.Materials.Count);
+                foreach (MaterialStack m in l.Materials)
+                    materials.Add(new MaterialStackDto { materialId = m.MaterialId, quantity = m.Quantity });
+                saved.Add(new LootDto
+                {
+                    lootId = l.LootId, kind = (int)l.Kind, x = l.Position.X, y = l.Position.Y, materials = materials,
+                    weaponId = l.WeaponId ?? string.Empty, opened = l.Opened
+                });
+            }
+            return saved;
         }
 
         [Serializable]
@@ -614,6 +662,22 @@ namespace ScrappyGoblins.Online.Persistence
             public string terrainId;
             public List<TerrainCarveDto> terrainCarves;
             public List<GoblinCheckpointDto> goblins;
+            /// <summary>False in saves from before loot existed; such a save restores no loot.</summary>
+            public bool hasLoot;
+            public List<LootDto> loot;
+        }
+
+        [Serializable]
+        private sealed class LootDto
+        {
+            public ulong lootId;
+            public int kind;
+            public float x;
+            public float y;
+            public List<MaterialStackDto> materials;
+            /// <summary>Empty unless the piece is a weapon; absent in saves from before weapons dropped.</summary>
+            public string weaponId;
+            public bool opened;
         }
     }
 }

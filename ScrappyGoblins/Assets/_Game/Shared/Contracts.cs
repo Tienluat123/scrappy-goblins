@@ -210,6 +210,40 @@ namespace ScrappyGoblins.Shared
             ActorActionState state) : base(matchId, eventId, matchRevision) { TurnId = turnId; State = state; }
     }
 
+    /// <summary>A goblin's materials or weapons changed (MOD-11); read the new inventory from state.</summary>
+    public sealed class InventoryChangedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ActorId { get; }
+        public ulong Revision { get; }
+        public InventoryChangedEvent(string matchId, ulong eventId, ulong matchRevision, ulong actorId, ulong revision)
+            : base(matchId, eventId, matchRevision) { ActorId = actorId; Revision = revision; }
+    }
+
+    /// <summary>A goblin took a piece of loot (MOD-14), after its inventory received it.</summary>
+    public sealed class LootCollectedEvent : ConfirmedGameplayEvent
+    {
+        public ulong ActorId { get; }
+        public ulong LootId { get; }
+        /// <summary>The weapon the taker received, or null. Like the inventory itself (N3), only the taker is told.</summary>
+        public string WeaponId { get; }
+        /// <summary>The materials the taker received, one stack per material; empty when withheld.</summary>
+        public System.Collections.Generic.IReadOnlyList<MaterialStack> Materials { get; }
+
+        public LootCollectedEvent(string matchId, ulong eventId, ulong matchRevision, ulong actorId, ulong lootId,
+            string weaponId = null, System.Collections.Generic.IEnumerable<MaterialStack> materials = null)
+            : base(matchId, eventId, matchRevision)
+        {
+            ActorId = actorId;
+            LootId = lootId;
+            WeaponId = weaponId != null ? ContractGuard.Id(weaponId, nameof(weaponId)) : null;
+            Materials = ContractGuard.Copy(materials ?? Array.Empty<MaterialStack>());
+        }
+
+        /// <summary>The same event without what was received, for everyone but the taker.</summary>
+        public LootCollectedEvent WithoutReward() => WeaponId == null && Materials.Count == 0 ? this
+            : new LootCollectedEvent(MatchId, EventId, MatchRevision, ActorId, LootId);
+    }
+
     /// <summary>Wind for the whole round (4.5.6), chosen once when the round starts.</summary>
     public sealed class WindChangedEvent : ConfirmedGameplayEvent
     {

@@ -51,6 +51,26 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
         }
 
         [Test]
+        public void EveryoneHearsACrateOpenButOnlyTheirOwnPickups()
+        {
+            var none = Array.Empty<MaterialStack>();
+            _match.Loot = new[]
+            {
+                new LootState(1, LootKind.SupplyCrate, At(0, 0), none),
+                new LootState(2, LootKind.GoldChest, At(3, 0), none),
+                new LootState(3, LootKind.MaterialPack, At(6, 0), new[] { new MaterialStack(MaterialIds.MetalScrap, 1) }),
+                new LootState(4, LootKind.MaterialPack, At(8, 0), new[] { new MaterialStack(MaterialIds.MetalScrap, 1) })
+            };
+            Frame();
+            _match.Raise(new LootCollectedEvent("match", 1, 1, 9, 1));
+            _match.Raise(new LootCollectedEvent("match", 2, 2, 7, 2));
+            _match.Raise(new LootCollectedEvent("match", 3, 3, 9, 3));
+            _match.Raise(new LootCollectedEvent("match", 4, 4, 7, 4));
+            CollectionAssert.AreEqual(new[] { SoundId.ChestOpening, SoundId.ChestOpening, SoundId.ItemPickup }, _out.Sounds,
+                "an opponent's crate is heard, their scrap is not");
+        }
+
+        [Test]
         public void AWeaponChoosesItsFireSound()
         {
             _match.Projectiles = new[] { Shot(1, "slingshot"), Shot(2, "scrap-bomb") };
@@ -159,6 +179,7 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
         {
             public MovementState Movement = new MovementState(7, new Vector2Data(0, 0), new Vector2Data(0, 0), true, Facing.Right);
             public ProjectileState[] Projectiles = Array.Empty<ProjectileState>();
+            public LootState[] Loot = Array.Empty<LootState>();
             public int Round = 1;
             public event Action StateChanged { add { } remove { } }
             public event Action<CommandResult> ResultReceived { add { } remove { } }
@@ -175,7 +196,7 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
                 new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, TeamId.TeamB, 9) },
                 new[] { new CharacterState(7, "sneak", 90, 90, 90, CharacterStatus.Alive) }, new[] { Movement },
                 Array.Empty<EnergyState>(), Array.Empty<InventoryState>(), Projectiles, Array.Empty<TerrainState>(),
-                default, null, null));
+                default, null, null, Loot));
         }
     }
 

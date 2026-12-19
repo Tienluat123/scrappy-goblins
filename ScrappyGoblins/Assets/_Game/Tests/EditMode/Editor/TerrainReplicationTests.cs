@@ -28,11 +28,20 @@ namespace ScrappyGoblins.Tests.EditMode
             var client = new ClientStateReplica(MatchId, 10);
             int baselineRequests = 0;
             var deltaPayloadSizes = new List<int>();
+            int checksummedDeltas = 0;
             client.BaselineRequested += _ => baselineRequests++;
 
             using (var server = new ServerStateSync(source, (_, name, bytes, __) =>
             {
-                if (name == StateSyncCodec.TerrainDeltaMessageName) deltaPayloadSizes.Add(bytes.Length);
+                if (name == StateSyncCodec.TerrainDeltaMessageName)
+                {
+                    deltaPayloadSizes.Add(bytes.Length);
+                    if (StateSyncCodec.TryDecodeTerrainDelta(bytes, out TerrainDeltaMessage decoded, out string _)
+                        && decoded.PostCarveChecksum.HasValue)
+                    {
+                        checksummedDeltas++;
+                    }
+                }
                 Deliver(client, name, bytes);
             }, () => 0))
             {
@@ -51,6 +60,8 @@ namespace ScrappyGoblins.Tests.EditMode
 
                 Assert.AreEqual(25UL, terrain.Revision);
                 Assert.AreEqual(25, deltaPayloadSizes.Count);
+                Assert.AreEqual(25 / ServerStateSync.DefaultTerrainChecksumInterval, checksummedDeltas,
+                    "Only periodic checkpoint deltas should carry a full-mask checksum.");
                 Assert.IsTrue(deltaPayloadSizes.All(size => size < 100),
                     $"Expected compact carve deltas (< 100 bytes), max was {deltaPayloadSizes.Max()}.");
                 Assert.AreEqual(0, baselineRequests, "No baseline resync should trigger for sequential checksum-valid carves.");
@@ -61,10 +72,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(TerrainBaseline.ComputeChecksum(clientMask.Width, clientMask.Height, clientMask.CopyCells()), clientMask.ComputeChecksum());
                 CollectionAssert.AreEqual(terrain.Mask.CopyCells(), clientMask.CopyCells());
 
-                Assert.IsTrue(source.TryReadTerrainCarveHistory(TerrainId, out IReadOnlyList<TerrainCarve> serverHistory));
+                IReadOnlyList<TerrainCarve> serverHistory = terrain.CarveHistory;
                 Assert.AreEqual(25, serverHistory.Count);
-                Assert.IsTrue(client.Terrain.TryGetCarveHistory(TerrainId, out IReadOnlyList<TerrainCarve> clientHistory));
-                Assert.AreEqual(25, clientHistory.Count);
 
                 // Replay server carve history onto a fresh baseline mask via MOD-10 RestoreCarves.
                 var replayMask = new TerrainMask(64, 24, 0.25f, new Vector2Data(-8f, -3f), originalCells);
@@ -102,11 +111,15 @@ namespace ScrappyGoblins.Tests.EditMode
                 clientMask.ReplaceCells(corrupted);
                 Assert.AreNotEqual(serverMask.ComputeChecksum(), clientMask.ComputeChecksum());
 
-                // Apply the next valid carve on the server -> checksum mismatch detected on client delta.
+                // Apply carves up to the periodic checksum checkpoint -> mismatch detected on client delta.
                 var authority = new AuthorityContext(MatchId, "net007-drift");
-                context.Events.BeginOperation();
-                Assert.IsTrue(terrain.Destroy(authority, new TerrainCarve(new Vector2Data(3f, 0.5f), 0.7f)).IsSuccess);
-                context.Events.Commit();
+                for (int i = 0; i < ServerStateSync.DefaultTerrainChecksumInterval; i++)
+                {
+                    context.Events.BeginOperation();
+                    Assert.IsTrue(terrain.Destroy(authority, new TerrainCarve(new Vector2Data(3f - i * 1.2f, 0.5f), 0.7f)).IsSuccess);
+                    context.Events.Commit();
+                }
+                Assert.AreEqual((ulong)ServerStateSync.DefaultTerrainChecksumInterval, terrain.Revision);
 
                 Assert.AreEqual(TerrainSyncStatus.Resyncing, client.Terrain.GetStatus(TerrainId));
                 Assert.IsFalse(client.IsReady);
@@ -327,7 +340,7 @@ namespace ScrappyGoblins.Tests.EditMode
                     _match, _turn, _players, _chars, _moves, _energies, null,
                     Array.Empty<ProjectileState>(),
                     new[] { new TerrainState(_terrain.TerrainId, _terrain.Revision) },
-                    new WindState(1, new Vector2Data(0, 0)), null, null, _water.Current));
+                    new WindState(1, new Vector2Data(0, 0)), null, null, waterLevel: _water.Current));
             }
 
             public OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId)
@@ -355,14 +368,6 @@ namespace ScrappyGoblins.Tests.EditMode
                 if (terrainId != _terrain.TerrainId) return false;
                 revision = _terrain.Revision;
                 checksum = _terrain.Mask.ComputeChecksum();
-                return true;
-            }
-
-            public bool TryReadTerrainCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> history)
-            {
-                history = null;
-                if (terrainId != _terrain.TerrainId) return false;
-                history = _terrain.CarveHistory;
                 return true;
             }
         }

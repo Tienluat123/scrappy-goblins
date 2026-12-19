@@ -3,6 +3,7 @@ using ScrappyGoblins.Core;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -70,12 +71,14 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             _view.Bind(mask, _terrain.Shape);
             var dig = new DigService(_gameplay, characters, energy, movement, Terrain, data.Physics);
             // No projectiles here: the goblin carries only its dig items.
-            var weapons = new WeaponService(_gameplay, characters, energy, movement, null, data.Physics,
+            var inventory = new InventoryService(_gameplay, data.Weapons);
+            var weapons = new WeaponService(_gameplay, characters, inventory, energy, movement, null, data.Physics,
                 data.Weapons, data.Projectiles, dig);
             var diggers = new List<string>();
             foreach (WeaponDefinition weapon in data.Weapons)
                 if (weapon.Effect == ItemEffect.Dig) diggers.Add(weapon.WeaponId);
-            weapons.Register(ActorId, diggers);
+            inventory.Register(ActorId, diggers);
+            weapons.Register(ActorId);
             _turn.Bind(_gameplay.Events, characters, energy, movement, weapons);
 
             var authority = new AuthorityServices(MatchId, _gameplay, _turn,

@@ -18,6 +18,8 @@ namespace ScrappyGoblins.Online.Networking
         public const double DefaultMotionSyncHz = 20.0;
         public const double BaselineRequestsPerSecond = 1.0;
         public const int BaselineRequestBurst = 3;
+        /// <summary>Compute and attach a full-mask checksum on every Nth terrain carve delta to keep client carve frames within budget.</summary>
+        public const int DefaultTerrainChecksumInterval = 5;
 
         private readonly IStateSyncSource _source;
         private readonly Action<ulong, string, byte[], StateSyncChannel> _send;
@@ -25,6 +27,7 @@ namespace ScrappyGoblins.Online.Networking
         private readonly Action<string> _onWarning;
         private readonly double _stateIntervalSeconds;
         private readonly double _motionIntervalSeconds;
+        private readonly int _terrainChecksumInterval;
         private readonly Dictionary<ulong, Recipient> _recipients = new Dictionary<ulong, Recipient>();
 
         private bool _disposed;
@@ -42,10 +45,13 @@ namespace ScrappyGoblins.Online.Networking
             Func<double> clockSeconds = null,
             Action<string> onWarning = null,
             double stateSyncHz = DefaultStateSyncHz,
-            double motionSyncHz = DefaultMotionSyncHz)
+            double motionSyncHz = DefaultMotionSyncHz,
+            int terrainChecksumInterval = DefaultTerrainChecksumInterval)
         {
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _send = send ?? throw new ArgumentNullException(nameof(send));
+            if (terrainChecksumInterval < 1) throw new ArgumentOutOfRangeException(nameof(terrainChecksumInterval));
+            _terrainChecksumInterval = terrainChecksumInterval;
             _clockSeconds = clockSeconds ?? StopwatchSeconds();
             _onWarning = onWarning;
             if (stateSyncHz <= 0) throw new ArgumentOutOfRangeException(nameof(stateSyncHz));
@@ -123,7 +129,8 @@ namespace ScrappyGoblins.Online.Networking
                 if (value is TerrainChangedEvent terrainEvent)
                 {
                     uint? postCarveChecksum = null;
-                    if (_source.TryComputeTerrainChecksum(terrainEvent.TerrainId, out ulong currentRev, out uint checksum)
+                    if (terrainEvent.TerrainRevision % (ulong)_terrainChecksumInterval == 0
+                        && _source.TryComputeTerrainChecksum(terrainEvent.TerrainId, out ulong currentRev, out uint checksum)
                         && currentRev == terrainEvent.TerrainRevision)
                     {
                         postCarveChecksum = checksum;
@@ -141,6 +148,14 @@ namespace ScrappyGoblins.Online.Networking
                 foreach (Recipient recipient in _recipients.Values)
                 {
                     if (value is EnergyChangedEvent energyEvent && energyEvent.ActorId != recipient.ActorId) continue;
+                    // Like the inventory itself (N3), its change notices go to the owner only.
+                    if (value is InventoryChangedEvent inventoryEvent && inventoryEvent.ActorId != recipient.ActorId) continue;
+                    // Everyone sees a pickup; only the taker learns what it gave.
+                    if (value is LootCollectedEvent lootEvent && lootEvent.ActorId != recipient.ActorId)
+                    {
+                        recipient.BufferEvent(lootEvent.WithoutReward());
+                        continue;
+                    }
                     recipient.BufferEvent(value);
                 }
 
@@ -242,6 +257,7 @@ namespace ScrappyGoblins.Online.Networking
                     hud.Resolution,
                     hud.Result,
                     recipient.DrainEvents(),
+                    snapshot.Loot,
                     hud.WaterLevel);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
@@ -300,6 +316,7 @@ namespace ScrappyGoblins.Online.Networking
                 hud.Wind,
                 hud.Resolution,
                 hud.Result,
+                snapshot.Loot,
                 hud.WaterLevel);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);

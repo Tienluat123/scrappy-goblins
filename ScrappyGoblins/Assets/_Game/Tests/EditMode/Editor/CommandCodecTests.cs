@@ -30,6 +30,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             RoundTrip(new JumpCommand(Match, 3, 2, 11));
             RoundTrip(new EndTurnCommand(Match, 3, 2, 12));
+            RoundTrip(new InteractCommand(Match, 3, 2, 13));
             Assert.AreEqual("basic-cannon", ((SelectWeaponCommand)RoundTrip(
                 new SelectWeaponCommand(Match, 3, 2, 13, "basic-cannon"))).WeaponId);
             Assert.AreEqual("c-7", ((CancelChargeCommand)RoundTrip(new CancelChargeCommand(Match, 3, 2, 14, "c-7"))).ChargeId);

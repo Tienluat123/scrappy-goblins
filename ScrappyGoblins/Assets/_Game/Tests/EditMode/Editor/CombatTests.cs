@@ -6,6 +6,8 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -38,6 +40,8 @@ namespace ScrappyGoblins.Tests.EditMode
         private TerrainColliderBuilder _colliders;
         private CombatService _combat;
         private ProjectileService _projectiles;
+        private InventoryService _inventory;
+        private LootService _loot;
         private WeaponService _weapons;
         private ActionDispatcher _dispatcher;
         private EventRecorder _events;
@@ -75,15 +79,20 @@ namespace ScrappyGoblins.Tests.EditMode
             var prefab = new GameObject("ProjectilePrefab") { layer = LayerMask.NameToLayer("Projectile") };
             _objects.Add(prefab);
             prefab.AddComponent<Rigidbody2D>();
-            _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain);
+            WeaponDefinition[] weapons = { SlingshotWeapon(), ScrapBombWeapon(), Pebble() };
+            _inventory = new InventoryService(_context, weapons);
+            _loot = new LootService(_context, _characters, _movement, _inventory, _terrain, LootConfig.Prototype,
+                weapons.Append(GlueBomb()), new System.Random(5));
+            _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain, _loot);
             _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
                 new Rect(-8, -6, 16, 12));
-            _weapons = new WeaponService(_context, _characters, _energy, _movement, _projectiles, Physics(),
-                new[] { SlingshotWeapon(), ScrapBombWeapon(), Pebble() }, new[] { SlingshotProjectile(), ScrapBombProjectile() });
+            _weapons = new WeaponService(_context, _characters, _inventory, _energy, _movement, _projectiles, Physics(),
+                weapons, new[] { SlingshotProjectile(), ScrapBombProjectile() });
             _dispatcher = new ActionDispatcher(_context, _movement, _weapons);
 
             Goblin(Shooter, ShooterSpawn, TeamId.TeamA);
-            _weapons.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble" });
+            _inventory.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble" });
+            _weapons.Register(Shooter);
             Goblin(Target, new Vector2(6, 0.61f), TeamId.TeamB);
             for (int i = 0; i < 10; i++) Step();
             _clock.NowMs = 0; // charge timings below are measured from here
@@ -92,6 +101,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            _loot?.Dispose();
             foreach (ProjectileBody body in Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None))
                 Object.DestroyImmediate(body.gameObject);
             foreach (var value in _objects) if (value != null) Object.DestroyImmediate(value);
@@ -101,6 +111,40 @@ namespace ScrappyGoblins.Tests.EditMode
             _request = 0;
             _charge = 0;
             Physics2D.simulationMode = _previousMode;
+        }
+
+        [Test]
+        public void AProjectileStopsOnASupplyCrateAndBreaksItOpen()
+        {
+            _loot.Prepare(new LootSites(MatchFormat.TwoVsTwo, null, new[] { new Vector2Data(-1, 1) },
+                new[] { new Vector2Data(1, 1) }, null));
+            _context.Events.BeginOperation();
+            _loot.StartRound(Trusted(), 1);
+            _context.Events.Commit();
+            Physics2D.SyncTransforms();
+
+            Launch(SlingshotProjectile(), new Vector2(-2.5f, 0.4f), new Vector2(10, 0));
+            RunUntilLanded();
+
+            IReadOnlyList<LootState> loot = _loot.Read();
+            Assert.AreEqual(1, loot.Count(l => l.Kind == LootKind.SupplyCrate), "the crate behind it is untouched");
+            Assert.That(loot.Single(l => l.Kind == LootKind.SupplyCrate).Position.X, Is.GreaterThan(0));
+            Assert.AreEqual("glue-bomb", loot.Single(l => l.Kind == LootKind.Weapon).WeaponId, "the only Light");
+            Assert.That(loot.Single(l => l.Kind == LootKind.MaterialPack).Position.X, Is.LessThan(0), "spilled where it stood");
+        }
+
+        [Test]
+        public void ProjectilesPassThroughTheGoldChest()
+        {
+            _loot.Prepare(new LootSites(MatchFormat.OneVsOne, null, null, null, new Vector2Data(0, 0)));
+            Launch(ScrapBombProjectile(), new Vector2(-1.5f, 0.5f), new Vector2(10, 0));
+            RunUntilLanded();
+
+            Assert.That(_events.Events.OfType<ProjectileExplodedEvent>().Single().Position.X, Is.GreaterThan(1),
+                "it flew on past the chest");
+            LootState chest = _loot.Read().Single();
+            Assert.IsFalse(chest.Opened);
+            Assert.IsNotEmpty(chest.Materials, "neither opened nor emptied");
         }
 
         [Test]
@@ -472,6 +516,17 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private CommandResult Fire(string charge, string weaponId, float aim, float clientPower = 0.5f)
             => Dispatch(new FireCommand(MatchId, Shooter, 1, ++_request, charge, weaponId, aim, Facing.Right, clientPower));
+
+        private void Launch(ProjectileDefinition projectile, Vector2 from, Vector2 velocity)
+        {
+            _context.Events.BeginOperation();
+            _projectiles.Spawn(Target, Slingshot, projectile, from, velocity);
+            _context.Events.Commit();
+        }
+
+        private static WeaponDefinition GlueBomb() => new WeaponDefinition("glue-bomb", "slingshot-projectile",
+            new EnergyAmount(10), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Light,
+            ItemUse.Charged, ItemEffect.Projectile);
 
         private static WeaponDefinition Pebble() => new WeaponDefinition("pebble", "slingshot-projectile",
             new EnergyAmount(5), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic,

@@ -1,0 +1,10 @@
+MADE BY
+Nguyễn Tiến Luật  ·  Trần Anh Khoa  ·  Lương Linh Khôi
+
+ART, MUSIC AND SOUND
+Made by the team for this game, with code written together with Claude Code.
+No third-party art or audio is used.
+
+BUILT WITH
+Unity 6, Netcode for GameObjects, Cinemachine and the Unity Input System, by Unity Technologies
+Nakama, by Heroic Labs

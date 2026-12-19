@@ -115,7 +115,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void RecipientFiltering_HidesOtherPlayersPrivateEnergyWeaponChargeAndEnergyEvents()
+        public void RecipientFiltering_HidesOtherPlayersPrivateEnergyWeaponChargeAndEnergyEventsAndLootRewards()
         {
             var source = new FakeSyncSource(MatchId);
             var clientA = new ClientStateReplica(MatchId, 10);
@@ -142,6 +142,19 @@ namespace ScrappyGoblins.Tests.EditMode
 
                 Assert.IsTrue(eventsA.OfType<EnergyChangedEvent>().Any(e => e.ActorId == 10));
                 Assert.IsEmpty(eventsB.OfType<EnergyChangedEvent>());
+
+                source.EmitEvent(new LootCollectedEvent(MatchId, 100, 3, 10, 5, "glue-bomb",
+                    new[] { new MaterialStack(MaterialIds.MetalScrap, 2) }));
+                now += 0.1;
+                server.Tick(now);
+
+                LootCollectedEvent own = eventsA.OfType<LootCollectedEvent>().Single();
+                Assert.AreEqual("glue-bomb", own.WeaponId);
+                Assert.AreEqual(2, own.Materials.Single().Quantity);
+                LootCollectedEvent seen = eventsB.OfType<LootCollectedEvent>().Single();
+                Assert.AreEqual(5UL, seen.LootId, "everyone sees the pickup");
+                Assert.IsNull(seen.WeaponId, "only the taker learns what it gave");
+                Assert.IsEmpty(seen.Materials);
             }
         }
 
@@ -588,14 +601,6 @@ namespace ScrappyGoblins.Tests.EditMode
                 if (!_terrains.TryGetValue(terrainId, out TerrainMask mask)) return false;
                 revision = TerrainRevisions[terrainId];
                 checksum = mask.ComputeChecksum();
-                return true;
-            }
-
-            public bool TryReadTerrainCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> history)
-            {
-                history = null;
-                if (!_terrains.ContainsKey(terrainId)) return false;
-                history = Array.Empty<TerrainCarve>();
                 return true;
             }
         }

@@ -5,6 +5,7 @@ using ScrappyGoblins.Core;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -34,6 +35,7 @@ namespace ScrappyGoblins.Tests.EditMode
         private MovementService _movement;
         private TerrainService _terrain;
         private TerrainColliderBuilder _colliders;
+        private InventoryService _inventory;
         private WeaponService _weapons;
         private ActionDispatcher _dispatcher;
         private GoblinMotor _motor;
@@ -69,7 +71,8 @@ namespace ScrappyGoblins.Tests.EditMode
             _weapons = Weapons(new DigService(_context, _characters, _energy, _movement, _terrain, Physics()));
             _dispatcher = new ActionDispatcher(_context, _movement, _weapons);
             _motor = Goblin(new Vector2(-4, 0.61f));
-            _weapons.Register(Actor, new[] { Shovel, Pick });
+            _inventory.Register(Actor, new[] { Shovel, Pick });
+            _weapons.Register(Actor);
             for (int i = 0; i < 10; i++) Step();
         }
 
@@ -187,7 +190,8 @@ namespace ScrappyGoblins.Tests.EditMode
         public void ArenaWithoutTerrainCannotUseDigItems()
         {
             WeaponService weapons = Weapons(null);
-            weapons.Register(Actor, new[] { Shovel });
+            _inventory.Register(Actor, new[] { Shovel });
+            weapons.Register(Actor);
             var dispatcher = new ActionDispatcher(_context, _movement, weapons);
             CommandResult result = dispatcher.Dispatch(Caller, new StartChargeCommand(MatchId, Actor, 1, 1, "hold", Shovel,
                 -60, Facing.Right)).Value;
@@ -197,10 +201,14 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private double EnergyLeft => _energy.Read(Actor).CurrentEnergy.Value;
 
-        private WeaponService Weapons(DigService dig) => new WeaponService(_context, _characters, _energy, _movement, null,
-            Physics(), new[] { ShovelWeapon(), new WeaponDefinition(Pick, null, new EnergyAmount(5), new FloatRange(-85, 85),
-                new FloatRange(0, 1), 1, WeaponCategory.Basic, ItemUse.Click, ItemEffect.Dig) },
-            new ProjectileDefinition[0], dig);
+        private WeaponService Weapons(DigService dig)
+        {
+            WeaponDefinition[] weapons = { ShovelWeapon(), new WeaponDefinition(Pick, null, new EnergyAmount(5),
+                new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic, ItemUse.Click, ItemEffect.Dig) };
+            _inventory = new InventoryService(_context, weapons);
+            return new WeaponService(_context, _characters, _inventory, _energy, _movement, null, Physics(), weapons,
+                new ProjectileDefinition[0], dig);
+        }
 
         private string StartHold(float aimDegrees, Facing facing)
         {

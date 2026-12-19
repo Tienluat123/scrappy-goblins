@@ -122,7 +122,6 @@ namespace ScrappyGoblins.Online.Networking
         OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId);
         bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline);
         bool TryComputeTerrainChecksum(string terrainId, out ulong revision, out uint checksum);
-        bool TryReadTerrainCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> history);
     }
 
     public sealed class StateBaselineMessage
@@ -145,6 +144,7 @@ namespace ScrappyGoblins.Online.Networking
         public WindState Wind { get; }
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
+        public IReadOnlyList<LootState> Loot { get; }
         public WaterLevelState WaterLevel { get; }
 
         public StateBaselineMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
@@ -154,7 +154,7 @@ namespace ScrappyGoblins.Online.Networking
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result,
-            WaterLevelState waterLevel = default)
+            IEnumerable<LootState> loot = null, WaterLevelState waterLevel = default)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -175,6 +175,7 @@ namespace ScrappyGoblins.Online.Networking
             Wind = wind;
             Resolution = resolution;
             Result = result;
+            Loot = Copy(loot);
             WaterLevel = waterLevel;
         }
 
@@ -203,6 +204,7 @@ namespace ScrappyGoblins.Online.Networking
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
         public IReadOnlyList<ConfirmedGameplayEvent> Events { get; }
+        public IReadOnlyList<LootState> Loot { get; }
         public WaterLevelState WaterLevel { get; }
 
         public StateDeltaMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
@@ -213,7 +215,7 @@ namespace ScrappyGoblins.Online.Networking
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result,
             IEnumerable<ConfirmedGameplayEvent> events,
-            WaterLevelState waterLevel = default)
+            IEnumerable<LootState> loot = null, WaterLevelState waterLevel = default)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -235,6 +237,7 @@ namespace ScrappyGoblins.Online.Networking
             Resolution = resolution;
             Result = result;
             Events = Copy(events);
+            Loot = Copy(loot);
             WaterLevel = waterLevel;
         }
 

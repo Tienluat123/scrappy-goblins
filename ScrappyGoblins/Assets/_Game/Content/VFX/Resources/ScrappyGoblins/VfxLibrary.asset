@@ -137,16 +137,6 @@ MonoBehaviour:
     - {fileID: 1493516123765895726, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
     FramesPerSecond: 12
     Scale: 1
-  - Id: 31
-    Frames:
-    - {fileID: -864184588271081616, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
-    - {fileID: 3952114707647691904, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
-    - {fileID: -5469076914441804142, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
-    - {fileID: 6457619347144247404, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
-    - {fileID: -5987255593898377157, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
-    - {fileID: 373246292401696749, guid: 5d92dc0cd0548432594047a3688e1dcb, type: 3}
-    FramesPerSecond: 10
-    Scale: 1
   _weapons:
   - WeaponId: slingshot
     Fire: 0
@@ -220,3 +210,4 @@ MonoBehaviour:
     Explosion: 4
     ExplosionScale: 1.43
     Shake: 0.25
+  _chestOpening: {fileID: 2642439338589864009, guid: 0a19dfe646baf4f8aaab45a2962eeac4, type: 3}

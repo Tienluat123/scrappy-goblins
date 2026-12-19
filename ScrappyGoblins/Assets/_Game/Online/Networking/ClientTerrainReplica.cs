@@ -45,14 +45,6 @@ namespace ScrappyGoblins.Online.Networking
             return mask != null;
         }
 
-        public bool TryGetCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> carves)
-        {
-            carves = null;
-            if (string.IsNullOrWhiteSpace(terrainId) || !_entries.TryGetValue(terrainId, out Entry entry)) return false;
-            carves = entry.CarveHistory.AsReadOnly();
-            return true;
-        }
-
         public TerrainSyncStatus GetStatus(string terrainId)
             => !string.IsNullOrWhiteSpace(terrainId) && _entries.TryGetValue(terrainId, out Entry entry)
                 ? entry.Status
@@ -140,11 +132,9 @@ namespace ScrappyGoblins.Online.Networking
                     entry.Status = TerrainSyncStatus.Resyncing;
                     entry.ColliderRevision = null;
                     entry.BaselineRequestedForCurrentState = false;
-                    entry.CarveHistory.Clear();
                     RequestBaseline(entry, resetKnownRevision: true);
                     return;
                 }
-                entry.CarveHistory.Add(delta.Carve);
                 TerrainDeltaApplied?.Invoke(entry.TerrainId, entry.Revision);
                 return;
             }
@@ -201,7 +191,6 @@ namespace ScrappyGoblins.Online.Networking
             entry.Status = TerrainSyncStatus.Synced;
             entry.BaselineRequestedForCurrentState = false;
             entry.PendingBaseline = null;
-            entry.CarveHistory.Clear();
 
             if (sameLayout)
             {
@@ -290,11 +279,9 @@ namespace ScrappyGoblins.Online.Networking
                         entry.ColliderRevision = null;
                         entry.BaselineRequestedForCurrentState = false;
                         entry.BufferedDeltas.Clear();
-                        entry.CarveHistory.Clear();
                         RequestBaseline(entry, resetKnownRevision: true);
                         return false;
                     }
-                    entry.CarveHistory.Add(delta.Carve);
                     toRemove.Add(pair.Key);
                 }
             }
@@ -306,7 +293,6 @@ namespace ScrappyGoblins.Online.Networking
         {
             public readonly string TerrainId;
             public readonly SortedDictionary<ulong, TerrainDeltaMessage> BufferedDeltas = new SortedDictionary<ulong, TerrainDeltaMessage>();
-            public readonly List<TerrainCarve> CarveHistory = new List<TerrainCarve>();
             public TerrainMask Mask;
             public ulong Revision;
             public ulong? ColliderRevision;

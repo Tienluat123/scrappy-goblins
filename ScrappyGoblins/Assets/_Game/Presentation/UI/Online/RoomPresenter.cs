@@ -15,15 +15,6 @@ namespace ScrappyGoblins.Presentation.UI
         public RoomSlot(LobbyMember member, bool isHost, bool isYou) { Member = member; IsHost = isHost; IsYou = isYou; }
     }
 
-    public readonly struct HeroChoice
-    {
-        public string HeroId { get; }
-        public bool Owned { get; }
-        public bool Selected { get; }
-        public int Price { get; }
-        public HeroChoice(string heroId, bool owned, bool selected, int price) { HeroId = heroId; Owned = owned; Selected = selected; Price = price; }
-    }
-
     /// <summary>The pre-match room. It shows what the backend confirmed and never guesses a ready or hero change.</summary>
     public sealed class RoomPresenter : OnlinePresenter
     {
@@ -63,14 +54,7 @@ namespace ScrappyGoblins.Presentation.UI
             return slots;
         }
 
-        public List<HeroChoice> Heroes()
-        {
-            string chosen = You?.CharacterId;
-            var heroes = _shop.Economy.DefaultOwnedHeroes.Select(id => new HeroChoice(id, true, id == chosen, 0)).ToList();
-            heroes.AddRange(_shop.Economy.Catalog.Where(item => item.Kind == ShopItemKind.Hero)
-                .Select(item => new HeroChoice(item.ItemId, Owns(item.ItemId), item.ItemId == chosen, item.Price)));
-            return heroes;
-        }
+        public List<HeroChoice> Heroes() => HeroChoice.All(_shop, You?.CharacterId);
 
         /// <summary>What the room still waits for.</summary>
         public string Waiting()
@@ -117,7 +101,7 @@ namespace ScrappyGoblins.Presentation.UI
             if (!Disposed) Left?.Invoke(null);
         }
 
-        private bool Owns(string heroId) => _shop.Economy.DefaultOwnedHeroes.Contains(heroId) || _shop.Profile.OwnsHero(heroId);
+        private bool Owns(string heroId) => HeroChoice.Owns(_shop, heroId);
 
         private void OnLobbyChanged()
         {

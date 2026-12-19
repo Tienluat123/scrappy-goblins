@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -161,9 +162,12 @@ namespace ScrappyGoblins.Online.Networking
             Instance = null;
         }
 
+        /// <summary>The hero of each seat of the local match, in seat order (0 and 2 Team A, 1 and 3 Team B); null uses the arena default.</summary>
+        public IReadOnlyList<string> OfflineCharacterIds { get; private set; }
+
         /// <summary>Starts a hot-seat Offline Practice; the arena fills the other seats of <paramref name="format"/>.</summary>
-        public bool StartOfflinePractice(MatchFormat format = MatchFormat.OneVsOne)
-            => StartLocalSession(MatchSessionMode.OfflinePractice, format);
+        public bool StartOfflinePractice(MatchFormat format = MatchFormat.OneVsOne, IReadOnlyList<string> characterIds = null)
+            => StartLocalSession(MatchSessionMode.OfflinePractice, format, characterIds: characterIds);
 
         /// <summary>Resumes an Offline Practice match from a saved checkpoint, preserving its MatchId and format.</summary>
         public bool StartOfflinePracticeFromCheckpoint(MatchCheckpointData checkpoint)
@@ -187,10 +191,13 @@ namespace ScrappyGoblins.Online.Networking
 
         public bool StartTutorial() => StartLocalSession(MatchSessionMode.Tutorial, MatchFormat.OneVsOne);
 
+        /// <summary>The game server players connect to: NetworkEndpointConfig with its SG_NET_* and CLI overrides.</summary>
+        public ResolvedNetworkEndpoint ResolveEndpoint() => _endpointConfig.Resolve(onWarning: LogWarning);
+
         /// <summary>Connects to the Dedicated Server resolved from NetworkEndpointConfig (asset, SG_NET_* or CLI overrides).</summary>
         public bool StartOnlineClient()
         {
-            ResolvedNetworkEndpoint endpoint = _endpointConfig.Resolve(onWarning: LogWarning);
+            ResolvedNetworkEndpoint endpoint = ResolveEndpoint();
             return StartOnlineClient(endpoint.ConnectAddress, endpoint.Port, endpoint.ProtocolVersion);
         }
 
@@ -349,7 +356,7 @@ namespace ScrappyGoblins.Online.Networking
             _stateMachine.TryMarkFailed(string.IsNullOrWhiteSpace(reason) ? "Dedicated server failed." : reason);
         }
 
-        private bool StartLocalSession(MatchSessionMode mode, MatchFormat format, string matchIdOverride = null)
+        private bool StartLocalSession(MatchSessionMode mode, MatchFormat format, string matchIdOverride = null, IReadOnlyList<string> characterIds = null)
         {
             if (!CanStartTransportSession(out string transportError))
             {
@@ -363,6 +370,7 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
+            OfflineCharacterIds = characterIds;
             // The session admits one seat; the arena fills the roster's other seats for hot-seat play.
             string prefix = mode == MatchSessionMode.Tutorial ? "tutorial-" : "offline-";
             string matchId = string.IsNullOrWhiteSpace(matchIdOverride)
