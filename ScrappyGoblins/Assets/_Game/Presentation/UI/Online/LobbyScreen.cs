@@ -14,6 +14,7 @@ namespace ScrappyGoblins.Presentation.UI
         public const string ResourcePath = "ScrappyGoblins/UI_Lobby";
         [SerializeField] private OnlineLook _look;
         [SerializeField] private Button _back;
+        [SerializeField] private Button _direct;
         [SerializeField] private Button _signOut;
         [SerializeField] private Text _player;
         [SerializeField] private Text _coins;
@@ -39,10 +40,12 @@ namespace ScrappyGoblins.Presentation.UI
         private Func<string, string> _levelName;
         public event Action Entered;
         public event Action SignedOut;
+        public event Action DirectRequested;
         public event Action Closed;
 
         private void Awake()
         {
+            _direct.onClick.AddListener(() => DirectRequested?.Invoke());
             _back.onClick.AddListener(() => Closed?.Invoke());
             _signOut.onClick.AddListener(() => _ = _presenter.SignOut());
             _refresh.onClick.AddListener(() => Refresh());
@@ -86,7 +89,7 @@ namespace ScrappyGoblins.Presentation.UI
             _look.Option(_twoVsTwo, _presenter.Format == MatchFormat.TwoVsTwo, ready);
             _look.Option(_public, _presenter.IsPublic, ready);
             _look.Option(_private, !_presenter.IsPublic, ready);
-            _signOut.interactable = _refresh.interactable = _quickMatch.interactable = _create.interactable = _code.interactable = ready;
+            _signOut.interactable = _direct.interactable = _refresh.interactable = _quickMatch.interactable = _create.interactable = _code.interactable = ready;
             _joinCode.interactable = _presenter.CanJoinCode;
             RenderCode();
             RenderRows(ready);

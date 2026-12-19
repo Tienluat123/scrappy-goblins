@@ -329,8 +329,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
-            foreach (var button in Object.FindFirstObjectByType<MainMenuView>().GetComponentsInChildren<Button>(true))
-                if (button.name == "PracticeButton") button.onClick.Invoke();
+            MenuSteps.StartOffline();
             for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
             yield return null;
             _arena = Object.FindFirstObjectByType<OfflineArenaInstaller>();

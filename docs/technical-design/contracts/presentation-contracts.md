@@ -278,7 +278,7 @@ Membership, ready và character chỉ đổi theo backend xác nhận. MatchFoun
 
 UI-004 đề xuất port `ILobbyService`, cần Khôi review trước khi làm BE-003. So với bảng trên, port thêm danh sách phòng công khai, vào bằng mã sáu ký tự, cấu hình phòng của host (màn, thể thức, công khai/riêng) và `MatchAllocated` mang địa chỉ, cổng, màn chơi. `QuickMatchAsync` vào một phòng công khai cùng thể thức hoặc mở phòng mới; tìm trận kiểu ticket và nút hủy chưa có trên UI.
 
-BE-003 gọi `LobbyHost.Use(...)` một lần trước khi menu mở. Trước đó, Editor và development build dùng phòng giả có nhãn DEMO, không bắt đầu được trận; release build ẩn nút ROOMS. `OnlineMenuFlow` đi từ đăng nhập tới danh sách phòng, phòng chờ, rồi gọi kết nối khi nhận `MatchAllocated`.
+BE-003 gọi `LobbyHost.Use(...)` một lần trước khi menu mở. Trước đó, Editor và development build dùng phòng giả có nhãn DEMO, không bắt đầu được trận; release build chỉ còn nối bằng IP. `OnlineMenuFlow` đi từ đăng nhập tới danh sách phòng, phòng chờ, rồi gọi kết nối khi nhận `MatchAllocated`.
 
 Phòng chờ khóa Ready khi người chơi chưa sở hữu tướng đang chọn và dẫn sang Shop. Backend vẫn phải tự từ chối tướng chưa sở hữu.
 
@@ -426,6 +426,12 @@ Trong First Playable, `MainMenuEntry` nối view với `ClientMenuFlow`; flow g�
 Khi thay HUD chờ, flow tắt HUD cũ trước rồi bảo đảm HUD mới có EventSystem hoạt động. `ClientPresentationRoot.ExitRequested` báo yêu cầu về menu; ClientMenuFlow xử lý session trong Arena, MatchSandbox xử lý thoát sandbox. Root không tự tạo menu flow hoặc session. HUD xóa thông báo kết quả hành động khi đổi lượt hoặc mất baseline.
 
 Khoa/Khôi/Luật cần chọn một driver cho mỗi lần chuyển, tránh NGO và local loader cùng load/unload Arena. Server chỉ có Arena trong Scene List nên không mặc định server load Login hoặc Results cho Client.
+
+### Menu chính và chọn trận offline
+
+`MainMenuView` là màn hình gốc của client; mọi màn hình khác mở phủ lên và đóng thì quay lại đây, do `MenuScreens` giữ thứ tự. Play Online mở đăng nhập và phòng. Nút CONNECT TO SERVER nối thẳng tới server trong `NetworkEndpointConfig` và chơi màn Desert. Trong Editor và bản development, nút này mở `ConnectScreen` điền sẵn địa chỉ đó để tester đổi sang server local hoặc Azure; bản release không cho gõ IP. Phòng online chỉ cho chọn các màn trong `MenuSessionController.OnlineArenaScenes` (hiện chỉ Desert, vì server dedicated chỉ có màn này); màn lạ từ server bị từ chối, không tự đổi sang Desert.
+
+`OfflineSetupScreen` chọn màn, thể thức và tướng của từng người chơi (P1, P3 đội A; P2, P4 đội B) rồi gọi `MenuSessionController.Practice`. `OfflineArenaInstaller` đăng ký mỗi goblin với tướng của ghế đó; trận chơi tiếp từ checkpoint giữ tướng của từng goblin. Khóa màn theo thứ tự đã có trên giao diện nhưng hiện mở hết, chờ dữ liệu mở khóa của #111; chọn đối thủ AI chờ AI-001. Credits đọc `Content/UI/Credits.txt`; nội dung này phải khớp license register của DOC-001.
 
 ### Shop và Options
 

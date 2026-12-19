@@ -434,8 +434,9 @@ namespace ScrappyGoblins.Tests.EditMode
             public MatchCheckpointData ResumedCheckpoint { get; private set; }
             public event Action<MatchSessionSnapshot> Changed;
 
+            public bool StartOnline() => false;
             public bool StartOnline(string address, ushort port) => false;
-            public bool StartLocal(MatchFormat format) => false;
+            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds) => false;
             public bool StartTutorial() => false;
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint)
             {
