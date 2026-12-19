@@ -82,15 +82,22 @@ namespace ScrappyGoblins.Bootstrap
         public TurnState ReadTurn() => Turn.Read();
         public MatchStatus Status => Match.Status;
 
+        /// <summary>Every seat plays <paramref name="characterId"/>.</summary>
         public LocalHotseatMatch(string matchId, string arenaId, FirstPlayableGameData data, ISimulationClock clock,
             LocalArenaParts parts, IReadOnlyList<LocalSeat> seats, string characterId)
+            : this(matchId, arenaId, data, clock, parts, seats, SameHero(seats, characterId)) { }
+
+        /// <param name="characterIds">The hero of each seat, in the order of <paramref name="seats"/>.</param>
+        public LocalHotseatMatch(string matchId, string arenaId, FirstPlayableGameData data, ISimulationClock clock,
+            LocalArenaParts parts, IReadOnlyList<LocalSeat> seats, IReadOnlyList<string> characterIds)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             _data = data ?? throw new ArgumentNullException(nameof(data));
             if (seats == null || seats.Count < 2) throw new ArgumentException("A match needs two seats.", nameof(seats));
+            if (characterIds == null || characterIds.Count != seats.Count) throw new ArgumentException("Every seat needs a hero.", nameof(characterIds));
             MatchId = matchId;
             ArenaId = arenaId;
-            DefaultCharacterId = characterId;
+            DefaultCharacterId = characterIds[0];
             Turn = new TurnService(matchId, clock);
             Gameplay = new GameplayContext(matchId, Turn, clock);
             Characters = new CharacterService(Gameplay);
@@ -111,11 +118,12 @@ namespace ScrappyGoblins.Bootstrap
             foreach (WeaponDefinition weapon in data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
 
-            CharacterGameData character = data.GetCharacter(characterId);
             var roster = new List<PlayerState>();
             var spawns = new List<SpawnAssignment>();
-            foreach (LocalSeat seat in seats)
+            for (int i = 0; i < seats.Count; i++)
             {
+                LocalSeat seat = seats[i];
+                CharacterGameData character = data.GetCharacter(characterIds[i]);
                 ulong actorId = seat.Player.ActorId;
                 Characters.Register(actorId, character.Definition);
                 Energy.Register(actorId);
@@ -143,6 +151,13 @@ namespace ScrappyGoblins.Bootstrap
                 _seats.Add(seat);
             }
             _setup = new MatchSetup(matchId, data.Match, arenaId, roster, spawns);
+        }
+
+        private static string[] SameHero(IReadOnlyList<LocalSeat> seats, string characterId)
+        {
+            var heroes = new string[seats?.Count ?? 0];
+            for (int i = 0; i < heroes.Length; i++) heroes[i] = characterId;
+            return heroes;
         }
 
         /// <summary>Starts the match; round 1's TurnStarted is raised here, so install the client root first.</summary>

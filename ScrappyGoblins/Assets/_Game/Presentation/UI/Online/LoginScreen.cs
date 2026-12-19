@@ -23,8 +23,10 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Text _submitName;
         [SerializeField] private Button _guest;
         [SerializeField] private Button _back;
+        [SerializeField] private Button _direct;
         private LoginPresenter _presenter;
         public event Action SignedIn;
+        public event Action DirectRequested;
         public event Action Closed;
 
         private void Awake()
@@ -33,6 +35,7 @@ namespace ScrappyGoblins.Presentation.UI
             _registerTab.onClick.AddListener(() => _presenter.ShowRegister(true));
             _submit.onClick.AddListener(Submit);
             _guest.onClick.AddListener(() => _ = _presenter.Guest());
+            _direct.onClick.AddListener(() => DirectRequested?.Invoke());
             _back.onClick.AddListener(() => Closed?.Invoke());
         }
 
@@ -56,7 +59,7 @@ namespace ScrappyGoblins.Presentation.UI
             _look.Option(_signInTab, !_presenter.Registering, ready);
             _look.Option(_registerTab, _presenter.Registering, ready);
             _username.interactable = _password.interactable = ready;
-            _submit.interactable = _guest.interactable = ready;
+            _submit.interactable = _guest.interactable = _direct.interactable = ready;
             _submitName.text = _presenter.Registering ? "CREATE ACCOUNT" : "SIGN IN";
             _errorBar.SetActive(_presenter.IsError);
             _error.text = _presenter.Message;
