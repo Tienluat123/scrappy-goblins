@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Bootstrap.Tutorial;
+using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
@@ -191,6 +192,14 @@ namespace ScrappyGoblins.Bootstrap
                         if (!technicalFailure)
                         {
                             persistence.ClearOfflineCheckpoint();
+                            if (ended.Result.Outcome == MatchOutcome.Winner && ended.Result.WinnerTeamId == _ownTeam)
+                            {
+                                int levelIndex = MenuSessionController.ArenaIndex(_arenaId);
+                                if (levelIndex >= 0)
+                                {
+                                    persistence.RecordOfflineLevelWin(levelIndex);
+                                }
+                            }
                         }
                     }
                     else if (_sessionMode == MatchSessionMode.Tutorial && ended.Result.WinnerTeamId == _ownTeam)

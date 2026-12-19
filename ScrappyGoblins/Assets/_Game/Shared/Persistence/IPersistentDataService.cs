@@ -20,6 +20,10 @@ namespace ScrappyGoblins.Shared
         void SaveTutorialProgress(TutorialProgressData progress);
         void MarkTutorialCompletedOffline();
 
+        PersistenceLoadResult<LevelProgressData> LoadLevelProgress();
+        void SaveLevelProgress(LevelProgressData progress);
+        LevelProgressData RecordOfflineLevelWin(int levelIndex);
+
         PersistenceLoadResult<LocalProfileData> LoadProfile();
         void SaveCachedProfile(LocalProfileData profile);
 

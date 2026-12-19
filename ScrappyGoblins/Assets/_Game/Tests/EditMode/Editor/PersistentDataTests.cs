@@ -345,6 +345,66 @@ namespace ScrappyGoblins.Tests.EditMode
             }
         }
 
+        [Test]
+        public void LevelProgress_FreshSaveUnlocksOnlyLevel1_WinningUnlocksNextAndPersists()
+        {
+            var service = new PersistentDataService(_tempDir);
+            PersistenceLoadResult<LevelProgressData> fresh = service.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.CreatedDefault, fresh.Status);
+            Assert.AreEqual(0, fresh.Value.HighestUnlockedLevel);
+            Assert.IsTrue(fresh.Value.IsUnlocked(0));
+            Assert.IsFalse(fresh.Value.IsUnlocked(1));
+            Assert.IsFalse(fresh.Value.IsUnlocked(2));
+            Assert.IsFalse(fresh.Value.HasCompleted(0));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.RecordOfflineLevelWin(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.RecordOfflineLevelWin(LevelProgressData.TotalLevels));
+
+            LevelProgressData afterWin0 = service.RecordOfflineLevelWin(0);
+            Assert.AreEqual(1, afterWin0.HighestUnlockedLevel);
+            Assert.IsTrue(afterWin0.IsUnlocked(1));
+            Assert.IsFalse(afterWin0.IsUnlocked(2));
+            Assert.IsTrue(afterWin0.HasCompleted(0));
+
+            // Fresh service instance reads persisted progression from disk.
+            var restarted = new PersistentDataService(_tempDir);
+            PersistenceLoadResult<LevelProgressData> reloaded = restarted.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.Loaded, reloaded.Status);
+            Assert.AreEqual(1, reloaded.Value.HighestUnlockedLevel);
+            CollectionAssert.AreEqual(new[] { 0 }, reloaded.Value.CompletedLevels);
+
+            LevelProgressData afterWin1 = restarted.RecordOfflineLevelWin(1);
+            Assert.AreEqual(2, afterWin1.HighestUnlockedLevel);
+            Assert.IsTrue(afterWin1.IsUnlocked(2));
+
+            LevelProgressData afterWin2 = restarted.RecordOfflineLevelWin(2);
+            Assert.AreEqual(2, afterWin2.HighestUnlockedLevel);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, afterWin2.CompletedLevels);
+        }
+
+        [Test]
+        public void LevelProgress_CorruptFileResetsToDefaultAndRaisesNotice()
+        {
+            string path = Path.Combine(_tempDir, PersistentDataService.LevelProgressFileName);
+            File.WriteAllText(path, "{ broken json");
+
+            var service = new PersistentDataService(_tempDir);
+            string raised = null;
+            service.NoticeRaised += msg => raised = msg;
+
+            PersistenceLoadResult<LevelProgressData> corrupt = service.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.ResetFromCorrupt, corrupt.Status);
+            Assert.AreEqual(0, corrupt.Value.HighestUnlockedLevel);
+            Assert.IsNotEmpty(raised);
+
+            // Schema-invalid (out-of-range level index) also resets cleanly.
+            File.WriteAllText(path, "{\"schemaVersion\":1,\"highestUnlockedLevel\":5,\"completedLevels\":[0,9]}");
+            PersistenceLoadResult<LevelProgressData> invalid = service.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.ResetFromCorrupt, invalid.Status);
+            Assert.AreEqual(0, invalid.Value.HighestUnlockedLevel);
+            Assert.IsEmpty(invalid.Value.CompletedLevels);
+        }
+
         private MatchRig BuildRig(string matchId)
         {
             var clock = new Clock();
