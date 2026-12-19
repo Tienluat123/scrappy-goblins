@@ -19,7 +19,8 @@ namespace ScrappyGoblins.Online.Networking
         public const string TerrainBaselineMessageName = "SG.TerrainBaseline";
         public const string BaselineRequestMessageName = "SG.BaselineRequest";
 
-        public const byte WireVersion = 3;
+        // 4: EnvironmentStrike events (GP-009); a client built earlier is refused rather than failing mid-match.
+        public const byte WireVersion = 4;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
