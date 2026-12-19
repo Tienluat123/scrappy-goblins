@@ -12,7 +12,7 @@ namespace ScrappyGoblins.Online.Auth
     /// Supports registration, sign-in, guest/device login, session restore/refresh,
     /// display name profile read/write, and offline fallback.
     /// </summary>
-    public sealed class NakamaAuthService : IAuthService
+    public sealed class NakamaAuthService : IAuthService, INakamaSessionProvider
     {
         private static readonly TimeSpan RefreshLeadTime = TimeSpan.FromSeconds(60);
 
@@ -28,7 +28,26 @@ namespace ScrappyGoblins.Online.Auth
 
         public PlayerProfile CurrentProfile => CurrentState.Profile;
 
+        public NakamaSessionData ActiveSession => _activeSession;
+
         public event Action<AuthStateSnapshot> StateChanged;
+
+        public async Task<NakamaSessionData> GetValidSessionAsync(CancellationToken cancellationToken = default)
+        {
+            NakamaSessionData session = _activeSession;
+            if (session == null)
+            {
+                return null;
+            }
+
+            if (session.IsExpired(_utcNow() + RefreshLeadTime))
+            {
+                AuthResult refreshed = await RefreshSessionAsync(cancellationToken);
+                return refreshed.IsSuccess ? _activeSession : null;
+            }
+
+            return session;
+        }
 
         public NakamaAuthService(
             INakamaAuthBackend backend,

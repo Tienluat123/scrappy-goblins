@@ -39,6 +39,10 @@ services:
       HTTP_KEY: ${NAKAMA_RUNTIME_HTTP_KEY:?Copy backend/nakama/.env.example to backend/nakama/.env before starting}
       SESSION_KEY: ${NAKAMA_SESSION_ENCRYPTION_KEY:?Copy backend/nakama/.env.example to backend/nakama/.env before starting}
       REFRESH_KEY: ${NAKAMA_REFRESH_ENCRYPTION_KEY:?Copy backend/nakama/.env.example to backend/nakama/.env before starting}
+      SG_MATCH_SERVER_ADDRESS: ${SG_MATCH_SERVER_ADDRESS:-127.0.0.1}
+      SG_MATCH_SERVER_PORT: ${SG_MATCH_SERVER_PORT:-7777}
+      SG_MATCH_SERVER_PROTOCOL: ${SG_MATCH_SERVER_PROTOCOL:-SG-NET-001}
+      SG_ADMISSION_SIGNING_KEY: ${SG_ADMISSION_SIGNING_KEY:-}
     entrypoint:
       - "/bin/sh"
       - "-ec"
@@ -64,7 +68,11 @@ services:
           --socket.server_key "$$SOCKET_KEY" \
           --runtime.http_key "$$HTTP_KEY" \
           --session.encryption_key "$$SESSION_KEY" \
-          --session.refresh_encryption_key "$$REFRESH_KEY"
+          --session.refresh_encryption_key "$$REFRESH_KEY" \
+          --runtime.env "MATCH_SERVER_ADDRESS=$$SG_MATCH_SERVER_ADDRESS" \
+          --runtime.env "MATCH_SERVER_PORT=$$SG_MATCH_SERVER_PORT" \
+          --runtime.env "MATCH_SERVER_PROTOCOL=$$SG_MATCH_SERVER_PROTOCOL" \
+          --runtime.env "ADMISSION_SIGNING_KEY=$$SG_ADMISSION_SIGNING_KEY"
     volumes:
       - ./local.yml:/nakama/data/local.yml:ro
       - ../modules:/nakama/data/modules:ro

@@ -44,6 +44,7 @@ namespace ScrappyGoblins.Online.Networking
         private NetworkActionRequestSender _onlineActions;
         private ClientStateSyncReceiver _onlineStateReceiver;
         private MatchCheckpointData _pendingOfflineCheckpoint;
+        private string _pendingAdmissionCredential;
 
         public static MatchSessionManager Instance { get; private set; }
 
@@ -187,6 +188,12 @@ namespace ScrappyGoblins.Online.Networking
 
         public bool StartTutorial() => StartLocalSession(MatchSessionMode.Tutorial, MatchFormat.OneVsOne);
 
+        /// <summary>Stores a one-shot admission credential (BE-003) consumed by the next <see cref="StartOnlineClient"/> call.</summary>
+        public void SetPendingAdmissionCredential(string credential)
+        {
+            _pendingAdmissionCredential = string.IsNullOrWhiteSpace(credential) ? null : credential.Trim();
+        }
+
         /// <summary>Connects to the Dedicated Server resolved from NetworkEndpointConfig (asset, SG_NET_* or CLI overrides).</summary>
         public bool StartOnlineClient()
         {
@@ -194,7 +201,7 @@ namespace ScrappyGoblins.Online.Networking
             return StartOnlineClient(endpoint.ConnectAddress, endpoint.Port, endpoint.ProtocolVersion);
         }
 
-        public bool StartOnlineClient(string serverAddress, ushort port, string protocolVersion = null)
+        public bool StartOnlineClient(string serverAddress, ushort port, string protocolVersion = null, string admissionCredential = null)
         {
             string address = serverAddress != null ? serverAddress.Trim() : string.Empty;
             string protocol = string.IsNullOrWhiteSpace(protocolVersion)
@@ -220,7 +227,12 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            if (!TryPrepareClientStack(address, port, protocol, out string stackError))
+            string credential = !string.IsNullOrWhiteSpace(admissionCredential)
+                ? admissionCredential.Trim()
+                : _pendingAdmissionCredential;
+            _pendingAdmissionCredential = null;
+
+            if (!TryPrepareClientStack(address, port, protocol, credential, out string stackError))
             {
                 FailAndCleanUp($"Networking stack unavailable: {stackError}");
                 return false;
@@ -292,6 +304,7 @@ namespace ScrappyGoblins.Online.Networking
 
             _localAssignment = null;
             _pendingOfflineCheckpoint = null;
+            _pendingAdmissionCredential = null;
             return _stateMachine.TryMarkStopped($"Stopped ({reason}).");
         }
 
@@ -390,7 +403,7 @@ namespace ScrappyGoblins.Online.Networking
             return true;
         }
 
-        private bool TryPrepareClientStack(string address, ushort port, string protocol, out string error)
+        private bool TryPrepareClientStack(string address, ushort port, string protocol, string admissionCredential, out string error)
         {
             error = string.Empty;
 
@@ -434,7 +447,7 @@ namespace ScrappyGoblins.Online.Networking
             }
 
             _networkManager.NetworkConfig.NetworkTransport = _transport;
-            _networkManager.NetworkConfig.ConnectionData = Encoding.UTF8.GetBytes(protocol);
+            _networkManager.NetworkConfig.ConnectionData = AdmissionTicketCodec.EncodeConnectionPayload(protocol, admissionCredential);
 
             if (_diagnostics != null)
             {

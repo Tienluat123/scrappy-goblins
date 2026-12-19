@@ -20,6 +20,7 @@ namespace ScrappyGoblins.Online.MatchServer
         public readonly string ConfigSource;
         public readonly string MatchId;
         public readonly MatchFormat MatchFormat;
+        public readonly string AdmissionSigningKey;
 
         public DedicatedServerSettings(
             string listenAddress,
@@ -31,10 +32,12 @@ namespace ScrappyGoblins.Online.MatchServer
             float autoShutdownSeconds,
             string configSource,
             string matchId = DedicatedServerConfig.DefaultMatchId,
-            MatchFormat matchFormat = DedicatedServerConfig.DefaultMatchFormat)
+            MatchFormat matchFormat = DedicatedServerConfig.DefaultMatchFormat,
+            string admissionSigningKey = "")
         {
             MatchId = matchId;
             MatchFormat = matchFormat;
+            AdmissionSigningKey = admissionSigningKey ?? string.Empty;
             ListenAddress = listenAddress;
             Port = port;
             ProtocolVersion = protocolVersion;
@@ -120,7 +123,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 ok ? state.AutoShutdownSeconds : 0f,
                 ok ? DetermineSourceLabel(state.HasEnv, state.HasCli) : InvalidConfigSource,
                 state.MatchId,
-                state.MatchFormat);
+                state.MatchFormat,
+                state.AdmissionSigningKey);
             return ok;
         }
 
@@ -134,6 +138,7 @@ namespace ScrappyGoblins.Online.MatchServer
             public float AutoShutdownSeconds;
             public string MatchId;
             public MatchFormat MatchFormat;
+            public string AdmissionSigningKey;
             public bool HasEnv;
             public bool HasCli;
 
@@ -145,7 +150,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 MaxClients = DefaultMaxClients,
                 HealthFile = string.Empty,
                 MatchId = DefaultMatchId,
-                MatchFormat = DefaultMatchFormat
+                MatchFormat = DefaultMatchFormat,
+                AdmissionSigningKey = string.Empty
             };
         }
 
@@ -201,7 +207,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 && TryApplyEnvValue(getEnv, "SG_SERVER_MAX_CLIENTS", null, "-maxClients", ref state, out error)
                 && TryApplyEnvValue(getEnv, "SG_SERVER_AUTO_SHUTDOWN_SECONDS", null, "-autoShutdownSeconds", ref state, out error)
                 && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_ID", null, "-matchId", ref state, out error)
-                && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_FORMAT", null, "-matchFormat", ref state, out error);
+                && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_FORMAT", null, "-matchFormat", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_ADMISSION_KEY", null, "-admissionKey", ref state, out error);
         }
 
         private static bool TryApplyEnvValue(
@@ -269,7 +276,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 || string.Equals(flag, "-healthFile", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(flag, "-autoShutdownSeconds", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(flag, "-matchId", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-matchFormat", StringComparison.OrdinalIgnoreCase);
+                || string.Equals(flag, "-matchFormat", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-admissionKey", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -317,6 +325,13 @@ namespace ScrappyGoblins.Online.MatchServer
             {
                 if (!TryValidateMatchFormat(raw, sourceName, out MatchFormat format, out error)) return false;
                 state.MatchFormat = format;
+                return true;
+            }
+
+            if (string.Equals(flag, "-admissionKey", StringComparison.OrdinalIgnoreCase))
+            {
+                state.AdmissionSigningKey = raw != null ? raw.Trim() : string.Empty;
+                error = string.Empty;
                 return true;
             }
 

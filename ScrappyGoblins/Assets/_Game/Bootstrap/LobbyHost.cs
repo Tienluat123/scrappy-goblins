@@ -43,6 +43,9 @@ namespace ScrappyGoblins.Bootstrap
             }
         }
 
+        /// <summary>Optional matchmaking-queue interface backed by <see cref="Current"/>.</summary>
+        public static IMatchmakingService Matchmaking => Current as IMatchmakingService;
+
         /// <summary>BE-003 sets its service here once, before a menu opens; null goes back to the demo. Tests may pass an account too.</summary>
         public static void Use(ILobbyService lobby, IAuthService auth = null)
         {

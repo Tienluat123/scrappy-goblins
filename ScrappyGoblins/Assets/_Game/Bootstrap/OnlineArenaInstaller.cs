@@ -124,7 +124,8 @@ namespace ScrappyGoblins.Bootstrap
                 this,
                 _colliders,
                 weaponProjectiles: _weaponProjectiles,
-                blastScale: _terrain != null ? _terrain.BlastScale : 1);
+                blastScale: _terrain != null ? _terrain.BlastScale : 1,
+                actorCharacterIds: MatchSessionManager.Instance?.ServerAdmission?.GetCharacterAssignments());
         }
 
         private void HandleCompositionCreated(MatchComposition composition)
