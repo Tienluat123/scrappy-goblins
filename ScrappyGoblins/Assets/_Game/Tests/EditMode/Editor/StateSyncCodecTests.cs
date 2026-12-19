@@ -75,7 +75,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 new ActorActionChangedEvent(Match, 13, 2, 4, new ActorActionState(10, ActorActionStatus.Finished)),
                 new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0))),
                 new InventoryChangedEvent(Match, 15, 2, 10, 3),
-                new LootCollectedEvent(Match, 16, 2, 10, 5, "glue-bomb", new[] { new MaterialStack(MaterialIds.Rubber, 3) })
+                new LootCollectedEvent(Match, 16, 2, 10, 5, "glue-bomb", new[] { new MaterialStack(MaterialIds.Rubber, 3) }),
+                new EnvironmentStrikeEvent(Match, 17, 2, EnvironmentStrikeKind.Water, new Vector2Data(0, -8.2f))
             };
 
             var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
@@ -99,6 +100,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual("glue-bomb", taken.WeaponId);
             Assert.AreEqual((MaterialIds.Rubber, 3), (taken.Materials.Single().MaterialId, taken.Materials.Single().Quantity));
             Assert.AreEqual(3UL, ((InventoryChangedEvent)decoded.Events[14]).Revision);
+            var strike = (EnvironmentStrikeEvent)decoded.Events[16];
+            Assert.AreEqual((EnvironmentStrikeKind.Water, -8.2f), (strike.Kind, strike.Position.Y));
         }
 
         [Test]

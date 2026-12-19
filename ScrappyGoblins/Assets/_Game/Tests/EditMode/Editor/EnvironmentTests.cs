@@ -1,0 +1,434 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using ScrappyGoblins.Core;
+using ScrappyGoblins.Core.Match;
+using ScrappyGoblins.Core.Turn;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Environment;
+using ScrappyGoblins.Gameplay.Inventory;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Shared;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
+using Object = UnityEngine.Object;
+
+namespace ScrappyGoblins.Tests.EditMode
+{
+    /// <summary>GP-009: level weather and events (4.5.9–4.5.12, 4.6.10).</summary>
+    public sealed class EnvironmentTests
+    {
+        private const float Dt = 0.02f;
+        private const ulong West = 1;
+        private const ulong East = 2;
+        private static readonly Rect Bounds = new Rect(-8, -6, 16, 12);
+
+        private readonly List<GameObject> _objects = new List<GameObject>();
+        private readonly List<GoblinMotor> _goblins = new List<GoblinMotor>();
+        private readonly List<PlayerState> _roster = new List<PlayerState>();
+        private SimulationMode2D _previousMode;
+        private Clock _clock;
+        private TurnService _turn;
+        private GameplayContext _context;
+        private CharacterService _characters;
+        private EnergyService _energy;
+        private MovementService _movement;
+        private TerrainMask _mask;
+        private TerrainService _terrain;
+        private TerrainColliderBuilder _colliders;
+        private CombatService _combat;
+        private ProjectileService _projectiles;
+        private InventoryService _inventory;
+        private WeaponService _weapons;
+        private EnvironmentService _environment;
+        private MatchService _match;
+        private ActionDispatcher _dispatcher;
+        private EventRecorder _events;
+        private uint _request;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _previousMode = Physics2D.simulationMode;
+            Physics2D.simulationMode = SimulationMode2D.Script;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (ProjectileBody body in Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None))
+                Object.DestroyImmediate(body.gameObject);
+            foreach (GameObject value in _objects) if (value != null) Object.DestroyImmediate(value);
+            _objects.Clear();
+            _goblins.Clear();
+            _roster.Clear();
+            _request = 0;
+            _match = null; // NUnit reuses this instance: the next Build must not tick this match.
+            Physics2D.simulationMode = _previousMode;
+        }
+
+        [Test]
+        public void SandWindGrowsInStagesAndTheSandstormBlowsAtFullStrength()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.Sandstorm, 0, 8, 10)));
+            for (int round = 1; round <= 10; round++)
+            {
+                float[] winds = Enumerable.Range(0, 200).Select(_ => _environment.ChooseWind(round)).ToArray();
+                float strongest = winds.Max(Math.Abs);
+                if (round <= 3) Assert.That(strongest, Is.LessThanOrEqualTo(2f), $"round {round}: light wind");
+                else if (round <= 7) Assert.That(strongest, Is.InRange(2.5f, 3f), $"round {round}: medium wind");
+                else
+                {
+                    Assert.That(winds, Is.All.EqualTo(4f).Or.EqualTo(-4f), $"round {round}: sandstorm");
+                    Assert.That(winds.Distinct().Count(), Is.EqualTo(2), "it blows either way");
+                }
+            }
+
+            Build(Plan(new PlannedEvent(ArenaEventKind.Tide, 1, 2, 2), tides: new[] { -1f }));
+            float[] calm = Enumerable.Range(0, 200).Select(_ => _environment.ChooseWind(9)).ToArray();
+            Assert.That(calm.Max(Math.Abs), Is.LessThanOrEqualTo(2f), "other levels keep the match's wind range");
+        }
+
+        [Test]
+        public void SandWindSlowsWalkingOnTheDesertOnly()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.Sandstorm, 0, 8, 10)));
+            foreach ((float wind, float scale) in new[] { (0.5f, 1f), (-1.5f, 0.95f), (2.5f, 0.9f), (-4f, 0.75f) })
+            {
+                StartRound(5, wind);
+                Assert.AreEqual(scale, _movement.GroundSpeedScale, 1e-6f, $"wind {wind}");
+                Assert.AreEqual(scale, _environment.Read(Array.Empty<ulong>()).WalkScale, 1e-6f);
+            }
+
+            Build(EnvironmentPlan.None);
+            StartRound(9, 4);
+            Assert.AreEqual(1f, _movement.GroundSpeedScale, "no slowdown without sand wind");
+        }
+
+        [Test]
+        public void OnlyUnshelteredGoblinsOfTheEndingTurnLoseHealthToTheSandWind()
+        {
+            // West stands right of a bedrock wall up to y = 2; East stands in the open.
+            Build(Plan(new PlannedEvent(ArenaEventKind.Sandstorm, 0, 8, 10)), wall: true);
+            StartRound(8, 4); // blowing right: the wind comes from the west, where the wall is
+            CollectionAssert.AreEqual(new[] { East }, _environment.Read(new[] { West, East }).WindExposed);
+
+            EndTurn(West, East);
+            Assert.AreEqual((100, 90), (Health(West), Health(East)), "sandstorm: 10 HP unless sheltered");
+            DamageAppliedEvent damage = _events.Events.OfType<DamageAppliedEvent>().Single();
+            Assert.AreEqual((East, (ulong?)null), (damage.TargetId, damage.SourceActorId), "the level hurts, nobody's shot");
+            Assert.AreEqual(EnvironmentStrikeKind.Wind, _events.Events[_events.Events.IndexOf(damage) - 1] is EnvironmentStrikeEvent wind ? wind.Kind : (EnvironmentStrikeKind?)null,
+                "the wind is named just before its damage, so players see why");
+
+            EndTurn(West);
+            Assert.AreEqual(90, Health(East), "only the team whose turn ends is checked");
+
+            StartRound(9, -4); // the wind turns: the wall is now downwind of West
+            CollectionAssert.AreEqual(new[] { West, East }, _environment.Read(new[] { West, East }).WindExposed);
+            StartRound(5, 2.5f);
+            EndTurn(West, East);
+            Assert.AreEqual((100, 85), (Health(West), Health(East)), "medium wind above 2: 5 HP, the wall shelters again");
+            StartRound(5, 1.9f);
+            EndTurn(West, East);
+            Assert.AreEqual(85, Health(East), "wind up to 2 does no harm");
+        }
+
+        [Test]
+        public void ARoofJustOverheadSheltersWhereTheTiltedRayLeavesTheCave()
+        {
+            // East stands under a slab from x = 3 to 5 at y = 1.75. With the wind from the east, the tilted ray passes
+            // beyond the slab's end, as it slips out of a cave mouth, but the roof is within its reach.
+            Build(Plan(new PlannedEvent(ArenaEventKind.Sandstorm, 0, 8, 10)), roof: true);
+            StartRound(8, -4);
+            CollectionAssert.AreEqual(new[] { West }, _environment.Read(new[] { West, East }).WindExposed);
+        }
+
+        [Test]
+        public void WaterRisesOnScheduleAndHurtsFeetInItWhenTheirTurnEnds()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.Tide, 1, 2, 2), tides: new[] { 0.3f }));
+            StartRound(1, 0);
+            EnvironmentState warned = _environment.Read(Array.Empty<ulong>());
+            Assert.AreEqual(((float?)null, (float?)0.3f), (warned.WaterHeight, warned.NextWaterHeight), "announced a round ahead");
+            EndTurn(West, East);
+            Assert.AreEqual(100, Health(West), "the starting water does no harm");
+
+            StartRound(2, 0);
+            BeginTurn(2, 1);
+            EnvironmentState risen = _environment.Read(Array.Empty<ulong>());
+            Assert.AreEqual(((float?)0.3f, (float?)null), (risen.WaterHeight, risen.NextWaterHeight));
+            Assert.AreEqual(EnvironmentStrikeKind.WaterRise, _events.Events.OfType<EnvironmentStrikeEvent>().Single().Kind);
+
+            EndTurn(West);
+            Assert.AreEqual((85, 100), (Health(West), Health(East)), "15 HP at the end of the own team's turn");
+            Assert.AreEqual(EnvironmentStrikeKind.Water, _events.Events.OfType<EnvironmentStrikeEvent>().Last().Kind);
+        }
+
+        [Test]
+        public void RocksAreMarkedARoundAheadOnBothHalvesAndLandOnWhatIsBelow()
+        {
+            var config = new EnvironmentConfig(new[] { new RoundStep(1, 2) }, 4, EnvironmentConfig.Prototype.WindBands,
+                6, 30, 15, new[] { new RoundStep(2, 3) }, EnvironmentConfig.Prototype.Meteor, 0.75f, 1.25f);
+            Build(Plan(new PlannedEvent(ArenaEventKind.MeteorRain, 1, 2, 2)), config, seed: 7);
+            StartRound(1, 0);
+            HazardMark[] marks = _environment.Read(Array.Empty<ulong>()).Meteors.ToArray();
+            Assert.AreEqual(3, marks.Length);
+            Assert.That(marks.Select(m => m.Round), Is.All.EqualTo(2));
+            Assert.Less(marks[0].Position.X, 0, "one rock for the west half");
+            Assert.GreaterOrEqual(marks[1].Position.X, 0, "one for the east half");
+            foreach (HazardMark a in marks)
+            {
+                Assert.AreEqual(0, a.Position.Y, 0.05f, "marked on the ground");
+                foreach (HazardMark b in marks.Where(b => !b.Equals(a)))
+                    Assert.GreaterOrEqual(Math.Abs(a.Position.X - b.Position.X), 2.4f, "marks do not overlap");
+            }
+
+            Place(West, marks[0].Position.X);
+            BeginTurn(2, 2);
+            Assert.AreEqual(3, _environment.Read(Array.Empty<ulong>()).Meteors.Count, "rocks land in the round's first turn only");
+            BeginTurn(2, 1);
+            Assert.IsEmpty(_environment.Read(Array.Empty<ulong>()).Meteors);
+            Assert.AreEqual(3, _events.Events.OfType<EnvironmentStrikeEvent>().Count(e => e.Kind == EnvironmentStrikeKind.Meteor));
+            Assert.AreEqual(75, Health(West), "the rock fell on the goblin under its mark");
+            Assert.Greater(_terrain.Revision, 0UL, "rocks dig the ground");
+        }
+
+        [Test]
+        public void ARockWaveHurtsEachGoblinOnce()
+        {
+            Build(EnvironmentPlan.None);
+            var spared = new HashSet<ulong>();
+            ProjectileDefinition rock = EnvironmentConfig.Prototype.Meteor;
+            _context.Events.BeginOperation();
+            foreach (float x in new[] { -4.5f, -3.5f })
+                Assert.IsTrue(_combat.ResolveImpact(Trusted("rock"), new ImpactRequest(null, rock,
+                    new Vector2Data(x, 0.3f), new Vector2Data(0, -1), null), spared).IsSuccess);
+            _context.Events.Commit();
+            Assert.AreEqual(1, _events.Events.OfType<DamageAppliedEvent>().Count(e => e.TargetId == West));
+            CollectionAssert.AreEquivalent(new[] { West }, spared);
+        }
+
+        [Test]
+        public void MarkedGroundCollapsesTheRoundAfterItsWarning()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.Landslide, 1, 2, 2), zones: new[] { new Rect(2, -2, 1, 2) }));
+            StartRound(1, 0);
+            HazardArea area = _environment.Read(Array.Empty<ulong>()).Landslides.Single();
+            Assert.AreEqual((2f, -2f, 3f, 0f, 2), (area.Min.X, area.Min.Y, area.Max.X, area.Max.Y, area.Round));
+            Assert.AreEqual(TerrainCell.Destructible, Cell(2.5f, -1));
+
+            StartRound(2, 0);
+            BeginTurn(2, 1);
+            Assert.AreEqual(TerrainCell.Empty, Cell(2.5f, -1), "the zone is gone");
+            Assert.AreEqual(TerrainCell.Destructible, Cell(3.6f, -1), "the ground beside it stays");
+            Assert.IsEmpty(_environment.Read(Array.Empty<ulong>()).Landslides);
+            Assert.AreEqual(EnvironmentStrikeKind.Landslide, _events.Events.OfType<EnvironmentStrikeEvent>().Single().Kind);
+            Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>(), "a collapse does no damage of its own");
+        }
+
+        [Test]
+        public void AProjectileThroughThePowerRingHitsHarder()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.PowerRing, 0, 1, 1, new Vector2Data(0, 0.61f))));
+            var bolt = new ProjectileDefinition("bolt", new FloatRange(10, 10), 0, false, 6000, 15,
+                DamageApplication.Direct, 0, 0, 1, 0.1f);
+
+            StartRound(1, 0);
+            Assert.IsTrue(_environment.Read(Array.Empty<ulong>()).PowerRing.HasValue);
+            Shoot(bolt);
+            Assert.AreEqual(100 - 19, Health(East), "ceil(15 × 1.25)");
+
+            StartRound(2, 0);
+            Assert.IsNull(_environment.Read(Array.Empty<ulong>()).PowerRing, "the ring is gone after its rounds");
+            Shoot(bolt);
+            Assert.AreEqual(100 - 19 - 15, Health(East));
+        }
+
+        [Test]
+        public void WaterDamageOfTheLastTurnCountsBeforeTheResult()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.Tide, 0, 1, 1), tides: new[] { 0.3f }), match: true);
+            Assert.AreEqual(0.3f, _match.ReadEnvironment().WaterHeight, "the water rose as round 1 opened");
+
+            PassTurn();
+            PassTurn();
+            Assert.AreEqual(MatchStatus.Finished, _match.Status);
+            Assert.AreEqual((85, 85), (Health(West), Health(East)));
+            Assert.AreEqual(((MatchOutcome?)MatchOutcome.Draw, MatchTerminationReason.FinalHealthScore),
+                (_match.Result.Outcome, _match.Result.TerminationReason));
+            int lastDamage = _events.Events.FindLastIndex(e => e is DamageAppliedEvent);
+            Assert.Less(lastDamage, _events.Events.FindIndex(e => e is MatchEndedEvent));
+        }
+
+        [TestCase("Arena_Desert", 5)]
+        [TestCase("Arena_Sea", 5)]
+        [TestCase("Arena_Volcano", 4)]
+        public void EveryLevelScheduleBecomesAPlan(string level, int events)
+        {
+            Scene scene = EditorSceneManager.OpenPreviewScene($"Assets/_Game/Scenes/Arenas/{level}.unity");
+            try
+            {
+                ArenaLayout layout = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<ArenaLayout>()).Single();
+                EnvironmentPlan plan = layout.EnvironmentPlan();
+                Assert.AreEqual(events, plan.Events.Count);
+                Assert.That(plan.Events.Where(e => e.Kind == ArenaEventKind.PowerRing).Select(e => e.Point.HasValue), Is.All.True);
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
+        public void ACollapseCarvesAlongItsZoneAndEveryTideNeedsAHeight()
+        {
+            List<TerrainCarve> carves = EnvironmentService.Carves(new Rect(2, -2, 1, 3));
+            Assert.That(carves.Select(c => c.Radius), Is.All.EqualTo(0.5f));
+            Assert.AreEqual((2.5f, -1.5f), (carves.First().Center.X, carves.First().Center.Y));
+            Assert.AreEqual(0.5f, carves.Last().Center.Y, 1e-5f, "the last circle ends at the zone's top");
+            Assert.Throws<ArgumentException>(() => new EnvironmentPlan(new[] { new PlannedEvent(ArenaEventKind.Tide, 1, 2, 2) },
+                null, null), "a tide needs a height");
+        }
+
+        private void Build(EnvironmentPlan plan, EnvironmentConfig config = null, bool wall = false, int seed = 0,
+            bool match = false, bool roof = false)
+        {
+            TearDown();
+            SetUp();
+            _clock = new Clock();
+            _turn = new TurnService(MatchId, _clock);
+            _context = new GameplayContext(MatchId, _turn, _clock);
+            _events = new EventRecorder(_context.Events);
+            _characters = new CharacterService(_context);
+            _energy = new EnergyService(_context, Energy());
+            _movement = new MovementService(_context, _characters, _energy, Physics());
+
+            // 16 × 4 u of dirt with its top at y = 0; with a wall, bedrock from x = -5 to -4.5 up to y = 2; with a roof,
+            // bedrock from x = 3 to 5 between y = 1.75 and 2.
+            const int width = 64, height = 24;
+            var cells = new TerrainCell[width * height];
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                cells[y * width + x] = wall && (x == 12 || x == 13) || roof && y == 23 && x >= 44 && x < 52
+                    ? TerrainCell.Indestructible
+                    : y < 16 ? TerrainCell.Destructible : TerrainCell.Empty;
+            _mask = new TerrainMask(width, height, 0.25f, new Vector2Data(-8, -4), cells);
+            var ground = new GameObject("Terrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(ground);
+            ground.transform.position = new Vector3(-8, -4, 0);
+            _terrain = new TerrainService(_context, "terrain", _mask);
+            _colliders = ground.AddComponent<TerrainColliderBuilder>();
+            _colliders.Bind(_mask, _terrain.MarkCollidersBuilt, _terrain.MarkCollidersFaulted);
+
+            var prefab = new GameObject("ProjectilePrefab") { layer = LayerMask.NameToLayer("Projectile") };
+            _objects.Add(prefab);
+            prefab.AddComponent<Rigidbody2D>();
+            _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain);
+            _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(), Bounds);
+            WeaponDefinition[] weapons = { SlingshotWeapon() };
+            _inventory = new InventoryService(_context, weapons);
+            _weapons = new WeaponService(_context, _characters, _inventory, _energy, _movement, _projectiles, Physics(),
+                weapons, new[] { SlingshotProjectile() });
+            var random = new System.Random(seed);
+            _environment = new EnvironmentService(_context, _characters, _movement, _combat, _projectiles, _terrain, plan,
+                config ?? EnvironmentConfig.Prototype, Physics(), Bounds, random);
+
+            Goblin(West, -4, TeamId.TeamA);
+            Goblin(East, 4, TeamId.TeamB);
+            for (int i = 0; i < 10; i++) Step();
+
+            if (!match) return;
+            _match = new MatchService(_context, _turn, GameMode.OfflinePractice, _characters, _energy, _movement,
+                _weapons, _projectiles, _terrain, Physics(), random, environment: _environment);
+            _dispatcher = new ActionDispatcher(_context, _movement, _weapons, _match);
+            var config1 = new MatchConfig(MatchFormat.OneVsOne, 1, 2, 50000, 15000, 10000, null, "test");
+            Assert.IsTrue(_match.Start(Trusted(), new MatchSetup(MatchId, config1, "arena", _roster, null)).IsSuccess);
+        }
+
+        private static EnvironmentPlan Plan(PlannedEvent planned, float[] tides = null, Rect[] zones = null)
+            => new EnvironmentPlan(new[] { planned }, tides, zones);
+
+        private void Goblin(ulong actorId, float x, TeamId team)
+        {
+            var root = new GameObject("Goblin " + actorId) { layer = LayerMask.NameToLayer("Player") };
+            _objects.Add(root);
+            root.transform.position = new Vector2(x, 0.61f);
+            var body = root.AddComponent<Rigidbody2D>();
+            body.freezeRotation = true;
+            var shape = new GameObject("Collider") { layer = root.layer };
+            shape.transform.SetParent(root.transform, false);
+            shape.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+            var motor = root.AddComponent<GoblinMotor>();
+            _characters.Register(actorId, Character());
+            _energy.Register(actorId);
+            _movement.Register(actorId, motor, GameplayTestKit.Movement());
+            _combat.Register(actorId, team);
+            _inventory.Register(actorId, new[] { Slingshot });
+            _weapons.Register(actorId);
+            _goblins.Add(motor);
+            _roster.Add(new PlayerState((int)actorId, "user-" + actorId, team, actorId));
+        }
+
+        private void Place(ulong actorId, float x)
+        {
+            _movement.Restore(actorId, new Vector2Data(x, 0.61f), Facing.Right, true);
+            Physics2D.SyncTransforms();
+        }
+
+        private void Shoot(ProjectileDefinition projectile)
+        {
+            _context.Events.BeginOperation();
+            _projectiles.Spawn(West, Slingshot, projectile, new Vector2(-3, 0.61f), new Vector2(10, 0));
+            _context.Events.Commit();
+            for (int i = 0; i < 200 && _projectiles.ActiveCount > 0; i++) Step();
+            Assert.AreEqual(0, _projectiles.ActiveCount);
+        }
+
+        private void StartRound(int round, float wind) => Operation(() =>
+            _environment.StartRound(Trusted("round"), round, new WindState(round, new Vector2Data(wind, 0))));
+
+        private void BeginTurn(int round, int turnInRound) => Operation(() =>
+            _environment.BeginTurn(Trusted("turn"), round, turnInRound));
+
+        private void EndTurn(params ulong[] team) => Operation(() => _environment.EndTurn(Trusted("turn-end"), team));
+
+        private void Operation(Action action)
+        {
+            _context.Events.BeginOperation();
+            action();
+            _context.Events.Commit();
+            _colliders.Rebuild();
+        }
+
+        private void PassTurn()
+        {
+            uint turnId = _turn.TurnId;
+            foreach (ulong actorId in _turn.ActiveActors.ToArray())
+                if (_turn.StatusOf(actorId) == ActorActionStatus.Acting)
+                    Assert.AreEqual(ActionStatus.Accepted, _dispatcher.Dispatch(new CommandContext(MatchId, (int)actorId, actorId, 1),
+                        new EndTurnCommand(MatchId, actorId, turnId, ++_request)).Value.Status);
+            for (int i = 0; i < 2000 && _turn.TurnId == turnId && _match.Status == MatchStatus.Running; i++) Step();
+        }
+
+        private int Health(ulong actorId) => _characters.Read(actorId).CurrentHealth;
+
+        private TerrainCell Cell(float x, float y)
+            => _mask[(int)Math.Floor((x - _mask.Origin.X) / _mask.CellSize), (int)Math.Floor((y - _mask.Origin.Y) / _mask.CellSize)];
+
+        private void Step()
+        {
+            foreach (GoblinMotor goblin in _goblins) _movement.Step(goblin, Dt);
+            foreach (ProjectileBody body in Object.FindObjectsByType<ProjectileBody>(FindObjectsSortMode.None))
+                _projectiles.Step(body, Dt);
+            _colliders.Rebuild();
+            Physics2D.Simulate(Dt);
+            _clock.NowMs += (long)(Dt * 1000);
+            _match?.Tick();
+        }
+    }
+}

@@ -44,7 +44,8 @@ namespace ScrappyGoblins.Online.Networking
             ActorActionChanged = 13,
             WindChanged = 14,
             InventoryChanged = 15,
-            LootCollected = 16
+            LootCollected = 16,
+            EnvironmentStrike = 17
         }
 
         public static byte[] EncodeStateBaseline(StateBaselineMessage message)
@@ -824,6 +825,11 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)EventKind.WindChanged);
                     WriteWind(writer, e.Wind);
                     break;
+                case EnvironmentStrikeEvent e:
+                    writer.Write((byte)EventKind.EnvironmentStrike);
+                    writer.Write((byte)e.Kind);
+                    WriteVector2(writer, e.Position);
+                    break;
                 default:
                     throw new NotSupportedException($"No wire layout for {value.GetType().Name}.");
             }
@@ -834,7 +840,7 @@ namespace ScrappyGoblins.Online.Networking
             string matchId = ReadRequiredId(reader);
             ulong eventId = reader.ReadUInt64();
             ulong matchRevision = reader.ReadUInt64();
-            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.LootCollected);
+            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.EnvironmentStrike);
             switch (kind)
             {
                 case EventKind.HealthChanged:
@@ -882,6 +888,10 @@ namespace ScrappyGoblins.Online.Networking
                     return new LootCollectedEvent(matchId, eventId, matchRevision, actorId, lootId,
                         string.IsNullOrEmpty(weaponId) ? null : weaponId, materials);
                 }
+                case EventKind.EnvironmentStrike:
+                    return new EnvironmentStrikeEvent(matchId, eventId, matchRevision,
+                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.Water),
+                        ReadVector2(reader));
                 default:
                     throw new InvalidDataException($"Unknown event kind {kind}.");
             }
