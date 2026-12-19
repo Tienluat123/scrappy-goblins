@@ -580,6 +580,24 @@ namespace ScrappyGoblins.Tests.EditMode
                     mask.CellSize, mask.Origin, mask.CopyCells());
                 return true;
             }
+
+            public bool TryComputeTerrainChecksum(string terrainId, out ulong revision, out uint checksum)
+            {
+                revision = 0;
+                checksum = 0;
+                if (!_terrains.TryGetValue(terrainId, out TerrainMask mask)) return false;
+                revision = TerrainRevisions[terrainId];
+                checksum = mask.ComputeChecksum();
+                return true;
+            }
+
+            public bool TryReadTerrainCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> history)
+            {
+                history = null;
+                if (!_terrains.ContainsKey(terrainId)) return false;
+                history = Array.Empty<TerrainCarve>();
+                return true;
+            }
         }
     }
 }

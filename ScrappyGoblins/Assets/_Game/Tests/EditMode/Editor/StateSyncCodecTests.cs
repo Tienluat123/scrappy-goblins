@@ -38,10 +38,15 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(ResolutionStatus.Pending, decoded.Resolution.Status);
             Assert.AreEqual(MatchOutcome.Winner, decoded.Result.Outcome);
             Assert.AreEqual(TeamId.TeamA, decoded.Result.WinnerTeamId);
+            Assert.IsTrue(decoded.WaterLevel.IsActive);
+            Assert.AreEqual(-3.25f, decoded.WaterLevel.CurrentLevelY, 1e-5f);
+            Assert.AreEqual(-1.75f, decoded.WaterLevel.WarningNextLevelY.Value, 1e-5f);
+            Assert.AreEqual(4, decoded.WaterLevel.NextRiseRound.Value);
+            Assert.AreEqual(3ul, decoded.WaterLevel.Revision);
         }
 
         [Test]
-        public void StateDelta_RoundTripsAllFourteenEventTypes()
+        public void StateDelta_RoundTripsAllFifteenEventTypes()
         {
             var baseMsg = SampleBaseline();
             var events = new ConfirmedGameplayEvent[]
@@ -59,13 +64,15 @@ namespace ScrappyGoblins.Tests.EditMode
                 new TurnEndedEvent(Match, 11, 2, 4, TeamId.TeamB),
                 new PhaseChangedEvent(Match, 12, 2, 4, TeamId.TeamB, TurnPhase.ActTogether, TurnPhase.Resolve),
                 new ActorActionChangedEvent(Match, 13, 2, 4, new ActorActionState(10, ActorActionStatus.Finished)),
-                new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0)))
+                new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0))),
+                new WaterLevelChangedEvent(Match, 15, 2, new WaterLevelState(true, -2.5f, -1.0f, 5, 4))
             };
 
             var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
                 baseMsg.Match, baseMsg.Turn, baseMsg.Players, baseMsg.VisibleCharacters, baseMsg.Movement,
                 baseMsg.PermittedEnergy, baseMsg.OwnInventory, baseMsg.OwnWeaponSelection, baseMsg.OwnCharge,
-                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events);
+                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events,
+                baseMsg.WaterLevel);
 
             byte[] encoded = StateSyncCodec.EncodeStateDelta(delta);
             Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encoded, out StateDeltaMessage decoded, out string error), error);
@@ -78,6 +85,12 @@ namespace ScrappyGoblins.Tests.EditMode
             }
             Assert.AreEqual(85.25, ((EnergyChangedEvent)decoded.Events[1]).Current.Value, 1e-9);
             Assert.AreEqual(0.8f, ((TerrainChangedEvent)decoded.Events[3]).Carve.Radius, 1e-5f);
+            WaterLevelState decodedEventWater = ((WaterLevelChangedEvent)decoded.Events[14]).WaterLevel;
+            Assert.AreEqual(-2.5f, decodedEventWater.CurrentLevelY, 1e-5f);
+            Assert.AreEqual(-1.0f, decodedEventWater.WarningNextLevelY.Value, 1e-5f);
+            Assert.AreEqual(5, decodedEventWater.NextRiseRound.Value);
+            Assert.AreEqual(4ul, decodedEventWater.Revision);
+            Assert.AreEqual(baseMsg.WaterLevel, decoded.WaterLevel);
         }
 
         [Test]
@@ -90,10 +103,15 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(120ul, dMotion.ServerTick);
             Assert.AreEqual(5ul, dMotion.Projectiles[0].ProjectileId);
 
-            var tDelta = new TerrainDeltaMessage(Match, "main", 4, 5, new TerrainCarve(new Vector2Data(2, -1), 1.5f));
+            var tDelta = new TerrainDeltaMessage(Match, "main", 4, 5, new TerrainCarve(new Vector2Data(2, -1), 1.5f), 0x1234ABCDu);
             Assert.IsTrue(StateSyncCodec.TryDecodeTerrainDelta(StateSyncCodec.EncodeTerrainDelta(tDelta), out var dDelta, out string tdErr), tdErr);
             Assert.AreEqual(4ul, dDelta.BaseRevision);
             Assert.AreEqual(5ul, dDelta.TerrainRevision);
+            Assert.AreEqual(0x1234ABCDu, dDelta.PostCarveChecksum.Value);
+
+            var tDeltaNoHash = new TerrainDeltaMessage(Match, "main", 5, 6, new TerrainCarve(new Vector2Data(1, 0), 0.75f));
+            Assert.IsTrue(StateSyncCodec.TryDecodeTerrainDelta(StateSyncCodec.EncodeTerrainDelta(tDeltaNoHash), out var dDeltaNoHash, out string tdErr2), tdErr2);
+            Assert.IsFalse(dDeltaNoHash.PostCarveChecksum.HasValue);
 
             var req = new BaselineRequestMessage(Match, BaselineRequestKind.Terrain, "main", 3);
             Assert.IsTrue(StateSyncCodec.TryDecodeBaselineRequest(StateSyncCodec.EncodeBaselineRequest(req), out var dReq, out string rErr), rErr);
@@ -134,6 +152,18 @@ namespace ScrappyGoblins.Tests.EditMode
             byte[] oversized = new byte[StateSyncCodec.MaxBaselineRequestBytes + 1];
             oversized[0] = StateSyncCodec.WireVersion;
             Assert.IsFalse(StateSyncCodec.TryDecodeBaselineRequest(oversized, out _, out _));
+
+            byte[] badWater = StateSyncCodec.EncodeStateBaseline(SampleBaseline());
+            // Last 8 bytes are Revision (ulong); the 4 bytes immediately before are NextRiseRound (int = 4).
+            int nextRiseRoundOffset = badWater.Length - sizeof(ulong) - sizeof(int);
+            Buffer.BlockCopy(BitConverter.GetBytes(0), 0, badWater, nextRiseRoundOffset, sizeof(int));
+            Assert.IsFalse(StateSyncCodec.TryDecodeStateBaseline(badWater, out _, out _));
+
+            byte[] nanWater = StateSyncCodec.EncodeStateBaseline(SampleBaseline());
+            // CurrentLevelY sits right after IsActive (bool) before hasWarning(bool)+warning(float)+hasRound(bool)+round(int)+rev(ulong).
+            int currentLevelOffset = nanWater.Length - sizeof(ulong) - sizeof(int) - sizeof(bool) - sizeof(float) - sizeof(bool) - sizeof(float);
+            Buffer.BlockCopy(BitConverter.GetBytes(float.NaN), 0, nanWater, currentLevelOffset, sizeof(float));
+            Assert.IsFalse(StateSyncCodec.TryDecodeStateBaseline(nanWater, out _, out _));
         }
 
         private static StateBaselineMessage SampleBaseline()
@@ -155,9 +185,10 @@ namespace ScrappyGoblins.Tests.EditMode
                 new[] { new TerrainProgress("main", 5, 4, TerrainProgressStatus.Pending) }, 60000, ResolutionStatus.Pending);
             var result = new MatchResult(Match, MatchOutcome.Winner, TeamId.TeamA, MatchTerminationReason.TeamEliminated,
                 players, new[] { new TeamHealthScore(TeamId.TeamA, 90, 100) });
+            var water = new WaterLevelState(true, -3.25f, -1.75f, 4, 3);
 
             return new StateBaselineMessage(Match, 12, 44, true, match, turn, players, chars, moves, energy,
-                inv, sel, chg, proj, terr, wind, res, result);
+                inv, sel, chg, proj, terr, wind, res, result, water);
         }
     }
 }

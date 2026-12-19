@@ -48,5 +48,23 @@ namespace ScrappyGoblins.Bootstrap
                 mask.CellSize, mask.Origin, mask.CopyCells());
             return true;
         }
+
+        public bool TryComputeTerrainChecksum(string terrainId, out ulong revision, out uint checksum)
+        {
+            revision = 0;
+            checksum = 0;
+            if (_terrain == null || terrainId != _terrain.TerrainId) return false;
+            revision = _terrain.Revision;
+            checksum = _terrain.Mask.ComputeChecksum();
+            return true;
+        }
+
+        public bool TryReadTerrainCarveHistory(string terrainId, out IReadOnlyList<TerrainCarve> history)
+        {
+            history = null;
+            if (_terrain == null || terrainId != _terrain.TerrainId) return false;
+            history = _terrain.CarveHistory;
+            return true;
+        }
     }
 }

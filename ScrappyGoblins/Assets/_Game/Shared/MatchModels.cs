@@ -128,11 +128,13 @@ namespace ScrappyGoblins.Shared
         public WindState Wind { get; }
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
+        public WaterLevelState WaterLevel { get; }
         public GameStateSnapshot(MatchState match, TurnState turn, IEnumerable<PlayerState> players,
             IEnumerable<CharacterState> characters, IEnumerable<MovementState> movement,
             IEnumerable<EnergyState> energy, IEnumerable<InventoryState> inventories,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result)
+            WindState wind, ResolutionState resolution, MatchResult result,
+            WaterLevelState waterLevel = default)
         {
             Match = match ?? throw new ArgumentNullException(nameof(match));
             Turn = turn;
@@ -146,6 +148,7 @@ namespace ScrappyGoblins.Shared
             Wind = wind;
             Resolution = resolution;
             Result = result;
+            WaterLevel = waterLevel;
         }
     }
 
@@ -167,11 +170,13 @@ namespace ScrappyGoblins.Shared
         public WindState Wind { get; }
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
+        public WaterLevelState WaterLevel { get; }
         public MatchReadModel(ulong matchRevision, ulong serverTick, bool isReady, MatchState match,
             TurnState turn, IEnumerable<PlayerState> players, IEnumerable<CharacterState> visibleCharacters,
             IEnumerable<EnergyState> permittedEnergy, InventoryState ownInventory,
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge, WindState wind,
-            ResolutionState resolution, MatchResult result)
+            ResolutionState resolution, MatchResult result,
+            WaterLevelState waterLevel = default)
         {
             MatchRevision = matchRevision;
             ServerTick = serverTick;
@@ -187,6 +192,7 @@ namespace ScrappyGoblins.Shared
             Wind = wind;
             Resolution = resolution;
             Result = result;
+            WaterLevel = waterLevel;
         }
     }
 }

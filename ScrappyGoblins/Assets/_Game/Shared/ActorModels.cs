@@ -202,4 +202,55 @@ namespace ScrappyGoblins.Shared
         public WindState(int roundNumber, Vector2Data acceleration)
         { RoundNumber = roundNumber; Acceleration = acceleration; }
     }
+
+    /// <summary>Authoritative water level state for rising-tide arenas (NET-007 / #50).</summary>
+    public readonly struct WaterLevelState : IEquatable<WaterLevelState>
+    {
+        public static WaterLevelState Inactive => default;
+
+        public bool IsActive { get; }
+        public float CurrentLevelY { get; }
+        public float? WarningNextLevelY { get; }
+        public int? NextRiseRound { get; }
+        public ulong Revision { get; }
+
+        public WaterLevelState(bool isActive, float currentLevelY, float? warningNextLevelY = null,
+            int? nextRiseRound = null, ulong revision = 0)
+        {
+            ContractGuard.Finite(currentLevelY, nameof(currentLevelY));
+            if (warningNextLevelY.HasValue) ContractGuard.Finite(warningNextLevelY.Value, nameof(warningNextLevelY));
+            if (nextRiseRound.HasValue && nextRiseRound.Value < 1)
+                throw new ArgumentOutOfRangeException(nameof(nextRiseRound));
+            IsActive = isActive;
+            CurrentLevelY = currentLevelY;
+            WarningNextLevelY = warningNextLevelY;
+            NextRiseRound = nextRiseRound;
+            Revision = revision;
+        }
+
+        public bool Equals(WaterLevelState other)
+            => IsActive == other.IsActive
+               && CurrentLevelY.Equals(other.CurrentLevelY)
+               && Nullable.Equals(WarningNextLevelY, other.WarningNextLevelY)
+               && Nullable.Equals(NextRiseRound, other.NextRiseRound)
+               && Revision == other.Revision;
+
+        public override bool Equals(object obj) => obj is WaterLevelState other && Equals(other);
+
+        public override int GetHashCode()
+        {
+            unchecked
+            {
+                int hash = IsActive ? 17 : 0;
+                hash = (hash * 397) ^ CurrentLevelY.GetHashCode();
+                hash = (hash * 397) ^ WarningNextLevelY.GetHashCode();
+                hash = (hash * 397) ^ NextRiseRound.GetHashCode();
+                hash = (hash * 397) ^ Revision.GetHashCode();
+                return hash;
+            }
+        }
+
+        public static bool operator ==(WaterLevelState left, WaterLevelState right) => left.Equals(right);
+        public static bool operator !=(WaterLevelState left, WaterLevelState right) => !left.Equals(right);
+    }
 }

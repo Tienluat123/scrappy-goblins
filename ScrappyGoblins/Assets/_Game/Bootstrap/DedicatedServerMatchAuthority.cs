@@ -31,6 +31,7 @@ namespace ScrappyGoblins.Bootstrap
         public AuthorityStateSyncSource SyncSource { get; }
         public MatchService Match { get; }
         public TerrainService Terrain { get; }
+        public WaterLevelService WaterLevel { get; }
         public ActionDispatcher Dispatcher { get; }
 
         public DedicatedServerMatchAuthority(
@@ -46,7 +47,9 @@ namespace ScrappyGoblins.Bootstrap
             string defaultCharacterId = FirstPlayableIds.Tinkerer,
             System.Random random = null,
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
-            float blastScale = 1)
+            float blastScale = 1,
+            WaterLevelState initialWaterLevel = default,
+            IWaterLevelSource waterLevelSource = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -104,8 +107,9 @@ namespace ScrappyGoblins.Bootstrap
                     projectiles, Terrain, data.Physics, random ?? new System.Random());
                 Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match);
 
+                WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
-                    viewerActorId: 0, terrain: Terrain);
+                    viewerActorId: 0, terrain: Terrain, waterLevel: waterLevelSource ?? WaterLevel);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
             }

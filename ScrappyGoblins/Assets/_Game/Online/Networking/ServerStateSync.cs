@@ -122,9 +122,15 @@ namespace ScrappyGoblins.Online.Networking
             {
                 if (value is TerrainChangedEvent terrainEvent)
                 {
+                    uint? postCarveChecksum = null;
+                    if (_source.TryComputeTerrainChecksum(terrainEvent.TerrainId, out ulong currentRev, out uint checksum)
+                        && currentRev == terrainEvent.TerrainRevision)
+                    {
+                        postCarveChecksum = checksum;
+                    }
                     var delta = new TerrainDeltaMessage(_source.MatchId, terrainEvent.TerrainId,
                         terrainEvent.TerrainRevision > 0 ? terrainEvent.TerrainRevision - 1 : 0,
-                        terrainEvent.TerrainRevision, terrainEvent.Carve);
+                        terrainEvent.TerrainRevision, terrainEvent.Carve, postCarveChecksum);
                     byte[] bytes = StateSyncCodec.EncodeTerrainDelta(delta);
                     foreach (Recipient recipient in _recipients.Values)
                     {
@@ -235,7 +241,8 @@ namespace ScrappyGoblins.Online.Networking
                     hud.Wind,
                     hud.Resolution,
                     hud.Result,
-                    recipient.DrainEvents());
+                    recipient.DrainEvents(),
+                    hud.WaterLevel);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
                 _send(recipient.ClientId, StateSyncCodec.StateDeltaMessageName, payload, StateSyncChannel.ReliableState);
@@ -292,7 +299,8 @@ namespace ScrappyGoblins.Online.Networking
                 snapshot.Terrain,
                 hud.Wind,
                 hud.Resolution,
-                hud.Result);
+                hud.Result,
+                hud.WaterLevel);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);
             _send(recipient.ClientId, StateSyncCodec.StateBaselineMessageName, payload, StateSyncChannel.ReliableState);

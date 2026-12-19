@@ -91,7 +91,7 @@ namespace ScrappyGoblins.Online.Networking
             {
                 writer.WriteValueSafe(payload);
                 _networkManager.CustomMessagingManager.SendNamedMessage(
-                    SessionAssignmentCodec.MessageName, clientId, writer, NetworkDelivery.ReliableSequenced);
+                    SessionAssignmentCodec.MessageName, clientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
             }
         }
     }

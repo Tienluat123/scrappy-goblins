@@ -29,6 +29,7 @@ namespace ScrappyGoblins.Online.Networking
         private ChargeState _ownCharge;
         private IReadOnlyList<TerrainState> _terrainStates = Array.Empty<TerrainState>();
         private WindState _wind;
+        private WaterLevelState _waterLevel;
         private ResolutionState _resolution;
         private MatchResult _result;
 
@@ -39,12 +40,14 @@ namespace ScrappyGoblins.Online.Networking
         public ulong MatchRevision { get; private set; }
         public ulong LastServerTick { get; private set; }
         public ClientTerrainReplica Terrain { get; }
+        public WaterLevelState WaterLevel => _waterLevel;
 
         public event Action StateChanged;
         public event Action<ConfirmedGameplayEvent> EventReceived;
         public event Action<BaselineRequestMessage> BaselineRequested;
         public event Action<ProjectileState> ProjectileAdded;
         public event Action<ulong> ProjectileRemoved;
+        public event Action<WaterLevelState> WaterLevelChanged;
 
         public ClientStateReplica(string matchId, ulong localActorId)
         {
@@ -80,7 +83,8 @@ namespace ScrappyGoblins.Online.Networking
                 Terrain.ReadStates().Count > 0 ? Terrain.ReadStates() : _terrainStates,
                 _wind,
                 _resolution,
-                _result));
+                _result,
+                _waterLevel));
         }
 
         public OperationResult<MatchReadModel> ReadHud()
@@ -102,7 +106,8 @@ namespace ScrappyGoblins.Online.Networking
                 _ownCharge,
                 _wind,
                 _resolution,
-                _result));
+                _result,
+                _waterLevel));
         }
 
         public void ApplyBaseline(StateBaselineMessage message)
@@ -113,7 +118,7 @@ namespace ScrappyGoblins.Online.Networking
             ApplyStateCore(message.MatchRevision, message.ServerTick, message.IsReady, message.Match, message.Turn,
                 message.Players, message.VisibleCharacters, message.Movement, message.PermittedEnergy,
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
-                message.Terrain, message.Wind, message.Resolution, message.Result);
+                message.Terrain, message.Wind, message.Resolution, message.Result, message.WaterLevel);
 
             HasBaseline = true;
             NotifyStateChanged();
@@ -133,7 +138,7 @@ namespace ScrappyGoblins.Online.Networking
             ApplyStateCore(message.MatchRevision, message.ServerTick, message.IsReady, message.Match, message.Turn,
                 message.Players, message.VisibleCharacters, message.Movement, message.PermittedEnergy,
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
-                message.Terrain, message.Wind, message.Resolution, message.Result);
+                message.Terrain, message.Wind, message.Resolution, message.Result, message.WaterLevel);
 
             IReadOnlyList<ConfirmedGameplayEvent> events = message.Events;
             for (int i = 0; i < events.Count; i++)
@@ -182,6 +187,7 @@ namespace ScrappyGoblins.Online.Networking
             BaselineRequested = null;
             ProjectileAdded = null;
             ProjectileRemoved = null;
+            WaterLevelChanged = null;
             _projectiles.Clear();
             _seenEventIds.Clear();
         }
@@ -191,7 +197,7 @@ namespace ScrappyGoblins.Online.Networking
             IReadOnlyList<MovementState> movement, IReadOnlyList<EnergyState> permittedEnergy,
             InventoryState ownInventory, WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IReadOnlyList<ProjectileState> projectiles, IReadOnlyList<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result)
+            WindState wind, ResolutionState resolution, MatchResult result, WaterLevelState waterLevel)
         {
             bool acceptMotion = !HasBaseline || serverTick >= _lastMotionTick;
             MatchRevision = matchRevision;
@@ -213,11 +219,16 @@ namespace ScrappyGoblins.Online.Networking
             _resolution = resolution;
             if (_result == null && result != null) _result = result;
 
+            bool waterChanged = !waterLevel.Equals(_waterLevel);
+            _waterLevel = waterLevel;
+
             ReconcileProjectiles(projectiles, acceptMotion);
             for (int i = 0; i < _terrainStates.Count; i++)
             {
                 Terrain.EnsureTerrainExpected(_terrainStates[i].TerrainId, _terrainStates[i].Revision);
             }
+
+            if (waterChanged) WaterLevelChanged?.Invoke(_waterLevel);
         }
 
         private void ReconcileProjectiles(IReadOnlyList<ProjectileState> incoming, bool acceptMotion)
