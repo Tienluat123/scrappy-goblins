@@ -66,6 +66,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             _loot?.Dispose();
             foreach (GameObject value in _objects) Object.DestroyImmediate(value);
+            _objects.Clear();
             Physics2D.simulationMode = _previousMode;
         }
 
