@@ -316,6 +316,8 @@ namespace ScrappyGoblins.Shared
         public string TerrainId { get; }
         public IReadOnlyList<TerrainCarve> TerrainCarves { get; }
         public IReadOnlyList<GoblinCheckpointData> Goblins { get; }
+        /// <summary>Every piece of loot on the map, buried ones included; null in a save from before loot existed.</summary>
+        public IReadOnlyList<LootState> Loot { get; }
 
         public MatchCheckpointData(
             string matchId,
@@ -329,7 +331,8 @@ namespace ScrappyGoblins.Shared
             WindState wind,
             string terrainId,
             IEnumerable<TerrainCarve> terrainCarves,
-            IEnumerable<GoblinCheckpointData> goblins)
+            IEnumerable<GoblinCheckpointData> goblins,
+            IEnumerable<LootState> loot = null)
         {
             if (roundNumber < 1) throw new ArgumentOutOfRangeException(nameof(roundNumber));
             if (turnInRound < 1) throw new ArgumentOutOfRangeException(nameof(turnInRound));
@@ -348,6 +351,7 @@ namespace ScrappyGoblins.Shared
             TerrainId = ContractGuard.Id(terrainId, nameof(terrainId));
             TerrainCarves = ContractGuard.Copy(terrainCarves);
             Goblins = ContractGuard.Copy(goblins);
+            Loot = loot != null ? ContractGuard.Copy(loot) : null;
         }
     }
 }

@@ -8,8 +8,10 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
+using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Online.Auth;
 using ScrappyGoblins.Online.Economy;
+using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Online.Persistence;
 using ScrappyGoblins.Shared;
 
@@ -215,6 +217,30 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsTrue(conflictReceipt.IsConflict);
             Assert.AreEqual(400, backend.GetCoins("alice"));
             Assert.AreEqual(320, backend.GetCoins("bob"));
+        }
+
+        [Test]
+        public void ShouldEnableServerEconomy_FailsClosedWithoutAdmissionKey()
+        {
+            Assert.IsFalse(OnlineArenaInstaller.ShouldEnableServerEconomy("", "", out string noKeyError));
+            Assert.IsEmpty(noKeyError);
+
+            Assert.IsFalse(OnlineArenaInstaller.ShouldEnableServerEconomy("http-key", "", out string missingAdmissionError));
+            Assert.IsNotEmpty(missingAdmissionError);
+
+            Assert.IsTrue(OnlineArenaInstaller.ShouldEnableServerEconomy("http-key", "admission-key", out string okError));
+            Assert.IsEmpty(okError);
+        }
+
+        [Test]
+        public void MatchRoster_IsActorConnected_TracksAdmitAndRelease()
+        {
+            var roster = new MatchRoster("m-conn", MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TryAdmit(10, out SessionAssignment seat1, out _, "user-1", TeamId.TeamA, FirstPlayableIds.Tinkerer));
+            Assert.IsTrue(roster.IsActorConnected(seat1.ActorId));
+
+            Assert.IsTrue(roster.Release(10, out _));
+            Assert.IsFalse(roster.IsActorConnected(seat1.ActorId));
         }
 
         private sealed class FakeSessionProvider : INakamaSessionProvider

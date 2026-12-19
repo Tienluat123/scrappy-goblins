@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Shared;
@@ -38,10 +39,23 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(ResolutionStatus.Pending, decoded.Resolution.Status);
             Assert.AreEqual(MatchOutcome.Winner, decoded.Result.Outcome);
             Assert.AreEqual(TeamId.TeamA, decoded.Result.WinnerTeamId);
+            Assert.AreEqual(3, decoded.Loot.Count);
+            LootState loot = decoded.Loot[0];
+            Assert.AreEqual(5UL, loot.LootId);
+            Assert.AreEqual(-1.5f, loot.Position.X, 1e-5f);
+            Assert.AreEqual(MaterialIds.MetalScrap, loot.Materials.Single().MaterialId);
+            Assert.AreEqual(2, loot.Materials.Single().Quantity);
+            Assert.IsTrue(loot.Buried);
+            Assert.IsNull(loot.WeaponId);
+            Assert.AreEqual(LootKind.Weapon, decoded.Loot[1].Kind);
+            Assert.AreEqual("glue-bomb", decoded.Loot[1].WeaponId);
+            Assert.AreEqual(LootKind.GoldChest, decoded.Loot[2].Kind);
+            Assert.IsTrue(decoded.Loot[2].Opened);
+            Assert.AreEqual(-12.5f, decoded.Loot[2].Tilt, 1e-5f);
         }
 
         [Test]
-        public void StateDelta_RoundTripsAllFourteenEventTypes()
+        public void StateDelta_RoundTripsEveryEventType()
         {
             var baseMsg = SampleBaseline();
             var events = new ConfirmedGameplayEvent[]
@@ -59,13 +73,15 @@ namespace ScrappyGoblins.Tests.EditMode
                 new TurnEndedEvent(Match, 11, 2, 4, TeamId.TeamB),
                 new PhaseChangedEvent(Match, 12, 2, 4, TeamId.TeamB, TurnPhase.ActTogether, TurnPhase.Resolve),
                 new ActorActionChangedEvent(Match, 13, 2, 4, new ActorActionState(10, ActorActionStatus.Finished)),
-                new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0)))
+                new WindChangedEvent(Match, 14, 2, new WindState(2, new Vector2Data(1.25f, 0))),
+                new InventoryChangedEvent(Match, 15, 2, 10, 3),
+                new LootCollectedEvent(Match, 16, 2, 10, 5, "glue-bomb", new[] { new MaterialStack(MaterialIds.Rubber, 3) })
             };
 
             var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
                 baseMsg.Match, baseMsg.Turn, baseMsg.Players, baseMsg.VisibleCharacters, baseMsg.Movement,
                 baseMsg.PermittedEnergy, baseMsg.OwnInventory, baseMsg.OwnWeaponSelection, baseMsg.OwnCharge,
-                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events);
+                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events, baseMsg.Loot);
 
             byte[] encoded = StateSyncCodec.EncodeStateDelta(delta);
             Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encoded, out StateDeltaMessage decoded, out string error), error);
@@ -78,6 +94,11 @@ namespace ScrappyGoblins.Tests.EditMode
             }
             Assert.AreEqual(85.25, ((EnergyChangedEvent)decoded.Events[1]).Current.Value, 1e-9);
             Assert.AreEqual(0.8f, ((TerrainChangedEvent)decoded.Events[3]).Carve.Radius, 1e-5f);
+            var taken = (LootCollectedEvent)decoded.Events[15];
+            Assert.AreEqual(5UL, taken.LootId);
+            Assert.AreEqual("glue-bomb", taken.WeaponId);
+            Assert.AreEqual((MaterialIds.Rubber, 3), (taken.Materials.Single().MaterialId, taken.Materials.Single().Quantity));
+            Assert.AreEqual(3UL, ((InventoryChangedEvent)decoded.Events[14]).Revision);
         }
 
         [Test]
@@ -157,7 +178,14 @@ namespace ScrappyGoblins.Tests.EditMode
                 players, new[] { new TeamHealthScore(TeamId.TeamA, 90, 100) });
 
             return new StateBaselineMessage(Match, 12, 44, true, match, turn, players, chars, moves, energy,
-                inv, sel, chg, proj, terr, wind, res, result);
+                inv, sel, chg, proj, terr, wind, res, result,
+                new[]
+                {
+                    new LootState(5, LootKind.MaterialPack, new Vector2Data(-1.5f, 0.25f),
+                        new[] { new MaterialStack(MaterialIds.MetalScrap, 2) }, buried: true),
+                    new LootState(6, LootKind.Weapon, new Vector2Data(2, 0), Array.Empty<MaterialStack>(), weaponId: "glue-bomb"),
+                    new LootState(7, LootKind.GoldChest, new Vector2Data(0, 0), Array.Empty<MaterialStack>(), opened: true, tilt: -12.5f)
+                });
         }
     }
 }

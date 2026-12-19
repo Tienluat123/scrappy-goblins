@@ -226,6 +226,9 @@ namespace ScrappyGoblins.Presentation.UI
             for (int i = 0; i < cards.Count; i++) cards[i].gameObject.SetActive(i < count);
         }
 
+        /// <summary>The name players see for a material or weapon, as on its card.</summary>
+        public string TitleOf(string itemId) => Look(itemId).Title;
+
         private ItemLook Look(string itemId)
         {
             foreach (ItemLook look in _looks)

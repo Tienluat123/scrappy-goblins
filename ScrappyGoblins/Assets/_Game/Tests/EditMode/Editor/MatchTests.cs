@@ -9,6 +9,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -39,6 +40,7 @@ namespace ScrappyGoblins.Tests.EditMode
         private TerrainColliderBuilder _colliders;
         private CombatService _combat;
         private ProjectileService _projectiles;
+        private InventoryService _inventory;
         private WeaponService _weapons;
         private TurnService _turn;
         private MatchService _match;
@@ -473,9 +475,10 @@ namespace ScrappyGoblins.Tests.EditMode
             _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain);
             _projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(),
                 new Rect(-8, -6, 16, 12));
-            _weapons = new WeaponService(_context, _characters, _energy, _movement, _projectiles, Physics(),
-                new[] { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() },
-                new[] { SlingshotProjectile(), ScrapBombProjectile() },
+            WeaponDefinition[] weapons = { SlingshotWeapon(), ScrapBombWeapon(), ShovelWeapon() };
+            _inventory = new InventoryService(_context, weapons);
+            _weapons = new WeaponService(_context, _characters, _inventory, _energy, _movement, _projectiles, Physics(),
+                weapons, new[] { SlingshotProjectile(), ScrapBombProjectile() },
                 new DigService(_context, _characters, _energy, _movement, _terrain, Physics()));
 
             Goblin(1, -6, TeamId.TeamA, 100);
@@ -522,7 +525,8 @@ namespace ScrappyGoblins.Tests.EditMode
             _energy.Register(actorId);
             _movement.Register(actorId, motor, GameplayTestKit.Movement());
             _combat.Register(actorId, team);
-            _weapons.Register(actorId, new[] { Slingshot, ScrapBomb, Shovel });
+            _inventory.Register(actorId, new[] { Slingshot, ScrapBomb, Shovel });
+            _weapons.Register(actorId);
             _goblins.Add(motor);
             _roster.Add(new PlayerState((int)actorId, "user-" + actorId, team, actorId));
         }

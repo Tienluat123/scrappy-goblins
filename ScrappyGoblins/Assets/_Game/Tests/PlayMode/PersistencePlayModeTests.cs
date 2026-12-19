@@ -63,7 +63,8 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
         public IEnumerator OfflinePractice_SaveCheckpointAndResume_RestoresTerrainHealthPositionsRoundAndWind()
         {
             MatchSessionManager session = MatchSessionManager.EnsureInstance();
-            Assert.IsTrue(session.StartOfflinePractice(MatchFormat.OneVsOne));
+            string[] heroes = { FirstPlayableIds.Bruiser, FirstPlayableIds.Sneak };
+            Assert.IsTrue(session.StartOfflinePractice(MatchFormat.OneVsOne, heroes));
 
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 "Assets/_Game/Scenes/Arenas/Arena_Prototype.unity",
@@ -74,6 +75,8 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
             Assert.IsNotNull(installer?.Match);
             Assert.IsTrue(PersistentDataHost.Current.HasOfflineCheckpoint(), "Round 1 turn 1 must auto-save a checkpoint.");
             LocalHotseatMatch match = installer.Match;
+            for (int i = 0; i < heroes.Length; i++)
+                Assert.AreEqual(heroes[i], match.Characters.Read(match.Seats[i].Player.ActorId).CharacterId, $"Seat {i + 1} plays its own hero.");
             for (int i = 0; i < 60; i++) yield return new WaitForFixedUpdate();
 
             LocalSeat activeSeat = installer.Client.Controlled;
@@ -141,6 +144,8 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
             Assert.AreEqual(expectedTeam, resumed.Turn.ActiveTeam);
             Assert.AreEqual(expectedWindX, resumed.Match.Wind.Acceleration.X, 0.0001f);
             Assert.AreEqual(FirstPlayableIds.ScrapBomb, resumed.Weapons.ReadSelection(activeActor).SelectedWeaponId);
+            for (int i = 0; i < heroes.Length; i++)
+                Assert.AreEqual(heroes[i], resumed.Characters.Read(resumed.Seats[i].Player.ActorId).CharacterId, $"Seat {i + 1} keeps its hero after a restart.");
         }
 
         [UnityTest]

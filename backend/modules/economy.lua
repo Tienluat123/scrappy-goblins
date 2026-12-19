@@ -396,18 +396,46 @@ local function rpc_economy_submit_match_result(context, payload)
         recordedAtUnix = os.time()
     }
 
-    local ok_write = pcall(nk.storage_write, {
-        {
-            collection = COLLECTION_MATCH_RESULTS,
-            key = match_id,
-            value = record,
-            version = "*",
-            permission_read = 0,
-            permission_write = 0
-        }
-    })
-    if not ok_write then
-        -- Concurrent duplicate submission won the create-only write; inspect stored receipt.
+    local receipt_write = {
+        collection = COLLECTION_MATCH_RESULTS,
+        key = match_id,
+        value = record,
+        version = "*",
+        permission_read = 0,
+        permission_write = 0
+    }
+
+    -- Write the receipt and every Coin grant in a single atomic storage_write call so a
+    -- profile failure never strands a match as "duplicate" without granting Coins.
+    for _ = 1, MAX_OPTIMISTIC_RETRIES do
+        local writes = { receipt_write }
+        for uid, amount in pairs(grants) do
+            if amount > 0 then
+                local profile, version = read_profile(uid)
+                profile.coins = profile.coins + amount
+                writes[#writes + 1] = {
+                    collection = COLLECTION_ECONOMY,
+                    key = KEY_PROFILE,
+                    user_id = uid,
+                    value = profile,
+                    version = version,
+                    permission_read = 0,
+                    permission_write = 0
+                }
+            end
+        end
+
+        local ok_write = pcall(nk.storage_write, writes)
+        if ok_write then
+            return nk.json_encode({
+                error = "Ok",
+                duplicate = false,
+                matchId = match_id,
+                grants = grants
+            })
+        end
+
+        -- Check if a concurrent duplicate submission won the create-only receipt write.
         local ok_re, re_objs = pcall(nk.storage_read, {
             { collection = COLLECTION_MATCH_RESULTS, key = match_id }
         })
@@ -423,24 +451,9 @@ local function rpc_economy_submit_match_result(context, payload)
             end
             return nk.json_encode({ error = "Conflict", matchId = match_id })
         end
-        return nk.json_encode({ error = "Unavailable", matchId = match_id })
     end
 
-    for uid, amount in pairs(grants) do
-        if amount > 0 then
-            update_profile_with_retry(uid, function(p)
-                p.coins = p.coins + amount
-                return true, "Ok", nil
-            end)
-        end
-    end
-
-    return nk.json_encode({
-        error = "Ok",
-        duplicate = false,
-        matchId = match_id,
-        grants = grants
-    })
+    return nk.json_encode({ error = "Unavailable", matchId = match_id })
 end
 
 nk.register_rpc(rpc_economy_get_profile, "economy_get_profile")

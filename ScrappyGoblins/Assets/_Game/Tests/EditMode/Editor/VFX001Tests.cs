@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
+using ScrappyGoblins.Presentation;
 using ScrappyGoblins.Presentation.VFX;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -51,6 +53,72 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
         }
 
         [Test]
+        public void AnOpenedCrateBurstsForEveryoneAndOnlyItsTakerReadsWhatItGave()
+        {
+            var crate = new LootState(5, LootKind.SupplyCrate, new Vector2Data(3, 0), Array.Empty<MaterialStack>(), tilt: 10);
+            var ports = new LootPorts(new[] { new MovementState(7, new Vector2Data(2, 1), default, true, Facing.Right),
+                new MovementState(9, new Vector2Data(-2, 1), default, true, Facing.Left) }, new[] { crate });
+            string Title(string id) => id == MaterialIds.MetalScrap ? "METAL SCRAP" : null;
+            var cues = new List<FeedbackCue>();
+            using (var feedback = new GameplayFeedbackPresenter(new PresentationContext(ports, ports, ports), "match", 7, Title))
+            {
+                feedback.CueRaised += cues.Add;
+                feedback.Refresh(ports.Read().Value);
+                ports.Raise(new LootCollectedEvent("match", 1, 1, 7, 5, "glue-bomb",
+                    new[] { new MaterialStack(MaterialIds.MetalScrap, 2) }));
+                Assert.AreEqual(2, cues.Count);
+                Assert.AreEqual(FeedbackKind.Opened, cues[0].Kind);
+                Assert.AreEqual(3, cues[0].Position.X);
+                Assert.AreEqual(10, cues[0].Degrees);
+                Assert.AreEqual(FeedbackKind.Reward, cues[1].Kind);
+                Assert.AreEqual(2, cues[1].Position.X, "over the taker");
+                Assert.AreEqual("+GLUE BOMB\n+2 METAL SCRAP", cues[1].Text, "a name without a title is tidied");
+
+                cues.Clear();
+                ports.Raise(new LootCollectedEvent("match", 2, 2, 9, 6, null, new[] { new MaterialStack(MaterialIds.MetalScrap, 1) }));
+                Assert.IsEmpty(cues, "another player's pack shows nothing over their head");
+            }
+
+            using (var shared = new GameplayFeedbackPresenter(new PresentationContext(ports, ports, ports), "match", 0, Title))
+            {
+                cues.Clear();
+                shared.CueRaised += cues.Add;
+                ports.Raise(new LootCollectedEvent("match", 3, 3, 9, 6, null, new[] { new MaterialStack(MaterialIds.MetalScrap, 1) }));
+                Assert.AreEqual("+1 METAL SCRAP", cues.Single().Text, "a shared screen shows everyone's");
+            }
+        }
+
+        [Test]
+        public void AnOpeningIsAOneShotParticleBurstFromAPool()
+        {
+            ParticleSystem prefab = Library().ChestOpening;
+            Assert.IsNotNull(prefab, "the library names the opening burst");
+            foreach (ParticleSystem system in prefab.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                Assert.IsFalse(system.main.loop, $"{system.name} ends by itself");
+                Assert.IsFalse(system.main.playOnAwake, $"{system.name} waits for an opening");
+                Assert.IsTrue(system.main.useUnscaledTime, $"{system.name} plays on during a pause, like the other feedback");
+                Assert.AreEqual(GameplayFeedbackView.SortingLayer, system.GetComponent<ParticleSystemRenderer>().sortingLayerName);
+            }
+
+            var go = new GameObject("BurstTest");
+            try
+            {
+                var view = go.AddComponent<GameplayFeedbackView>();
+                view.Bind(Library());
+                int created = go.transform.childCount;
+                for (int i = 0; i < 10; i++)
+                    view.Play(new FeedbackCue(FeedbackKind.Opened, (ulong)i, new Vector2Data(i, 2), 0, "", degrees: 15));
+                Assert.AreEqual(created, go.transform.childCount, "bursts are reused, never created per opening");
+                Assert.IsTrue(go.GetComponentsInChildren<ParticleSystem>().Any(p => p.isPlaying
+                    && Vector3.Distance(p.transform.position, new Vector3(9, 2, 0)) < 0.5f), "the latest opening plays where it happened");
+                view.Clear();
+                Assert.AreEqual(0, view.BurstCount);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        [Test]
         public void PlayingEffectsReusesObjectsAndAllocatesNothing()
         {
             var go = new GameObject("EffectsTest");
@@ -75,6 +143,25 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
                 Assert.AreEqual(0, view.ActiveCount, "Every effect ends by itself.");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
+        private sealed class LootPorts : IActionRequestSender, IGameStateReader, IGameplayEventSource
+        {
+            private readonly MovementState[] _movement;
+            private readonly LootState[] _loot;
+            public LootPorts(MovementState[] movement, LootState[] loot) { _movement = movement; _loot = loot; }
+            public event Action StateChanged { add { } remove { } }
+            public event Action<CommandResult> ResultReceived { add { } remove { } }
+            public event Action<ConfirmedGameplayEvent> EventReceived;
+            public void Raise(ConfirmedGameplayEvent value) => EventReceived?.Invoke(value);
+            public SubmissionReceipt Submit(GameplayCommand command) => throw new AssertionException("Feedback never sends commands.");
+            public bool TrySubmitMoveInput(MoveInput input) => false;
+            public bool TrySubmitChargeAim(ChargeAimInput input) => false;
+            public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Rejected(ActionError.ActionNotAllowed);
+            public OperationResult<GameStateSnapshot> Read() => OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(
+                new MatchState("match", GameMode.OfflinePractice, MatchFormat.OneVsOne, "arena", MatchStatus.Running),
+                null, Array.Empty<PlayerState>(), Array.Empty<CharacterState>(), _movement, Array.Empty<EnergyState>(),
+                Array.Empty<InventoryState>(), Array.Empty<ProjectileState>(), Array.Empty<TerrainState>(), default, null, null, _loot));
         }
     }
 }

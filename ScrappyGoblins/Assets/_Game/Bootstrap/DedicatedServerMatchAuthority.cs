@@ -7,6 +7,8 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Inventory;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -25,10 +27,12 @@ namespace ScrappyGoblins.Bootstrap
     {
         private readonly MatchSetup _setup;
         private readonly TerrainColliderBuilder _colliders;
+        private readonly LootService _loot;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
         private readonly CharacterService _characters;
         private readonly Dictionary<ulong, int> _aliveTurns = new Dictionary<ulong, int>();
         private readonly Dictionary<ulong, int> _humanTurns = new Dictionary<ulong, int>();
+        private readonly Func<ulong, bool> _isActorConnected;
         private bool _disposed;
 
         public AuthorityServices Authority { get; }
@@ -52,9 +56,12 @@ namespace ScrappyGoblins.Bootstrap
             System.Random random = null,
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
             float blastScale = 1,
-            IReadOnlyDictionary<ulong, string> actorCharacterIds = null)
+            LootSites lootSites = null,
+            IReadOnlyDictionary<ulong, string> actorCharacterIds = null,
+            Func<ulong, bool> isActorConnected = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
+            _isActorConnected = isActorConnected;
             if (data == null) throw new ArgumentNullException(nameof(data));
             if (spawnGoblin == null) throw new ArgumentNullException(nameof(spawnGoblin));
             if (projectilePrefab == null) throw new ArgumentNullException(nameof(projectilePrefab));
@@ -76,13 +83,16 @@ namespace ScrappyGoblins.Bootstrap
                     _colliders = colliders;
                 }
 
-                var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain);
+                var inventory = new InventoryService(gameplay, data.Weapons);
+                random ??= new System.Random();
+                _loot = new LootService(gameplay, characters, movement, inventory, Terrain, data.Loot, data.Weapons, random);
+                var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain, _loot);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
                     : null;
-                var weapons = new WeaponService(gameplay, characters, energy, movement, projectiles, data.Physics,
+                var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles, dig);
 
                 var basicWeapons = new List<string>();
@@ -119,21 +129,24 @@ namespace ScrappyGoblins.Bootstrap
                     Facing facing = LocalHotseatMatch.SpawnFacing(spawnPos.X, arenaBounds);
                     movement.Register(player.ActorId, motor, character.Movement, facing);
                     combat.Register(player.ActorId, player.TeamId);
-                    weapons.Register(player.ActorId, basicWeapons);
+                    inventory.Register(player.ActorId, basicWeapons);
+                    weapons.Register(player.ActorId);
                 }
+                _loot.Prepare(lootSites ?? LootSites.None);
 
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
-                    projectiles, Terrain, data.Physics, random ?? new System.Random());
-                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match);
+                    projectiles, Terrain, data.Physics, random, _loot);
+                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot);
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
-                    viewerActorId: 0, terrain: Terrain);
+                    viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
                 Authority.Events.EventReceived += HandleGameplayEvent;
             }
             catch
             {
+                _loot?.Dispose();
                 _colliders?.Unbind();
                 DestroySpawnedGoblins();
                 throw;
@@ -158,6 +171,7 @@ namespace ScrappyGoblins.Bootstrap
             {
                 Authority.Events.EventReceived -= HandleGameplayEvent;
             }
+            _loot?.Dispose();
             _colliders?.Unbind();
             DestroySpawnedGoblins();
             Authority?.Dispose();
@@ -172,7 +186,10 @@ namespace ScrappyGoblins.Bootstrap
                     if (player.TeamId != turn.TeamId) continue;
                     if (_characters.Read(player.ActorId).Status != CharacterStatus.Alive) continue;
                     _aliveTurns[player.ActorId] = _aliveTurns.TryGetValue(player.ActorId, out int alive) ? alive + 1 : 1;
-                    _humanTurns[player.ActorId] = _humanTurns.TryGetValue(player.ActorId, out int human) ? human + 1 : 1;
+                    if (_isActorConnected == null || _isActorConnected(player.ActorId))
+                    {
+                        _humanTurns[player.ActorId] = _humanTurns.TryGetValue(player.ActorId, out int human) ? human + 1 : 1;
+                    }
                 }
             }
             else if (evt is MatchEndedEvent ended)
