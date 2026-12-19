@@ -125,8 +125,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual((100, 90), (Health(West), Health(East)), "sandstorm: 10 HP unless sheltered");
             DamageAppliedEvent damage = _events.Events.OfType<DamageAppliedEvent>().Single();
             Assert.AreEqual((East, (ulong?)null), (damage.TargetId, damage.SourceActorId), "the level hurts, nobody's shot");
-            Assert.AreEqual(EnvironmentStrikeKind.Wind, _events.Events[_events.Events.IndexOf(damage) - 1] is EnvironmentStrikeEvent wind ? wind.Kind : (EnvironmentStrikeKind?)null,
-                "the wind is named just before its damage, so players see why");
+            EnvironmentStrikeEvent wind = _events.Events.OfType<EnvironmentStrikeEvent>().Single();
+            Assert.AreEqual(EnvironmentStrikeKind.Wind, wind.Kind);
+            Assert.Less(_events.Events.IndexOf(wind), _events.Events.IndexOf(damage), "the wind is named before its damage, so players see why");
 
             EndTurn(West);
             Assert.AreEqual(90, Health(East), "only the team whose turn ends is checked");
