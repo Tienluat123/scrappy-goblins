@@ -364,6 +364,18 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void TheSawDiscThroughThePowerRingStrikesHarder()
+        {
+            Place(Target, new Vector2(-1.5f, 0.61f));
+            _projectiles.SetPowerRing(new PowerRingState(new Vector2Data(-2.75f, 0.61f), 0.75f), 1.25f);
+            Own("saw-disc");
+            Assert.AreEqual(ActionStatus.Accepted, Fire(StartCharge("saw-disc", 0), "saw-disc", 0).Status);
+            RunUntilLanded();
+
+            Assert.AreEqual(75, HealthOf(Target), "20 × 1.25 (4.6.10.6)");
+        }
+
+        [Test]
         public void TheSawDiscCutsAPathThirteenTenthsWideForFiveUnits()
         {
             Launch(SawDisc(), new Vector2(-6, -1.5f), new Vector2(10, 0), Shooter);

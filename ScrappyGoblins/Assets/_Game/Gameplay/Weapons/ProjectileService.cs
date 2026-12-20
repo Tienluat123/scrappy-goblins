@@ -245,6 +245,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
             }
 
             Vector2 flight = distance > 0 ? move / distance : Vector2.zero;
+            // It never stops at a contact, so the ring counts for its whole step.
+            if (!projectile.Boosted && ThroughRing(projectile.Position, path)) projectile.Boosted = true;
             var authority = new AuthorityContext(_context.MatchId, $"cut:{projectile.Id}");
             _context.Events.BeginOperation();
             try
@@ -287,7 +289,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private void Strike(AuthorityContext authority, Projectile projectile, Vector2 at, Vector2 flight, GoblinMotor goblin)
         {
             OperationResult<ImpactResult> result = _combat.ResolveHit(authority, new ImpactRequest(projectile.SourceActorId,
-                projectile.Definition, Data(at), Data(flight), goblin != null ? goblin.ActorId : (ulong?)null));
+                projectile.Definition, Data(at), Data(flight), goblin != null ? goblin.ActorId : (ulong?)null,
+                projectile.Boosted ? _ringMultiplier : 1));
             if (!result.IsSuccess)
                 throw new InvalidOperationException($"Hit of projectile {projectile.Id} was not resolved: {result.Status}.");
         }
