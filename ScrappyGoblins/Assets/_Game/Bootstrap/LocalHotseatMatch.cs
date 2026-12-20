@@ -8,6 +8,7 @@ using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
@@ -33,14 +34,17 @@ namespace ScrappyGoblins.Bootstrap
         public readonly Rect Bounds;
         /// <summary>The arena's loot spots for this match's format (4.6.4.1, 4.6.7.5); none where the arena has none.</summary>
         public readonly LootSites Loot;
+        /// <summary>The arena's weather and event schedule (4.6.10.1); none where the arena has none.</summary>
+        public readonly EnvironmentPlan Environment;
 
         public LocalArenaParts(TerrainAuthoring terrain, TerrainColliderBuilder colliders, TerrainView view,
             ProjectileBody projectile, Rect bounds, IReadOnlyList<ProjectileBody> weaponProjectiles = null,
-            LootSites loot = null)
+            LootSites loot = null, EnvironmentPlan environment = null)
         {
             Terrain = terrain; Colliders = colliders; View = view; Projectile = projectile; Bounds = bounds;
             WeaponProjectiles = weaponProjectiles ?? Array.Empty<ProjectileBody>();
             Loot = loot ?? LootSites.None;
+            Environment = environment ?? EnvironmentPlan.None;
         }
     }
 
@@ -151,8 +155,10 @@ namespace ScrappyGoblins.Bootstrap
             }
 
             Loot.Prepare(parts.Loot);
+            var environment = new EnvironmentService(Gameplay, Characters, Movement, combat, Projectiles, Terrain,
+                parts.Environment, data.Environment, data.Physics, parts.Bounds, random);
             Match = new MatchService(Gameplay, Turn, GameMode.OfflinePractice, Characters, Energy, Movement, Weapons,
-                Projectiles, Terrain, data.Physics, random, Loot);
+                Projectiles, Terrain, data.Physics, random, Loot, environment);
             var crafting = new CraftingService(Gameplay, Characters, Inventory, Energy, data.Recipes, data.Weapons);
             var dispatcher = new ActionDispatcher(Gameplay, Movement, Weapons, Match, Loot, crafting);
             foreach (LocalSeat seat in seats)

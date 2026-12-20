@@ -8,6 +8,7 @@ using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
@@ -51,7 +52,8 @@ namespace ScrappyGoblins.Bootstrap
             System.Random random = null,
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
             float blastScale = 1,
-            LootSites lootSites = null)
+            LootSites lootSites = null,
+            EnvironmentPlan environmentPlan = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -110,8 +112,10 @@ namespace ScrappyGoblins.Bootstrap
                 }
                 _loot.Prepare(lootSites ?? LootSites.None);
 
+                var environment = new EnvironmentService(gameplay, characters, movement, combat, projectiles, Terrain,
+                    environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
-                    projectiles, Terrain, data.Physics, random, _loot);
+                    projectiles, Terrain, data.Physics, random, _loot, environment);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
                 Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting);
 
