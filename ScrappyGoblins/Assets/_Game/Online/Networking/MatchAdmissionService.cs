@@ -134,6 +134,7 @@ namespace ScrappyGoblins.Online.Networking
         }
 
         public IReadOnlyDictionary<ulong, string> GetCharacterAssignments() => _roster.GetCharacterAssignments();
+        public bool IsActorConnected(ulong actorId) => _roster.IsActorConnected(actorId);
 
         public void Bind(NetworkManager networkManager)
         {

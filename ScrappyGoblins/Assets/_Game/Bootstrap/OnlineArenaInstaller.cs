@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Online.Auth;
+using ScrappyGoblins.Online.Economy;
+using ScrappyGoblins.Online.MatchServer;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.Terrain;
@@ -42,6 +46,7 @@ namespace ScrappyGoblins.Bootstrap
         private OnlineClientViewSync _clientViews;
         private ClientTerrainReplica _boundTerrainReplica;
         private TerrainMask _boundTerrainMask;
+        private IGameplayEventSource _clientEvents;
 
         public long NowMs => (long)(Time.timeAsDouble * 1000);
         public OnlineMatchSessionCoordinator Coordinator => _coordinator;
@@ -111,7 +116,7 @@ namespace ScrappyGoblins.Bootstrap
             TerrainMask mask = _terrain != null ? _terrain.CreateMask() : null;
             string terrainId = _terrain != null ? _terrain.TerrainId : "terrain";
 
-            return new DedicatedServerMatchAuthority(
+            var authority = new DedicatedServerMatchAuthority(
                 setup,
                 data,
                 mask,
@@ -130,7 +135,65 @@ namespace ScrappyGoblins.Bootstrap
                 blastScale: _terrain != null ? _terrain.BlastScale : 1,
                 lootSites: _layout != null ? _layout.LootSitesFor(setup.Config.Format) : null,
                 environmentPlan: _layout != null ? _layout.EnvironmentPlan() : null,
-                actorCharacterIds: MatchSessionManager.Instance?.ServerAdmission?.GetCharacterAssignments());
+                actorCharacterIds: MatchSessionManager.Instance?.ServerAdmission?.GetCharacterAssignments(),
+                isActorConnected: MatchSessionManager.Instance?.ServerAdmission != null
+                    ? (Func<ulong, bool>)MatchSessionManager.Instance.ServerAdmission.IsActorConnected
+                    : null);
+
+            WireServerMatchResultSubmitter(authority);
+            return authority;
+        }
+
+        public static bool ShouldEnableServerEconomy(string httpKey, string admissionKey, out string error)
+        {
+            if (string.IsNullOrWhiteSpace(httpKey))
+            {
+                error = string.Empty;
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(admissionKey))
+            {
+                error = "[BE-005][ERROR] SG_SERVER_NAKAMA_HTTP_KEY is set without SG_SERVER_ADMISSION_KEY; refusing to submit unverified match rewards (fail-closed).";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
+
+        private void WireServerMatchResultSubmitter(DedicatedServerMatchAuthority authority)
+        {
+            var serverBootstrap = FindFirstObjectByType<DedicatedServerBootstrap>();
+            string httpKey = serverBootstrap != null ? serverBootstrap.Settings.NakamaRuntimeHttpKey : string.Empty;
+            string admissionKey = serverBootstrap != null ? serverBootstrap.Settings.AdmissionSigningKey : string.Empty;
+            if (!ShouldEnableServerEconomy(httpKey, admissionKey, out string error))
+            {
+                if (!string.IsNullOrEmpty(error)) Debug.LogError(error);
+                return;
+            }
+
+            // Dedicated Server talks to Nakama on the same VM over plain HTTP (port 7350), including in release builds.
+            ResolvedNakamaEndpoint endpoint = NakamaConfig.ResolveDefault(allowInsecureHttp: true);
+            authority.MatchResultReady += submission => _ = SubmitMatchResultAsync(endpoint, httpKey, submission);
+        }
+
+        private static async Task SubmitMatchResultAsync(
+            ResolvedNakamaEndpoint endpoint,
+            string httpKey,
+            MatchResultSubmission submission)
+        {
+            try
+            {
+                using (var transport = new HttpServerRpcTransport(endpoint, httpKey))
+                {
+                    await new ServerMatchResultSubmitter(transport).SubmitAsync(submission);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[BE-005][WARN] Unhandled exception while submitting match result for '{submission?.MatchId}': {ex.Message}");
+            }
         }
 
         private void HandleCompositionCreated(MatchComposition composition)
@@ -151,6 +214,28 @@ namespace ScrappyGoblins.Bootstrap
             }
             _clientViews?.Dispose();
             _clientViews = new OnlineClientViewSync(replica, _clientRoot, _goblinPrefab, _projectilePrefab, _weaponProjectiles, _characters);
+            BindClientEconomyRefresh(replica);
+        }
+
+        private void BindClientEconomyRefresh(IGameplayEventSource events)
+        {
+            if (_clientEvents != null)
+            {
+                _clientEvents.EventReceived -= HandleClientGameplayEvent;
+            }
+            _clientEvents = events;
+            if (_clientEvents != null)
+            {
+                _clientEvents.EventReceived += HandleClientGameplayEvent;
+            }
+        }
+
+        private static void HandleClientGameplayEvent(ConfirmedGameplayEvent evt)
+        {
+            if (evt is MatchEndedEvent && ShopHost.Current is NakamaShopService onlineShop && onlineShop.IsSignedIn)
+            {
+                _ = onlineShop.SyncProfileAsync();
+            }
         }
 
         private void HandleCompositionReleased()
@@ -190,6 +275,11 @@ namespace ScrappyGoblins.Bootstrap
 
         private void ReleaseClientPresentation()
         {
+            if (_clientEvents != null)
+            {
+                _clientEvents.EventReceived -= HandleClientGameplayEvent;
+                _clientEvents = null;
+            }
             _clientViews?.Dispose();
             _clientViews = null;
             _boundTerrainMask = null;
