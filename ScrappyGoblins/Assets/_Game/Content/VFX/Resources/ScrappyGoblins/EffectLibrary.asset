@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80907a234f8d4e43830f1459132d7e2d, type: 3}
+  m_Name: EffectLibrary
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Effects.EffectLibrary
+  _shieldWall: {fileID: 21300000, guid: f132da650627042b18d123928a708460, type: 3}
+  _shieldWallBroken: {fileID: 21300000, guid: 55489ddfde191444d9fd2b430eb3080e, type: 3}
+  _scrapTurret: {fileID: 21300000, guid: 067152f85cd61423d97876445e0e6056, type: 3}
+  _scrapTurretGun: {fileID: 21300000, guid: 7f98b5cdb37124457ab57935d827b51e, type: 3}

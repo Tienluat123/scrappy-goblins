@@ -527,8 +527,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (hit.collider.isTrigger)
             {
                 // Effect zones are passed through (projectile-interactions.md); the cleanup zone removes the
-                // projectile, and a Supply Crate's or a mine's box stops it, which breaks the crate or sets off the
-                // mine (the Gold Chest has none).
+                // projectile, and a Supply Crate's, a mine's or a Decoy's box stops it, which breaks the crate, sets
+                // off the mine or strikes the Decoy (the Gold Chest has none).
                 if (hit.collider.GetComponent<ProjectileCleanupZone>() != null) return Contact.Cleanup;
                 return hit.collider.GetComponent<LootBody>() != null || hit.collider.GetComponent<EffectBody>() != null
                     ? Contact.Crate : Contact.Ignore;

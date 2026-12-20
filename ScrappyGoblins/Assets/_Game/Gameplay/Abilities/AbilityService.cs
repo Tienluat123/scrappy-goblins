@@ -28,6 +28,8 @@ namespace ScrappyGoblins.Gameplay.Abilities
     /// it back instead, for no Energy and no use, even with no placement left (4.5.2).</item>
     /// <item>Scrap Turret: a turret lands where the aim first meets the ground within its deploy range, through the
     /// Effects; one at a time (4.5.3).</item>
+    /// <item>Vanish: the Sneak is hidden from the enemy until the end of their next Act and its Decoy (the passive) stands
+    /// where it was, through the Effects; not again while it lasts (4.5.4).</item>
     /// </list>
     /// </summary>
     public sealed class AbilityService
@@ -50,7 +52,7 @@ namespace ScrappyGoblins.Gameplay.Abilities
 
         /// <param name="terrain">Null in an arena without terrain: Drill Rush then only dashes.</param>
         /// <param name="loot">Null where the match has no loot: Magnetic Collector and Hidden Treasure do nothing.</param>
-        /// <param name="effects">Null where the match keeps no lasting effects: Shield Wall and Scrap Turret are refused.</param>
+        /// <param name="effects">Null where the match keeps no lasting effects: Shield Wall, Scrap Turret and Vanish are refused.</param>
         public AbilityService(GameplayContext context, CharacterService characters, EnergyService energy,
             MovementService movement, CombatService combat, AbilityConfig config, TerrainService terrain = null,
             LootService loot = null, EffectService effects = null)
@@ -159,6 +161,8 @@ namespace ScrappyGoblins.Gameplay.Abilities
                     return _effects.FindWallSpot(command.ActorId, command.Facing, out spot);
                 case AbilityIds.ScrapTurret when _effects != null:
                     return _effects.FindTurretSpot(command.ActorId, command.AimDegrees, command.Facing, out spot);
+                case AbilityIds.Vanish when _effects != null:
+                    return _effects.CheckVanish(command.ActorId);
                 default:
                     return ActionError.AbilityUnavailable;
             }
@@ -176,6 +180,9 @@ namespace ScrappyGoblins.Gameplay.Abilities
                     break;
                 case AbilityIds.ScrapTurret:
                     _effects.Build(EffectKind.Turret, command.ActorId, spot);
+                    break;
+                case AbilityIds.Vanish:
+                    _effects.Vanish(command.ActorId);
                     break;
             }
         }

@@ -8665,6 +8665,16 @@ MonoBehaviour:
   _weaponProjectiles:
   - {fileID: 2400000000000000005, guid: c57d6a918b7943e1b74e5af524e3a07c, type: 3}
   - {fileID: 2400000000000000005, guid: 922a1ff411b14a29a6ba1ae0298cb3dd, type: 3}
+  - {fileID: 2400000000000000005, guid: 519e44b88fc64284bc0315dad748e135, type: 3}
+  - {fileID: 2400000000000000005, guid: a330a1221848457996a2e4ebf8abe100, type: 3}
+  - {fileID: 2400000000000000005, guid: 46e69c0dfa4c4a399390ec946a16d68f, type: 3}
+  - {fileID: 2400000000000000005, guid: e9f942c409bb4ecba152906d02a41b61, type: 3}
+  - {fileID: 2400000000000000005, guid: ffa2088fa2ae48b5a76ab1487a9823db, type: 3}
+  - {fileID: 2400000000000000005, guid: 15f3fdf3353b451388eb57cfca5f44b2, type: 3}
+  - {fileID: 2400000000000000005, guid: dfb53bde1ab04c089b4bb9e56e923712, type: 3}
+  - {fileID: 2400000000000000005, guid: e06ab86a689d4fb4969ae19e04ff89b0, type: 3}
+  - {fileID: 2400000000000000005, guid: a648172563ac444dbf2826dde5464f02, type: 3}
+  - {fileID: 2400000000000000005, guid: 27a12a2b59d54b57b1de243236d96686, type: 3}
   _goblinPrefab: {fileID: 8550097536514935024, guid: 88b5ea5bd88654bf0b9896b506bdffcb, type: 3}
   _spawnPoints:
   - {fileID: 492231008}
@@ -8714,6 +8724,16 @@ MonoBehaviour:
   _weaponProjectiles:
   - {fileID: 2400000000000000005, guid: c57d6a918b7943e1b74e5af524e3a07c, type: 3}
   - {fileID: 2400000000000000005, guid: 922a1ff411b14a29a6ba1ae0298cb3dd, type: 3}
+  - {fileID: 2400000000000000005, guid: 519e44b88fc64284bc0315dad748e135, type: 3}
+  - {fileID: 2400000000000000005, guid: a330a1221848457996a2e4ebf8abe100, type: 3}
+  - {fileID: 2400000000000000005, guid: 46e69c0dfa4c4a399390ec946a16d68f, type: 3}
+  - {fileID: 2400000000000000005, guid: e9f942c409bb4ecba152906d02a41b61, type: 3}
+  - {fileID: 2400000000000000005, guid: ffa2088fa2ae48b5a76ab1487a9823db, type: 3}
+  - {fileID: 2400000000000000005, guid: 15f3fdf3353b451388eb57cfca5f44b2, type: 3}
+  - {fileID: 2400000000000000005, guid: dfb53bde1ab04c089b4bb9e56e923712, type: 3}
+  - {fileID: 2400000000000000005, guid: e06ab86a689d4fb4969ae19e04ff89b0, type: 3}
+  - {fileID: 2400000000000000005, guid: a648172563ac444dbf2826dde5464f02, type: 3}
+  - {fileID: 2400000000000000005, guid: 27a12a2b59d54b57b1de243236d96686, type: 3}
   _spawnPoints:
   - {fileID: 492231008}
   - {fileID: 715689093}
