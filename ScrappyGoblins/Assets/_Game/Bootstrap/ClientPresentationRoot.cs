@@ -125,7 +125,7 @@ namespace ScrappyGoblins.Bootstrap
                 var effectLibrary = Resources.Load<EffectLibrary>(EffectLibrary.ResourcePath);
                 if (effectLibrary == null) throw new InvalidOperationException("Missing Resources/" + EffectLibrary.ResourcePath + ".asset.");
                 root._mapEffects = new EffectViewPresenter(mapEffects.transform, lootLibrary, effectLibrary, data.Weapons,
-                    data.Projectiles, data.Abilities);
+                    data.Projectiles, data.Abilities, data.Environment);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId, root.Items.TitleOf); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
@@ -249,11 +249,19 @@ namespace ScrappyGoblins.Bootstrap
         private void PlayCue(FeedbackCue cue)
         {
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
-            else if (cue.Kind == FeedbackKind.Hazard && (cue.Strike == EnvironmentStrikeKind.WaterRise || cue.Strike == EnvironmentStrikeKind.Landslide))
+            else if (cue.Kind == FeedbackKind.Hazard && (cue.Strike == EnvironmentStrikeKind.WaterRise || cue.Strike == EnvironmentStrikeKind.Landslide
+                     || cue.Strike == EnvironmentStrikeKind.BossDefeated))
                 Hud?.ShowBanner(Hud.BannerText != null ? Hud.BannerText + "\n" + cue.Text : cue.Text); // Under the turn's banner.
             else if (Feedback != null) Feedback.Play(cue);
             bool rock = cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.Meteor;
             if (rock && _environment != null) _environment.Fall(cue.Position);
+            bool boss = cue.Kind == FeedbackKind.Hazard
+                && (cue.Strike == EnvironmentStrikeKind.BossAttack || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct);
+            // A boss's attack is drawn as a shot from the boss to where it lands.
+            if (boss && cue.Strike == EnvironmentStrikeKind.BossAttack && _mapEffects != null
+                && _mapEffects.PlayBossAttack(cue.Position, out Vector3 muzzle) && _environment != null)
+                _environment.Shot(muzzle, cue.Position);
+            rock |= boss; // Shakes like a falling rock.
             if ((cue.Kind == FeedbackKind.Explosion || rock) && CameraRig != null)
                 CameraRig.Shake(_effects.Weapon(rock ? null : cue.WeaponId).Shake);
         }

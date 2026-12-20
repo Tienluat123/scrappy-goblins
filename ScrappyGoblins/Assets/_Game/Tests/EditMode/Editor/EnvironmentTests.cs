@@ -325,32 +325,38 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void RocksAreMarkedARoundAheadOnBothHalvesAndLandOnWhatIsBelow()
+        public void RocksAreMarkedAroundTheActingTeamAndLandWhenItsActCloses()
         {
             var config = new EnvironmentConfig(new[] { new RoundStep(1, 2) }, 4, EnvironmentConfig.Prototype.WindBands,
                 6, 30, 15, new[] { new RoundStep(2, 3) }, EnvironmentConfig.Prototype.Meteor, 0.75f, 1.25f);
-            Build(Plan(new PlannedEvent(ArenaEventKind.MeteorRain, 1, 2, 2)), config, seed: 7);
+            Build(Plan(new PlannedEvent(ArenaEventKind.MeteorRain, 0, 2, 2)), config, seed: 7);
             StartRound(1, 0);
+            BeginTurn(1, 1, West);
+            Assert.IsEmpty(_environment.Read(Array.Empty<ulong>()).Meteors, "none outside its rounds");
+
+            StartRound(2, 0);
+            BeginTurn(2, 1, West);
             HazardMark[] marks = _environment.Read(Array.Empty<ulong>()).Meteors.ToArray();
             Assert.AreEqual(3, marks.Length);
-            Assert.That(marks.Select(m => m.Round), Is.All.EqualTo(2));
-            Assert.Less(marks[0].Position.X, 0, "one rock for the west half");
-            Assert.GreaterOrEqual(marks[1].Position.X, 0, "one for the east half");
+            Assert.That(marks.Select(m => m.Position.X), Is.All.InRange(-8f, 2.6f), "around the acting goblin");
             foreach (HazardMark a in marks)
             {
                 Assert.AreEqual(0, a.Position.Y, 0.05f, "marked on the ground");
                 foreach (HazardMark b in marks.Where(b => !b.Equals(a)))
-                    Assert.GreaterOrEqual(Math.Abs(a.Position.X - b.Position.X), 2.4f, "marks do not overlap");
+                    Assert.GreaterOrEqual(Math.Abs(a.Position.X - b.Position.X), 3.2f, "marks do not overlap");
             }
 
             Place(West, marks[0].Position.X);
-            BeginTurn(2, 2);
-            Assert.AreEqual(3, _environment.Read(Array.Empty<ulong>()).Meteors.Count, "rocks land in the round's first turn only");
-            BeginTurn(2, 1);
+            EndTurn(West);
             Assert.IsEmpty(_environment.Read(Array.Empty<ulong>()).Meteors);
             Assert.AreEqual(3, _events.Events.OfType<EnvironmentStrikeEvent>().Count(e => e.Kind == EnvironmentStrikeKind.Meteor));
             Assert.AreEqual(75, Health(West), "the rock fell on the goblin under its mark");
+            Assert.AreEqual(100, Health(East), "the other team, which could not move, is spared");
             Assert.Greater(_terrain.Revision, 0UL, "rocks dig the ground");
+
+            BeginTurn(2, 2, East);
+            Assert.That(_environment.Read(Array.Empty<ulong>()).Meteors.Select(m => m.Position.X), Is.All.InRange(-1f, 8f),
+                "the next team's turn gets its own wave");
         }
 
         [Test]
@@ -544,8 +550,8 @@ namespace ScrappyGoblins.Tests.EditMode
         private void StartRound(int round, float wind) => Operation(() =>
             _environment.StartRound(Trusted("round"), round, new WindState(round, new Vector2Data(wind, 0))));
 
-        private void BeginTurn(int round, int turnInRound) => Operation(() =>
-            _environment.BeginTurn(Trusted("turn"), round, turnInRound));
+        private void BeginTurn(int round, int turnInRound, params ulong[] acting) => Operation(() =>
+            _environment.BeginTurn(Trusted("turn"), round, turnInRound, acting));
 
         private void EndTurn(params ulong[] team) => Operation(() => _environment.EndTurn(Trusted("turn-end"), team));
 

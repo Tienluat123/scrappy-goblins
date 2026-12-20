@@ -19,7 +19,14 @@ namespace ScrappyGoblins.Shared
         /// </summary>
         Vanish = 4,
         /// <summary>A Sneak's Decoy: a still copy where it vanished, which shots and blasts hit and turrets aim at.</summary>
-        Decoy = 5
+        Decoy = 5,
+        /// <summary>
+        /// The desert's small boss (4.5.7): a solid box standing on the ground, owned by the level (owner 0). It
+        /// attacks, self-destructs on schedule and drops its reward where it falls.
+        /// </summary>
+        SmallBoss = 6,
+        /// <summary>The volcano's large boss, a flying robot dragon (4.5.8): a solid box in the air, owned by the level.</summary>
+        LargeBoss = 7
     }
 
     /// <summary>
@@ -40,16 +47,16 @@ namespace ScrappyGoblins.Shared
         public string DefinitionId { get; }
         /// <summary>
         /// The goblin that placed or threw it. A mine or zone keeps lasting after that goblin is eliminated; a wall,
-        /// turret, Vanish or Decoy goes with it.
+        /// turret, Vanish or Decoy goes with it. 0 for a boss, which belongs to the level.
         /// </summary>
         public ulong OwnerActorId { get; }
-        /// <summary>A mine's centre, the zone's, or the centre of a wall's, turret's or Decoy's box; zero for a Vanish.</summary>
+        /// <summary>A mine's centre, the zone's, or the centre of a wall's, turret's, Decoy's or boss's box; zero for a Vanish.</summary>
         public Vector2Data Position { get; }
         /// <summary>A mine that a goblin nearby would set off; always true for anything else.</summary>
         public bool Armed { get; }
-        /// <summary>createdTurnId + team turns − 1 (game-data-balance 4.6.9).</summary>
+        /// <summary>createdTurnId + team turns − 1 (game-data-balance 4.6.9); <see cref="uint.MaxValue"/> for a boss, which the level removes.</summary>
         public uint ExpiresAfterTurnId { get; }
-        /// <summary>A wall's, turret's or Decoy's Health left; 0 for a mine, zone or Vanish, which have none.</summary>
+        /// <summary>A wall's, turret's, Decoy's or boss's Health left; 0 for a mine, zone or Vanish, which have none.</summary>
         public int Health { get; }
 
         public EffectState(ulong effectId, EffectKind kind, string definitionId, ulong ownerActorId,
@@ -68,10 +75,13 @@ namespace ScrappyGoblins.Shared
                 : 0;
         }
 
-        /// <summary>Walls, turrets and Decoys take damage and go when it runs out; mines, zones and Vanish do not.</summary>
-        public static bool HasHealth(EffectKind kind) => kind == EffectKind.Wall || kind == EffectKind.Turret || kind == EffectKind.Decoy;
+        /// <summary>Walls, turrets, Decoys and bosses take damage and go when it runs out; mines, zones and Vanish do not.</summary>
+        public static bool HasHealth(EffectKind kind) => kind == EffectKind.Wall || kind == EffectKind.Turret
+            || kind == EffectKind.Decoy || IsBoss(kind);
 
-        /// <summary>A wall, turret, Vanish or Decoy is a skill's and goes with its owner; mines and zones stay.</summary>
-        public static bool GoesWithOwner(EffectKind kind) => kind != EffectKind.Mine && kind != EffectKind.Glue;
+        /// <summary>A wall, turret, Vanish or Decoy is a skill's and goes with its owner; mines, zones and bosses stay.</summary>
+        public static bool GoesWithOwner(EffectKind kind) => kind != EffectKind.Mine && kind != EffectKind.Glue && !IsBoss(kind);
+
+        public static bool IsBoss(EffectKind kind) => kind == EffectKind.SmallBoss || kind == EffectKind.LargeBoss;
     }
 }

@@ -25,7 +25,8 @@ namespace ScrappyGoblins.Online.Networking
         // 7: Shield Walls and Scrap Turrets among the effects, each with its Health (GP-008).
         // 8: water level state, WaterLevelChanged events, and terrain delta checksums (NET-007).
         // 9: Vanish and Decoy among the effects, and the hit marker an enemy gets for a vanished goblin (GP-008).
-        public const byte WireVersion = 9;
+        // 10: small and large bosses among the effects, and boss strikes among EnvironmentStrike events (GP-010).
+        public const byte WireVersion = 10;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -661,7 +662,7 @@ namespace ScrappyGoblins.Online.Networking
         private static EffectState ReadEffect(BinaryReader reader)
         {
             ulong id = reader.ReadUInt64();
-            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.Decoy);
+            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.LargeBoss);
             string definitionId = ReadRequiredId(reader);
             ulong owner = reader.ReadUInt64();
             Vector2Data position = ReadVector2(reader);
@@ -981,7 +982,7 @@ namespace ScrappyGoblins.Online.Networking
                 }
                 case EventKind.EnvironmentStrike:
                     return new EnvironmentStrikeEvent(matchId, eventId, matchRevision,
-                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.Water),
+                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.BossDefeated),
                         ReadVector2(reader));
                 case EventKind.WaterLevelChanged:
                     return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));

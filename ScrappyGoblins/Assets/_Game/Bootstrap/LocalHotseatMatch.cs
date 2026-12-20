@@ -131,7 +131,8 @@ namespace ScrappyGoblins.Bootstrap
             var combat = new CombatService(Gameplay, Characters, Movement, data.Physics, Terrain, Loot);
             Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
                 parts.WeaponProjectiles, Terrain);
-            Effects = new EffectService(Gameplay, Characters, Energy, Movement, Projectiles, combat, data.Projectiles, data.Abilities);
+            Effects = new EffectService(Gameplay, Characters, Energy, Movement, Projectiles, combat, data.Projectiles, data.Abilities,
+                data.Environment);
             var dig = new DigService(Gameplay, Characters, Energy, Movement, Terrain, data.Physics, Loot);
             Weapons = new WeaponService(Gameplay, Characters, Inventory, Energy, Movement, Projectiles, data.Physics,
                 data.Weapons, data.Projectiles, dig, combat, Effects);
@@ -163,7 +164,8 @@ namespace ScrappyGoblins.Bootstrap
 
             Loot.Prepare(parts.Loot);
             var environment = new EnvironmentService(Gameplay, Characters, Movement, combat, Projectiles, Terrain,
-                parts.Environment, data.Environment, data.Physics, parts.Bounds, random);
+                parts.Environment, data.Environment, data.Physics, parts.Bounds, random, effects: Effects, loot: Loot,
+                format: data.Match.Format);
             Match = new MatchService(Gameplay, Turn, GameMode.OfflinePractice, Characters, Energy, Movement, Weapons,
                 Projectiles, Terrain, data.Physics, random, Loot, environment, Effects);
             var crafting = new CraftingService(Gameplay, Characters, Inventory, Energy, data.Recipes, data.Weapons);

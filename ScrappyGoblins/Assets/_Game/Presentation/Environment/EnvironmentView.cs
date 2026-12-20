@@ -21,6 +21,7 @@ namespace ScrappyGoblins.Presentation.Environment
         private const float WaterSpeed = 1.5f;
         private const float WaterLabelSpacing = 24;
         private static readonly Color RockColor = new Color(1f, 0.25f, 0.2f, 0.9f);
+        private static readonly Color BossMarkColor = new Color(1f, 0.45f, 0.1f, 0.9f);
         private static readonly Color CollapseColor = new Color(1f, 0.55f, 0.15f, 0.9f);
         private static readonly Color RingColor = new Color(1f, 0.85f, 0.2f, 0.95f);
         private static readonly Color WaterColor = new Color(0.35f, 0.75f, 1f, 0.9f);
@@ -38,8 +39,10 @@ namespace ScrappyGoblins.Presentation.Environment
         private Transform _waterLift;
         private float _waterStart;
         private float _waterTarget;
-        private SpriteRenderer _streak;
-        private float _streakAge = StreakSeconds;
+        // Fading streaks: rocks from the sky, boss shots from the boss. Reused once faded.
+        private readonly List<SpriteRenderer> _streaks = new List<SpriteRenderer>();
+        private readonly List<float> _streakAges = new List<float>();
+        private bool _bound;
         private float _time;
 
         /// <param name="arena">The arena's area: water lines run across it.</param>
@@ -57,8 +60,7 @@ namespace ScrappyGoblins.Presentation.Environment
                 return Mathf.Clamp01(3 - Mathf.Abs(distance - (size / 2f - 4)));
             }), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size / 2f);
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _streak = NewShape();
-            _streak.enabled = false;
+            _bound = true;
 
             // The water art keeps its own gentle motion, so it is raised through a parent placed between it and its own.
             GameObject art = GameObject.Find(WaterArtName);
@@ -75,7 +77,8 @@ namespace ScrappyGoblins.Presentation.Environment
             EnvironmentState environment = snapshot.Environment;
             if (environment != null)
             {
-                foreach (HazardMark mark in environment.Meteors) Rock(mark);
+                foreach (HazardMark mark in environment.Meteors) Rock(mark, "ROCK AT TURN END", RockColor);
+                foreach (HazardMark mark in environment.BossMarks) Rock(mark, "DRAGON STRIKES AT TURN END", BossMarkColor);
                 foreach (HazardArea zone in environment.Landslides) Collapse(zone);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
                 foreach (ulong actorId in environment.WindExposed)
@@ -91,11 +94,26 @@ namespace ScrappyGoblins.Presentation.Environment
         /// <summary>A rock came down at <paramref name="at"/>: a streak from the sky that fades.</summary>
         public void Fall(Vector2Data at)
         {
-            if (_streak == null) return;
             Vector3 ground = At(at);
-            Segment(_streak, ground + Vector3.up * StreakHeight, ground, 0.35f, StreakColor);
-            _streak.enabled = true;
-            _streakAge = 0;
+            Streak(ground + Vector3.up * StreakHeight, ground);
+        }
+
+        /// <summary>A boss shot from <paramref name="from"/> to <paramref name="at"/>: a streak between them that fades.</summary>
+        public void Shot(Vector3 from, Vector2Data at) => Streak(from, At(at));
+
+        private void Streak(Vector3 from, Vector3 to)
+        {
+            if (!_bound) return;
+            int free = _streakAges.FindIndex(age => age >= StreakSeconds);
+            if (free < 0)
+            {
+                _streaks.Add(NewStreak());
+                _streakAges.Add(0);
+                free = _streaks.Count - 1;
+            }
+            Segment(_streaks[free], from, to, 0.35f, StreakColor);
+            _streaks[free].enabled = true;
+            _streakAges[free] = 0;
         }
 
         /// <summary>Puts the water art back where it was authored.</summary>
@@ -104,7 +122,11 @@ namespace ScrappyGoblins.Presentation.Environment
             if (_waterLift != null) _waterLift.localPosition = Vector3.zero;
             foreach (SpriteRenderer shape in _shapes) shape.enabled = false;
             foreach (TextMesh label in _labels) label.gameObject.SetActive(false);
-            if (_streak != null) _streak.enabled = false;
+            for (int i = 0; i < _streaks.Count; i++)
+            {
+                _streaks[i].enabled = false;
+                _streakAges[i] = StreakSeconds;
+            }
         }
 
         private void Advance(float seconds)
@@ -115,20 +137,24 @@ namespace ScrappyGoblins.Presentation.Environment
                 lift.y = Mathf.MoveTowards(lift.y, _waterTarget, WaterSpeed * seconds);
                 _waterLift.localPosition = lift;
             }
-            if (_streak == null || !_streak.enabled) return;
-            _streakAge += seconds;
-            Color color = StreakColor;
-            color.a = 1 - _streakAge / StreakSeconds;
-            _streak.color = color;
-            if (_streakAge >= StreakSeconds) _streak.enabled = false;
+            for (int i = 0; i < _streaks.Count; i++)
+            {
+                if (_streakAges[i] >= StreakSeconds) continue;
+                _streakAges[i] += seconds;
+                Color color = StreakColor;
+                color.a = 1 - _streakAges[i] / StreakSeconds;
+                _streaks[i].color = color;
+                if (_streakAges[i] >= StreakSeconds) _streaks[i].enabled = false;
+            }
         }
 
-        private void Rock(HazardMark mark)
+        /// <summary>A circle where something lands next round, with a pole and a label above it.</summary>
+        private void Rock(HazardMark mark, string text, Color color)
         {
             Vector3 at = At(mark.Position);
-            Circle(at, mark.Radius, RockColor);
-            Segment(NextShape(), at + Vector3.up * MarkPole, at, LineWidth, RockColor);
-            Label(at + Vector3.up * (MarkPole + 0.4f), "ROCK NEXT ROUND", RockColor);
+            Circle(at, mark.Radius, color);
+            Segment(NextShape(), at + Vector3.up * MarkPole, at, LineWidth, color);
+            Label(at + Vector3.up * (MarkPole + 0.4f), text, color);
         }
 
         private void Collapse(HazardArea zone)
@@ -222,6 +248,14 @@ namespace ScrappyGoblins.Presentation.Environment
             SpriteRenderer shape = _shapes[_shapesUsed++];
             shape.enabled = true;
             return shape;
+        }
+
+        private SpriteRenderer NewStreak()
+        {
+            SpriteRenderer streak = NewShape();
+            streak.name = "EnvironmentStreak";
+            streak.enabled = false;
+            return streak;
         }
 
         private SpriteRenderer NewShape()

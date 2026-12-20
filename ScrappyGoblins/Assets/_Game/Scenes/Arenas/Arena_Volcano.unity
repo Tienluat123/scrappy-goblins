@@ -7076,9 +7076,9 @@ MonoBehaviour:
     LastRound: 4
     Point: {fileID: 1633871815}
   - Kind: 4
-    WarningRound: 3
+    WarningRound: 0
     FirstRound: 4
-    LastRound: 7
+    LastRound: 5
     Point: {fileID: 0}
   - Kind: 0
     WarningRound: 0
@@ -7087,7 +7087,7 @@ MonoBehaviour:
     Point: {fileID: 84306363}
   - Kind: 6
     WarningRound: 0
-    FirstRound: 8
+    FirstRound: 6
     LastRound: 10
     Point: {fileID: 623833373}
 --- !u!4 &1033839351

@@ -35,6 +35,60 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// One boss's numbers (4.6.10.2, 4.6.10.3, 4.6.7; all Provisional). Its body is a solid box of
+    /// <see cref="Width"/> by <see cref="Height"/>; its reward is a material pack of Metal Scrap plus draws from the
+    /// loot stage of the round it appeared in, doubled in 2v2 like the Gold Chest's.
+    /// </summary>
+    public sealed class BossProfile
+    {
+        public float Width { get; }
+        public float Height { get; }
+        public int Health1v1 { get; }
+        public int Health2v2 { get; }
+        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited.</summary>
+        public ProjectileDefinition Attack { get; }
+        /// <summary>The explosion when its time runs out; null for a boss that never self-destructs.</summary>
+        public ProjectileDefinition SelfDestruct { get; }
+        public int ScrapMinimum { get; }
+        public int ScrapMaximum { get; }
+        public int Draws { get; }
+
+        public BossProfile(float width, float height, int health1v1, int health2v2, ProjectileDefinition attack,
+            ProjectileDefinition selfDestruct, int scrapMinimum, int scrapMaximum, int draws)
+        {
+            Width = DataGuard.Positive(width, nameof(width));
+            Height = DataGuard.Positive(height, nameof(height));
+            if (health1v1 <= 0) throw new ArgumentOutOfRangeException(nameof(health1v1));
+            if (health2v2 <= 0) throw new ArgumentOutOfRangeException(nameof(health2v2));
+            Health1v1 = health1v1;
+            Health2v2 = health2v2;
+            Attack = attack ?? throw new ArgumentNullException(nameof(attack));
+            if (attack.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A boss attack explodes.", nameof(attack));
+            if (selfDestruct != null && selfDestruct.DamageApplication != DamageApplication.Explosion)
+                throw new ArgumentException("A self-destruct explodes.", nameof(selfDestruct));
+            SelfDestruct = selfDestruct;
+            if (scrapMinimum < 0 || scrapMaximum < scrapMinimum) throw new ArgumentOutOfRangeException(nameof(scrapMinimum));
+            if (draws < 0) throw new ArgumentOutOfRangeException(nameof(draws));
+            ScrapMinimum = scrapMinimum;
+            ScrapMaximum = scrapMaximum;
+            Draws = draws;
+        }
+
+        public int HealthFor(MatchFormat format) => format == MatchFormat.TwoVsTwo ? Health2v2 : Health1v1;
+
+        /// <summary>The desert's small boss (4.6.10.2): 60 HP, a 15 HP shot, a 25 HP self-destruct; 3–5 scrap and 2 draws.</summary>
+        public static BossProfile SmallPrototype { get; } = new BossProfile(1.4f, 1.6f, 60, 60,
+            new ProjectileDefinition("small-boss-shot", new FloatRange(0, 0), 0, false, 1, 15, DamageApplication.Explosion, 1f, 0, 2, 0.3f),
+            new ProjectileDefinition("small-boss-blast", new FloatRange(0, 0), 0, false, 1, 25, DamageApplication.Explosion, 2f, 0.6f, 3, 0.3f),
+            3, 5, 2);
+
+        /// <summary>The volcano's dragon (4.6.10.3): 180/260 HP, 30 HP strikes of 2.2 u; 6 scrap and 4 draws.</summary>
+        public static BossProfile LargePrototype { get; } = new BossProfile(3f, 2f, 180, 260,
+            new ProjectileDefinition("large-boss-strike", new FloatRange(0, 0), 0, false, 1, 30, DamageApplication.Explosion, 2.2f, 0.8f, 4, 0.3f),
+            null, 6, 6, 4);
+    }
+
     /// <summary>Numbers of the level weather and events (4.6.10, all Provisional), kept as data so playtests can tune them.</summary>
     public sealed class EnvironmentConfig
     {
@@ -50,7 +104,7 @@ namespace ScrappyGoblins.Shared
         public float ShelterRayDegrees { get; }
         /// <summary>Health lost when the own team's turn ends with the goblin's feet under the water.</summary>
         public int WaterDamage { get; }
-        /// <summary>Rocks in each Meteor Rain wave by round.</summary>
+        /// <summary>Rocks in each Meteor Rain wave by round; a wave falls in every team turn of its rounds.</summary>
         public IReadOnlyList<RoundStep> MeteorCount { get; }
         /// <summary>One falling rock: damage, damage radius, terrain radius and push (4.6.10.4).</summary>
         public ProjectileDefinition Meteor { get; }
@@ -58,18 +112,21 @@ namespace ScrappyGoblins.Shared
         public float PowerRingRadius { get; }
         /// <summary>Damage of a projectile that went through a Power Ring.</summary>
         public float PowerRingDamageMultiplier { get; }
+        public BossProfile SmallBoss { get; }
+        public BossProfile LargeBoss { get; }
 
         public static EnvironmentConfig Prototype { get; } = new EnvironmentConfig(
             new[] { new RoundStep(1, 2), new RoundStep(4, 3) }, 4,
             new[] { new WindBand(1, 1, 0), new WindBand(2, 0.95f, 0), new WindBand(3, 0.9f, 5), new WindBand(4, 0.75f, 10) },
             6, 30, 15,
-            new[] { new RoundStep(4, 2), new RoundStep(6, 3) },
-            new ProjectileDefinition("meteor", new FloatRange(0, 0), 0, false, 1, 25, DamageApplication.Explosion, 1.2f, 0.6f, 3, 0.3f),
+            new[] { new RoundStep(4, 3) },
+            new ProjectileDefinition("meteor", new FloatRange(0, 0), 0, false, 1, 25, DamageApplication.Explosion, 1.6f, 0.7f, 3, 0.3f),
             0.75f, 1.25f);
 
         public EnvironmentConfig(IEnumerable<RoundStep> sandWind, float sandstormWind, IEnumerable<WindBand> windBands,
             float shelterRayLength, float shelterRayDegrees, int waterDamage, IEnumerable<RoundStep> meteorCount,
-            ProjectileDefinition meteor, float powerRingRadius, float powerRingDamageMultiplier)
+            ProjectileDefinition meteor, float powerRingRadius, float powerRingDamageMultiplier,
+            BossProfile smallBoss = null, BossProfile largeBoss = null)
         {
             SandWind = Ascending(sandWind, nameof(sandWind));
             SandstormWind = DataGuard.NonNegative(sandstormWind, nameof(sandstormWind));
@@ -86,7 +143,13 @@ namespace ScrappyGoblins.Shared
             if (meteor.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A meteor explodes.", nameof(meteor));
             PowerRingRadius = DataGuard.Positive(powerRingRadius, nameof(powerRingRadius));
             PowerRingDamageMultiplier = DataGuard.Positive(powerRingDamageMultiplier, nameof(powerRingDamageMultiplier));
+            SmallBoss = smallBoss ?? BossProfile.SmallPrototype;
+            LargeBoss = largeBoss ?? BossProfile.LargePrototype;
         }
+
+        /// <summary>The numbers of this boss kind; null for anything else.</summary>
+        public BossProfile BossOf(EffectKind kind) =>
+            kind == EffectKind.SmallBoss ? SmallBoss : kind == EffectKind.LargeBoss ? LargeBoss : null;
 
         /// <summary>The band for a wind of this strength, either way.</summary>
         public WindBand BandOf(float wind)
@@ -115,13 +178,16 @@ namespace ScrappyGoblins.Shared
         }
     }
 
-    /// <summary>Where a falling rock of Meteor Rain will land, marked the round before (4.5.9).</summary>
+    /// <summary>
+    /// Where a falling rock of Meteor Rain or a dragon strike lands (4.5.9, 4.5.8): marked when a team's Act opens,
+    /// around its goblins, and landing when that Act closes.
+    /// </summary>
     public readonly struct HazardMark
     {
         /// <summary>The ground under the mark when it was placed; the rock falls straight down onto whatever is there then.</summary>
         public Vector2Data Position { get; }
         public float Radius { get; }
-        /// <summary>The round whose first turn the rock lands in.</summary>
+        /// <summary>The round it was marked in.</summary>
         public int Round { get; }
         public HazardMark(Vector2Data position, float radius, int round)
         {
@@ -180,13 +246,16 @@ namespace ScrappyGoblins.Shared
         /// no harm. The HUD tells players whether they are sheltered.
         /// </summary>
         public IReadOnlyList<ulong> WindExposed { get; }
+        /// <summary>Where the dragon's strikes land when this Act closes (4.6.10.3), fixed when marked.</summary>
+        public IReadOnlyList<HazardMark> BossMarks { get; }
 
         public static EnvironmentState Calm { get; } = new EnvironmentState(null, null, null, null, null, false, 1, null);
 
         public EnvironmentState(float? waterHeight, float? nextWaterHeight, IEnumerable<HazardMark> meteors,
             IEnumerable<HazardArea> landslides, PowerRingState? powerRing, bool sandstormNext, float walkScale,
-            IEnumerable<ulong> windExposed)
+            IEnumerable<ulong> windExposed, IEnumerable<HazardMark> bossMarks = null)
         {
+            BossMarks = ContractGuard.Copy(bossMarks);
             WaterHeight = waterHeight;
             NextWaterHeight = nextWaterHeight;
             Meteors = ContractGuard.Copy(meteors);
@@ -199,7 +268,16 @@ namespace ScrappyGoblins.Shared
     }
 
     /// <summary>Values are on the wire; add new ones at the end.</summary>
-    public enum EnvironmentStrikeKind : byte { Meteor = 0, Landslide = 1, WaterRise = 2, Wind = 3, Water = 4 }
+    public enum EnvironmentStrikeKind : byte
+    {
+        Meteor = 0, Landslide = 1, WaterRise = 2, Wind = 3, Water = 4,
+        /// <summary>A boss's attack exploded at its mark (4.5.7, 4.5.8).</summary>
+        BossAttack = 5,
+        /// <summary>The small boss's time ran out and it blew itself up, with no reward (4.5.7).</summary>
+        BossSelfDestruct = 6,
+        /// <summary>A boss was defeated; its reward lies where it fell.</summary>
+        BossDefeated = 7
+    }
 
     /// <summary>
     /// The level acted (4.5.9–4.5.12): a rock landed, the marked ground collapsed, the water rose, or at a turn's end
@@ -210,8 +288,8 @@ namespace ScrappyGoblins.Shared
     {
         public EnvironmentStrikeKind Kind { get; }
         /// <summary>
-        /// Where a rock landed, the centre of a collapse, (0, water height) for a rise, or the centre of the goblin that
-        /// the wind or the water hurt.
+        /// Where a rock landed, the centre of a collapse, (0, water height) for a rise, the centre of the goblin that
+        /// the wind or the water hurt, where a boss's attack exploded, or the centre of a boss that blew up or fell.
         /// </summary>
         public Vector2Data Position { get; }
         public EnvironmentStrikeEvent(string matchId, ulong eventId, ulong matchRevision, EnvironmentStrikeKind kind,

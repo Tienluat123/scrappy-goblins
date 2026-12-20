@@ -135,13 +135,18 @@ namespace ScrappyGoblins.Presentation.VFX
         /// </summary>
         private FeedbackCue Hazard(EnvironmentStrikeEvent strike)
         {
-            if (strike.Kind == EnvironmentStrikeKind.Meteor) _lastExplosion = strike.Position;
+            if (strike.Kind == EnvironmentStrikeKind.Meteor || strike.Kind == EnvironmentStrikeKind.BossAttack
+                || strike.Kind == EnvironmentStrikeKind.BossSelfDestruct)
+                _lastExplosion = strike.Position;
             string text = strike.Kind switch
             {
                 EnvironmentStrikeKind.Wind => "SAND WIND",
                 EnvironmentStrikeKind.Water => "WATER",
                 EnvironmentStrikeKind.WaterRise => "THE WATER ROSE!",
                 EnvironmentStrikeKind.Landslide => "THE MARKED GROUND COLLAPSED!",
+                EnvironmentStrikeKind.BossAttack => "BOSS ATTACK!",
+                EnvironmentStrikeKind.BossSelfDestruct => "THE BOSS BLEW ITSELF UP!",
+                EnvironmentStrikeKind.BossDefeated => "BOSS DEFEATED! ITS LOOT DROPPED",
                 _ => ""
             };
             return new FeedbackCue(FeedbackKind.Hazard, strike.EventId, strike.Position, (int)strike.Kind, text);
@@ -226,8 +231,9 @@ namespace ScrappyGoblins.Presentation.VFX
         {
             if (environment == null) return "";
             var text = new StringBuilder();
-            if (environment.Meteors.Count > 0) text.Append("\nROCKS FALL NEXT ROUND: KEEP OFF THE RED MARKS");
+            if (environment.Meteors.Count > 0) text.Append("\nROCKS FALL AT TURN END: GET OFF THE RED MARKS");
             if (environment.Landslides.Count > 0) text.Append("\nTHE MARKED GROUND COLLAPSES NEXT ROUND");
+            if (environment.BossMarks.Count > 0) text.Append("\nTHE DRAGON STRIKES THE MARKS AT TURN END");
             if (environment.NextWaterHeight.HasValue) text.Append("\nTHE WATER RISES NEXT ROUND");
             if (environment.SandstormNext) text.Append("\nSANDSTORM NEXT ROUND");
             if (environment.PowerRing.HasValue) text.Append("\nPOWER RING: SHOTS THROUGH IT HIT HARDER");

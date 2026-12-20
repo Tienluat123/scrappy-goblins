@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using ScrappyGoblins.Core;
+using ScrappyGoblins.Core.Turn;
+using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Effects;
+using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Environment;
+using ScrappyGoblins.Gameplay.Inventory;
+using ScrappyGoblins.Gameplay.Loot;
+using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
+using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Shared;
+using UnityEngine;
+using static ScrappyGoblins.Tests.EditMode.GameplayTestKit;
+using Object = UnityEngine.Object;
+
+namespace ScrappyGoblins.Tests.EditMode
+{
+    /// <summary>GP-010: the small and large bosses (4.5.7, 4.5.8, 4.6.10.2–3, 4.6.7).</summary>
+    public sealed class GP010Tests
+    {
+        private const float Dt = 0.02f;
+        private const ulong West = 1;
+        private const ulong East = 2;
+        private static readonly Rect Bounds = new Rect(-8, -6, 16, 12);
+        // A shot of a goblin's that takes 100 Health right where it lands.
+        private static readonly ProjectileDefinition Cannon = new ProjectileDefinition("cannon", new FloatRange(0, 0), 0,
+            false, 1, 100, DamageApplication.Explosion, 1, 0, 0, 0.2f);
+
+        private readonly List<GameObject> _objects = new List<GameObject>();
+        private SimulationMode2D _previousMode;
+        private Clock _clock;
+        private GameplayContext _context;
+        private CharacterService _characters;
+        private MovementService _movement;
+        private TerrainMask _mask;
+        private TerrainService _terrain;
+        private TerrainColliderBuilder _colliders;
+        private CombatService _combat;
+        private InventoryService _inventory;
+        private LootService _loot;
+        private EffectService _effects;
+        private EnvironmentService _environment;
+        private EventRecorder _events;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _previousMode = Physics2D.simulationMode;
+            Physics2D.simulationMode = SimulationMode2D.Script;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _effects?.Dispose();
+            _effects = null;
+            _loot?.Dispose();
+            _loot = null;
+            foreach (EffectBody body in Object.FindObjectsByType<EffectBody>(FindObjectsSortMode.None))
+                Object.DestroyImmediate(body.gameObject);
+            foreach (GameObject value in _objects) if (value != null) Object.DestroyImmediate(value);
+            _objects.Clear();
+            Physics2D.simulationMode = _previousMode;
+        }
+
+        [Test]
+        public void TheSmallBossAppearsShootsTheNearestGoblinAndBlowsItselfUpWithoutAReward()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(3);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "not before its round");
+
+            StartRound(4);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss));
+            Assert.AreEqual(60, boss.Health);
+            Assert.AreEqual(0UL, boss.OwnerActorId, "the level's, not a goblin's");
+            Assert.AreEqual(0.82f, boss.Position.Y, 1e-4f, "stands on its point");
+
+            BeginTurn(4, 1);
+            Assert.AreEqual((100, 100), (Health(West), Health(East)), "no attack in its first round");
+
+            Place(East, 2.5f);
+            StartRound(5);
+            BeginTurn(5, 1);
+            Assert.AreEqual(100, Health(West));
+            Assert.Less(Health(East), 100, "the nearer goblin is shot");
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out boss));
+            Assert.AreEqual(60, boss.Health, "its own shot never hurts it");
+
+            EndTurn(5, roundEnds: false);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "not before the last turn of its round");
+            EndTurn(5, roundEnds: true);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
+            Assert.Contains(EnvironmentStrikeKind.BossSelfDestruct, Strikes());
+            Assert.IsEmpty(_loot.Read(), "blowing itself up gives nothing");
+            EndTurn(5, roundEnds: true);
+            Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct), "once");
+        }
+
+        [Test]
+        public void ShootingTheSmallBossDownDropsItsRewardOnceAndCallsOffItsBlast()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(4);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
+
+            Impact(null, boss.Position);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out boss), "a level strike never hurts a boss");
+            Assert.AreEqual(60, boss.Health);
+
+            Impact(West, boss.Position);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
+            Assert.Contains(EnvironmentStrikeKind.BossDefeated, Strikes());
+            LootState reward = _loot.Read().Single();
+            Assert.AreEqual(LootKind.MaterialPack, reward.Kind);
+            int scrap = reward.Materials.Single(m => m.MaterialId == MaterialIds.MetalScrap).Quantity;
+            int units = reward.Materials.Sum(m => m.Quantity);
+            Assert.That(scrap, Is.InRange(3, 5 + 2), "3–5 scrap, plus any draws that came out as scrap");
+            Assert.That(units, Is.InRange(3 + 2, 5 + 2), "the base scrap and two draws of one unit each");
+            Assert.Greater(reward.Position.Y, 0.5f, "it starts where the boss was");
+            reward = Land();
+            Assert.AreEqual(0.0f, reward.Position.Y, 0.05f, "it falls onto the ground below the boss");
+
+            Place(East, 2.5f);
+            BeginTurn(5, 1);
+            EndTurn(5, roundEnds: true);
+            Assert.AreEqual(100, Health(East), "a defeated boss neither shoots nor blows up");
+            Assert.IsFalse(Strikes().Contains(EnvironmentStrikeKind.BossSelfDestruct));
+        }
+
+        [Test]
+        public void TheDragonMarksTheActingGoblinsAndStrikesWhenTheirActCloses()
+        {
+            Build(new PlannedEvent(ArenaEventKind.LargeBoss, 0, 6, 10, new Vector2Data(0, 3)));
+            StartRound(6);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.LargeBoss, out EffectState dragon));
+            Assert.AreEqual((180, 0f, 3f), (dragon.Health, dragon.Position.X, dragon.Position.Y), "hovers with its centre on its point");
+
+            BeginTurn(6, 1, West);
+            HazardMark mark = Read().BossMarks.Single();
+            Assert.AreEqual((-4f, 2.2f), (Mathf.Round(mark.Position.X), mark.Radius), "on the acting goblin only");
+
+            Place(West, -7); // The mark stays where it was put.
+            EndTurn(6, roundEnds: false);
+            Assert.AreEqual((100, 100), (Health(West), Health(East)), "dodged");
+            Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossAttack));
+            Assert.IsEmpty(Read().BossMarks);
+
+            BeginTurn(6, 2, East);
+            EndTurn(6, roundEnds: true);
+            Assert.Less(Health(East), 100, "standing still is punished");
+            Assert.AreEqual(100, Health(West));
+
+            BeginTurn(11, 1, West);
+            Assert.IsEmpty(Read().BossMarks, "nothing after its last round");
+        }
+
+        [Test]
+        public void DefeatingTheDragonCallsOffItsStrikesAndDropsItsRewardFromTheAir()
+        {
+            Build(new PlannedEvent(ArenaEventKind.LargeBoss, 0, 6, 10, new Vector2Data(0, 3)), MatchFormat.TwoVsTwo);
+            StartRound(6);
+            _effects.TryFindBoss(EffectKind.LargeBoss, out EffectState dragon);
+            Assert.AreEqual(260, dragon.Health, "2v2 Health");
+            BeginTurn(6, 1, West);
+            Assert.AreEqual(1, Read().BossMarks.Count);
+
+            Impact(West, dragon.Position);
+            Impact(West, dragon.Position);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.LargeBoss, out _));
+            Impact(West, dragon.Position);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.LargeBoss, out _));
+            Assert.IsEmpty(Read().BossMarks, "its marked strikes are called off");
+
+            LootState reward = _loot.Read().Single();
+            Assert.AreEqual(2 * (6 + 4), reward.Materials.Sum(m => m.Quantity), "6 scrap and 4 draws, doubled in 2v2");
+            Assert.AreEqual(3.0f, reward.Position.Y, 0.05f, "it starts where the dragon was");
+            reward = Land();
+            Assert.AreEqual(0.0f, reward.Position.Y, 0.05f, "it falls onto the ground");
+
+            EndTurn(6, roundEnds: true);
+            BeginTurn(7, 1, West);
+            Assert.IsEmpty(Read().BossMarks, "a defeated dragon marks nothing more");
+            Assert.AreEqual((100, 100), (Health(West), Health(East)));
+        }
+
+        [Test]
+        public void AGoblinUnderTheDragonCatchesItsRewardOnlyWhenItComesDown()
+        {
+            Build(new PlannedEvent(ArenaEventKind.LargeBoss, 0, 6, 10, new Vector2Data(0, 3)));
+            StartRound(6);
+            _effects.TryFindBoss(EffectKind.LargeBoss, out EffectState dragon);
+            Place(West, 0);
+            for (int i = 0; i < 2; i++) Impact(West, dragon.Position);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.LargeBoss, out _));
+
+            Operation(() => _loot.Tick(Trusted("tick")));
+            Assert.AreEqual(1, _loot.Read().Count, "still in the air, out of reach");
+            Assert.IsNull(Land(), "caught as it comes down");
+            Assert.AreEqual(1, _events.Events.OfType<LootCollectedEvent>().Count());
+        }
+
+        [Test]
+        public void ABossNeverPicksAVanishedGoblin()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(4);
+            Place(East, 2.5f);
+            _effects.BeginTurn(1);
+            _effects.Vanish(East);
+
+            BeginTurn(5, 1);
+            Assert.Less(Health(West), 100, "it shoots the goblin it can see");
+            Assert.AreEqual(100, Health(East));
+        }
+
+        [Test]
+        public void ResumingASaveKeepsTheBossesAsTheyWere()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(4);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
+            Impact(West, new Vector2Data(boss.Position.X, boss.Position.Y + 1.6f)); // A glancing blow.
+            _effects.TryFindBoss(EffectKind.SmallBoss, out boss);
+            Assert.Less(boss.Health, 60);
+            IReadOnlyList<EffectState> saved = _effects.Read();
+
+            _effects.Restore(saved);
+            Operation(() => _environment.Restore(Trusted("resume"), 4, new WindState(4, new Vector2Data(0, 0))));
+            _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState back);
+            Assert.AreEqual((boss.EffectId, boss.Health), (back.EffectId, back.Health));
+            Assert.AreEqual(1, _effects.Read().Count(e => e.Kind == EffectKind.SmallBoss), "not summoned twice");
+
+            Impact(West, back.Position);
+            _effects.Restore(_effects.Read());
+            Operation(() => _environment.Restore(Trusted("resume-2"), 4, new WindState(4, new Vector2Data(0, 0))));
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "a defeated boss stays defeated");
+        }
+
+        private void Build(PlannedEvent planned, MatchFormat format = MatchFormat.OneVsOne)
+        {
+            TearDown();
+            SetUp();
+            _clock = new Clock();
+            var turn = new TurnService(MatchId, _clock);
+            _context = new GameplayContext(MatchId, turn, _clock);
+            _events = new EventRecorder(_context.Events);
+            _characters = new CharacterService(_context);
+            var energy = new EnergyService(_context, Energy());
+            _movement = new MovementService(_context, _characters, energy, Physics());
+
+            // 16 × 4 u of dirt with its top at y = 0.
+            const int width = 64, height = 16;
+            var cells = new TerrainCell[width * height];
+            for (int i = 0; i < cells.Length; i++) cells[i] = i / width == 0 ? TerrainCell.Indestructible : TerrainCell.Destructible;
+            _mask = new TerrainMask(width, height, 0.25f, new Vector2Data(-8, -4), cells);
+            var ground = new GameObject("Terrain") { layer = LayerMask.NameToLayer("Terrain") };
+            _objects.Add(ground);
+            ground.transform.position = new Vector3(-8, -4, 0);
+            _terrain = new TerrainService(_context, "terrain", _mask);
+            _colliders = ground.AddComponent<TerrainColliderBuilder>();
+            _colliders.Bind(_mask, _terrain.MarkCollidersBuilt, _terrain.MarkCollidersFaulted);
+
+            WeaponDefinition[] weapons = { SlingshotWeapon() };
+            _inventory = new InventoryService(_context, weapons);
+            var random = new System.Random(5);
+            _loot = new LootService(_context, _characters, _movement, _inventory, _terrain, LootConfig.Prototype, weapons, random);
+            _loot.Prepare(new LootSites(format, null, null, null, null));
+            _combat = new CombatService(_context, _characters, _movement, Physics(), _terrain, _loot);
+            var prefab = new GameObject("ProjectilePrefab") { layer = LayerMask.NameToLayer("Projectile") };
+            _objects.Add(prefab);
+            prefab.AddComponent<Rigidbody2D>();
+            var projectiles = new ProjectileService(_context, _combat, Physics(), prefab.AddComponent<ProjectileBody>(), Bounds);
+            _effects = new EffectService(_context, _characters, energy, _movement, projectiles, _combat,
+                new[] { SlingshotProjectile() }, AbilityConfig.Prototype, EnvironmentConfig.Prototype);
+            _environment = new EnvironmentService(_context, _characters, _movement, _combat, projectiles, _terrain,
+                new EnvironmentPlan(new[] { planned }, null, null), EnvironmentConfig.Prototype, Physics(), Bounds, random,
+                effects: _effects, loot: _loot, format: format);
+
+            Goblin(West, -4, TeamId.TeamA, energy);
+            Goblin(East, 4, TeamId.TeamB, energy);
+            for (int i = 0; i < 10; i++) Step();
+        }
+
+        private void Goblin(ulong actorId, float x, TeamId team, EnergyService energy)
+        {
+            var root = new GameObject("Goblin " + actorId) { layer = LayerMask.NameToLayer("Player") };
+            _objects.Add(root);
+            root.transform.position = new Vector2(x, 0.61f);
+            var body = root.AddComponent<Rigidbody2D>();
+            body.freezeRotation = true;
+            var shape = new GameObject("Collider") { layer = root.layer };
+            shape.transform.SetParent(root.transform, false);
+            shape.AddComponent<CapsuleCollider2D>().size = new Vector2(0.8f, 1.2f);
+            var motor = root.AddComponent<GoblinMotor>();
+            _characters.Register(actorId, Character());
+            energy.Register(actorId);
+            _movement.Register(actorId, motor, GameplayTestKit.Movement());
+            _combat.Register(actorId, team);
+            _inventory.Register(actorId, new[] { Slingshot });
+        }
+
+        private void Place(ulong actorId, float x)
+        {
+            _movement.Restore(actorId, new Vector2Data(x, 0.61f), Facing.Right, true);
+            Physics2D.SyncTransforms();
+        }
+
+        private void Impact(ulong? source, Vector2Data at) => Operation(() =>
+            Assert.IsTrue(_combat.ResolveImpact(Trusted("hit"), new ImpactRequest(source, Cannon, at, new Vector2Data(0, -1), null)).IsSuccess));
+
+        /// <summary>A second passes and the loot steps once: a boss's reward has landed by then.</summary>
+        private LootState Land()
+        {
+            _clock.NowMs += 1000;
+            Operation(() => _loot.Tick(Trusted("tick")));
+            return _loot.Read().SingleOrDefault();
+        }
+
+        private void StartRound(int round) => Operation(() =>
+            _environment.StartRound(Trusted("round"), round, new WindState(round, new Vector2Data(0, 0))));
+
+        private void BeginTurn(int round, int turnInRound, params ulong[] acting) => Operation(() =>
+            _environment.BeginTurn(Trusted("turn"), round, turnInRound, acting));
+
+        private void EndTurn(int round, bool roundEnds) => Operation(() =>
+            _environment.EndTurn(Trusted("turn-end"), Array.Empty<ulong>(), round, roundEnds));
+
+        private EnvironmentState Read() => _environment.Read(new[] { West, East });
+
+        private List<EnvironmentStrikeKind> Strikes() => _events.Events.OfType<EnvironmentStrikeEvent>().Select(e => e.Kind).ToList();
+
+        private void Operation(Action action)
+        {
+            _context.Events.BeginOperation();
+            action();
+            _context.Events.Commit();
+            _colliders.Rebuild();
+            Physics2D.SyncTransforms();
+        }
+
+        private int Health(ulong actorId) => _characters.Read(actorId).CurrentHealth;
+
+        private void Step()
+        {
+            foreach (GoblinMotor goblin in Object.FindObjectsByType<GoblinMotor>(FindObjectsSortMode.None)) _movement.Step(goblin, Dt);
+            _colliders.Rebuild();
+            Physics2D.Simulate(Dt);
+            _clock.NowMs += (long)(Dt * 1000);
+        }
+    }
+}

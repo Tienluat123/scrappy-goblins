@@ -13,7 +13,8 @@ namespace ScrappyGoblins.Presentation.Effects
     /// glue zone as a translucent disc of its radius; a wall or turret as its picture standing on the ground, fitted
     /// to its height, that darkens as it loses Health (a wall shows its broken picture from half Health), or a tinted
     /// box of its size without one; a Decoy as a copy of its goblin (4.5.4): team colour, eye, and the facing the
-    /// goblin last showed. Presentation only.
+    /// goblin last showed; a boss as its clips (4.5.7, 4.5.8; <see cref="BossView"/>), turned towards the nearest
+    /// goblin, that dies out after it leaves the map. Presentation only.
     /// </summary>
     public sealed class EffectViewPresenter : IDisposable
     {
@@ -35,11 +36,14 @@ namespace ScrappyGoblins.Presentation.Effects
         private static readonly Vector2 GoblinEyePosition = new Vector2(0.22f, 0.2f); // In body units.
         private static readonly Vector2 GoblinEyeSize = new Vector2(0.18f, 0.1f);
         private static readonly Color BrokenColor = new Color(0.25f, 0.22f, 0.2f, 1f);
+        private static readonly Color BossColor = new Color(0.6f, 0.2f, 0.25f, 1f);
 
         private readonly Transform _parent;
         private readonly LootLibrary _library;
         private readonly EffectLibrary _looks;
         private readonly AbilityConfig _abilities;
+        private readonly EnvironmentConfig _environment;
+        private readonly Dictionary<ulong, int> _bossHealth = new Dictionary<ulong, int>();
         private readonly Dictionary<string, ProjectileDefinition> _projectiles = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _placedBy = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<ulong, View> _views = new Dictionary<ulong, View>();
@@ -50,8 +54,10 @@ namespace ScrappyGoblins.Presentation.Effects
         private Sprite _box;
 
         public EffectViewPresenter(Transform parent, LootLibrary library, EffectLibrary looks,
-            IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities)
+            IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities,
+            EnvironmentConfig environment = null)
         {
+            _environment = environment ?? EnvironmentConfig.Prototype;
             _parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent));
             _library = library != null ? library : throw new ArgumentNullException(nameof(library));
             _looks = looks != null ? looks : throw new ArgumentNullException(nameof(looks));
@@ -74,6 +80,20 @@ namespace ScrappyGoblins.Presentation.Effects
                 {
                     _listed.Add(effect.EffectId);
                     if (!_views.ContainsKey(effect.EffectId)) _views.Add(effect.EffectId, CreateDecoy(effect, snapshot));
+                    continue;
+                }
+                if (EffectState.IsBoss(effect.Kind))
+                {
+                    _listed.Add(effect.EffectId);
+                    if (!_views.TryGetValue(effect.EffectId, out View boss))
+                    {
+                        boss = CreateBoss(effect);
+                        _views.Add(effect.EffectId, boss);
+                    }
+                    if (_bossHealth.TryGetValue(effect.EffectId, out int before) && effect.Health < before && boss.Boss != null)
+                        boss.Boss.Hit();
+                    _bossHealth[effect.EffectId] = effect.Health;
+                    FaceNearestGoblin(boss, effect, snapshot);
                     continue;
                 }
                 if (EffectState.HasHealth(effect.Kind))
@@ -108,9 +128,38 @@ namespace ScrappyGoblins.Presentation.Effects
             foreach (ulong id in _views.Keys) if (!_listed.Contains(id)) _gone.Add(id);
             foreach (ulong id in _gone)
             {
-                Destroy(_views[id].Root);
+                View view = _views[id];
                 _views.Remove(id);
+                _bossHealth.Remove(id);
+                // A boss plays its Death clip first and removes itself.
+                if (view.Boss != null) view.Boss.Die();
+                else Destroy(view.Root);
             }
+        }
+
+        /// <summary>
+        /// A boss struck at <paramref name="at"/> (4.5.7, 4.5.8): the boss nearest to it plays its Attack clip, facing
+        /// the spot. False when no boss is drawn; otherwise <paramref name="from"/> is where its shot leaves.
+        /// </summary>
+        public bool PlayBossAttack(Vector2Data at, out Vector3 from)
+        {
+            from = default;
+            BossView nearest = null;
+            float best = float.PositiveInfinity;
+            var target = new Vector3(at.X, at.Y, 0);
+            foreach (View view in _views.Values)
+            {
+                if (view.Boss == null) continue;
+                float distance = (view.Root.transform.position - target).sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                nearest = view.Boss;
+                from = view.Root.transform.position;
+            }
+            if (nearest == null) return false;
+            nearest.Face(at.X < from.x);
+            nearest.Attack();
+            return true;
         }
 
         public void Dispose()
@@ -129,6 +178,48 @@ namespace ScrappyGoblins.Presentation.Effects
                 Destroy(_box);
             }
             _box = null;
+        }
+
+        /// <summary>
+        /// A boss's picture at its native size, standing at the bottom of its box (small boss) or centred on it
+        /// (dragon), playing its clips; a tinted box of its size when its clips are missing.
+        /// </summary>
+        private View CreateBoss(EffectState effect)
+        {
+            var root = new GameObject($"{effect.Kind} {effect.EffectId}");
+            root.transform.SetParent(_parent, false);
+            root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
+            BossProfile profile = _environment.BossOf(effect.Kind);
+            BossClips clips = effect.Kind == EffectKind.SmallBoss ? _looks.SmallBoss : _looks.LargeBoss;
+            if (clips == null || !clips.Complete)
+            {
+                SpriteRenderer box = Picture(root.transform, "Picture", _box ??= CreateBox(), 10);
+                box.transform.localScale = new Vector3(profile.Width, profile.Height, 1);
+                box.color = BossColor;
+                return new View(root, null, box, null, false);
+            }
+            SpriteRenderer picture = Picture(root.transform, "Picture", null, 10);
+            if (effect.Kind == EffectKind.SmallBoss) picture.transform.localPosition = new Vector3(0, -profile.Height / 2, 0);
+            picture.gameObject.AddComponent<Animator>();
+            var boss = root.AddComponent<BossView>();
+            boss.Begin(clips, picture);
+            return new View(root, null, picture, null, true, boss);
+        }
+
+        /// <summary>The art faces right; it turns to the goblin nearest to it.</summary>
+        private static void FaceNearestGoblin(View view, EffectState effect, GameStateSnapshot snapshot)
+        {
+            if (view.Boss == null) return;
+            float best = float.PositiveInfinity, x = effect.Position.X;
+            bool left = false;
+            foreach (MovementState goblin in snapshot.Movement)
+            {
+                float distance = new Vector2(goblin.Position.X - x, goblin.Position.Y - effect.Position.Y).sqrMagnitude;
+                if (distance >= best) continue;
+                best = distance;
+                left = goblin.Position.X < x;
+            }
+            if (!float.IsPositiveInfinity(best)) view.Boss.Face(left);
         }
 
         private View CreateBox(EffectState effect)
@@ -280,10 +371,13 @@ namespace ScrappyGoblins.Presentation.Effects
             public readonly SpriteRenderer Gun;
             /// <summary>The picture is art, not a tinted box.</summary>
             public readonly bool Drawn;
+            /// <summary>A boss's clips; null for anything else.</summary>
+            public readonly BossView Boss;
 
-            public View(GameObject root, SpriteRenderer disc, SpriteRenderer picture, SpriteRenderer gun, bool drawn)
+            public View(GameObject root, SpriteRenderer disc, SpriteRenderer picture, SpriteRenderer gun, bool drawn,
+                BossView boss = null)
             {
-                Root = root; Disc = disc; Picture = picture; Gun = gun; Drawn = drawn;
+                Root = root; Disc = disc; Picture = picture; Gun = gun; Drawn = drawn; Boss = boss;
             }
         }
     }
