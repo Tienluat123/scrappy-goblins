@@ -1,6 +1,7 @@
 using System;
 using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Abilities;
 using ScrappyGoblins.Gameplay.Crafting;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
@@ -12,7 +13,7 @@ namespace ScrappyGoblins.Core
     /// <summary>
     /// Routes admitted requests to their gameplay owner and commits each one as a single operation (D1):
     /// events are published under one revision only when the owner accepted the request.
-    /// Commands whose owner the match does not have (items, EndTurn, Interact or Craft in a sandbox without them) are rejected
+    /// Commands whose owner the match does not have (items, EndTurn, Interact, Craft or skills in a sandbox without them) are rejected
     /// without changing state.
     /// </summary>
     public sealed class ActionDispatcher : IActionDispatcher
@@ -23,9 +24,11 @@ namespace ScrappyGoblins.Core
         private readonly MatchService _match;
         private readonly LootService _loot;
         private readonly CraftingService _crafting;
+        private readonly AbilityService _abilities;
 
         public ActionDispatcher(GameplayContext gameplay, MovementService movement, WeaponService weapons = null,
-            MatchService match = null, LootService loot = null, CraftingService crafting = null)
+            MatchService match = null, LootService loot = null, CraftingService crafting = null,
+            AbilityService abilities = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
@@ -33,6 +36,7 @@ namespace ScrappyGoblins.Core
             _match = match;
             _loot = loot;
             _crafting = crafting;
+            _abilities = abilities;
         }
 
         public OperationResult<CommandResult> Dispatch(CommandContext caller, GameplayCommand command)
@@ -63,6 +67,8 @@ namespace ScrappyGoblins.Core
                         return Complete(command, _loot.Interact(authority, interact));
                     case CraftCommand craft when _crafting != null:
                         return Complete(command, _crafting.Craft(authority, craft));
+                    case UseAbilityCommand ability when _abilities != null:
+                        return Complete(command, _abilities.Use(authority, ability));
                     case EndTurnCommand end when _match != null:
                         return Complete(command, _match.EndTurn(authority, end));
                     default:

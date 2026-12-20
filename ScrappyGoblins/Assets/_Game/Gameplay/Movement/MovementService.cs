@@ -16,6 +16,37 @@ namespace ScrappyGoblins.Gameplay.Movement
     }
 
     /// <summary>
+    /// A dash that a skill drives (Drill Rush, 4.5.5): the goblin moves straight along <see cref="Direction"/> at
+    /// <see cref="Speed"/> until it has gone <see cref="Range"/>, the skill stops it, or something solid holds it.
+    /// Movement owns the motion; the skill decides what the path does to the level.
+    /// </summary>
+    internal sealed class Dash
+    {
+        public readonly Vector2 Direction;
+        public readonly float Speed;
+        public readonly float Range;
+        /// <summary>Checked every step; false ends the dash, such as when the goblin may no longer act.</summary>
+        public readonly Func<bool> MayContinue;
+        /// <summary>
+        /// Called every step with the goblin's position before it moves on, inside that step's operation; false ends
+        /// the dash there, such as at indestructible ground.
+        /// </summary>
+        public readonly Func<Vector2, bool> Advance;
+        internal float Travelled;
+        internal Vector2 Last;
+        internal float LastStep;
+
+        public Dash(Vector2 direction, float speed, float range, Func<bool> mayContinue, Func<Vector2, bool> advance)
+        {
+            Direction = direction.normalized;
+            Speed = speed;
+            Range = range;
+            MayContinue = mayContinue ?? throw new ArgumentNullException(nameof(mayContinue));
+            Advance = advance ?? throw new ArgumentNullException(nameof(advance));
+        }
+    }
+
+    /// <summary>
     /// MOD-06: owns move intent, jump and landing for each goblin (4.2.4). Paid control is charged per
     /// simulation step through Energy; gravity, collisions and external velocity are never charged or cleared,
     /// except that standable ground stops a goblin from sliding on it.
@@ -35,6 +66,10 @@ namespace ScrappyGoblins.Gameplay.Movement
         // How far below a goblin that stands on the ground still counts as ground, so walking over a crest or
         // down a slope keeps it on the surface instead of running off into the air.
         private const float GroundSnap = 0.1f;
+        // A dash that covered less than this share of its last step is held by something it cannot drill.
+        private const float DashStall = 0.25f;
+        // A dash with less than this left to go is over.
+        private const float DashEnd = 0.01f;
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
@@ -123,6 +158,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             actor.FacingHeld = false;
             actor.Airborne = false;
             actor.LeavingGround = false;
+            actor.Dash = null;
         }
 
         /// <summary>
@@ -279,6 +315,28 @@ namespace ScrappyGoblins.Gameplay.Movement
             return OperationResult<MovementState>.Success(Read(effect.TargetId));
         }
 
+        /// <summary>
+        /// Trusted, for a skill that has authorized and paid for a dash: true when the goblin stands on the ground,
+        /// is not rising and is not dashing already, so the dash may start.
+        /// </summary>
+        internal bool CanDash(ulong actorId)
+        {
+            if (!_actors.TryGetValue(actorId, out Actor actor) || !actor.Motor.Body.simulated || actor.Dash != null
+                || actor.LeavingGround) return false;
+            return actor.Motor.ProbeGround(actor.Grounded ? GroundSnap : 0, out _, out _);
+        }
+
+        /// <summary>Trusted: starts the dash, which the following steps carry out (<see cref="CanDash"/> first).</summary>
+        internal void BeginDash(ulong actorId, Dash dash)
+        {
+            if (dash == null) throw new ArgumentNullException(nameof(dash));
+            Actor actor = _actors[actorId];
+            dash.Last = actor.Motor.Body.position;
+            actor.Dash = dash;
+        }
+
+        internal bool IsDashing(ulong actorId) => _actors.TryGetValue(actorId, out Actor actor) && actor.Dash != null;
+
         /// <summary>One fixed step of one goblin; its changes are one committed operation.</summary>
         internal void Step(GoblinMotor motor, float deltaSeconds)
         {
@@ -304,6 +362,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             {
                 _characters.TryEliminateInAbyss(actor.ActorId);
                 actor.Axis = 0;
+                actor.Dash = null;
                 actor.Motor.Body.simulated = false;
                 _context.Events.Commit();
             }
@@ -318,6 +377,7 @@ namespace ScrappyGoblins.Gameplay.Movement
         {
             Rigidbody2D body = actor.Motor.Body;
             if (!body.simulated) return;
+            if (actor.Dash != null && StepDash(actor, body, dt)) return;
 
             Vector2 velocity = body.linearVelocity;
             // A jump or an upward knockback leaves the ground; anything else that stood on it last step stays on
@@ -344,6 +404,40 @@ namespace ScrappyGoblins.Gameplay.Movement
             float axis = PaidAxis(actor, dt);
             ApplyControl(actor, body, axis, grounded, held, dt, _groundSpeedScale);
             if (held) HoldOnGround(body, groundNormal, gap, actor.ControlledVelocity + actor.KnockbackVelocity, dt);
+        }
+
+        /// <summary>
+        /// Carries the dash one step: the skill's <see cref="Dash.Advance"/> clears the way, then the goblin moves on
+        /// at the dash's speed whatever gravity, walking or knockback would do. No Energy is charged for it. The dash
+        /// ends at its range, when the skill stops it, at another goblin ahead, or when the goblin stopped moving
+        /// (held by something solid); it then stops dead and falls from there, so a landing still deals Fall Damage.
+        /// False when it ended this step: the normal step runs instead.
+        /// </summary>
+        private bool StepDash(Actor actor, Rigidbody2D body, float dt)
+        {
+            Dash dash = actor.Dash;
+            Vector2 position = body.position;
+            float moved = Vector2.Distance(position, dash.Last);
+            dash.Travelled += moved;
+            dash.Last = position;
+            bool stalled = dash.LastStep > 0 && moved < dash.LastStep * DashStall;
+            float step = Math.Min(dash.Speed * dt, dash.Range - dash.Travelled);
+            if (stalled || step <= DashEnd || !_characters.IsAlive(actor.ActorId) || !dash.MayContinue()
+                || !dash.Advance(position) || actor.Motor.HitsGoblin(dash.Direction, step + BlockSkin))
+            {
+                actor.Dash = null;
+                body.linearVelocity = Vector2.zero;
+                return false;
+            }
+            dash.LastStep = step;
+            // Gravity adds its pull during the physics step; taking it off here keeps the path straight.
+            body.linearVelocity = dash.Direction * (step / dt) - Physics2D.gravity * (body.gravityScale * dt);
+            actor.ControlledVelocity = 0;
+            actor.KnockbackVelocity = 0;
+            actor.Grounded = false;
+            actor.Airborne = false;
+            actor.LeavingGround = false;
+            return true;
         }
 
         /// <summary>
@@ -479,6 +573,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             public Facing Facing;
             public bool FacingHeld;
             public float ControlScale = 1;
+            public Dash Dash;
 
             public Actor(ulong actorId, GoblinMotor motor, MovementConfig config)
             { ActorId = actorId; Motor = motor; Config = config; }

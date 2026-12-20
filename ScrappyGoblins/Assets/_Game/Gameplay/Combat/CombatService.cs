@@ -94,6 +94,7 @@ namespace ScrappyGoblins.Gameplay.Combat
         private readonly LootService _loot;
         private readonly PhysicsConfig _physics;
         private readonly Dictionary<ulong, TeamId> _teams = new Dictionary<ulong, TeamId>();
+        private readonly Dictionary<ulong, float> _pushScales = new Dictionary<ulong, float>();
         private readonly List<Collider2D> _overlaps = new List<Collider2D>();
         private readonly List<RaycastHit2D> _cover = new List<RaycastHit2D>();
         private readonly ContactFilter2D _goblinFilter;
@@ -124,6 +125,16 @@ namespace ScrappyGoblins.Gameplay.Combat
         {
             if (_teams.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already has a team.");
             _teams.Add(actorId, team);
+        }
+
+        /// <summary>
+        /// The share of every combat push or pull the goblin takes (Heavy Body, 4.5.2); 1 unless a passive set it.
+        /// Goblin Toss and skill movement do not come through Combat, so they are not scaled.
+        /// </summary>
+        internal void SetKnockbackScale(ulong actorId, float scale)
+        {
+            if (!float.IsFinite(scale) || scale <= 0 || scale > 1) throw new ArgumentOutOfRangeException(nameof(scale));
+            _pushScales[actorId] = scale;
         }
 
         /// <param name="spared">
@@ -233,7 +244,10 @@ namespace ScrappyGoblins.Gameplay.Combat
             }
             foreach (Hit hit in hits)
                 if (hit.Impulse != Vector2.zero)
-                    _movement.ApplyKnockback(authority, new KnockbackRequest(hit.ActorId, Data(hit.Impulse)));
+                {
+                    float scale = _pushScales.TryGetValue(hit.ActorId, out float value) ? value : 1;
+                    _movement.ApplyKnockback(authority, new KnockbackRequest(hit.ActorId, Data(hit.Impulse * scale)));
+                }
             return damaged;
         }
 

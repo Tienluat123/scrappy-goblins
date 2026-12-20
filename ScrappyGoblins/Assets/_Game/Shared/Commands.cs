@@ -153,6 +153,25 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// Q (4.5.1): uses the goblin's active skill once. <see cref="AimDegrees"/> is relative to <see cref="Facing"/>,
+    /// for skills that go somewhere, such as Drill Rush; the authority supplies the goblin's position and the price.
+    /// </summary>
+    public sealed class UseAbilityCommand : GameplayCommand
+    {
+        public string AbilityId { get; }
+        public float AimDegrees { get; }
+        public Facing Facing { get; }
+        public UseAbilityCommand(string matchId, ulong actorId, uint turnId, uint requestId, string abilityId,
+            float aimDegrees, Facing facing)
+            : base(matchId, actorId, turnId, requestId, ActionType.UseAbility)
+        {
+            AbilityId = ContractGuard.Id(abilityId, nameof(abilityId));
+            AimDegrees = ContractGuard.Finite(aimDegrees, nameof(aimDegrees));
+            Facing = ContractGuard.Defined(facing, nameof(facing));
+        }
+    }
+
     public readonly struct MoveInput
     {
         public string MatchId { get; }

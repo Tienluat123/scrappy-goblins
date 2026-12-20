@@ -1,6 +1,7 @@
 using System;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Shared;
 
@@ -19,9 +20,11 @@ namespace ScrappyGoblins.Gameplay.Terrain
         private readonly MovementService _movement;
         private readonly TerrainService _terrain;
         private readonly PhysicsConfig _physics;
+        private readonly LootService _loot;
 
+        /// <param name="loot">Told who digs, for Hidden Treasure; null where the match has no loot.</param>
         public DigService(GameplayContext context, CharacterService characters, EnergyService energy,
-            MovementService movement, TerrainService terrain, PhysicsConfig physics)
+            MovementService movement, TerrainService terrain, PhysicsConfig physics, LootService loot = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -29,6 +32,7 @@ namespace ScrappyGoblins.Gameplay.Terrain
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
+            _loot = loot;
         }
 
         /// <summary>
@@ -49,7 +53,9 @@ namespace ScrappyGoblins.Gameplay.Terrain
             if (!plan.IsSuccess) return OperationResult<TerrainProgress>.Rejected(plan.Error.Value);
 
             _energy.Commit(spend);
-            return _terrain.Destroy(authority, plan.Value);
+            return _loot != null
+                ? _loot.DigBy(actorId, () => _terrain.Destroy(authority, plan.Value))
+                : _terrain.Destroy(authority, plan.Value);
         }
     }
 }

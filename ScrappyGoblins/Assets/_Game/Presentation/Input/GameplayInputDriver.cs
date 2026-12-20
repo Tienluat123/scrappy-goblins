@@ -26,7 +26,6 @@ namespace ScrappyGoblins.Presentation.Input
         public event Action PauseRequested;
         public event Action BackpackRequested;
         public event Action CraftingRequested;
-        public event Action AbilityRequested;
 
         public void Bind(PresentationContext context, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, GameplayCameraRig camera, string bindingOverridesJson = null)
@@ -131,7 +130,7 @@ namespace ScrappyGoblins.Presentation.Input
                     }
                     if (Pressed("EndTurn")) Controller.EndTurn();
                     if (Pressed("Interact")) Controller.Interact();
-                    if (Pressed("Ability")) AbilityRequested?.Invoke(); // Later feature; no ability payload invented.
+                    if (Pressed("Ability")) Controller.UseAbility();
                 }
                 // Like Pause, these open and close windows, so they also work outside the turn and over a focused button.
                 if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }

@@ -35,6 +35,8 @@ namespace ScrappyGoblins.Presentation.UI
         public float Aim => _input.AimDegrees;
         public float Power => _input.HasCharge ? _input.PreviewPower01 : 0;
         public IReadOnlyList<WeaponDefinition> Weapons { get; private set; } = Array.Empty<WeaponDefinition>();
+        /// <summary>The viewer's skill on Q with its uses left, or empty when its hero has none yet.</summary>
+        public string Ability { get; private set; } = "";
         public event Action Changed;
 
         public MatchHudPresenter(PresentationContext context, FirstPlayableGameData data,
@@ -87,6 +89,10 @@ namespace ScrappyGoblins.Presentation.UI
             }
             Players = string.Join("\n", rows);
             Weapons = GameplayInputController.OwnedItems(_data, next, _identity.ActorId);
+            AbilityState ability = next.OwnAbility;
+            if (ability != null && ability.ActorId == _identity.ActorId
+                && _data.Abilities.TryGetActive(ability.AbilityId, out AbilityDefinition skill))
+                Ability = $"Q {skill.DisplayName.ToUpperInvariant()} ×{ability.RemainingUses}";
             Changed?.Invoke();
         }
 
@@ -108,7 +114,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void ClearProjection()
         {
             Health = MaxHealth = Energy = MaxEnergy = null;
-            Players = ""; Weapons = Array.Empty<WeaponDefinition>();
+            Players = ""; Weapons = Array.Empty<WeaponDefinition>(); Ability = "";
         }
 
         public void SetModal(bool modal) { _modal = modal; Changed?.Invoke(); }
@@ -132,6 +138,7 @@ namespace ScrappyGoblins.Presentation.UI
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
                 ActionError.InvalidTarget => "Nothing there to act on. Aim at the ground to dig.",
                 ActionError.LootUnavailable => "Nothing to open or pick up here. Walk closer.",
+                ActionError.AbilityUnavailable => "Your skill has no uses left.",
                 _ => "Action rejected: " + result.Error
             };
             Refresh();

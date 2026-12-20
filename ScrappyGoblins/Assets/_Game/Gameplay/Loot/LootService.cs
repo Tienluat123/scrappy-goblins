@@ -25,7 +25,9 @@ namespace ScrappyGoblins.Gameplay.Loot
     /// <item>A goblin eliminated on the arena drops all its materials and non-Basic weapons: they ride the corpse
     /// while the killing blow still moves it, then land beside it once it rests. One lost in the abyss drops nothing.</item>
     /// </list>
-    /// The inventory receives loot in the same operation that removes it from the map.
+    /// The inventory receives loot in the same operation that removes it from the map. Two hero passives change it: a
+    /// Tinkerer takes Metal Scrap from further away (Magnetic Collector), and a buried scrap point that a Digger digs
+    /// out first may drop extra Metal Scrap beside it (Hidden Treasure, checked once per point).
     /// </summary>
     public sealed class LootService : IDisposable
     {
@@ -60,8 +62,12 @@ namespace ScrappyGoblins.Gameplay.Loot
         private readonly List<Collider2D> _overlaps = new List<Collider2D>();
         private readonly List<ulong> _taken = new List<ulong>();
         private readonly List<Vector2Data> _spots = new List<Vector2Data>();
+        private readonly Dictionary<ulong, float> _scrapRadii = new Dictionary<ulong, float>();
+        private readonly Dictionary<ulong, (float Chance, int Scrap)> _treasure = new Dictionary<ulong, (float, int)>();
         private readonly ContactFilter2D _goblinFilter;
         private readonly int _crateLayer;
+        /// <summary>The goblin whose dig is carving the terrain right now, if any.</summary>
+        private ulong? _digger;
         private LootSites _sites = LootSites.None;
         private ulong _lastLootId;
 
@@ -140,6 +146,40 @@ namespace ScrappyGoblins.Gameplay.Loot
             Settle();
         }
 
+        /// <summary>
+        /// Magnetic Collector (4.5.3): the goblin takes packs that hold only Metal Scrap from <paramref name="radius"/>
+        /// of its collider's surface; everything else keeps the usual pickup radius.
+        /// </summary>
+        internal void SetScrapPickupRadius(ulong actorId, float radius)
+        {
+            if (!float.IsFinite(radius) || radius <= 0) throw new ArgumentOutOfRangeException(nameof(radius));
+            _scrapRadii[actorId] = radius;
+        }
+
+        /// <summary>
+        /// Hidden Treasure (4.5.5): when the goblin's own dig first uncovers a buried scrap point, it drops
+        /// <paramref name="scrap"/> extra Metal Scrap beside it with this chance. Each point is checked once, whoever
+        /// uncovers it.
+        /// </summary>
+        internal void SetHiddenTreasure(ulong actorId, float chance, int scrap)
+        {
+            if (!float.IsFinite(chance) || chance < 0 || chance > 1) throw new ArgumentOutOfRangeException(nameof(chance));
+            if (scrap < 0) throw new ArgumentOutOfRangeException(nameof(scrap));
+            _treasure[actorId] = (chance, scrap);
+        }
+
+        /// <summary>
+        /// Trusted: runs a dig by the goblin (Shovel, Drill Rush), so the scrap points it uncovers count as its find.
+        /// </summary>
+        internal T DigBy<T>(ulong actorId, Func<T> dig)
+        {
+            if (dig == null) throw new ArgumentNullException(nameof(dig));
+            ulong? before = _digger;
+            _digger = actorId;
+            try { return dig(); }
+            finally { _digger = before; }
+        }
+
         /// <summary>Every piece by LootId with what it holds; what a checkpoint saves.</summary>
         public IReadOnlyList<LootState> Read() => Read(hideContents: false);
 
@@ -173,7 +213,7 @@ namespace ScrappyGoblins.Gameplay.Loot
             foreach (Piece piece in _pieces.Values)
             {
                 if (piece.Kind != LootKind.MaterialPack || piece.Buried || piece.HeldBy != 0
-                    || !TryFindCollector(piece.Position, out ulong actorId)) continue;
+                    || !TryFindCollector(piece, out ulong actorId)) continue;
                 var change = new InventoryChange(actorId, Deltas(piece.Materials, 1));
                 if (_inventory.Validate(change).HasValue) continue;
                 _inventory.Commit(change);
@@ -457,18 +497,28 @@ namespace ScrappyGoblins.Gameplay.Loot
             return IsSolid(spot) ? crate : new Vector2(spot.x, crate.y);
         }
 
-        /// <summary>The nearest living goblin whose collider is within the pickup radius of the point.</summary>
-        private bool TryFindCollector(Vector2 point, out ulong collector)
+        /// <summary>
+        /// The nearest living goblin whose collider is within its pickup radius of the pack: the usual one, or its
+        /// Magnetic Collector's for a pack of Metal Scrap only.
+        /// </summary>
+        private bool TryFindCollector(Piece piece, out ulong collector)
         {
             collector = 0;
+            Vector2 point = piece.Position;
+            bool scrap = _scrapRadii.Count > 0 && OnlyMetalScrap(piece.Materials);
+            float reach = _config.PickupRadius;
+            if (scrap) foreach (float radius in _scrapRadii.Values) reach = Math.Max(reach, radius);
             float best = float.PositiveInfinity;
             _overlaps.Clear();
-            Physics2D.OverlapCircle(point, _config.PickupRadius, _goblinFilter, _overlaps);
+            Physics2D.OverlapCircle(point, reach, _goblinFilter, _overlaps);
             foreach (Collider2D collider in _overlaps)
             {
                 GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
                 if (motor == null || !_characters.IsAlive(motor.ActorId) || !_inventory.IsRegistered(motor.ActorId)) continue;
                 float distance = Vector2.Distance(point, collider.ClosestPoint(point));
+                float own = scrap && _scrapRadii.TryGetValue(motor.ActorId, out float magnet)
+                    ? Math.Max(magnet, _config.PickupRadius) : _config.PickupRadius;
+                if (distance > own) continue;
                 if (distance < best - SameDistance || (distance <= best + SameDistance && motor.ActorId < collector))
                 {
                     best = distance;
@@ -526,6 +576,18 @@ namespace ScrappyGoblins.Gameplay.Loot
 
         private void OnTerrainChanged(TerrainCellRect changed) => Settle();
 
+        private static bool OnlyMetalScrap(IReadOnlyList<MaterialStack> materials)
+        {
+            bool any = false;
+            foreach (MaterialStack stack in materials)
+            {
+                if (stack.Quantity <= 0) continue;
+                if (stack.MaterialId != MaterialIds.MetalScrap) return false;
+                any = true;
+            }
+            return any;
+        }
+
         private Piece Add(LootKind kind, Vector2 position, IEnumerable<MaterialStack> materials, string weaponId = null, ulong? lootId = null)
         {
             ulong id = lootId ?? _lastLootId + 1;
@@ -572,23 +634,48 @@ namespace ScrappyGoblins.Gameplay.Loot
             if (Application.isPlaying) UnityEngine.Object.Destroy(go); else UnityEngine.Object.DestroyImmediate(go);
         }
 
-        /// <summary>Buries what is inside the ground, drops what lost its ground and removes what has none below.</summary>
+        /// <summary>
+        /// Buries what is inside the ground, drops what lost its ground and removes what has none below. A pack buried
+        /// when it first settled is a scrap point; the first time it is uncovered, Hidden Treasure is checked once.
+        /// </summary>
         private void Settle()
         {
             if (_terrain == null) return;
             List<ulong> lost = null;
+            List<(Vector2 At, int Scrap)> finds = null;
             foreach (Piece piece in _pieces.Values)
             {
                 if (piece.HeldBy != 0) continue;
                 piece.Buried = IsSolid(piece.Position + Vector2.up * SurfaceProbe);
+                if (!piece.Settled)
+                {
+                    piece.Settled = true;
+                    piece.Hidden = piece.Buried && piece.Kind == LootKind.MaterialPack;
+                }
                 if (!piece.Buried)
                 {
                     if (TryFindGround(piece.Position, out float ground)) Rest(piece, ground);
                     else (lost ??= new List<ulong>()).Add(piece.LootId);
+                    if (piece.Hidden)
+                    {
+                        piece.Hidden = false;
+                        if (RollsTreasure(out int scrap)) (finds ??= new List<(Vector2, int)>()).Add((piece.Position, scrap));
+                    }
                 }
                 piece.SyncBody();
             }
             if (lost != null) foreach (ulong id in lost) Remove(id);
+            if (finds == null) return;
+            foreach ((Vector2 at, int scrap) in finds)
+                Add(LootKind.MaterialPack, at, new[] { new MaterialStack(MaterialIds.MetalScrap, scrap) }).Settled = true;
+        }
+
+        private bool RollsTreasure(out int scrap)
+        {
+            scrap = 0;
+            if (!_digger.HasValue || !_treasure.TryGetValue(_digger.Value, out var treasure) || treasure.Scrap <= 0) return false;
+            scrap = treasure.Scrap;
+            return _random.NextDouble() < treasure.Chance;
         }
 
         /// <summary>
@@ -657,6 +744,10 @@ namespace ScrappyGoblins.Gameplay.Loot
             public IReadOnlyList<MaterialStack> Materials;
             public Vector2 Position;
             public bool Buried;
+            /// <summary>Whether its first Settle has run; that one decides <see cref="Hidden"/>.</summary>
+            public bool Settled;
+            /// <summary>A pack buried from the start (a scrap point) that nothing has uncovered yet.</summary>
+            public bool Hidden;
             public bool Opened;
             public float Tilt;
             /// <summary>A Supply Crate's hit box; null for every other kind.</summary>
