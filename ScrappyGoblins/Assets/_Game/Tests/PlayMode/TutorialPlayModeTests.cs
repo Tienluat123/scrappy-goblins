@@ -70,8 +70,19 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
             Assert.AreEqual(2, Saved().CurrentStage);
 
             yield return DigThrough();
-            Assert.AreEqual(5, _director.Lesson.Stage, "Pickup and crafting lessons wait for their gameplay.");
-            Assert.AreEqual(3, Saved().CurrentStage, "The checkpoint keeps them for later.");
+            Assert.AreEqual(3, _director.Lesson.Stage, "Digging through leads to the pick-up lesson.");
+            Assert.AreEqual(3, Saved().CurrentStage);
+            StringAssert.Contains(">E<", _director.View.Instruction, "The card names the key that opens crates.");
+            yield return OpenTheCrate();
+            Assert.AreEqual(4, _director.Lesson.Stage, "Opening the crate ends the pick-up lesson.");
+            Assert.AreEqual(4, Saved().CurrentStage);
+            InventoryState pack = _match.Inventory.Read(_player.Player.ActorId);
+            Assert.AreEqual(1, Count(pack, MaterialIds.Wood), "The crate held the Wood for the recipe.");
+            Assert.AreEqual(1, Count(pack, MaterialIds.Rubber), "The crate held the Rubber for the recipe.");
+
+            yield return Craft("glue-bomb");
+            Assert.AreEqual(5, _director.Lesson.Stage, "Crafting the Glue Bomb ends the crafting lesson.");
+            Assert.AreEqual(5, Saved().CurrentStage);
             Assert.IsFalse(Saved().Completed);
 
             yield return ShootUntil(() => _match.Status == MatchStatus.Finished);
@@ -81,6 +92,20 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
             Assert.IsTrue(Saved().Completed);
             yield return BackToMenu();
             Assert.AreEqual("TUTORIAL", TutorialButton().GetComponentInChildren<Text>().text, "A finished tutorial starts over.");
+        }
+
+        [UnityTest]
+        public IEnumerator ContinuingAtTheCraftingLessonHandsOverItsMaterials()
+        {
+            PersistentDataHost.Current.SaveTutorialProgress(new TutorialProgressData { CurrentStage = 4 });
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            yield return StartFromMenu("CONTINUE TUTORIAL");
+            Assert.AreEqual(4, _director.Lesson.Stage);
+            yield return TakeTurn();
+            yield return Craft("glue-bomb");
+            Assert.AreEqual(5, _director.Lesson.Stage, "The materials are there even without the crate of the lesson before.");
         }
 
         [UnityTest]
@@ -199,6 +224,39 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
                 Submit(id => new CancelChargeCommand(_match.MatchId, actor, turn, id, hold));
             }
             Walk(0);
+        }
+
+        /// <summary>Walks right to the crate and presses E until it opens; the crate settled on the ground first.</summary>
+        private IEnumerator OpenTheCrate()
+        {
+            LootState crate = null;
+            foreach (LootState piece in _match.Loot.Read())
+                if (piece.Kind == LootKind.SupplyCrate) crate = piece;
+            Assert.IsNotNull(crate, "The pick-up lesson places a crate.");
+            Assert.Less(crate.Position.Y, 0.4f, "The crate rests on the ground, not where it was placed in the air.");
+            yield return TakeTurn();
+            for (int i = 0; i < 600 && _director.Lesson.Stage == 3; i++)
+            {
+                Walk(X(_player) < crate.Position.X - 0.6f ? 1 : 0);
+                if (i % 10 == 0 && CanAct())
+                    Submit(id => new InteractCommand(_match.MatchId, _player.Player.ActorId, _match.ReadTurn().TurnId, id));
+                yield return new WaitForFixedUpdate();
+            }
+            Walk(0);
+        }
+
+        private IEnumerator Craft(string recipe)
+        {
+            yield return RestWhenTired(10);
+            Submit(id => new CraftCommand(_match.MatchId, _player.Player.ActorId, _match.ReadTurn().TurnId, id, recipe));
+            for (int i = 0; i < 30 && _director.Lesson.Stage == 4; i++) yield return new WaitForFixedUpdate();
+        }
+
+        private static int Count(InventoryState pack, string materialId)
+        {
+            foreach (MaterialStack stack in pack.Materials)
+                if (stack.MaterialId == materialId) return stack.Quantity;
+            return 0;
         }
 
         private IEnumerator RestWhenTired(double cost)
