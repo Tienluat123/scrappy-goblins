@@ -1,4 +1,5 @@
 using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 
 namespace ScrappyGoblins.Online.Networking
@@ -12,6 +13,7 @@ namespace ScrappyGoblins.Online.Networking
     public static class MatchNetworkConfig
     {
         public const int TickRate = 30;
+        public const int MinPacketQueueSize = 1024;
         public const string SettingsResourcePath = "MatchNetworkSettings";
 
         /// <summary>Returns false when the shared network prefab list could not be loaded.</summary>
@@ -34,6 +36,16 @@ namespace ScrappyGoblins.Online.Networking
             }
 
             return true;
+        }
+
+        /// <summary>Ensures the transport packet queue can carry full arena terrain baselines without dropping packets.</summary>
+        public static void ApplyTransportSettings(UnityTransport transport)
+        {
+            if (transport == null) return;
+            if (transport.MaxPacketQueueSize < MinPacketQueueSize)
+            {
+                transport.MaxPacketQueueSize = MinPacketQueueSize;
+            }
         }
     }
 }

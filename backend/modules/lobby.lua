@@ -2,6 +2,7 @@
 -- Compatible with Nakama Server 3.37.0 Lua runtime.
 
 local nk = require("nakama")
+math.randomseed(os.time())
 
 local CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 local DEFAULT_ARENA = "Arena_Desert"

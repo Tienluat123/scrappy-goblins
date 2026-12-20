@@ -31,7 +31,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         public const string ArenaScene = "Arena_Desert";
         public static readonly string[] ArenaScenes = { ArenaScene, "Arena_Sea", "Arena_Volcano" };
         public static readonly string[] ArenaNames = { "Desert", "Sea", "Volcano" };
-        /// <summary>The levels an online room may pick. The dedicated server build has only Desert (NET-002); add a level here once the server can load it.</summary>
+        /// <summary>The levels an online room may pick.</summary>
         public static readonly string[] OnlineArenaScenes = { ArenaScene };
         /// <summary>Not a level: it is missing from the level list and only the tutorial loads it.</summary>
         public const string TutorialScene = "Arena_Tutorial";
