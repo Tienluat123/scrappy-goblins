@@ -1,16 +1,15 @@
 using System.Collections.Generic;
 using ScrappyGoblins.Shared;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ScrappyGoblins.Presentation.Characters
 {
     /// <summary>
-    /// A hero drawn from its art with what it wears (asset-list 4.7.3.5): the layers the hero clips animate, posed by the
-    /// Idle clip's first frame until an Animator drives them (ANIM-001). A skin replaces each layer's sprite with the
-    /// same cell of its own sheet, after whatever set the sprite this frame; a hat hides the headgear and sits on
-    /// HatAnchor; an eliminated goblin with a gravestone shows the stone at its feet instead. Presentation only.
+    /// Cosmetics on the existing animated GoblinRig (asset-list 4.7.3.5). It uses the rig's layers and anchors;
+    /// the Animator owns the pose and this component swaps skin cells afterwards. No second hero hierarchy.
     /// </summary>
-    [DisallowMultipleComponent]
+    [DisallowMultipleComponent, DefaultExecutionOrder(100)]
     public sealed class HeroLookView : MonoBehaviour
     {
         public const string BodyPath = "";
@@ -24,10 +23,6 @@ namespace ScrappyGoblins.Presentation.Characters
 
         // Back to front; the hat goes between the headgear and the front arm.
         private static readonly string[] LayerPaths = { BackPath, BodyPath, AccentPath, HeadgearPath, HeadgearAccentPath, FrontArmPath };
-        // A 160 px cell at 64 px/u holds a goblin about 85 px tall: this fits it to the 1.2 u capsule.
-        private const float HeroScale = 0.9f;
-        // The capsule's foot, from its centre; hero cells and gravestones pivot at their bottom centre.
-        private const float FootY = -0.6f;
         private const float GravestoneScale = 0.7f;
         private const int HatOrder = 5;
 
@@ -51,50 +46,44 @@ namespace ScrappyGoblins.Presentation.Characters
             return null;
         }
 
-        /// <summary>Builds the hero once; call again only on a new view.</summary>
-        public void Build(HeroArt hero, SkinArt skin, Sprite hat, Sprite gravestone, int sortingLayerId, int baseOrder)
+        /// <summary>Changes cosmetics without replacing the rig or restarting its Animator.</summary>
+        public void BindRig(GoblinRig rig, SkinArt skin, Sprite hat, Sprite gravestone, float hatScale)
         {
+            ClearCosmetics();
             _skin = skin;
-            var heroObject = new GameObject("Hero");
-            _hero = heroObject.transform;
-            _hero.SetParent(transform, false);
-            _hero.localPosition = new Vector3(0, FootY, 0);
-            _hero.localScale = Vector3.one * HeroScale;
+            _hero = rig.transform;
+            _layers.Clear();
             for (int i = 0; i < LayerPaths.Length; i++)
             {
-                Transform node = Node(LayerPaths[i]);
-                var renderer = node.gameObject.AddComponent<SpriteRenderer>();
-                renderer.sortingLayerID = sortingLayerId;
-                renderer.sortingOrder = baseOrder + (LayerPaths[i] == FrontArmPath ? HatOrder + 1 : i);
-                _layers.Add((LayerPaths[i], renderer));
+                Transform node = LayerPaths[i].Length == 0 ? _hero : _hero.Find(LayerPaths[i]);
+                if (node != null && node.TryGetComponent(out SpriteRenderer renderer))
+                    _layers.Add((LayerPaths[i], renderer));
             }
-            Transform hatAnchor = Node(HatAnchorPath);
-            Node(WeaponGripPath);
-            // Sprite curves are only sampled onto an object with an Animator; ANIM-001 gives it a controller.
-            heroObject.AddComponent<Animator>();
-            if (hero.Idle != null) hero.Idle.SampleAnimation(heroObject, 0);
-            hatAnchor.localScale = Vector3.one * hero.HatScale;
+            Transform hatAnchor = _hero.Find(HatAnchorPath);
+            if (hatAnchor != null) hatAnchor.localScale = Vector3.one * hatScale;
+            var group = rig.GetComponent<SortingGroup>();
 
-            if (hat != null)
+            if (hat != null && hatAnchor != null)
             {
-                Node(HeadgearPath).gameObject.SetActive(false);
+                Transform headgear = _hero.Find(HeadgearPath);
+                if (headgear != null) headgear.gameObject.SetActive(false);
                 var hatObject = new GameObject("Hat");
                 hatObject.transform.SetParent(hatAnchor, false);
                 _hat = hatObject.AddComponent<SpriteRenderer>();
                 _hat.sprite = hat;
-                _hat.sortingLayerID = sortingLayerId;
-                _hat.sortingOrder = baseOrder + HatOrder;
+                _hat.sortingOrder = HatOrder; // Inside the rig's SortingGroup, before FrontArm.
             }
             if (gravestone != null)
             {
                 var stone = new GameObject("Gravestone");
-                stone.transform.SetParent(transform, false);
-                stone.transform.localPosition = new Vector3(0, FootY, 0);
+                // A sibling remains visible when the eliminated hero's rig is disabled.
+                stone.transform.SetParent(_hero.parent, false);
+                stone.transform.localPosition = _hero.localPosition;
                 stone.transform.localScale = Vector3.one * GravestoneScale;
                 _gravestone = stone.AddComponent<SpriteRenderer>();
                 _gravestone.sprite = gravestone;
-                _gravestone.sortingLayerID = sortingLayerId;
-                _gravestone.sortingOrder = baseOrder;
+                _gravestone.sortingLayerID = group != null ? group.sortingLayerID : SortingLayer.NameToID("Characters");
+                _gravestone.sortingOrder = group != null ? group.sortingOrder : 0;
                 stone.SetActive(false);
             }
             ApplySkin();
@@ -104,12 +93,13 @@ namespace ScrappyGoblins.Presentation.Characters
         /// <param name="alpha">How opaque the hero is: lower when eliminated without a gravestone, or vanished.</param>
         public void Show(Color team, Facing facing, bool eliminated, float alpha, bool hidden)
         {
-            if (gameObject.activeSelf == hidden) gameObject.SetActive(!hidden);
-            if (hidden || _hero == null) return;
+            if (_hero == null) return;
             bool stone = eliminated && _gravestone != null;
-            if (_hero.gameObject.activeSelf == stone) _hero.gameObject.SetActive(!stone);
-            if (_gravestone != null && _gravestone.gameObject.activeSelf != stone) _gravestone.gameObject.SetActive(stone);
-            if (stone) return;
+            bool showRig = !hidden && !stone;
+            if (_hero.gameObject.activeSelf != showRig) _hero.gameObject.SetActive(showRig);
+            if (_gravestone != null && _gravestone.gameObject.activeSelf != (!hidden && stone))
+                _gravestone.gameObject.SetActive(!hidden && stone);
+            if (hidden || stone) return;
             Vector3 scale = _hero.localScale;
             scale.x = Mathf.Abs(scale.x) * (facing == Facing.Left ? -1 : 1);
             _hero.localScale = scale;
@@ -145,33 +135,32 @@ namespace ScrappyGoblins.Presentation.Characters
             }
         }
 
-        private Transform Node(string path)
+        private void ClearCosmetics()
         {
-            if (path.Length == 0) return _hero;
-            Transform parent = _hero;
-            foreach (string name in path.Split('/'))
+            foreach (var layer in _layers)
+                if (layer.Renderer != null && _skinSprites.Contains(layer.Renderer.sprite))
+                    foreach (var pair in _skinOf)
+                        if (pair.Value == layer.Renderer.sprite) { layer.Renderer.sprite = pair.Key; break; }
+            if (_hero != null)
             {
-                Transform child = parent.Find(name);
-                if (child == null)
-                {
-                    child = new GameObject(name).transform;
-                    child.SetParent(parent, false);
-                }
-                parent = child;
+                Transform headgear = _hero.Find(HeadgearPath);
+                if (headgear != null) headgear.gameObject.SetActive(true);
             }
-            return parent;
-        }
-
-        private void OnDestroy()
-        {
+            if (_hat != null) DestroyOwned(_hat.gameObject);
+            if (_gravestone != null) DestroyOwned(_gravestone.gameObject);
+            _hat = _gravestone = null;
             foreach (Sprite sprite in _skinSprites)
-                if (sprite != null)
-                {
-                    if (Application.isPlaying) Destroy(sprite);
-                    else DestroyImmediate(sprite);
-                }
+                if (sprite != null) DestroyOwned(sprite);
             _skinSprites.Clear();
             _skinOf.Clear();
         }
+
+        private static void DestroyOwned(Object value)
+        {
+            if (value is GameObject go) go.SetActive(false);
+            if (Application.isPlaying) Destroy(value); else DestroyImmediate(value);
+        }
+
+        private void OnDestroy() => ClearCosmetics();
     }
 }

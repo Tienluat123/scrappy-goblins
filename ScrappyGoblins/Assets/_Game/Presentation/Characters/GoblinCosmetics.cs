@@ -18,6 +18,9 @@ namespace ScrappyGoblins.Presentation.Characters
             GravestoneId = gravestoneId ?? string.Empty;
         }
 
+        public bool HasSameItems(GoblinCosmetics other) => other != null && SkinId == other.SkinId
+            && HatId == other.HatId && GravestoneId == other.GravestoneId;
+
         /// <summary>What the profile has equipped; <see cref="None"/> without a profile.</summary>
         public static GoblinCosmetics Of(LocalProfileData profile)
             => profile == null

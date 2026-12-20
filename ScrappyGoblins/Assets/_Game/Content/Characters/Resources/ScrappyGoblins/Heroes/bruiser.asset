@@ -13,5 +13,4 @@ MonoBehaviour:
   m_Name: bruiser
   m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.HeroArt
   CharacterId: bruiser
-  Idle: {fileID: 7400000, guid: f8ce7718a83584c12830d51c9b9c112a, type: 2}
   HatScale: 1

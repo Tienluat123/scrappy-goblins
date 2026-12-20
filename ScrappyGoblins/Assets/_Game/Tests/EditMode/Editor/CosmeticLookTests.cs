@@ -17,7 +17,12 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
         {
             var library = Resources.Load<CosmeticLibrary>(CosmeticLibrary.ResourcePath);
             Assert.IsNotNull(library);
-            foreach (string hero in Heroes) Assert.IsNotNull(HeroArt.Load(hero)?.Idle, hero);
+            var looks = Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath);
+            foreach (string hero in Heroes)
+            {
+                Assert.IsNotNull(looks.RigOf(hero)?.GetComponent<Animator>().runtimeAnimatorController, hero);
+                Assert.Greater(HeroArt.Load(hero).HatScale, 0);
+            }
             foreach (ShopCatalogItem item in EconomyConfig.Default.Catalog)
             {
                 if (item.Kind != ShopItemKind.Cosmetic) continue;
@@ -41,11 +46,14 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
                 view.SetLook(FirstPlayableIds.Bruiser, null);
                 view.Show(TeamId.TeamA, Facing.Left, false, null);
                 Assert.IsNotNull(view.Look);
+                Assert.AreSame(view.Rig.transform, view.Look.Hero, "cosmetics reuse the animated rig");
+                Assert.AreEqual(1, goblin.GetComponentsInChildren<Animator>(true).Length, "one hero hierarchy and Animator");
                 Assert.AreEqual("Bruiser_Idle_01", view.Look.Layer(HeroLookView.BodyPath).sprite.name);
                 Assert.IsTrue(view.Look.Layer(HeroLookView.HeadgearPath).gameObject.activeInHierarchy, "own headgear without a hat");
                 Assert.IsNull(view.Look.Hat);
                 Assert.Less(view.Look.Hero.localScale.x, 0, "faces left");
                 Assert.IsFalse(goblin.transform.Find("Visual").gameObject.activeSelf, "the placeholder is hidden");
+                Assert.IsFalse(goblin.transform.Find("AimPivot").gameObject.activeSelf, "the animated arm replaces the placeholder aim stick");
 
                 view.SetLook("no-art-yet", null);
                 view.Show(TeamId.TeamA, Facing.Right, false, null);
@@ -86,7 +94,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
         }
 
         [Test]
-        public void TheLookIsRebuiltOnlyWhenWhatTheGoblinWearsChanges()
+        public void EqualCosmeticsReuseTheLookAndChangesKeepTheAnimatedRig()
         {
             GameObject goblin = Goblin(out GoblinView view);
             try
@@ -94,10 +102,40 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
                 var worn = new GoblinCosmetics("skin-moss", null, null);
                 view.SetLook(FirstPlayableIds.Sneak, worn);
                 HeroLookView first = view.Look;
-                view.SetLook(FirstPlayableIds.Sneak, worn);
+                GoblinRig rig = view.Rig;
+                Sprite skinned = first.Layer(HeroLookView.BodyPath).sprite;
+                view.SetLook(FirstPlayableIds.Sneak, new GoblinCosmetics("skin-moss", null, null));
                 Assert.AreSame(first, view.Look);
+                Assert.AreSame(skinned, view.Look.Layer(HeroLookView.BodyPath).sprite);
                 view.SetLook(FirstPlayableIds.Sneak, GoblinCosmetics.None);
-                Assert.AreNotSame(first, view.Look);
+                Assert.AreSame(first, view.Look);
+                Assert.AreSame(rig, view.Rig);
+                Assert.AreNotSame(skinned, view.Look.Layer(HeroLookView.BodyPath).sprite, "removing a skin restores the current original frame");
+            }
+            finally { Object.DestroyImmediate(goblin); }
+        }
+
+        [Test]
+        public void APosedAnimationFrameIsPreservedWhenTheSkinIsApplied()
+        {
+            GameObject goblin = Goblin(out GoblinView view);
+            try
+            {
+                view.SetLook(FirstPlayableIds.Tinkerer, new GoblinCosmetics("skin-gold", "hat-crown", null));
+                var animator = view.Rig.GetComponent<Animator>();
+                AnimationClip walk = System.Array.Find(animator.runtimeAnimatorController.animationClips,
+                    clip => clip.name.EndsWith("_Walk"));
+                Assert.IsNotNull(walk);
+                walk.SampleAnimation(view.Rig.gameObject, 0.2f);
+                Sprite frame = view.Look.Layer(HeroLookView.BodyPath).sprite;
+                typeof(HeroLookView).GetMethod("ApplySkin", System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.NonPublic).Invoke(view.Look, null);
+                Sprite skinned = view.Look.Layer(HeroLookView.BodyPath).sprite;
+                Assert.AreEqual(frame.rect, skinned.rect);
+                Assert.AreEqual(frame.pivot, skinned.pivot);
+                Assert.AreNotSame(frame.texture, skinned.texture);
+                Assert.IsNotNull(animator.runtimeAnimatorController);
+                Assert.AreSame(view.Rig.transform.Find("HatAnchor"), view.Look.Hat.transform.parent);
             }
             finally { Object.DestroyImmediate(goblin); }
         }

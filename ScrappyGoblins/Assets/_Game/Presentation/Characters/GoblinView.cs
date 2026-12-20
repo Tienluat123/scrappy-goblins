@@ -8,9 +8,10 @@ namespace ScrappyGoblins.Presentation.Characters
     public enum GoblinVisibility { Shown, Faint, Hidden }
 
     /// <summary>
-    /// Look of one goblin on a client: its hero's art with what it wears (<see cref="HeroLookView"/>), or a placeholder
-    /// in team colour for a hero without art; its facing and, while its local player may act, an arm along the aim. It
-    /// only draws what <see cref="GoblinViewPresenter"/> reads; whoever spawns the goblin binds it.
+    /// The look of one goblin on a client: its hero's animated <see cref="GoblinRig"/> once <see cref="UseRig"/> gave
+    /// one, else the placeholder box with an arm along the aim. Team colour, facing, fading and, while its local
+    /// player may act, the aim. It only draws what <see cref="GoblinViewPresenter"/> reads; whoever spawns the goblin
+    /// binds it.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GoblinView : MonoBehaviour
@@ -20,49 +21,61 @@ namespace ScrappyGoblins.Presentation.Characters
         [SerializeField] private SpriteRenderer _body;
         [Tooltip("Not under the visual (its scale is not uniform); +X is world 0°, the view turns it to the aim.")]
         [SerializeField] private Transform _aimPivot;
+        [Tooltip("Height of the goblin's feet above its root; the hero rig stands there.")]
+        [SerializeField] private float _feetHeight = -0.6f;
         [SerializeField] private Color _teamA = new Color(0.36f, 0.62f, 0.92f);
         [SerializeField] private Color _teamB = new Color(0.92f, 0.42f, 0.34f);
         [SerializeField] private Color _noTeam = new Color(0.6f, 0.6f, 0.6f);
         [SerializeField, Range(0, 1)] private float _eliminatedAlpha = 0.35f;
         [SerializeField, Range(0, 1)] private float _vanishedAlpha = 0.3f;
 
+        private Facing _facing;
+        private float _alpha = 1;
+
         public ulong ActorId { get; private set; }
-
-        public void Bind(ulong actorId) => ActorId = actorId;
-
-        private HeroLookView _look;
+        /// <summary>The hero's look, or null while the placeholder is drawn.</summary>
+        public GoblinRig Rig { get; private set; }
+        public HeroLookView Look { get; private set; }
         private string _characterId;
         private GoblinCosmetics _cosmetics;
 
-        /// <summary>The hero art the goblin is drawn with, or null while it shows the placeholder.</summary>
-        public HeroLookView Look => _look;
+        public void Bind(ulong actorId) => ActorId = actorId;
 
-        /// <summary>
-        /// Draws the goblin as its hero, wearing <paramref name="cosmetics"/>; rebuilt only when either changes. A hero
-        /// without art keeps the placeholder; an item without art is left off.
-        /// </summary>
+        /// <summary>Applies the equipment to the hero's animated rig; equal item IDs reuse the current look.</summary>
         public void SetLook(string characterId, GoblinCosmetics cosmetics)
         {
             cosmetics ??= GoblinCosmetics.None;
-            if (characterId == _characterId && ReferenceEquals(cosmetics, _cosmetics)) return;
+            if (characterId == _characterId && cosmetics.HasSameItems(_cosmetics)) return;
+            if (_characterId != null && characterId != _characterId && Rig != null)
+            {
+                Rig.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(Rig.gameObject); else DestroyImmediate(Rig.gameObject);
+                Rig = null; Look = null;
+            }
             _characterId = characterId;
             _cosmetics = cosmetics;
-            if (_look != null)
+            if (Rig == null)
             {
-                if (Application.isPlaying) Destroy(_look.gameObject);
-                else DestroyImmediate(_look.gameObject);
-                _look = null;
+                var looks = Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath);
+                UseRig(looks != null ? looks.RigOf(characterId) : null);
             }
-            HeroArt hero = HeroArt.Load(characterId);
-            if (hero == null) return;
-            CosmeticLibrary library = Resources.Load<CosmeticLibrary>(CosmeticLibrary.ResourcePath);
-            var look = new GameObject("Look");
-            look.transform.SetParent(transform, false);
-            _look = look.AddComponent<HeroLookView>();
-            _look.Build(hero, SkinArt.Load(characterId, cosmetics.SkinId),
+            if (Rig == null) return;
+            if (Look == null) Look = Rig.gameObject.AddComponent<HeroLookView>();
+            var library = Resources.Load<CosmeticLibrary>(CosmeticLibrary.ResourcePath);
+            Look.BindRig(Rig, SkinArt.Load(characterId, cosmetics.SkinId),
                 library != null ? library.Hat(cosmetics.HatId) : null,
                 library != null ? library.Gravestone(cosmetics.GravestoneId) : null,
-                _body != null ? _body.sortingLayerID : 0, _body != null ? _body.sortingOrder : 0);
+                HeroArt.Load(characterId)?.HatScale ?? 1);
+        }
+
+        /// <summary>Replaces the placeholder with an instance of <paramref name="prefab"/>, once.</summary>
+        public void UseRig(GoblinRig prefab)
+        {
+            if (Rig != null || prefab == null) return;
+            Rig = Instantiate(prefab, transform);
+            Rig.transform.localPosition = new Vector3(0, _feetHeight, 0);
+            if (_visual != null) _visual.gameObject.SetActive(false);
+            if (_aimPivot != null) _aimPivot.gameObject.SetActive(false);
         }
 
         /// <param name="aimWorldDegrees">Where the arm points (world 0° is +x, counter-clockwise), or null to hide it.</param>
@@ -70,21 +83,23 @@ namespace ScrappyGoblins.Presentation.Characters
             GoblinVisibility visibility = GoblinVisibility.Shown)
         {
             bool hidden = visibility == GoblinVisibility.Hidden;
-            if (_look != null)
+            Color color = team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam;
+            color = TeamColors.Pick(team, color);
+            _alpha = (eliminated && (Look == null || Look.Gravestone == null) ? _eliminatedAlpha : 1)
+                * (visibility == GoblinVisibility.Faint ? _vanishedAlpha : 1);
+            _facing = facing;
+            if (Rig != null)
             {
-                Color accent = TeamColors.Pick(team, team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam);
-                float alpha = (eliminated && _look.Gravestone == null ? _eliminatedAlpha : 1)
-                    * (visibility == GoblinVisibility.Faint ? _vanishedAlpha : 1);
-                _look.Show(accent, facing, eliminated, alpha, hidden);
+                if (Look == null && Rig.gameObject.activeSelf == hidden) Rig.gameObject.SetActive(!hidden);
+                Rig.Face(facing);
+                Rig.Paint(color, _alpha);
+                if (Look != null) Look.Show(color, facing, eliminated, _alpha, hidden);
+                return;
             }
-            bool placeholder = !hidden && _look == null;
-            if (_visual != null && _visual.gameObject.activeSelf != placeholder) _visual.gameObject.SetActive(placeholder);
+            if (_visual != null && _visual.gameObject.activeSelf == hidden) _visual.gameObject.SetActive(!hidden);
             if (_body != null)
             {
-                Color color = team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam;
-                color = TeamColors.Pick(team, color);
-                if (eliminated) color.a *= _eliminatedAlpha;
-                if (visibility == GoblinVisibility.Faint) color.a *= _vanishedAlpha;
+                color.a *= _alpha;
                 _body.color = color;
             }
             if (_visual != null)
@@ -98,6 +113,12 @@ namespace ScrappyGoblins.Presentation.Characters
             if (_aimPivot.gameObject.activeSelf != aiming) _aimPivot.gameObject.SetActive(aiming);
             if (!aiming) return;
             _aimPivot.localRotation = Quaternion.Euler(0, 0, aimWorldDegrees.Value);
+        }
+
+        /// <summary>The item in the rig's hand, turned to the aim when given; after <see cref="Show"/>.</summary>
+        public void Hold(Sprite picture, float? aimWorldDegrees)
+        {
+            if (Rig != null) Rig.Hold(picture, aimWorldDegrees, _facing, _alpha);
         }
     }
 }

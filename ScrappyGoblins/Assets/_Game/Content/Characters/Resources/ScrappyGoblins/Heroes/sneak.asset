@@ -13,5 +13,4 @@ MonoBehaviour:
   m_Name: sneak
   m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.HeroArt
   CharacterId: sneak
-  Idle: {fileID: 7400000, guid: 2a47d5ed3a9024051a4e4252d378f42d, type: 2}
   HatScale: 1.08

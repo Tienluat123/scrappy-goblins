@@ -13,5 +13,4 @@ MonoBehaviour:
   m_Name: tinkerer
   m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.HeroArt
   CharacterId: tinkerer
-  Idle: {fileID: 7400000, guid: 98ad6f010bce64e5e9d0bde8e9d1ca44, type: 2}
   HatScale: 0.92
