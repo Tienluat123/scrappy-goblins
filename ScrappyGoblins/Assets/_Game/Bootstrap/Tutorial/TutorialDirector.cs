@@ -32,6 +32,11 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
         private const int LastDummyHealth = 45;
         private static readonly Vector2 GoalReach = new Vector2(1.6f, 1.6f);
         private static readonly Vector2 AboveGoblin = new Vector2(0, 2.4f);
+        // The crate of the pick-up lesson holds what the crafting lesson needs; its ID is far from the arena's own.
+        private const ulong CrateId = 9_000_000;
+        private const string Recipe = "glue-bomb";
+        private static readonly MaterialStack[] RecipeMaterials =
+            { new MaterialStack(MaterialIds.Wood, 1), new MaterialStack(MaterialIds.Rubber, 1) };
 
         [SerializeField] private Place[] _places = Array.Empty<Place>();
 
@@ -45,6 +50,7 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
         private Place _place;
         private int _index;
         private bool _hit;
+        private bool _opened;
         private bool _keysChanged;
         private uint _passedTurn;
 
@@ -69,7 +75,8 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
             return new FirstPlayableGameData(
                 new MatchConfig(match.Format, Rounds, match.TeamTurnsPerRound, TurnDurationMs, match.ResolutionTimeoutMs,
                     match.DisconnectDetectionMs, match.ReadyTimeoutMs, match.ConfigurationVersion),
-                data.Energy, data.Physics, data.Characters, data.Weapons, data.Projectiles);
+                data.Energy, data.Physics, data.Characters, data.Weapons, data.Projectiles, data.Recipes, data.Loot,
+                data.Environment, data.Abilities);
         }
 
         /// <summary>Call once the match is running.</summary>
@@ -96,7 +103,14 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
             if (_match == null || _match.Status != MatchStatus.Running) return;
             PassDummyTurn();
             if (_hit && Lesson.Goal != TutorialGoal.DefeatDummy) Heal(_dummy, int.MaxValue); // It is needed until the last lesson.
-            bool done = Lesson.Goal == TutorialGoal.HitDummy ? _hit : Lesson.Goal == TutorialGoal.ReachMarker && AtGoal();
+            bool done = Lesson.Goal switch
+            {
+                TutorialGoal.HitDummy => _hit,
+                TutorialGoal.ReachMarker => AtGoal(),
+                TutorialGoal.OpenCrate => _opened,
+                TutorialGoal.Craft => _match.Inventory.Owns(_player.Player.ActorId, Recipe),
+                _ => false
+            };
             _hit = false;
             if (done) NextLesson();
         }
@@ -110,7 +124,9 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
                 return;
             }
             if (_keysChanged) ShowLesson();
-            _view.PointAt((_place.Goal != null ? (Vector2)_place.Goal.position : PositionOf(_dummy)) + AboveGoblin);
+            Vector2 target = _place.Goal != null ? (Vector2)_place.Goal.position
+                : Lesson.Goal == TutorialGoal.Craft ? PositionOf(_player) : PositionOf(_dummy);
+            _view.PointAt(target + AboveGoblin);
             TurnState turn = _match.ReadTurn();
             bool waiting = turn == null || turn.ActiveTeam != _player.Player.TeamId || turn.Phase != TurnPhase.ActTogether;
             _view.ShowTired(!waiting && _match.Energy.Read(_player.Player.ActorId).CurrentEnergy.Value < SelectedCost());
@@ -133,7 +149,18 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
             EnergyState energy = _match.Energy.Read(actor);
             _match.Energy.Restore(actor, energy.MaxEnergy, energy.LastResetTurnId);
             _hit = false;
+            _opened = false;
+            if (Lesson.Goal == TutorialGoal.OpenCrate) PlaceCrate();
+            if (Lesson.Goal == TutorialGoal.Craft && !_match.Inventory.Owns(actor, Recipe))
+                _match.Inventory.Restore(actor, _match.Inventory.ReadWeapons(actor), RecipeMaterials); // Also when continued here.
             ShowLesson();
+        }
+
+        /// <summary>One closed Supply Crate at the lesson's goal, settling on the ground; the arena keeps no other loot.</summary>
+        private void PlaceCrate()
+        {
+            Vector3 at = _place.Goal.position;
+            _match.Loot.Restore(new[] { new LootState(CrateId, LootKind.SupplyCrate, new Vector2Data(at.x, at.y), RecipeMaterials) });
         }
 
         private void ShowLesson()
@@ -209,6 +236,7 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
         {
             if (value is DamageAppliedEvent damage && damage.TargetId == _dummy.Player.ActorId
                 && damage.SourceActorId == _player.Player.ActorId) _hit = true;
+            if (value is LootCollectedEvent taken && taken.LootId == CrateId && taken.ActorId == _player.Player.ActorId) _opened = true;
         }
 
         private void OnSettings() => _keysChanged = true; // Read next frame, after the input driver took the new keys.
