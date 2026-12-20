@@ -22,7 +22,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         private OnlineMenuFlow _online;
         private string _desiredScene;
         private Coroutine _loadRoutine;
-        private readonly OfflineSetup _offline = new OfflineSetup();
+        private readonly OfflineSetup _offline = new OfflineSetup { DevMode = OfflineSetup.IsDevModeFromEnvironment() };
         public static ClientMenuFlow EnsureInstance()
         {
 #if UNITY_SERVER
@@ -96,8 +96,8 @@ namespace ScrappyGoblins.Bootstrap.UI
                 _screens.CloseAll();
                 _controller.ResumeOffline();
             };
-            // Every level is open until the save records which ones were won (#111).
-            setup.Bind(new OfflineSetupPresenter(_offline, ShopHost.Current, _ => true), MenuSessionController.ArenaNames, HasCheckpoint());
+            LevelProgressData levels = PersistentDataHost.Current?.LoadLevelProgress().Value ?? LevelProgressData.CreateDefault();
+            setup.Bind(new OfflineSetupPresenter(_offline, ShopHost.Current, levels.IsUnlocked), MenuSessionController.ArenaNames, HasCheckpoint());
         }
 
         private static bool HasCheckpoint()

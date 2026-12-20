@@ -368,6 +368,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
         [UnityTest]
         public IEnumerator TheSetupReachesTheMatchAndIsRememberedAfterwards()
         {
+            PlayModePersistenceFixture.ResetToFreshTempDir();
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
@@ -376,20 +377,70 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             StringAssert.Contains("Nakama", string.Concat(System.Array.ConvertAll(credits.GetComponentsInChildren<Text>(), text => text.text)));
             MenuSteps.Press(credits, "BackButton");
 
+            OfflineSetupScreen lockedSetup = MenuSteps.OpenOffline();
+            lockedSetup.GetComponentsInChildren<LevelCardView>()[1].GetComponentInChildren<Button>().onClick.Invoke();
+            Assert.IsTrue(System.Array.Exists(lockedSetup.GetComponentsInChildren<Text>(), text => text.text == "Win level 1 to unlock this one."));
+            MenuSteps.Press(lockedSetup, "BackButton");
+
+            PersistentDataHost.Current.RecordOfflineLevelWin(0);
             OfflineSetupScreen setup = MenuSteps.OpenOffline();
             LevelCardView[] levels = setup.GetComponentsInChildren<LevelCardView>();
             levels[1].GetComponentInChildren<Button>().onClick.Invoke();
             setup.GetComponentsInChildren<HeroPickView>()[1].GetComponentInChildren<Button>().onClick.Invoke();
             MenuSteps.Press(setup, "StartButton");
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Sea"; i++) yield return null;
+            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "Arena_Sea"; i++) yield return null;
             yield return null;
             Assert.AreEqual("Arena_Sea", SceneManager.GetActiveScene().name);
             Assert.AreEqual(FirstPlayableIds.Bruiser, Object.FindFirstObjectByType<OfflineArenaInstaller>().Match.DefaultCharacterId);
             Object.FindFirstObjectByType<ClientMenuFlow>().ReturnToMenu();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
             yield return null;
             Text[] texts = MenuSteps.OpenOffline().GetComponentsInChildren<LevelCardView>()[1].GetComponentsInChildren<Text>();
             Assert.IsTrue(System.Array.Exists(texts, text => text.text == "SELECTED"));
+        }
+
+        [UnityTest]
+        public IEnumerator FreshSave_WinLevel1OfflineWithBruiser_UnlocksLevel2InMenu()
+        {
+            PlayModePersistenceFixture.ResetToFreshTempDir();
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode("Assets/_Game/Scenes/Menus/MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+
+            OfflineSetupScreen setup = MenuSteps.OpenOffline();
+            LevelCardView[] levels = setup.GetComponentsInChildren<LevelCardView>();
+            levels[1].GetComponentInChildren<Button>().onClick.Invoke();
+            Assert.IsTrue(System.Array.Exists(setup.GetComponentsInChildren<Text>(), text => text.text == "Win level 1 to unlock this one."));
+            setup.GetComponentsInChildren<HeroPickView>()[1].GetComponentInChildren<Button>().onClick.Invoke();
+            MenuSteps.Press(setup, "StartButton");
+
+            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return null;
+            var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
+            Assert.IsNotNull(installer?.Match, "Offline Level 1 must start.");
+            Assert.AreEqual(FirstPlayableIds.Bruiser, installer.Match.DefaultCharacterId);
+
+            // Eliminate Team B (Seats[1]) in the abyss so Team A (the local player) wins Level 1.
+            LocalSeat loser = installer.Match.Seats[1];
+            var body = loser.Goblin.GetComponent<Rigidbody2D>();
+            body.position = new Vector2(body.position.x < 0 ? -47.2f : 47.2f, -13.2f);
+            body.linearVelocity = new Vector2(0, -5);
+            for (int i = 0; i < 300 && installer.Match.Status != MatchStatus.Finished; i++) yield return new WaitForFixedUpdate();
+            Assert.AreEqual(MatchStatus.Finished, installer.Match.Status);
+
+            LevelProgressData progress = PersistentDataHost.Current.LoadLevelProgress().Value;
+            Assert.IsTrue(progress.HasCompleted(0), "Winning Level 1 must record completion.");
+            Assert.IsTrue(progress.IsUnlocked(1), "Winning Level 1 must unlock Level 2.");
+
+            Object.FindFirstObjectByType<ClientMenuFlow>().ReturnToMenu();
+            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return null;
+
+            OfflineSetupScreen afterWin = MenuSteps.OpenOffline();
+            LevelCardView level2 = afterWin.GetComponentsInChildren<LevelCardView>()[1];
+            level2.GetComponentInChildren<Button>().onClick.Invoke();
+            Assert.IsTrue(System.Array.Exists(level2.GetComponentsInChildren<Text>(), text => text.text == "SELECTED"),
+                "Level 2 must be selectable after winning Level 1.");
         }
 
         private static Button FindButton(GameObject root, string name)

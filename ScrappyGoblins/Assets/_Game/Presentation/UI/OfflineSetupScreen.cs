@@ -22,6 +22,7 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Button _shopButton;
         [SerializeField] private Button _oneVsOne;
         [SerializeField] private Button _twoVsTwo;
+        [SerializeField] private Button _devMode;
         [SerializeField] private Text _message;
         [SerializeField] private Button _continue;
         [SerializeField] private Button _start;
@@ -49,6 +50,7 @@ namespace ScrappyGoblins.Presentation.UI
             _shopButton.onClick.AddListener(() => ShopRequested?.Invoke());
             _oneVsOne.onClick.AddListener(() => _presenter.Choose(MatchFormat.OneVsOne));
             _twoVsTwo.onClick.AddListener(() => _presenter.Choose(MatchFormat.TwoVsTwo));
+            if (_devMode != null) _devMode.onClick.AddListener(() => _presenter.ToggleDevMode());
             _continue.onClick.AddListener(() => ContinueRequested?.Invoke());
             _start.onClick.AddListener(() => Started?.Invoke());
         }
@@ -81,6 +83,12 @@ namespace ScrappyGoblins.Presentation.UI
             }
             _look.Option(_oneVsOne, _presenter.Format == MatchFormat.OneVsOne, true);
             _look.Option(_twoVsTwo, _presenter.Format == MatchFormat.TwoVsTwo, true);
+            if (_devMode != null)
+            {
+                Text label = _devMode.GetComponentInChildren<Text>();
+                if (label != null) label.text = _presenter.DevMode ? "DEV: ALL LEVELS" : "DEV MODE";
+                _look.Option(_devMode, _presenter.DevMode, true);
+            }
             _message.text = _presenter.Message;
         }
 
