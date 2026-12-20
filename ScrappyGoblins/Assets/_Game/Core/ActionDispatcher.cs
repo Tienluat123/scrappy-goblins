@@ -53,6 +53,8 @@ namespace ScrappyGoblins.Core
                 {
                     case JumpCommand jump:
                         return Complete(command, _movement.Jump(authority, jump));
+                    case GoblinTossCommand toss:
+                        return Complete(command, _movement.Toss(authority, toss));
                     case SelectWeaponCommand select when _weapons != null:
                         return Complete(command, _weapons.Select(authority, select));
                     case StartChargeCommand start when _weapons != null:

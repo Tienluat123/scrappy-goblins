@@ -78,6 +78,15 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Toss",
+                    "type": "Button",
+                    "id": "88f0276d-c567-4bba-bff4-15a34c49584a",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
                     "name": "Backpack",
                     "type": "Button",
                     "id": "4592f524-1e6f-4c9f-ab70-cc937b4e92df",
@@ -364,6 +373,17 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "b1490088-54e9-405b-b96b-20b441c8396e",
+                    "path": "<Keyboard>/g",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "Toss",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

@@ -24,7 +24,8 @@ namespace ScrappyGoblins.Online.Networking
         // 6: the recipient's own skill and its uses left (GP-008).
         // 7: Shield Walls and Scrap Turrets among the effects, each with its Health (GP-008).
         // 8: water level state, WaterLevelChanged events, and terrain delta checksums (NET-007).
-        public const byte WireVersion = 8;
+        // 9: GoblinToss events (GP-011).
+        public const byte WireVersion = 9;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -51,7 +52,8 @@ namespace ScrappyGoblins.Online.Networking
             InventoryChanged = 15,
             LootCollected = 16,
             EnvironmentStrike = 17,
-            WaterLevelChanged = 18
+            WaterLevelChanged = 18,
+            GoblinToss = 19
         }
 
         public static byte[] EncodeStateBaseline(StateBaselineMessage message)
@@ -915,6 +917,12 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)EventKind.WaterLevelChanged);
                     WriteWaterLevel(writer, e.WaterLevel);
                     break;
+                case GoblinTossEvent e:
+                    writer.Write((byte)EventKind.GoblinToss);
+                    writer.Write(e.ThrowerId);
+                    writer.Write(e.TargetId);
+                    writer.Write((byte)e.Stage);
+                    break;
                 default:
                     throw new NotSupportedException($"No wire layout for {value.GetType().Name}.");
             }
@@ -925,7 +933,7 @@ namespace ScrappyGoblins.Online.Networking
             string matchId = ReadRequiredId(reader);
             ulong eventId = reader.ReadUInt64();
             ulong matchRevision = reader.ReadUInt64();
-            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.WaterLevelChanged);
+            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.GoblinToss);
             switch (kind)
             {
                 case EventKind.HealthChanged:
@@ -979,6 +987,9 @@ namespace ScrappyGoblins.Online.Networking
                         ReadVector2(reader));
                 case EventKind.WaterLevelChanged:
                     return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));
+                case EventKind.GoblinToss:
+                    return new GoblinTossEvent(matchId, eventId, matchRevision, reader.ReadUInt64(), reader.ReadUInt64(),
+                        (GoblinTossStage)ReadEnum(reader, (byte)GoblinTossStage.Offered, (byte)GoblinTossStage.Cancelled));
                 default:
                     throw new InvalidDataException($"Unknown event kind {kind}.");
             }

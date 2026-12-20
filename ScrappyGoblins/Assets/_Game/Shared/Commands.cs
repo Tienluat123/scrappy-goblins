@@ -172,6 +172,16 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// G (4.2.7): offers to toss a teammate standing in reach or, when a teammate's offer waits for this goblin,
+    /// accepts it. The authority picks the teammate and the direction (the thrower's facing), so the client names none.
+    /// </summary>
+    public sealed class GoblinTossCommand : GameplayCommand
+    {
+        public GoblinTossCommand(string matchId, ulong actorId, uint turnId, uint requestId)
+            : base(matchId, actorId, turnId, requestId, ActionType.GoblinToss) { }
+    }
+
     public readonly struct MoveInput
     {
         public string MatchId { get; }

@@ -29,6 +29,11 @@ namespace ScrappyGoblins.Shared
         OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command);
         OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input);
         OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input);
+        /// <summary>
+        /// Whether the goblin may act right now, whoever asks: for a rule about another goblin than the caller, such
+        /// as the teammate of a Goblin Toss (4.2.7). Requests still go through <see cref="Check"/>.
+        /// </summary>
+        bool MayAct(ulong actorId);
     }
 
     public interface IActionDispatcher
@@ -242,6 +247,24 @@ namespace ScrappyGoblins.Shared
         /// <summary>The same event without what was received, for everyone but the taker.</summary>
         public LootCollectedEvent WithoutReward() => WeaponId == null && Materials.Count == 0 ? this
             : new LootCollectedEvent(MatchId, EventId, MatchRevision, ActorId, LootId);
+    }
+
+    /// <summary>
+    /// Goblin Toss (4.2.7): <paramref name="stage"/> says whether the thrower offered to toss the target, threw it or
+    /// the offer ended without a throw. Everyone is told; only the target's G accepts.
+    /// </summary>
+    public sealed class GoblinTossEvent : ConfirmedGameplayEvent
+    {
+        public ulong ThrowerId { get; }
+        public ulong TargetId { get; }
+        public GoblinTossStage Stage { get; }
+        public GoblinTossEvent(string matchId, ulong eventId, ulong matchRevision, ulong throwerId, ulong targetId,
+            GoblinTossStage stage) : base(matchId, eventId, matchRevision)
+        {
+            ThrowerId = throwerId;
+            TargetId = targetId;
+            Stage = Enum.IsDefined(typeof(GoblinTossStage), stage) ? stage : throw new ArgumentOutOfRangeException(nameof(stage));
+        }
     }
 
     /// <summary>Wind for the whole round (4.5.6), chosen once when the round starts.</summary>
