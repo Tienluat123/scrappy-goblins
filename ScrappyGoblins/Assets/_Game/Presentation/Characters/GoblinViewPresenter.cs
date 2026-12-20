@@ -4,16 +4,20 @@ using ScrappyGoblins.Shared;
 namespace ScrappyGoblins.Presentation.Characters
 {
     /// <summary>
-    /// Applies one state snapshot to the bound goblin views; only the controlled goblin shows its aim. A vanished goblin
-    /// is faint to the controlled goblin's team and hidden from the other (4.5.4); online the server has already left
-    /// out its position, so this only stops its last drawn place from showing.
+    /// Applies one state snapshot to the bound goblin views, each drawn as its hero wearing its cosmetics; only the
+    /// controlled goblin shows its aim. A vanished goblin is faint to the controlled goblin's team and hidden from the
+    /// other (4.5.4); online the server has already left out its position, so this only stops its last drawn place
+    /// from showing.
     /// </summary>
     public sealed class GoblinViewPresenter
     {
         private readonly List<GoblinView> _views = new List<GoblinView>();
+        private readonly IReadOnlyDictionary<ulong, GoblinCosmetics> _cosmetics;
 
-        public GoblinViewPresenter(IEnumerable<GoblinView> views)
+        /// <param name="cosmetics">What each goblin wears by ActorId; a goblin not listed wears nothing.</param>
+        public GoblinViewPresenter(IEnumerable<GoblinView> views, IReadOnlyDictionary<ulong, GoblinCosmetics> cosmetics = null)
         {
+            _cosmetics = cosmetics;
             if (views == null) return;
             foreach (GoblinView view in views)
                 if (view != null) _views.Add(view);
@@ -35,7 +39,14 @@ namespace ScrappyGoblins.Presentation.Characters
                     if (movement.ActorId == actor) { facing = movement.Facing; break; }
                 bool eliminated = false;
                 foreach (CharacterState character in snapshot.Characters)
-                    if (character.ActorId == actor) { eliminated = character.Status == CharacterStatus.Eliminated; break; }
+                    if (character.ActorId == actor)
+                    {
+                        eliminated = character.Status == CharacterStatus.Eliminated;
+                        GoblinCosmetics worn = null;
+                        _cosmetics?.TryGetValue(actor, out worn);
+                        view.SetLook(character.CharacterId, worn);
+                        break;
+                    }
                 GoblinVisibility visibility = GoblinVisibility.Shown;
                 foreach (EffectState effect in snapshot.Effects)
                     if (effect.Kind == EffectKind.Vanish && effect.OwnerActorId == actor)

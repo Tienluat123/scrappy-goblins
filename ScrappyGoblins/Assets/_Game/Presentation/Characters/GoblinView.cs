@@ -8,8 +8,9 @@ namespace ScrappyGoblins.Presentation.Characters
     public enum GoblinVisibility { Shown, Faint, Hidden }
 
     /// <summary>
-    /// Placeholder look of one goblin on a client: team colour, facing and, while its local player may act, an arm
-    /// along the aim. It only draws what <see cref="GoblinViewPresenter"/> reads; whoever spawns the goblin binds it.
+    /// Look of one goblin on a client: its hero's art with what it wears (<see cref="HeroLookView"/>), or a placeholder
+    /// in team colour for a hero without art; its facing and, while its local player may act, an arm along the aim. It
+    /// only draws what <see cref="GoblinViewPresenter"/> reads; whoever spawns the goblin binds it.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class GoblinView : MonoBehaviour
@@ -29,12 +30,55 @@ namespace ScrappyGoblins.Presentation.Characters
 
         public void Bind(ulong actorId) => ActorId = actorId;
 
+        private HeroLookView _look;
+        private string _characterId;
+        private GoblinCosmetics _cosmetics;
+
+        /// <summary>The hero art the goblin is drawn with, or null while it shows the placeholder.</summary>
+        public HeroLookView Look => _look;
+
+        /// <summary>
+        /// Draws the goblin as its hero, wearing <paramref name="cosmetics"/>; rebuilt only when either changes. A hero
+        /// without art keeps the placeholder; an item without art is left off.
+        /// </summary>
+        public void SetLook(string characterId, GoblinCosmetics cosmetics)
+        {
+            cosmetics ??= GoblinCosmetics.None;
+            if (characterId == _characterId && ReferenceEquals(cosmetics, _cosmetics)) return;
+            _characterId = characterId;
+            _cosmetics = cosmetics;
+            if (_look != null)
+            {
+                if (Application.isPlaying) Destroy(_look.gameObject);
+                else DestroyImmediate(_look.gameObject);
+                _look = null;
+            }
+            HeroArt hero = HeroArt.Load(characterId);
+            if (hero == null) return;
+            CosmeticLibrary library = Resources.Load<CosmeticLibrary>(CosmeticLibrary.ResourcePath);
+            var look = new GameObject("Look");
+            look.transform.SetParent(transform, false);
+            _look = look.AddComponent<HeroLookView>();
+            _look.Build(hero, SkinArt.Load(characterId, cosmetics.SkinId),
+                library != null ? library.Hat(cosmetics.HatId) : null,
+                library != null ? library.Gravestone(cosmetics.GravestoneId) : null,
+                _body != null ? _body.sortingLayerID : 0, _body != null ? _body.sortingOrder : 0);
+        }
+
         /// <param name="aimWorldDegrees">Where the arm points (world 0° is +x, counter-clockwise), or null to hide it.</param>
         public void Show(TeamId team, Facing facing, bool eliminated, float? aimWorldDegrees,
             GoblinVisibility visibility = GoblinVisibility.Shown)
         {
             bool hidden = visibility == GoblinVisibility.Hidden;
-            if (_visual != null && _visual.gameObject.activeSelf == hidden) _visual.gameObject.SetActive(!hidden);
+            if (_look != null)
+            {
+                Color accent = TeamColors.Pick(team, team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam);
+                float alpha = (eliminated && _look.Gravestone == null ? _eliminatedAlpha : 1)
+                    * (visibility == GoblinVisibility.Faint ? _vanishedAlpha : 1);
+                _look.Show(accent, facing, eliminated, alpha, hidden);
+            }
+            bool placeholder = !hidden && _look == null;
+            if (_visual != null && _visual.gameObject.activeSelf != placeholder) _visual.gameObject.SetActive(placeholder);
             if (_body != null)
             {
                 Color color = team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam;

@@ -166,7 +166,9 @@ namespace ScrappyGoblins.Bootstrap
         }
 
         /// <summary>The goblins this client draws; whoever spawned them has bound each view to its actor.</summary>
-        public void ShowGoblins(IEnumerable<GoblinView> views) => _goblins = new GoblinViewPresenter(views);
+        /// <param name="cosmetics">What each goblin wears by ActorId; null when nobody wears anything.</param>
+        public void ShowGoblins(IEnumerable<GoblinView> views, IReadOnlyDictionary<ulong, GoblinCosmetics> cosmetics = null)
+            => _goblins = new GoblinViewPresenter(views, cosmetics);
 
         private void LateUpdate()
         {
