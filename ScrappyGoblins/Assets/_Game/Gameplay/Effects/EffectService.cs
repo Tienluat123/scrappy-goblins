@@ -369,7 +369,7 @@ namespace ScrappyGoblins.Gameplay.Effects
         private int DamageTo(Effect effect, ImpactRequest impact, Vector2 center, float reach)
         {
             ProjectileDefinition projectile = impact.Projectile;
-            Vector2 point = effect.Body.ClosestPoint(center);
+            Vector2 point = NearestPointOfBox((BoxCollider2D)effect.Body, center);
             float distance = Vector2.Distance(center, point);
             switch (projectile.DamageApplication)
             {
@@ -383,6 +383,18 @@ namespace ScrappyGoblins.Gameplay.Effects
                 default:
                     return 0;
             }
+        }
+
+        /// <summary>
+        /// The point of the unrotated box nearest <paramref name="to"/>. Not <see cref="Collider2D.ClosestPoint"/>,
+        /// which answers on the box's collider skin, 0.01 u outside it.
+        /// </summary>
+        private static Vector2 NearestPointOfBox(BoxCollider2D box, Vector2 to)
+        {
+            Vector2 middle = (Vector2)box.transform.position + box.offset;
+            Vector2 half = box.size / 2;
+            return new Vector2(Mathf.Clamp(to.x, middle.x - half.x, middle.x + half.x),
+                Mathf.Clamp(to.y, middle.y - half.y, middle.y + half.y));
         }
 
         private bool TerrainBetween(Vector2 from, Vector2 to)
@@ -455,11 +467,16 @@ namespace ScrappyGoblins.Gameplay.Effects
             return false;
         }
 
-        /// <summary>True when a box there would overlap a goblin, terrain, a wall or a turret.</summary>
+        /// <summary>
+        /// True when a box there would overlap a goblin, terrain, a wall or a turret. The box is inset by
+        /// <see cref="FootingSkin"/>, because the physics engine counts shapes that close (its collider skins) as touching:
+        /// resting on the ground or against a wall is not an overlap.
+        /// </summary>
         private bool Blocked(Vector2 center, Vector2 size)
         {
             _overlaps.Clear();
-            return Physics2D.OverlapBox(center, size, 0, _blockingFilter, _overlaps) > 0;
+            Vector2 inset = size - 2 * FootingSkin * Vector2.one;
+            return Physics2D.OverlapBox(center, inset, 0, _blockingFilter, _overlaps) > 0;
         }
 
         /// <summary>
