@@ -55,7 +55,8 @@ namespace ScrappyGoblins.Bootstrap
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
             float blastScale = 1,
             LootSites lootSites = null,
-            EnvironmentPlan environmentPlan = null)
+            EnvironmentPlan environmentPlan = null,
+            IReadOnlyDictionary<ulong, string> actorCharacterIds = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -97,9 +98,24 @@ namespace ScrappyGoblins.Bootstrap
                     if (weapon.Category == WeaponCategory.Basic) basicWeapons.Add(weapon.WeaponId);
                 }
 
-                CharacterGameData character = data.GetCharacter(defaultCharacterId);
+                CharacterGameData fallbackCharacter = data.GetCharacter(defaultCharacterId);
                 foreach (PlayerState player in setup.Roster)
                 {
+                    CharacterGameData character = fallbackCharacter;
+                    if (actorCharacterIds != null
+                        && actorCharacterIds.TryGetValue(player.ActorId, out string chosenHeroId)
+                        && !string.IsNullOrWhiteSpace(chosenHeroId))
+                    {
+                        try
+                        {
+                            character = data.GetCharacter(chosenHeroId);
+                        }
+                        catch
+                        {
+                            character = fallbackCharacter;
+                        }
+                    }
+
                     Vector2Data spawnPos = FindSpawnPosition(setup.SpawnAssignments, player.ActorId);
                     GoblinMotor motor = spawnGoblin(player, spawnPos);
                     if (motor == null) throw new InvalidOperationException($"Failed to spawn goblin for actorId={player.ActorId}.");

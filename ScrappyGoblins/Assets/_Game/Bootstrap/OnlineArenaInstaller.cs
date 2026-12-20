@@ -129,7 +129,8 @@ namespace ScrappyGoblins.Bootstrap
                 weaponProjectiles: _weaponProjectiles,
                 blastScale: _terrain != null ? _terrain.BlastScale : 1,
                 lootSites: _layout != null ? _layout.LootSitesFor(setup.Config.Format) : null,
-                environmentPlan: _layout != null ? _layout.EnvironmentPlan() : null);
+                environmentPlan: _layout != null ? _layout.EnvironmentPlan() : null,
+                actorCharacterIds: MatchSessionManager.Instance?.ServerAdmission?.GetCharacterAssignments());
         }
 
         private void HandleCompositionCreated(MatchComposition composition)

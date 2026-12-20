@@ -22,7 +22,8 @@ namespace ScrappyGoblins.Online.Auth
     }
 
     /// <summary>
-    /// Resolves local or remote Nakama endpoint configuration with precedence CLI &gt; Environment &gt; Defaults.
+    /// Resolves local or remote Nakama endpoint configuration with precedence
+    /// CLI &gt; Environment &gt; <see cref="NakamaEndpointConfig"/> asset &gt; Built-in Defaults.
     /// </summary>
     public static class NakamaConfig
     {
@@ -32,18 +33,23 @@ namespace ScrappyGoblins.Online.Auth
         public const string DefaultServerKey = "scrappy_local_server_key";
         public const int DefaultTimeoutSeconds = 5;
 
+        public static ResolvedNakamaEndpoint ResolveDefault(bool allowInsecureHttp = true)
+            => Resolve(allowInsecureHttp: allowInsecureHttp, assetDefaults: NakamaEndpointConfig.LoadDefault());
+
         public static ResolvedNakamaEndpoint Resolve(
             string[] commandLineArgs = null,
             Func<string, string> envGetter = null,
-            bool allowInsecureHttp = true)
+            bool allowInsecureHttp = true,
+            NakamaEndpointConfig assetDefaults = null)
         {
             string[] args = commandLineArgs ?? Environment.GetCommandLineArgs();
             Func<string, string> getEnv = envGetter ?? Environment.GetEnvironmentVariable;
 
-            string scheme = DefaultScheme;
-            string host = DefaultHost;
-            int port = DefaultPort;
-            string serverKey = DefaultServerKey;
+            string scheme = assetDefaults != null ? assetDefaults.Scheme : DefaultScheme;
+            string host = assetDefaults != null ? assetDefaults.Host : DefaultHost;
+            int port = assetDefaults != null ? assetDefaults.Port : DefaultPort;
+            string serverKey = assetDefaults != null ? assetDefaults.ServerKey : DefaultServerKey;
+            int timeoutSeconds = assetDefaults != null ? assetDefaults.TimeoutSeconds : DefaultTimeoutSeconds;
 
             ApplyIfNonEmpty(getEnv("SG_NAKAMA_SCHEME"), ref scheme);
             ApplyIfNonEmpty(getEnv("SG_NAKAMA_HOST"), ref host);
@@ -90,7 +96,7 @@ namespace ScrappyGoblins.Online.Auth
                 scheme = "https";
             }
 
-            return new ResolvedNakamaEndpoint(scheme, host.Trim(), port, serverKey, DefaultTimeoutSeconds);
+            return new ResolvedNakamaEndpoint(scheme, host.Trim(), port, serverKey, timeoutSeconds);
         }
 
         private static void ApplyIfNonEmpty(string raw, ref string target)

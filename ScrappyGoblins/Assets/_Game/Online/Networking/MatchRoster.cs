@@ -17,9 +17,11 @@ namespace ScrappyGoblins.Online.Networking
         public ulong ActorId { get; }
         public ulong ControlRevision { get; }
         public int SpawnIndex { get; }
+        public string UserId { get; }
+        public string CharacterId { get; }
 
         public SessionAssignment(string matchId, MatchFormat format, int playerId, TeamId team,
-            ulong actorId, ulong controlRevision, int spawnIndex)
+            ulong actorId, ulong controlRevision, int spawnIndex, string userId = null, string characterId = null)
         {
             if (!MatchRoster.IsValidMatchId(matchId)) throw new ArgumentException("Invalid match ID.", nameof(matchId));
             if (!Enum.IsDefined(typeof(MatchFormat), format)) throw new ArgumentOutOfRangeException(nameof(format));
@@ -34,6 +36,8 @@ namespace ScrappyGoblins.Online.Networking
             ActorId = actorId;
             ControlRevision = controlRevision;
             SpawnIndex = spawnIndex;
+            UserId = string.IsNullOrWhiteSpace(userId) ? null : userId;
+            CharacterId = string.IsNullOrWhiteSpace(characterId) ? null : characterId;
         }
 
         public CommandContext ToCommandContext() => new CommandContext(MatchId, PlayerId, ActorId, ControlRevision);
@@ -53,12 +57,12 @@ namespace ScrappyGoblins.Online.Networking
         public const ulong FirstActorId = 1;
         public const int MaxMatchIdLength = 128;
 
-        private readonly ulong?[] _seatConnections;
-        private readonly ulong[] _seatRevisions;
-        private readonly SessionAssignment[] _seatAssignments;
+        private ulong?[] _seatConnections;
+        private ulong[] _seatRevisions;
+        private SessionAssignment[] _seatAssignments;
 
-        public string MatchId { get; }
-        public MatchFormat Format { get; }
+        public string MatchId { get; private set; }
+        public MatchFormat Format { get; private set; }
         public int SeatCount => _seatConnections.Length;
         public int AdmittedCount { get; private set; }
         public bool IsFull => AdmittedCount == SeatCount;
@@ -72,6 +76,55 @@ namespace ScrappyGoblins.Online.Networking
             _seatConnections = new ulong?[seats];
             _seatRevisions = new ulong[seats];
             _seatAssignments = new SessionAssignment[seats];
+        }
+
+        /// <summary>Rebinds an empty roster to a newly allocated match ID and format (reusable dev/demo server mode).</summary>
+        public bool TryReconfigureWhenEmpty(string matchId, MatchFormat format)
+        {
+            if (AdmittedCount != 0 || !IsValidMatchId(matchId))
+            {
+                return false;
+            }
+
+            MatchId = matchId;
+            Format = format;
+            int seats = SeatCountFor(format);
+            _seatConnections = new ulong?[seats];
+            _seatRevisions = new ulong[seats];
+            _seatAssignments = new SessionAssignment[seats];
+            return true;
+        }
+
+        public bool HasAdmittedUser(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return false;
+            }
+
+            foreach (SessionAssignment assignment in _seatAssignments)
+            {
+                if (assignment != null && string.Equals(assignment.UserId, userId, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public IReadOnlyDictionary<ulong, string> GetCharacterAssignments()
+        {
+            var result = new Dictionary<ulong, string>(AdmittedCount);
+            foreach (SessionAssignment assignment in _seatAssignments)
+            {
+                if (assignment != null && !string.IsNullOrWhiteSpace(assignment.CharacterId))
+                {
+                    result[assignment.ActorId] = assignment.CharacterId;
+                }
+            }
+
+            return result;
         }
 
         public static int SeatCountFor(MatchFormat format)
@@ -97,8 +150,14 @@ namespace ScrappyGoblins.Online.Networking
             return true;
         }
 
-        /// <summary>Gives the connection the lowest free seat. Fails if it already holds one or the roster is full.</summary>
-        public bool TryAdmit(ulong connectionId, out SessionAssignment assignment, out string reason)
+        /// <summary>Gives the connection the lowest free seat (preferring <paramref name="preferredTeam"/> when specified). Fails if duplicate connection/user or full.</summary>
+        public bool TryAdmit(
+            ulong connectionId,
+            out SessionAssignment assignment,
+            out string reason,
+            string userId = null,
+            TeamId? preferredTeam = null,
+            string characterId = null)
         {
             assignment = null;
             if (FindSeat(connectionId) >= 0)
@@ -107,7 +166,30 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            int seat = Array.FindIndex(_seatConnections, c => !c.HasValue);
+            if (!string.IsNullOrWhiteSpace(userId) && HasAdmittedUser(userId))
+            {
+                reason = "This account already holds a seat in the match.";
+                return false;
+            }
+
+            int seat = -1;
+            if (preferredTeam.HasValue)
+            {
+                for (int i = 0; i < _seatConnections.Length; i++)
+                {
+                    if (!_seatConnections[i].HasValue && TeamForSeat(i) == preferredTeam.Value)
+                    {
+                        seat = i;
+                        break;
+                    }
+                }
+            }
+
+            if (seat < 0)
+            {
+                seat = Array.FindIndex(_seatConnections, c => !c.HasValue);
+            }
+
             if (seat < 0)
             {
                 reason = $"Match full ({AdmittedCount}/{SeatCount} seats for {Format}).";
@@ -116,7 +198,7 @@ namespace ScrappyGoblins.Online.Networking
 
             _seatRevisions[seat]++;
             assignment = new SessionAssignment(MatchId, Format, seat + 1, TeamForSeat(seat),
-                FirstActorId + (ulong)seat, _seatRevisions[seat], seat);
+                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId);
             _seatConnections[seat] = connectionId;
             _seatAssignments[seat] = assignment;
             AdmittedCount++;
@@ -191,8 +273,7 @@ namespace ScrappyGoblins.Online.Networking
             var spawns = new List<SpawnAssignment>(SeatCount);
             foreach (SessionAssignment seat in _seatAssignments)
             {
-                // UserId stays null until BE-002/BE-003 admission supplies a verified account.
-                roster.Add(new PlayerState(seat.PlayerId, null, seat.Team, seat.ActorId));
+                roster.Add(new PlayerState(seat.PlayerId, seat.UserId, seat.Team, seat.ActorId));
                 spawns.Add(new SpawnAssignment(seat.ActorId, spawnPoints[seat.SpawnIndex]));
             }
 
