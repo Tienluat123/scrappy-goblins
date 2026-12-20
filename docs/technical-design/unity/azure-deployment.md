@@ -39,6 +39,13 @@ Script đóng gói `builds/server/linux-x64/`, ghi commit vào `BUILD_COMMIT` (t
 
 Cấu hình trận nằm trong `/etc/scrappy-goblins/match-server.env` (mặc định `SG_SERVER_MATCH_FORMAT=1v1`, `SG_SERVER_MAX_CLIENTS=4`); script không ghi đè file này nếu đã tồn tại. Danh sách biến hợp lệ xem tại [cấu hình lắng nghe](dedicated-server-setup.md#cấu-hình-lắng-nghe-và-nguyên-tắc-fail-fast).
 
+Để bật xác thực vé vào trận (BE-003) và cộng Coins sau trận (BE-005), đặt thêm trong `/etc/scrappy-goblins/match-server.env` (khớp với biến môi trường phía Docker Compose của Nakama):
+
+- `SG_SERVER_ADMISSION_KEY` (khớp `SG_SERVER_ADMISSION_KEY` trên Nakama): khóa HMAC xác thực vé vào trận.
+- `SG_SERVER_NAKAMA_HTTP_KEY` (khớp `NAKAMA_RUNTIME_HTTP_KEY` trên Nakama): khóa gọi server-to-server RPC `economy_submit_match_result`.
+
+Server chạy theo nguyên tắc fail-closed: nếu đặt `SG_SERVER_NAKAMA_HTTP_KEY` mà thiếu `SG_SERVER_ADMISSION_KEY`, server sẽ ghi lỗi và **không** gửi phần thưởng Coins (tránh cộng nhầm cho `UserId` chưa xác thực). Giao tiếp Match Server → Nakama diễn ra nội bộ trên cùng VM qua HTTP cổng `7350` (kể cả bản release).
+
 ## Vận hành
 
 ```sh

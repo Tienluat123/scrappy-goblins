@@ -15,6 +15,7 @@ using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Online.Economy;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -32,6 +33,10 @@ namespace ScrappyGoblins.Bootstrap
         private readonly LootService _loot;
         private readonly EffectService _effects;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
+        private readonly CharacterService _characters;
+        private readonly Dictionary<ulong, int> _aliveTurns = new Dictionary<ulong, int>();
+        private readonly Dictionary<ulong, int> _humanTurns = new Dictionary<ulong, int>();
+        private readonly Func<ulong, bool> _isActorConnected;
         private bool _disposed;
 
         public AuthorityServices Authority { get; }
@@ -39,6 +44,7 @@ namespace ScrappyGoblins.Bootstrap
         public MatchService Match { get; }
         public TerrainService Terrain { get; }
         public ActionDispatcher Dispatcher { get; }
+        public event Action<MatchResultSubmission> MatchResultReady;
 
         public DedicatedServerMatchAuthority(
             MatchSetup setup,
@@ -56,9 +62,11 @@ namespace ScrappyGoblins.Bootstrap
             float blastScale = 1,
             LootSites lootSites = null,
             EnvironmentPlan environmentPlan = null,
-            IReadOnlyDictionary<ulong, string> actorCharacterIds = null)
+            IReadOnlyDictionary<ulong, string> actorCharacterIds = null,
+            Func<ulong, bool> isActorConnected = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
+            _isActorConnected = isActorConnected;
             if (data == null) throw new ArgumentNullException(nameof(data));
             if (spawnGoblin == null) throw new ArgumentNullException(nameof(spawnGoblin));
             if (projectilePrefab == null) throw new ArgumentNullException(nameof(projectilePrefab));
@@ -69,6 +77,7 @@ namespace ScrappyGoblins.Bootstrap
                 var turn = new TurnService(setup.MatchId, clock);
                 var gameplay = new GameplayContext(setup.MatchId, turn, clock);
                 var characters = new CharacterService(gameplay);
+                _characters = characters;
                 var energy = new EnergyService(gameplay, data.Energy);
                 var movement = new MovementService(gameplay, characters, energy, data.Physics);
 
@@ -142,6 +151,7 @@ namespace ScrappyGoblins.Bootstrap
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot, effects: _effects);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
+                Authority.Events.EventReceived += HandleGameplayEvent;
             }
             catch
             {
@@ -167,11 +177,51 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_disposed) return;
             _disposed = true;
+            if (Authority?.Events != null)
+            {
+                Authority.Events.EventReceived -= HandleGameplayEvent;
+            }
             _effects?.Dispose();
             _loot?.Dispose();
             _colliders?.Unbind();
             DestroySpawnedGoblins();
             Authority?.Dispose();
+        }
+
+        private void HandleGameplayEvent(ConfirmedGameplayEvent evt)
+        {
+            if (evt is TurnStartedEvent turn)
+            {
+                foreach (PlayerState player in _setup.Roster)
+                {
+                    if (player.TeamId != turn.TeamId) continue;
+                    if (_characters.Read(player.ActorId).Status != CharacterStatus.Alive) continue;
+                    _aliveTurns[player.ActorId] = _aliveTurns.TryGetValue(player.ActorId, out int alive) ? alive + 1 : 1;
+                    if (_isActorConnected == null || _isActorConnected(player.ActorId))
+                    {
+                        _humanTurns[player.ActorId] = _humanTurns.TryGetValue(player.ActorId, out int human) ? human + 1 : 1;
+                    }
+                }
+            }
+            else if (evt is MatchEndedEvent ended)
+            {
+                var participants = new List<MatchParticipantRewardInput>(ended.Result.Participants.Count);
+                foreach (PlayerState player in ended.Result.Participants)
+                {
+                    if (string.IsNullOrWhiteSpace(player.UserId)) continue;
+                    _aliveTurns.TryGetValue(player.ActorId, out int alive);
+                    _humanTurns.TryGetValue(player.ActorId, out int human);
+                    participants.Add(new MatchParticipantRewardInput(player.UserId, player.TeamId, alive, human));
+                }
+
+                var submission = new MatchResultSubmission(
+                    ended.Result.MatchId,
+                    ended.Result.Outcome,
+                    ended.Result.WinnerTeamId,
+                    ended.Result.TerminationReason,
+                    participants);
+                MatchResultReady?.Invoke(submission);
+            }
         }
 
         private void DestroySpawnedGoblins()

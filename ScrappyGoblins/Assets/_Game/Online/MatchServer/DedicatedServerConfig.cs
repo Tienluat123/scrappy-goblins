@@ -21,6 +21,7 @@ namespace ScrappyGoblins.Online.MatchServer
         public readonly string MatchId;
         public readonly MatchFormat MatchFormat;
         public readonly string AdmissionSigningKey;
+        public readonly string NakamaRuntimeHttpKey;
 
         public DedicatedServerSettings(
             string listenAddress,
@@ -33,11 +34,13 @@ namespace ScrappyGoblins.Online.MatchServer
             string configSource,
             string matchId = DedicatedServerConfig.DefaultMatchId,
             MatchFormat matchFormat = DedicatedServerConfig.DefaultMatchFormat,
-            string admissionSigningKey = "")
+            string admissionSigningKey = "",
+            string nakamaRuntimeHttpKey = "")
         {
             MatchId = matchId;
             MatchFormat = matchFormat;
             AdmissionSigningKey = admissionSigningKey ?? string.Empty;
+            NakamaRuntimeHttpKey = nakamaRuntimeHttpKey ?? string.Empty;
             ListenAddress = listenAddress;
             Port = port;
             ProtocolVersion = protocolVersion;
@@ -124,7 +127,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 ok ? DetermineSourceLabel(state.HasEnv, state.HasCli) : InvalidConfigSource,
                 state.MatchId,
                 state.MatchFormat,
-                state.AdmissionSigningKey);
+                state.AdmissionSigningKey,
+                state.NakamaRuntimeHttpKey);
             return ok;
         }
 
@@ -139,6 +143,7 @@ namespace ScrappyGoblins.Online.MatchServer
             public string MatchId;
             public MatchFormat MatchFormat;
             public string AdmissionSigningKey;
+            public string NakamaRuntimeHttpKey;
             public bool HasEnv;
             public bool HasCli;
 
@@ -151,7 +156,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 HealthFile = string.Empty,
                 MatchId = DefaultMatchId,
                 MatchFormat = DefaultMatchFormat,
-                AdmissionSigningKey = string.Empty
+                AdmissionSigningKey = string.Empty,
+                NakamaRuntimeHttpKey = string.Empty
             };
         }
 
@@ -208,7 +214,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 && TryApplyEnvValue(getEnv, "SG_SERVER_AUTO_SHUTDOWN_SECONDS", null, "-autoShutdownSeconds", ref state, out error)
                 && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_ID", null, "-matchId", ref state, out error)
                 && TryApplyEnvValue(getEnv, "SG_SERVER_MATCH_FORMAT", null, "-matchFormat", ref state, out error)
-                && TryApplyEnvValue(getEnv, "SG_SERVER_ADMISSION_KEY", null, "-admissionKey", ref state, out error);
+                && TryApplyEnvValue(getEnv, "SG_SERVER_ADMISSION_KEY", null, "-admissionKey", ref state, out error)
+                && TryApplyEnvValue(getEnv, "SG_SERVER_NAKAMA_HTTP_KEY", null, "-nakamaHttpKey", ref state, out error);
         }
 
         private static bool TryApplyEnvValue(
@@ -277,7 +284,8 @@ namespace ScrappyGoblins.Online.MatchServer
                 || string.Equals(flag, "-autoShutdownSeconds", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(flag, "-matchId", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(flag, "-matchFormat", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(flag, "-admissionKey", StringComparison.OrdinalIgnoreCase);
+                || string.Equals(flag, "-admissionKey", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(flag, "-nakamaHttpKey", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -331,6 +339,13 @@ namespace ScrappyGoblins.Online.MatchServer
             if (string.Equals(flag, "-admissionKey", StringComparison.OrdinalIgnoreCase))
             {
                 state.AdmissionSigningKey = raw != null ? raw.Trim() : string.Empty;
+                error = string.Empty;
+                return true;
+            }
+
+            if (string.Equals(flag, "-nakamaHttpKey", StringComparison.OrdinalIgnoreCase))
+            {
+                state.NakamaRuntimeHttpKey = raw != null ? raw.Trim() : string.Empty;
                 error = string.Empty;
                 return true;
             }
