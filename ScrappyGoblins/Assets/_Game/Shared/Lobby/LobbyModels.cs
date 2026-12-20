@@ -111,12 +111,32 @@ namespace ScrappyGoblins.Shared
         public string Address { get; }
         public ushort Port { get; }
         public string ArenaId { get; }
+        public string MatchId { get; }
+        public string AdmissionCredential { get; }
+        public string ProtocolVersion { get; }
+        public DateTime? ExpiresAtUtc { get; }
 
         public MatchAllocation(string address, ushort port, string arenaId)
+            : this(address, port, arenaId, null, null, null, null)
+        {
+        }
+
+        public MatchAllocation(
+            string address,
+            ushort port,
+            string arenaId,
+            string matchId,
+            string admissionCredential,
+            string protocolVersion = null,
+            DateTime? expiresAtUtc = null)
         {
             Address = ContractGuard.Id(address, nameof(address));
             Port = port;
             ArenaId = ContractGuard.Id(arenaId, nameof(arenaId));
+            MatchId = string.IsNullOrWhiteSpace(matchId) ? string.Empty : matchId;
+            AdmissionCredential = admissionCredential ?? string.Empty;
+            ProtocolVersion = string.IsNullOrWhiteSpace(protocolVersion) ? string.Empty : protocolVersion;
+            ExpiresAtUtc = expiresAtUtc;
         }
     }
 }

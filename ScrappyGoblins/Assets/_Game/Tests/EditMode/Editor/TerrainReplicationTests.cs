@@ -192,6 +192,47 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void MultiCarveCommit_DoesNotSkipChecksumCheckpoint()
+        {
+            TerrainMask serverMask = CreateArenaMask(width: 64, height: 24, cellSize: 0.25f, origin: new Vector2Data(-8f, -3f));
+            var context = CreateContext();
+            var terrain = new TerrainService(context, TerrainId, serverMask);
+            var water = new WaterLevelService(context);
+            var source = new TerrainSyncSource(context, terrain, water);
+
+            var client = new ClientStateReplica(MatchId, 10);
+            var checksumRevisions = new List<ulong>();
+
+            using (var server = new ServerStateSync(source, (_, name, bytes, __) =>
+            {
+                if (name == StateSyncCodec.TerrainDeltaMessageName
+                    && StateSyncCodec.TryDecodeTerrainDelta(bytes, out TerrainDeltaMessage decoded, out string _)
+                    && decoded.PostCarveChecksum.HasValue)
+                {
+                    checksumRevisions.Add(decoded.TerrainRevision);
+                }
+                Deliver(client, name, bytes);
+            }, () => 0))
+            {
+                server.AddRecipient(1, 10);
+                var authority = new AuthorityContext(MatchId, "net007-multicarve");
+                TerrainCarve[] carves = BuildTwentyFiveCarves();
+
+                // One commit carves 6 times (spanning revision 5 -> 6). Revision 5 is not current at commit,
+                // so revision 6 must carry the deferred checkpoint checksum instead of skipping it.
+                context.Events.BeginOperation();
+                for (int i = 0; i < 6; i++)
+                {
+                    Assert.IsTrue(terrain.Destroy(authority, carves[i]).IsSuccess);
+                }
+                context.Events.Commit();
+
+                CollectionAssert.AreEqual(new[] { 6UL }, checksumRevisions);
+                Assert.AreEqual(TerrainSyncStatus.Synced, client.Terrain.GetStatus(TerrainId));
+            }
+        }
+
+        [Test]
         public void WaterLevelService_BroadcastsDeltasAndRejectsUnauthorized()
         {
             var context = CreateContext();

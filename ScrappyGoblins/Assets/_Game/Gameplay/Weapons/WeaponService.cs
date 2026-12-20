@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
@@ -31,6 +33,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly MovementService _movement;
         private readonly ProjectileService _projectiles;
         private readonly DigService _dig;
+        private readonly CombatService _combat;
+        private readonly EffectService _effects;
         private readonly PhysicsConfig _physics;
         private readonly Dictionary<string, WeaponDefinition> _weapons = new Dictionary<string, WeaponDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, ProjectileDefinition> _projectileDefinitions = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
@@ -38,10 +42,12 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <param name="projectiles">Null where the arena has no projectiles: its projectile items are not usable.</param>
         /// <param name="dig">Null where the arena has no terrain: its dig items are not usable.</param>
+        /// <param name="combat">Null where the arena has no combat: its blast items are not usable.</param>
+        /// <param name="effects">Null where the arena keeps no effects: its place items are not usable.</param>
         public WeaponService(GameplayContext context, CharacterService characters, InventoryService inventory,
             EnergyService energy, MovementService movement, ProjectileService projectiles, PhysicsConfig physics,
             IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectileDefinitions,
-            DigService dig = null)
+            DigService dig = null, CombatService combat = null, EffectService effects = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -50,13 +56,17 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _projectiles = projectiles;
             _dig = dig;
+            _combat = combat;
+            _effects = effects;
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             foreach (ProjectileDefinition value in projectileDefinitions ?? throw new ArgumentNullException(nameof(projectileDefinitions)))
                 _projectileDefinitions.Add(value.ProjectileDefinitionId, value);
             foreach (WeaponDefinition value in weapons ?? throw new ArgumentNullException(nameof(weapons)))
             {
-                if (value.Effect == ItemEffect.Projectile && !_projectileDefinitions.ContainsKey(value.ProjectileDefinitionId))
+                if (value.ProjectileDefinitionId != null && !_projectileDefinitions.ContainsKey(value.ProjectileDefinitionId))
                     throw new ArgumentException($"Weapon {value.WeaponId} has no projectile {value.ProjectileDefinitionId}.", nameof(weapons));
+                if (value.Effect == ItemEffect.Place && _projectileDefinitions[value.ProjectileDefinitionId].Mine == null)
+                    throw new ArgumentException($"Weapon {value.WeaponId} places {value.ProjectileDefinitionId}, which is no mine.", nameof(weapons));
                 _weapons.Add(value.WeaponId, value);
             }
         }
@@ -207,7 +217,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (weapon.Use != ItemUse.Charged) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.ActionNotAllowed);
             if (!Aim.InRange(command.AimDegrees, weapon.AimRangeDegrees))
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.InvalidArgument);
-            return Shoot(command.ActorId, actor, weapon, command.AimDegrees, command.Facing,
+            return Shoot(authority, command.ActorId, actor, weapon, command.AimDegrees, command.Facing,
                 ChargedPower(weapon, charge, _context.Clock.NowMs), charge);
         }
 
@@ -228,12 +238,13 @@ namespace ScrappyGoblins.Gameplay.Weapons
             WeaponDefinition weapon = _weapons[charge.WeaponId];
             // A hold just ends with the turn; nothing fires.
             if (weapon.Use != ItemUse.Charged) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.ActionNotAllowed);
-            return Shoot(actorId, actor, weapon, charge.Aim, charge.Facing, ChargedPower(weapon, charge, deadlineMs), charge);
+            return Shoot(authority, actorId, actor, weapon, charge.Aim, charge.Facing, ChargedPower(weapon, charge, deadlineMs), charge);
         }
 
         /// <summary>
         /// Uses the selected Click item once: a projectile item fires at the top of its power range, a dig item digs
-        /// once for its cost. The goblin turns to the facing the use names. Returns the selection with its new aim.
+        /// once for its cost and a place item lays its mine (4.6.5.2). The goblin turns to the facing the use names.
+        /// Returns the selection with its new aim.
         /// </summary>
         public OperationResult<WeaponSelectionState> Use(AuthorityContext authority, UseItemCommand command)
         {
@@ -255,8 +266,16 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 Turn(actor, command.AimDegrees, command.Facing);
                 return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
             }
-            OperationResult<IReadOnlyList<ProjectileState>> shot = Shoot(command.ActorId, actor, weapon, command.AimDegrees,
-                command.Facing, weapon.ShotPowerRange.Max, null);
+            if (weapon.Effect == ItemEffect.Place)
+            {
+                OperationResult<EffectState> placed = _effects.Place(authority, command.ActorId, weapon.ProjectileDefinitionId,
+                    command.AimDegrees, command.Facing, weapon.EnergyCost);
+                if (!placed.IsSuccess) return Fail<WeaponSelectionState, EffectState>(placed);
+                Turn(actor, command.AimDegrees, command.Facing);
+                return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
+            }
+            OperationResult<IReadOnlyList<ProjectileState>> shot = Shoot(authority, command.ActorId, actor, weapon,
+                command.AimDegrees, command.Facing, weapon.ShotPowerRange.Max, null);
             if (!shot.IsSuccess) return Fail<WeaponSelectionState, IReadOnlyList<ProjectileState>>(shot);
             return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
         }
@@ -293,8 +312,13 @@ namespace ScrappyGoblins.Gameplay.Weapons
         /// <summary>Owned by the inventory and usable in this match: the data defines it.</summary>
         private bool Owns(ulong actorId, string weaponId) => _inventory.Owns(actorId, weaponId) && _weapons.ContainsKey(weaponId);
 
-        private bool HasEffectOwner(WeaponDefinition weapon)
-            => weapon.Effect == ItemEffect.Projectile ? _projectiles != null : _dig != null;
+        private bool HasEffectOwner(WeaponDefinition weapon) => weapon.Effect switch
+        {
+            ItemEffect.Projectile => _projectiles != null,
+            ItemEffect.Blast => _combat != null,
+            ItemEffect.Place => _effects != null,
+            _ => _dig != null
+        };
 
         private EnergyAmount SliceCost(WeaponDefinition weapon)
             => new EnergyAmount(weapon.EnergyCost.Value * HoldSliceMs / 1000.0);
@@ -310,9 +334,13 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (actor.Charge?.Status != ChargeStatus.Charging) _movement.ReleaseFacing(actor.Id);
         }
 
+        /// <summary>
+        /// Fires a projectile or blast item. Its projectiles fan evenly across the weapon's spread around the aim;
+        /// a blast reaches further the more power it has and spawns nothing.
+        /// </summary>
         /// <param name="charge">The charge that fires, or null for a Click item.</param>
-        private OperationResult<IReadOnlyList<ProjectileState>> Shoot(ulong actorId, Actor actor, WeaponDefinition weapon,
-            float aim, Facing facing, float power, Charge charge)
+        private OperationResult<IReadOnlyList<ProjectileState>> Shoot(AuthorityContext authority, ulong actorId, Actor actor,
+            WeaponDefinition weapon, float aim, Facing facing, float power, Charge charge)
         {
             if (!Owns(actorId, weapon.WeaponId) || !_movement.TryRead(actorId, out MovementState goblin))
                 return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(ActionError.ActionNotAllowed);
@@ -320,9 +348,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             ActionError? error = _energy.Validate(cost);
             if (error.HasValue) return OperationResult<IReadOnlyList<ProjectileState>>.Rejected(error.Value);
 
-            ProjectileDefinition projectile = _projectileDefinitions[weapon.ProjectileDefinitionId];
-            float speed = projectile.Speed.Min + (projectile.Speed.Max - projectile.Speed.Min) * power;
-            Vector2 velocity = Aim.Direction(Aim.WorldDegrees(aim, facing)) * speed;
+            Vector2 direction = Aim.Direction(Aim.WorldDegrees(aim, facing));
             var origin = new Vector2(goblin.Position.X, goblin.Position.Y);
 
             _energy.Commit(cost);
@@ -333,10 +359,26 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 End(actor, ChargeStatus.Fired);
             }
             Turn(actor, aim, facing);
+            if (weapon.Effect == ItemEffect.Blast)
+            {
+                BlastProfile blast = weapon.Blast;
+                float range = blast.Range.Min + (blast.Range.Max - blast.Range.Min) * power;
+                OperationResult<ImpactResult> blasted = _combat.ResolveBlast(authority, new BlastRequest(actorId, blast,
+                    new Vector2Data(origin.x, origin.y), new Vector2Data(direction.x, direction.y), range));
+                if (!blasted.IsSuccess)
+                    throw new InvalidOperationException($"Blast of {weapon.WeaponId} was not resolved: {blasted.Status}.");
+                return OperationResult<IReadOnlyList<ProjectileState>>.Success(Array.Empty<ProjectileState>());
+            }
+
+            ProjectileDefinition projectile = _projectileDefinitions[weapon.ProjectileDefinitionId];
+            float speed = projectile.Speed.Min + (projectile.Speed.Max - projectile.Speed.Min) * power;
             var spawned = new List<ProjectileState>(weapon.ProjectilesPerShot);
-            // Spread patterns for multi-projectile weapons arrive with their profiles (GP-007).
             for (int i = 0; i < weapon.ProjectilesPerShot; i++)
+            {
+                Vector2 velocity = ProjectileService.Rotate(direction,
+                    ProjectileService.Fan(i, weapon.ProjectilesPerShot, weapon.SpreadDegrees)) * speed;
                 spawned.Add(_projectiles.Spawn(actorId, weapon.WeaponId, projectile, origin, velocity));
+            }
             return OperationResult<IReadOnlyList<ProjectileState>>.Success(spawned);
         }
 

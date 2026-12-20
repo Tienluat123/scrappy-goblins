@@ -13,6 +13,7 @@ namespace ScrappyGoblins.Online.Auth
     public sealed class NakamaAuthBackend : INakamaAuthBackend
     {
         private readonly IClient _client;
+        public ResolvedNakamaEndpoint Endpoint { get; }
 
         public NakamaAuthBackend(ResolvedNakamaEndpoint endpoint) : this(endpoint, null)
         {
@@ -20,6 +21,7 @@ namespace ScrappyGoblins.Online.Auth
 
         public NakamaAuthBackend(ResolvedNakamaEndpoint endpoint, IHttpAdapter httpAdapter)
         {
+            Endpoint = endpoint;
             IHttpAdapter adapter = httpAdapter ?? UnityWebRequestAdapter.Instance;
             var client = new Client(endpoint.Scheme, endpoint.Host, endpoint.Port, endpoint.ServerKey, adapter);
             client.Timeout = endpoint.TimeoutSeconds;

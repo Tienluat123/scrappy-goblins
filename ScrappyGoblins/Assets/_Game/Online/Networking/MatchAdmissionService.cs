@@ -8,30 +8,132 @@ using UnityEngine;
 namespace ScrappyGoblins.Online.Networking
 {
     /// <summary>
-    /// Dedicated Server admission (NET-003): gives each connected NGO client a roster seat, sends it the
+    /// Dedicated Server admission (NET-003 / BE-003): gives each connected NGO client a roster seat, sends it the
     /// assignment and frees the seat on disconnect. NET-004 resolves command identity through
     /// <see cref="TryGetCommandContext"/>, never from client-supplied IDs.
-    /// First Playable admits clients in connection order without a credential; verified admission
-    /// from Nakama arrives with BE-003.
+    /// When <see cref="RegisterApprovedAdmission"/> is called during connection approval, the verified account,
+    /// preferred team and chosen hero are bound to the admitted seat.
     /// </summary>
     public sealed class MatchAdmissionService
     {
+        private readonly struct PendingAdmission
+        {
+            public readonly string UserId;
+            public readonly TeamId Team;
+            public readonly string CharacterId;
+
+            public PendingAdmission(string userId, TeamId team, string characterId)
+            {
+                UserId = userId;
+                Team = team;
+                CharacterId = characterId;
+            }
+        }
+
         private readonly MatchRoster _roster;
+        private readonly Dictionary<ulong, PendingAdmission> _pendingByClientId = new Dictionary<ulong, PendingAdmission>();
         private NetworkManager _networkManager;
+        private bool _reusableMatch;
+        private string _defaultMatchId;
+        private MatchFormat _defaultFormat;
 
         public MatchAdmissionService(MatchRoster roster)
         {
             _roster = roster ?? throw new ArgumentNullException(nameof(roster));
+            _defaultMatchId = roster.MatchId;
+            _defaultFormat = roster.Format;
         }
 
         public string MatchId => _roster.MatchId;
         public MatchFormat Format => _roster.Format;
         public int SeatCount => _roster.SeatCount;
         public int AdmittedCount => _roster.AdmittedCount;
-        public bool HasOpenSeat => !_roster.IsFull;
+        public int PendingCount => _pendingByClientId.Count;
+        public bool HasOpenSeat => _roster.AdmittedCount + _pendingByClientId.Count < _roster.SeatCount;
 
         public event Action<SessionAssignment> PlayerAdmitted;
         public event Action<SessionAssignment> PlayerReleased;
+
+        /// <summary>
+        /// Enables reusable server mode (default <c>-matchId local-match</c>): the first verified ticket binds
+        /// the server's active match ID and format, and disconnecting all players resets it for the next match.
+        /// </summary>
+        public void ConfigureReusableMatch(string defaultMatchId, MatchFormat defaultFormat)
+        {
+            _reusableMatch = true;
+            _defaultMatchId = defaultMatchId;
+            _defaultFormat = defaultFormat;
+        }
+
+        public bool HasAdmittedOrPendingUser(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                return false;
+            }
+
+            if (_roster.HasAdmittedUser(userId))
+            {
+                return true;
+            }
+
+            foreach (PendingAdmission pending in _pendingByClientId.Values)
+            {
+                if (string.Equals(pending.UserId, userId, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public bool TryRegisterApprovedAdmission(ulong clientId, AdmissionTicketPayload ticket, out string error)
+        {
+            error = string.Empty;
+            if (ticket == null)
+            {
+                error = "Missing admission ticket.";
+                return false;
+            }
+
+            if (_pendingByClientId.ContainsKey(clientId))
+            {
+                error = "Connection already has a pending admission.";
+                return false;
+            }
+
+            if (HasAdmittedOrPendingUser(ticket.UserId))
+            {
+                error = "This account already holds a seat in the match.";
+                return false;
+            }
+
+            if (_roster.AdmittedCount == 0 && _pendingByClientId.Count == 0 && _reusableMatch)
+            {
+                if (!_roster.TryReconfigureWhenEmpty(ticket.MatchId, ticket.Format))
+                {
+                    error = "Could not bind server to the allocated match.";
+                    return false;
+                }
+            }
+            else if (!string.Equals(_roster.MatchId, ticket.MatchId, StringComparison.Ordinal))
+            {
+                error = "Admission credential is for a different match.";
+                return false;
+            }
+
+            if (!HasOpenSeat)
+            {
+                error = $"Match full ({_roster.AdmittedCount}/{_roster.SeatCount} seats for {_roster.Format}).";
+                return false;
+            }
+
+            _pendingByClientId[clientId] = new PendingAdmission(ticket.UserId, ticket.Team, ticket.CharacterId);
+            return true;
+        }
+
+        public IReadOnlyDictionary<ulong, string> GetCharacterAssignments() => _roster.GetCharacterAssignments();
 
         public void Bind(NetworkManager networkManager)
         {
@@ -43,6 +145,7 @@ namespace ScrappyGoblins.Online.Networking
 
         public void Unbind()
         {
+            _pendingByClientId.Clear();
             if (_networkManager == null) return;
             _networkManager.OnClientConnectedCallback -= HandleClientConnected;
             _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
@@ -62,7 +165,17 @@ namespace ScrappyGoblins.Online.Networking
         {
             if (clientId == NetworkManager.ServerClientId) return;
 
-            if (!_roster.TryAdmit(clientId, out SessionAssignment assignment, out string reason))
+            bool hasPending = _pendingByClientId.TryGetValue(clientId, out PendingAdmission pending);
+            if (hasPending)
+            {
+                _pendingByClientId.Remove(clientId);
+            }
+
+            bool admitted = hasPending
+                ? _roster.TryAdmit(clientId, out SessionAssignment assignment, out string reason, pending.UserId, pending.Team, pending.CharacterId)
+                : _roster.TryAdmit(clientId, out assignment, out reason);
+
+            if (!admitted)
             {
                 // Approval checks HasOpenSeat, but two clients approved together can still race for the last seat.
                 Debug.LogWarning($"{MatchSessionManager.LogPrefix}[WARN] Disconnecting clientId={clientId}: {reason}");
@@ -78,7 +191,14 @@ namespace ScrappyGoblins.Online.Networking
 
         private void HandleClientDisconnected(ulong clientId)
         {
-            if (!_roster.Release(clientId, out SessionAssignment released)) return;
+            _pendingByClientId.Remove(clientId);
+            bool hadSeat = _roster.Release(clientId, out SessionAssignment released);
+            if (_reusableMatch && _roster.AdmittedCount == 0 && _pendingByClientId.Count == 0)
+            {
+                _roster.TryReconfigureWhenEmpty(_defaultMatchId, _defaultFormat);
+            }
+
+            if (!hadSeat) return;
             Debug.Log($"{MatchSessionManager.LogPrefix}[RELEASE] clientId={clientId} playerId={released.PlayerId} " +
                 $"({_roster.AdmittedCount}/{_roster.SeatCount}).");
             PlayerReleased?.Invoke(released);

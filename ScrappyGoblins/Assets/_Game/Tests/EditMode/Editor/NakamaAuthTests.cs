@@ -245,6 +245,62 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void NakamaEndpointConfigAsset_LoadsAndRespectsOverridePrecedence()
+        {
+            NakamaEndpointConfig loaded = NakamaEndpointConfig.LoadDefault();
+            Assert.IsNotNull(loaded, $"Missing Resources/{NakamaEndpointConfig.ResourcePath}.asset");
+            Assert.AreEqual("http", loaded.Scheme);
+            Assert.AreEqual("127.0.0.1", loaded.Host);
+            Assert.AreEqual(7350, loaded.Port);
+            Assert.AreEqual("scrappy_local_server_key", loaded.ServerKey);
+            Assert.AreEqual(5, loaded.TimeoutSeconds);
+
+            var custom = UnityEngine.ScriptableObject.CreateInstance<NakamaEndpointConfig>();
+            try
+            {
+                var serialized = new UnityEditor.SerializedObject(custom);
+                serialized.FindProperty("_scheme").stringValue = "http";
+                serialized.FindProperty("_host").stringValue = "40.83.74.173";
+                serialized.FindProperty("_port").intValue = 7355;
+                serialized.FindProperty("_serverKey").stringValue = "asset_key";
+                serialized.FindProperty("_timeoutSeconds").intValue = 9;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                // Asset beats built-in defaults.
+                ResolvedNakamaEndpoint fromAsset = custom.Resolve(Array.Empty<string>(), _ => null, allowInsecureHttp: true);
+                Assert.AreEqual("http", fromAsset.Scheme);
+                Assert.AreEqual("40.83.74.173", fromAsset.Host);
+                Assert.AreEqual(7355, fromAsset.Port);
+                Assert.AreEqual("asset_key", fromAsset.ServerKey);
+                Assert.AreEqual(9, fromAsset.TimeoutSeconds);
+
+                // Non-dev release builds still enforce HTTPS.
+                ResolvedNakamaEndpoint release = custom.Resolve(Array.Empty<string>(), _ => null, allowInsecureHttp: false);
+                Assert.AreEqual("https", release.Scheme);
+
+                // Environment overrides asset.
+                ResolvedNakamaEndpoint fromEnv = custom.Resolve(
+                    Array.Empty<string>(),
+                    name => name == "SG_NAKAMA_HOST" ? "192.168.1.10" : name == "SG_NAKAMA_PORT" ? "7400" : null,
+                    allowInsecureHttp: true);
+                Assert.AreEqual("192.168.1.10", fromEnv.Host);
+                Assert.AreEqual(7400, fromEnv.Port);
+
+                // CLI overrides both environment and asset.
+                ResolvedNakamaEndpoint fromCli = custom.Resolve(
+                    new[] { "-nakamaHost", "10.0.0.9", "-nakamaPort", "7450" },
+                    name => name == "SG_NAKAMA_HOST" ? "192.168.1.10" : null,
+                    allowInsecureHttp: true);
+                Assert.AreEqual("10.0.0.9", fromCli.Host);
+                Assert.AreEqual(7450, fromCli.Port);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(custom);
+            }
+        }
+
+        [Test]
         public void DamagedSavedTokens_ClearTokensAndReturnSessionExpiredWithoutThrowing()
         {
             Assert.IsNull(NakamaAuthBackend.TryRestoreSdkSession("not-a-jwt", "not-a-jwt"));

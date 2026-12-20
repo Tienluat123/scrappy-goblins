@@ -83,11 +83,11 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             var combat = new CombatService(gameplay, characters, movement, _data.Physics, Terrain);
             combat.Register(ShooterId, TeamId.TeamA);
             combat.Register(TargetId, TeamId.TeamB);
-            var projectiles = new ProjectileService(gameplay, combat, _data.Physics, _projectile, _arenaBounds);
+            var projectiles = new ProjectileService(gameplay, combat, _data.Physics, _projectile, _arenaBounds, terrain: Terrain);
             var dig = new DigService(gameplay, characters, energy, movement, Terrain, _data.Physics);
             var inventory = new InventoryService(gameplay, _data.Weapons);
             var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, _data.Physics,
-                _data.Weapons, _data.Projectiles, dig);
+                _data.Weapons, _data.Projectiles, dig, combat);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);

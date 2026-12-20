@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c8fa3d9aa7d404eb5cdd1f91f64510b, type: 3}
+  m_Name: Projectile_ScrapMine
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
+  _projectileDefinitionId: "scrap-mine-projectile"
+  _speedRange: {x: 0, y: 0}
+  _gravityScale: 0
+  _affectedByWind: 0
+  _lifetimeMs: 1000
+  _damagePerHit: 40
+  _damageApplication: 2
+  _damageRadius: 1.5
+  _terrainDestructionRadius: 0.6
+  _maxImpulse: 5
+  _collisionRadius: 0.2
+  _restitution: 0
+  _detonatesOnExpiry: 0
+  _submunition: {fileID: 0}
+  _submunitionCount: 1
+  _submunitionSpreadDegrees: 0
+  _pierceRange: 0
+  _drillSpeed: 0
+  _drillDepth: 0
+  _drillTunnelRadius: 0
+  _anchorPullRadius: 0
+  _anchorPullImpulse: 0
+  _anchorWarningMs: 0
+  _anchorDetonateDelayMs: 0
+  _minePlaceRange: 1.5
+  _mineArmMs: 1000
+  _mineTriggerRadius: 1
+  _mineMaxPerOwner: 2
+  _mineTeamTurns: 4
+  _zoneRadius: 0
+  _zoneTeamTurns: 0
+  _zoneControlScale: 0

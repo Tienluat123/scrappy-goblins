@@ -29,6 +29,7 @@ namespace ScrappyGoblins.Online.Networking
         private readonly double _motionIntervalSeconds;
         private readonly int _terrainChecksumInterval;
         private readonly Dictionary<ulong, Recipient> _recipients = new Dictionary<ulong, Recipient>();
+        private readonly Dictionary<string, ulong> _lastChecksummedRevision = new Dictionary<string, ulong>(StringComparer.Ordinal);
 
         private bool _disposed;
         private bool _pendingStateFlush;
@@ -129,11 +130,13 @@ namespace ScrappyGoblins.Online.Networking
                 if (value is TerrainChangedEvent terrainEvent)
                 {
                     uint? postCarveChecksum = null;
-                    if (terrainEvent.TerrainRevision % (ulong)_terrainChecksumInterval == 0
+                    _lastChecksummedRevision.TryGetValue(terrainEvent.TerrainId, out ulong lastChecksummed);
+                    if (terrainEvent.TerrainRevision >= lastChecksummed + (ulong)_terrainChecksumInterval
                         && _source.TryComputeTerrainChecksum(terrainEvent.TerrainId, out ulong currentRev, out uint checksum)
                         && currentRev == terrainEvent.TerrainRevision)
                     {
                         postCarveChecksum = checksum;
+                        _lastChecksummedRevision[terrainEvent.TerrainId] = terrainEvent.TerrainRevision;
                     }
                     var delta = new TerrainDeltaMessage(_source.MatchId, terrainEvent.TerrainId,
                         terrainEvent.TerrainRevision > 0 ? terrainEvent.TerrainRevision - 1 : 0,
@@ -258,6 +261,7 @@ namespace ScrappyGoblins.Online.Networking
                     hud.Result,
                     recipient.DrainEvents(),
                     snapshot.Loot,
+                    snapshot.Effects,
                     hud.WaterLevel);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
@@ -317,6 +321,7 @@ namespace ScrappyGoblins.Online.Networking
                 hud.Resolution,
                 hud.Result,
                 snapshot.Loot,
+                snapshot.Effects,
                 hud.WaterLevel);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);

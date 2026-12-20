@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -28,6 +29,8 @@ namespace ScrappyGoblins.Online.MatchServer
         private MatchAdmissionService _admission;
         private ServerCommandRouter _commands;
         private ServerStateSyncRouter _stateSync;
+        private readonly HashSet<string> _usedAdmissionNonces = new HashSet<string>(StringComparer.Ordinal);
+        private bool _reusableMatchId;
         private float _startedRealtime;
         private bool _isReady;
         private bool _hasShutDown;
@@ -295,6 +298,11 @@ namespace ScrappyGoblins.Online.MatchServer
             _diagnostics.BindCallbacks();
 
             _admission = new MatchAdmissionService(new MatchRoster(_settings.MatchId, _settings.MatchFormat));
+            _reusableMatchId = string.Equals(_settings.MatchId, DedicatedServerConfig.DefaultMatchId, StringComparison.Ordinal);
+            if (_reusableMatchId)
+            {
+                _admission.ConfigureReusableMatch(_settings.MatchId, _settings.MatchFormat);
+            }
             _admission.Bind(_networkManager);
             _commands = new ServerCommandRouter(_admission);
             _stateSync = new ServerStateSyncRouter(_admission);
@@ -312,16 +320,22 @@ namespace ScrappyGoblins.Online.MatchServer
             NetworkManager.ConnectionApprovalRequest request,
             NetworkManager.ConnectionApprovalResponse response)
         {
-            if (!NetworkDiagnosticsLogger.TryValidateClientProtocolPayload(
+            if (!AdmissionTicketCodec.TrySplitConnectionPayload(
                     request.Payload,
+                    out string protocol,
+                    out string credential,
+                    out string payloadError))
+            {
+                RejectApproval(request.ClientNetworkId, response, payloadError);
+                return;
+            }
+
+            if (!NetworkDiagnosticsLogger.TryValidateClientProtocolPayload(
+                    Encoding.UTF8.GetBytes(protocol),
                     _settings.ProtocolVersion,
                     out string mismatchReason))
             {
-                response.Approved = false;
-                response.CreatePlayerObject = false;
-                response.Pending = false;
-                response.Reason = mismatchReason;
-                LogWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
+                RejectApproval(request.ClientNetworkId, response, mismatchReason);
                 return;
             }
 
@@ -331,21 +345,42 @@ namespace ScrappyGoblins.Online.MatchServer
 
             if (activeRemoteClients >= _settings.MaxClients)
             {
-                response.Approved = false;
-                response.CreatePlayerObject = false;
-                response.Pending = false;
-                response.Reason = $"Server full (maxClients={_settings.MaxClients}).";
-                LogWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
+                RejectApproval(request.ClientNetworkId, response, $"Server full (maxClients={_settings.MaxClients}).");
                 return;
             }
 
-            if (!_admission.HasOpenSeat)
+            bool verifyTicket = !string.IsNullOrEmpty(_settings.AdmissionSigningKey) || !string.IsNullOrEmpty(credential);
+            if (verifyTicket)
             {
-                response.Approved = false;
-                response.CreatePlayerObject = false;
-                response.Pending = false;
-                response.Reason = $"Match full ({_admission.AdmittedCount}/{_admission.SeatCount} seats for {_admission.Format}).";
-                LogWarning($"Rejected clientId={request.ClientNetworkId}: {response.Reason}");
+                string expectedMatchId = (_reusableMatchId && _admission.AdmittedCount == 0 && _admission.PendingCount == 0)
+                    ? null
+                    : _admission.MatchId;
+                long nowUnix = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (!AdmissionTicketCodec.TryVerifyTicket(
+                        credential,
+                        _settings.AdmissionSigningKey,
+                        nowUnix,
+                        expectedMatchId,
+                        _usedAdmissionNonces,
+                        out AdmissionTicketPayload ticket,
+                        out string ticketError))
+                {
+                    RejectApproval(request.ClientNetworkId, response, ticketError);
+                    return;
+                }
+
+                if (!_admission.TryRegisterApprovedAdmission(request.ClientNetworkId, ticket, out string admitError))
+                {
+                    RejectApproval(request.ClientNetworkId, response, admitError);
+                    return;
+                }
+            }
+            else if (!_admission.HasOpenSeat)
+            {
+                RejectApproval(
+                    request.ClientNetworkId,
+                    response,
+                    $"Match full ({_admission.AdmittedCount}/{_admission.SeatCount} seats for {_admission.Format}).");
                 return;
             }
 
@@ -353,6 +388,18 @@ namespace ScrappyGoblins.Online.MatchServer
             response.CreatePlayerObject = false;
             response.Pending = false;
             LogInfo($"Approved clientId={request.ClientNetworkId} ({activeRemoteClients + 1}/{_settings.MaxClients}).");
+        }
+
+        private static void RejectApproval(
+            ulong clientId,
+            NetworkManager.ConnectionApprovalResponse response,
+            string reason)
+        {
+            response.Approved = false;
+            response.CreatePlayerObject = false;
+            response.Pending = false;
+            response.Reason = reason;
+            LogWarning($"Rejected clientId={clientId}: {reason}");
         }
 
         private bool VerifyReadiness(out string failure)

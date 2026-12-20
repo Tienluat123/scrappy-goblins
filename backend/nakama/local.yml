@@ -32,5 +32,5 @@ runtime:
 
 matchmaker:
   max_tickets: 3
-  interval_sec: 15
+  interval_sec: 5
   max_intervals: 4
