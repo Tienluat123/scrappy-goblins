@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Loot;
+using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -10,11 +11,13 @@ namespace ScrappyGoblins.Presentation.Effects
     /// Draws the lasting effects of the current state, offline and online alike, for both teams (4.6.5.2, 4.5.2,
     /// 4.5.3): a mine as its weapon's picture, dim until armed, with a faint disc where a goblin would set it off; a
     /// glue zone as a translucent disc of its radius; a wall or turret as a box of its size that darkens as it loses
-    /// Health. Placeholder looks until final art. Presentation only.
+    /// Health; a Decoy as a copy of its goblin (4.5.4): team colour, eye, and the facing the goblin last showed.
+    /// Placeholder looks until final art. Presentation only.
     /// </summary>
     public sealed class EffectViewPresenter : IDisposable
     {
         private const string SortingLayer = "WorldObjects";
+        private const string CharacterLayer = "Characters";
         private const float MineSize = 0.45f;
         private const int DiscPixels = 64;
         private static readonly Color UnarmedTint = new Color(0.55f, 0.55f, 0.55f, 1f);
@@ -22,7 +25,13 @@ namespace ScrappyGoblins.Presentation.Effects
         private static readonly Color GlueColor = new Color(0.85f, 0.8f, 0.2f, 0.4f);
         private static readonly Color WallColor = new Color(0.55f, 0.65f, 0.8f, 1f);
         private static readonly Color TurretColor = new Color(0.85f, 0.5f, 0.2f, 1f);
-        private static readonly Color DecoyColor = new Color(0.55f, 0.45f, 0.75f, 1f);
+        // The Decoy copies Goblin_Placeholder (GoblinView defaults); it must change with the goblin's look.
+        private static readonly Color GoblinTeamA = new Color(0.36f, 0.62f, 0.92f);
+        private static readonly Color GoblinTeamB = new Color(0.92f, 0.42f, 0.34f);
+        private static readonly Color GoblinNoTeam = new Color(0.6f, 0.6f, 0.6f);
+        private static readonly Color GoblinEye = new Color(0.12f, 0.1f, 0.12f);
+        private static readonly Vector2 GoblinEyePosition = new Vector2(0.22f, 0.2f); // In body units.
+        private static readonly Vector2 GoblinEyeSize = new Vector2(0.18f, 0.1f);
         private static readonly Color BrokenColor = new Color(0.25f, 0.22f, 0.2f, 1f);
 
         private readonly Transform _parent;
@@ -32,6 +41,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private readonly Dictionary<string, string> _placedBy = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<ulong, View> _views = new Dictionary<ulong, View>();
         private readonly HashSet<ulong> _listed = new HashSet<ulong>();
+        private readonly Dictionary<ulong, Facing> _facing = new Dictionary<ulong, Facing>();
         private readonly List<ulong> _gone = new List<ulong>();
         private Sprite _disc;
         private Sprite _box;
@@ -56,6 +66,12 @@ namespace ScrappyGoblins.Presentation.Effects
             _listed.Clear();
             foreach (EffectState effect in snapshot.Effects)
             {
+                if (effect.Kind == EffectKind.Decoy)
+                {
+                    _listed.Add(effect.EffectId);
+                    if (!_views.ContainsKey(effect.EffectId)) _views.Add(effect.EffectId, CreateDecoy(effect, snapshot));
+                    continue;
+                }
                 if (EffectState.HasHealth(effect.Kind))
                 {
                     _listed.Add(effect.EffectId);
@@ -64,12 +80,9 @@ namespace ScrappyGoblins.Presentation.Effects
                         box = CreateBox(effect);
                         _views.Add(effect.EffectId, box);
                     }
-                    (int most, Color whole) = effect.Kind switch
-                    {
-                        EffectKind.Wall => (_abilities.ShieldWall.Health, WallColor),
-                        EffectKind.Turret => (_abilities.ScrapTurret.Health, TurretColor),
-                        _ => (_abilities.Vanish.DecoyHealth, DecoyColor)
-                    };
+                    (int most, Color whole) = effect.Kind == EffectKind.Wall
+                        ? (_abilities.ShieldWall.Health, WallColor)
+                        : (_abilities.ScrapTurret.Health, TurretColor);
                     box.Picture.color = Color.Lerp(BrokenColor, whole, (float)effect.Health / most);
                     continue;
                 }
@@ -83,6 +96,8 @@ namespace ScrappyGoblins.Presentation.Effects
                 if (view.Picture != null) view.Picture.color = effect.Armed ? Color.white : UnarmedTint;
                 if (effect.Kind == EffectKind.Mine) view.Disc.gameObject.SetActive(effect.Armed);
             }
+            // After the effects: a Decoy is made in the snapshot that hides its goblin, so it takes the facing seen before.
+            foreach (MovementState movement in snapshot.Movement) _facing[movement.ActorId] = movement.Facing;
             _gone.Clear();
             foreach (ulong id in _views.Keys) if (!_listed.Contains(id)) _gone.Add(id);
             foreach (ulong id in _gone)
@@ -117,17 +132,44 @@ namespace ScrappyGoblins.Presentation.Effects
             root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
             var go = new GameObject("Picture");
             go.transform.SetParent(root.transform, false);
-            go.transform.localScale = effect.Kind switch
-            {
-                EffectKind.Wall => new Vector3(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height, 1),
-                EffectKind.Turret => Vector3.one * _abilities.ScrapTurret.Size,
-                _ => new Vector3(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight, 1)
-            };
+            go.transform.localScale = effect.Kind == EffectKind.Wall
+                ? new Vector3(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height, 1)
+                : Vector3.one * _abilities.ScrapTurret.Size;
             var picture = go.AddComponent<SpriteRenderer>();
             picture.sprite = _box ??= CreateBox();
             picture.sortingLayerName = SortingLayer;
             picture.sortingOrder = 10;
             return new View(root, null, picture);
+        }
+
+        private View CreateDecoy(EffectState effect, GameStateSnapshot snapshot)
+        {
+            var root = new GameObject($"{effect.Kind} {effect.EffectId}");
+            root.transform.SetParent(_parent, false);
+            root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(root.transform, false);
+            bool left = _facing.TryGetValue(effect.OwnerActorId, out Facing facing) && facing == Facing.Left;
+            visual.transform.localScale = new Vector3(_abilities.Vanish.DecoyWidth * (left ? -1 : 1), _abilities.Vanish.DecoyHeight, 1);
+            TeamId team = TeamLabel.Of(snapshot.Players, effect.OwnerActorId) ?? TeamId.None;
+            Color color = team == TeamId.TeamA ? GoblinTeamA : team == TeamId.TeamB ? GoblinTeamB : GoblinNoTeam;
+            SpriteRenderer body = Square(visual.transform, "Body", TeamColors.Pick(team, color), 0);
+            SpriteRenderer eye = Square(visual.transform, "Eye", GoblinEye, 1);
+            eye.transform.localPosition = GoblinEyePosition;
+            eye.transform.localScale = new Vector3(GoblinEyeSize.x, GoblinEyeSize.y, 1);
+            return new View(root, null, body);
+        }
+
+        private SpriteRenderer Square(Transform parent, string name, Color color, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var square = go.AddComponent<SpriteRenderer>();
+            square.sprite = _box ??= CreateBox();
+            square.color = color;
+            square.sortingLayerName = CharacterLayer;
+            square.sortingOrder = order;
+            return square;
         }
 
         /// <summary>A white square one unit across.</summary>
