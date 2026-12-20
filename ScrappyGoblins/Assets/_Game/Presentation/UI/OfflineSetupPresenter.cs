@@ -15,6 +15,20 @@ namespace ScrappyGoblins.Presentation.UI
         public string[] HeroIds = Enumerable.Repeat(FirstPlayableIds.Tinkerer, MaxSeats).ToArray();
         /// <summary>The seat whose hero the hero cards change.</summary>
         public int Seat;
+        /// <summary>When enabled, all offline levels can be selected for review/testing without mutating saved progress.</summary>
+        public bool DevMode;
+
+        public static bool IsDevModeFromEnvironment()
+        {
+            if (string.Equals(System.Environment.GetEnvironmentVariable("SG_DEV_MODE"), "1", StringComparison.Ordinal))
+                return true;
+            foreach (string arg in System.Environment.GetCommandLineArgs())
+            {
+                if (string.Equals(arg, "-devMode", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
 
         public static int SeatCount(MatchFormat format) => format == MatchFormat.TwoVsTwo ? 4 : 2;
         public static TeamId SeatTeam(int seat) => seat % 2 == 0 ? TeamId.TeamA : TeamId.TeamB;
@@ -32,6 +46,7 @@ namespace ScrappyGoblins.Presentation.UI
         public int Level => _setup.Level;
         public MatchFormat Format => _setup.Format;
         public int Seat => _setup.Seat;
+        public bool DevMode => _setup.DevMode;
         public int SeatCount => OfflineSetup.SeatCount(_setup.Format);
         public int Coins => _shop.Profile.Coins;
         public string Message { get; private set; } = string.Empty;
@@ -43,7 +58,7 @@ namespace ScrappyGoblins.Presentation.UI
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _shop = shop ?? throw new ArgumentNullException(nameof(shop));
             _unlocked = unlocked ?? throw new ArgumentNullException(nameof(unlocked));
-            if (!_unlocked(_setup.Level)) _setup.Level = 0;
+            if (!IsUnlocked(_setup.Level)) _setup.Level = 0;
             if (_setup.HeroIds == null || _setup.HeroIds.Length < OfflineSetup.MaxSeats)
                 _setup.HeroIds = Enumerable.Repeat(FirstPlayableIds.Tinkerer, OfflineSetup.MaxSeats).ToArray();
             for (int i = 0; i < _setup.HeroIds.Length; i++)
@@ -54,13 +69,20 @@ namespace ScrappyGoblins.Presentation.UI
             _shop.Changed += Notify;
         }
 
-        public bool IsUnlocked(int level) => _unlocked(level);
+        public bool IsUnlocked(int level) => _setup.DevMode || _unlocked(level);
         public string SeatHero(int seat) => _setup.HeroIds[seat];
         public List<HeroChoice> Heroes() => HeroChoice.All(_shop, _setup.HeroIds[_setup.Seat]);
 
+        public void ToggleDevMode()
+        {
+            _setup.DevMode = !_setup.DevMode;
+            if (!IsUnlocked(_setup.Level)) _setup.Level = 0;
+            Say(_setup.DevMode ? "Dev mode: all offline levels unlocked." : string.Empty);
+        }
+
         public void ChooseLevel(int level)
         {
-            if (!_unlocked(level)) { Say($"Win level {level} to unlock this one."); return; }
+            if (!IsUnlocked(level)) { Say($"Win level {level} to unlock this one."); return; }
             _setup.Level = level;
             Say(string.Empty);
         }
