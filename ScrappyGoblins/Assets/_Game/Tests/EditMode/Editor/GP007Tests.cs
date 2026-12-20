@@ -602,6 +602,25 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void AFallingRockWithNoOwnerSetsOffAScrapMineItReaches()
+        {
+            Own("scrap-mine");
+            Use("scrap-mine", -60);
+            Vector2 mine = MinePosition();
+            Place(Shooter, new Vector2(-7, 0.61f));
+            var rock = new ProjectileDefinition("falling-rock", new FloatRange(0, 0), 1, false, 1000, 25,
+                DamageApplication.Explosion, 1.5f, 0.5f, 2, 0.3f);
+
+            _context.Events.BeginOperation();
+            Assert.IsTrue(_combat.ResolveImpact(Trusted("rock"), new ImpactRequest(null, rock,
+                new Vector2Data(mine.x, mine.y + 1), new Vector2Data(0, -1), null)).IsSuccess);
+            _context.Events.Commit();
+
+            Assert.IsEmpty(_effects.Read(), "a damaging hit sets a mine off, whoever or whatever made it");
+            Assert.AreEqual(1, _events.Events.OfType<ProjectileExplodedEvent>().Count());
+        }
+
+        [Test]
         public void AScrapMineLastsFourTeamTurnsCountingTheOneItWasLaidIn()
         {
             Own("scrap-mine");
