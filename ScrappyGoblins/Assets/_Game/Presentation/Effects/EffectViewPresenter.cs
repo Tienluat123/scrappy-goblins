@@ -22,6 +22,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private static readonly Color GlueColor = new Color(0.85f, 0.8f, 0.2f, 0.4f);
         private static readonly Color WallColor = new Color(0.55f, 0.65f, 0.8f, 1f);
         private static readonly Color TurretColor = new Color(0.85f, 0.5f, 0.2f, 1f);
+        private static readonly Color DecoyColor = new Color(0.55f, 0.45f, 0.75f, 1f);
         private static readonly Color BrokenColor = new Color(0.25f, 0.22f, 0.2f, 1f);
 
         private readonly Transform _parent;
@@ -63,9 +64,13 @@ namespace ScrappyGoblins.Presentation.Effects
                         box = CreateBox(effect);
                         _views.Add(effect.EffectId, box);
                     }
-                    bool wall = effect.Kind == EffectKind.Wall;
-                    int most = wall ? _abilities.ShieldWall.Health : _abilities.ScrapTurret.Health;
-                    box.Picture.color = Color.Lerp(BrokenColor, wall ? WallColor : TurretColor, (float)effect.Health / most);
+                    (int most, Color whole) = effect.Kind switch
+                    {
+                        EffectKind.Wall => (_abilities.ShieldWall.Health, WallColor),
+                        EffectKind.Turret => (_abilities.ScrapTurret.Health, TurretColor),
+                        _ => (_abilities.Vanish.DecoyHealth, DecoyColor)
+                    };
+                    box.Picture.color = Color.Lerp(BrokenColor, whole, (float)effect.Health / most);
                     continue;
                 }
                 if (!_projectiles.TryGetValue(effect.DefinitionId, out ProjectileDefinition definition)) continue;
@@ -112,9 +117,12 @@ namespace ScrappyGoblins.Presentation.Effects
             root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
             var go = new GameObject("Picture");
             go.transform.SetParent(root.transform, false);
-            go.transform.localScale = effect.Kind == EffectKind.Wall
-                ? new Vector3(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height, 1)
-                : Vector3.one * _abilities.ScrapTurret.Size;
+            go.transform.localScale = effect.Kind switch
+            {
+                EffectKind.Wall => new Vector3(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height, 1),
+                EffectKind.Turret => Vector3.one * _abilities.ScrapTurret.Size,
+                _ => new Vector3(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight, 1)
+            };
             var picture = go.AddComponent<SpriteRenderer>();
             picture.sprite = _box ??= CreateBox();
             picture.sortingLayerName = SortingLayer;

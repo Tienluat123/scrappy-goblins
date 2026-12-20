@@ -173,7 +173,9 @@ namespace ScrappyGoblins.Bootstrap
                 if (seat.Identity.MatchId != matchId) throw new ArgumentException("Every seat must belong to this match.", nameof(seats));
                 var reader = new GameStateReader(Gameplay, Match, Characters, Energy, Movement, Weapons, Projectiles,
                     seat.Player.ActorId, inventory: Inventory, loot: Loot, effects: Effects, abilities: Abilities);
-                var authority = new AuthorityServices(matchId, Gameplay, Match, dispatcher, reader, Gameplay.Events);
+                // Each seat sees the match as its goblin may: an enemy's Vanish hides it on that seat's screen (4.5.4).
+                var authority = new AuthorityServices(matchId, Gameplay, Match, dispatcher, reader,
+                    new ViewerEventSource(Gameplay.Events, reader, seat.Player.ActorId));
                 seat.Composition = MatchComposition.CreateOffline(authority, new CommandContext(matchId,
                     seat.Player.PlayerId, seat.Player.ActorId, seat.Identity.ControlRevision));
                 _seats.Add(seat);

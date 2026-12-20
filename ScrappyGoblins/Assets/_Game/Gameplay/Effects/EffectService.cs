@@ -25,8 +25,13 @@ namespace ScrappyGoblins.Gameplay.Effects
     /// <item>A Shield Wall or Scrap Turret is a solid box on the Structure layer: goblins stand on it, projectiles stop
     /// at it (bouncing ones bounce) and it shields from explosions like terrain, but it is not ground to dig. A damaging
     /// impact or explosion that reaches it takes its Health, measured like a goblin's (4.3.6); at 0 it goes, once.</item>
-    /// <item>During either team's Act, a turret shoots the nearest living enemy within range that no terrain, wall or
-    /// turret hides, with a straight shot of its own, at most so often and so many times a team turn.</item>
+    /// <item>During either team's Act, a turret shoots the nearest living enemy or enemy Decoy within range that no
+    /// terrain, wall or turret hides, with a straight shot of its own, at most so often and so many times a team turn.
+    /// A vanished goblin is never its target.</item>
+    /// <item>A Sneak's Vanish (4.5.4) has no body: the goblin keeps its collider, so it still collides and is still hit.
+    /// It leaves a Decoy where the goblin stood, a box on the Hazard layer that goblins pass through and that shots,
+    /// blasts and turrets treat as a target. Both go at the end of the next enemy team turn's Act, when their owner
+    /// is eliminated, and the Decoy when its Health runs out.</item>
     /// </list>
     /// A ready mine does not hold Resolve: it explodes in one step, and Resolve waits for what the explosion moves.
     /// </summary>
@@ -131,6 +136,14 @@ namespace ScrappyGoblins.Gameplay.Effects
             {
                 if (_effects.ContainsKey(state.EffectId)) continue;
                 var position = new Vector2(state.Position.X, state.Position.Y);
+                if (state.Kind == EffectKind.Vanish || state.Kind == EffectKind.Decoy)
+                {
+                    string skill = state.Kind == EffectKind.Vanish ? AbilityIds.Vanish : AbilityIds.Decoy;
+                    if (_abilities != null && state.DefinitionId == skill)
+                        Add(state.Kind, skill, null, state.OwnerActorId, position, state.ExpiresAfterTurnId, true,
+                            Math.Min(state.Health, _abilities.Vanish.DecoyHealth), state.EffectId);
+                    continue;
+                }
                 if (EffectState.HasHealth(state.Kind))
                 {
                     int most = state.Kind == EffectKind.Wall ? _abilities?.ShieldWall.Health ?? 0 : _abilities?.ScrapTurret.Health ?? 0;
@@ -264,11 +277,35 @@ namespace ScrappyGoblins.Gameplay.Effects
             return true;
         }
 
+        /// <summary>Whether the goblin may vanish now (4.5.4): not while it already is. Changes nothing.</summary>
+        internal ActionError? CheckVanish(ulong actorId)
+        {
+            if (_abilities == null) return ActionError.AbilityUnavailable;
+            return IsVanished(actorId) || !_movement.TryRead(actorId, out _) ? ActionError.ActionNotAllowed : (ActionError?)null;
+        }
+
+        /// <summary>
+        /// Trusted, once <see cref="CheckVanish"/> passed: the goblin vanishes until the end of the next enemy team
+        /// turn's Act, and its Decoy stands where it is.
+        /// </summary>
+        internal void Vanish(ulong actorId)
+        {
+            _movement.TryRead(actorId, out MovementState goblin);
+            uint until = _turnId + 1;
+            Add(EffectKind.Vanish, AbilityIds.Vanish, null, actorId, Vector2.zero, until, true, 0);
+            Add(EffectKind.Decoy, AbilityIds.Decoy, null, actorId, new Vector2(goblin.Position.X, goblin.Position.Y), until,
+                true, _abilities.Vanish.DecoyHealth);
+        }
+
+        /// <summary>Whether the goblin is vanished: enemies must not be shown it, and turrets do not aim at it.</summary>
+        public bool IsVanished(ulong actorId) => Owned(EffectKind.Vanish, actorId) != null;
+
         /// <summary>
         /// Trusted, once per authority step inside the host's operation, in every phase: arms the mines whose time has
         /// come, sets off every armed mine with a living goblin in reach, takes down the walls and turrets of eliminated
         /// goblins and slows the goblins in glue. While <paramref name="acting"/> (either team's Act, not Resolve),
-        /// turrets shoot. True when an effect changed, so the host publishes state.
+        /// turrets shoot; once it is not, a Vanish and Decoy whose last turn this is go. True when an effect changed,
+        /// so the host publishes state.
         /// </summary>
         public bool Tick(AuthorityContext authority, bool acting)
         {
@@ -293,7 +330,13 @@ namespace ScrappyGoblins.Gameplay.Effects
             }
             _going.Clear();
             foreach (Effect effect in _effects.Values)
-                if (EffectState.HasHealth(effect.Kind) && !_characters.IsAlive(effect.OwnerActorId)) _going.Add(effect);
+            {
+                if (EffectState.GoesWithOwner(effect.Kind) && !_characters.IsAlive(effect.OwnerActorId)) _going.Add(effect);
+                // A Vanish ends with the Act of its last turn, not after its Resolve (4.6.3.3).
+                else if (!acting && (effect.Kind == EffectKind.Vanish || effect.Kind == EffectKind.Decoy)
+                         && effect.ExpiresAfterTurnId <= _turnId)
+                    _going.Add(effect);
+            }
             foreach (Effect effect in _going) Remove(effect.EffectId);
             changed |= _going.Count > 0;
             if (acting)
@@ -429,8 +472,9 @@ namespace ScrappyGoblins.Gameplay.Effects
         }
 
         /// <summary>
-        /// The living goblin of another team nearest to the turret, measured to its nearest collider point, within
-        /// range and seen past every terrain, wall and other turret; ties go to the lower ActorId (4.5.3).
+        /// The living, not vanished goblin or the Decoy of another team nearest to the turret, measured to its nearest
+        /// collider point, within range and seen past every terrain, wall and other turret; ties go to the lower id
+        /// (4.5.3).
         /// </summary>
         private bool TryFindTarget(Effect turret, float range, out Vector2 target)
         {
@@ -444,7 +488,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             {
                 GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
                 if (motor == null || !_characters.IsAlive(motor.ActorId) || !_combat.TryGetTeam(motor.ActorId, out TeamId team)
-                    || team == TeamId.None || team == own)
+                    || team == TeamId.None || team == own || IsVanished(motor.ActorId))
                     continue;
                 float distance = Vector2.Distance(turret.Position, collider.ClosestPoint(turret.Position));
                 if (distance > best || distance == best && motor.ActorId >= bestId) continue;
@@ -453,6 +497,18 @@ namespace ScrappyGoblins.Gameplay.Effects
                 best = distance;
                 bestId = motor.ActorId;
                 target = body;
+            }
+            foreach (Effect decoy in _effects.Values)
+            {
+                if (decoy.Kind != EffectKind.Decoy || !_combat.TryGetTeam(decoy.OwnerActorId, out TeamId team)
+                    || team == TeamId.None || team == own)
+                    continue;
+                float distance = Vector2.Distance(turret.Position, NearestPointOfBox((BoxCollider2D)decoy.Body, turret.Position));
+                if (distance > range || distance > best || distance == best && decoy.EffectId >= bestId) continue;
+                if (Hidden(turret.Position, decoy.Position, turret.Body)) continue;
+                best = distance;
+                bestId = decoy.EffectId;
+                target = decoy.Position;
             }
             return bestId != ulong.MaxValue;
         }
@@ -566,6 +622,7 @@ namespace ScrappyGoblins.Gameplay.Effects
                 EffectKind.Mine => CreateMineBody(id, position, definition.CollisionRadius),
                 EffectKind.Wall => CreateStructureBody(id, kind, position, new Vector2(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height)),
                 EffectKind.Turret => CreateStructureBody(id, kind, position, Vector2.one * _abilities.ScrapTurret.Size),
+                EffectKind.Decoy => CreateDecoyBody(id, position, new Vector2(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight)),
                 _ => null
             };
             _effects.Add(id, effect);
@@ -579,6 +636,18 @@ namespace ScrappyGoblins.Gameplay.Effects
             go.transform.position = center;
             go.AddComponent<EffectBody>().EffectId = effectId;
             var box = go.AddComponent<BoxCollider2D>();
+            box.size = size;
+            return box;
+        }
+
+        /// <summary>A Decoy's box: projectiles strike it like a mine's, goblins pass through it.</summary>
+        private Collider2D CreateDecoyBody(ulong effectId, Vector2 center, Vector2 size)
+        {
+            var go = new GameObject($"Decoy {effectId}") { layer = _hazardLayer };
+            go.transform.position = center;
+            go.AddComponent<EffectBody>().EffectId = effectId;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.isTrigger = true;
             box.size = size;
             return box;
         }
@@ -625,12 +694,12 @@ namespace ScrappyGoblins.Gameplay.Effects
             public readonly uint ExpiresAfterTurnId;
             public bool Armed;
             public long ArmsAtMs;
-            /// <summary>A wall's or turret's Health left.</summary>
+            /// <summary>A wall's, turret's or Decoy's Health left.</summary>
             public int Health;
             /// <summary>A turret's shots this team turn, and when it may shoot again.</summary>
             public int Shots;
             public long NextShotMs;
-            /// <summary>A mine's hit box, or a wall's or turret's solid box; null for a zone.</summary>
+            /// <summary>A mine's or Decoy's hit box, or a wall's or turret's solid box; null for a zone or Vanish.</summary>
             public Collider2D Body;
 
             public Effect(ulong effectId, EffectKind kind, string definitionId, ProjectileDefinition definition,

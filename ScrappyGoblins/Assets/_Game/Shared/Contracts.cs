@@ -152,6 +152,18 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// What the attacking team learns when its damage reaches a goblin it cannot see (core-gameplay-rules 4.5.4): only
+    /// that something was hit at <see cref="ImpactPosition"/>, under the damage's own EventId. No target, source, damage
+    /// or Health, and it never follows the goblin.
+    /// </summary>
+    public sealed class HiddenHitEvent : ConfirmedGameplayEvent
+    {
+        public Vector2Data ImpactPosition { get; }
+        public HiddenHitEvent(string matchId, ulong eventId, ulong matchRevision, Vector2Data impactPosition)
+            : base(matchId, eventId, matchRevision) { ImpactPosition = impactPosition; }
+    }
+
     public sealed class MatchStartedEvent : ConfirmedGameplayEvent
     {
         public MatchStartedEvent(string matchId, ulong eventId, ulong matchRevision)

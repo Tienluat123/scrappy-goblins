@@ -120,6 +120,8 @@ namespace ScrappyGoblins.Online.Networking
         IReadOnlyList<string> TerrainIds { get; }
         OperationResult<GameStateSnapshot> ReadSnapshot();
         OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId);
+        /// <summary>The event as this recipient may receive it, or null to withhold it (e.g. Vanish, 4.5.4).</summary>
+        ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value);
         bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline);
     }
 

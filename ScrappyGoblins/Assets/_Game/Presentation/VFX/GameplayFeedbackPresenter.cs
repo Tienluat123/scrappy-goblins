@@ -5,7 +5,7 @@ using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Presentation.VFX
 {
-    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened, Hazard }
+    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened, Hazard, HiddenHit }
 
     public readonly struct FeedbackCue
     {
@@ -77,6 +77,8 @@ namespace ScrappyGoblins.Presentation.VFX
                 ProjectileExplodedEvent boom => Explosion(boom),
                 TerrainChangedEvent terrain => Digging(terrain),
                 EnvironmentStrikeEvent strike => Hazard(strike),
+                // Damage to a goblin this viewer cannot see: only a mark where it struck (4.5.4).
+                HiddenHitEvent hidden => new FeedbackCue(FeedbackKind.HiddenHit, hidden.EventId, hidden.ImpactPosition, 0, "!"),
                 TurnStartedEvent turn => new FeedbackCue(FeedbackKind.TurnStarted, turn.EventId, default, turn.RoundNumber,
                     TurnText(turn)),
                 _ => (FeedbackCue?)null
