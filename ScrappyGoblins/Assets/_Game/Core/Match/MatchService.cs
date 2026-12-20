@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using ScrappyGoblins.Core.Turn;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
@@ -17,8 +19,9 @@ namespace ScrappyGoblins.Core.Match
     /// Initial Max Health, picks the first team at random and opens round 1. The host calls <see cref="Tick"/>
     /// every fixed step: Act Together closes at the deadline (an active charge fires once) or when nobody on
     /// the team can still act; Resolve waits for projectiles, movement and terrain colliders within the
-    /// Resolution Timeout; Hand Over decides the result or gives the turn to the other team. Each transition
-    /// is one committed operation; the result is published once.
+    /// Resolution Timeout; Hand Over first removes the mines and glue whose last team turn this was (4.5.1), then
+    /// decides the result or gives the turn to the other team. Each transition is one committed operation; the
+    /// result is published once.
     /// </summary>
     public sealed class MatchService : IMatchService
     {
@@ -33,6 +36,8 @@ namespace ScrappyGoblins.Core.Match
         private readonly TerrainService _terrain;
         private readonly PhysicsConfig _physics;
         private readonly LootService _loot;
+        private readonly EnvironmentService _environment;
+        private readonly EffectService _effects;
         private readonly Random _random;
         private readonly List<PlayerState> _roster = new List<PlayerState>();
         private readonly Dictionary<ulong, int> _initialMaxHealth = new Dictionary<ulong, int>();
@@ -48,7 +53,8 @@ namespace ScrappyGoblins.Core.Match
 
         public MatchService(GameplayContext gameplay, TurnService turn, GameMode mode, CharacterService characters,
             EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
-            TerrainService terrain, PhysicsConfig physics, Random random, LootService loot = null)
+            TerrainService terrain, PhysicsConfig physics, Random random, LootService loot = null,
+            EnvironmentService environment = null, EffectService effects = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _turn = turn ?? throw new ArgumentNullException(nameof(turn));
@@ -64,9 +70,20 @@ namespace ScrappyGoblins.Core.Match
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             _random = random ?? throw new ArgumentNullException(nameof(random));
             _loot = loot;
+            _environment = environment;
+            _effects = effects;
         }
 
         public TurnService Turn => _turn;
+
+        /// <summary>The level's weather and events as everyone sees them; calm on arenas without any.</summary>
+        public EnvironmentState ReadEnvironment()
+        {
+            if (_environment == null) return EnvironmentState.Calm;
+            var actors = new List<ulong>(_roster.Count);
+            foreach (PlayerState player in _roster) actors.Add(player.ActorId);
+            return _environment.Read(actors);
+        }
 
         public MatchState ReadMatch() => new MatchState(_gameplay.MatchId, _mode,
             _setup?.Config.Format ?? MatchFormat.OneVsOne, _setup?.ArenaId ?? "pending", Status);
@@ -152,10 +169,13 @@ namespace ScrappyGoblins.Core.Match
                 Wind = checkpoint.Wind;
                 _projectiles.SetWind(Wind);
                 _gameplay.Events.Record((id, revision) => new WindChangedEvent(matchId, id, revision, Wind));
+                _environment?.Restore(new AuthorityContext(matchId, $"resume-{checkpoint.RoundNumber}"),
+                    checkpoint.RoundNumber, Wind);
 
                 _turn.RestoreTurn(checkpoint.TurnId, checkpoint.RoundNumber, checkpoint.TurnInRound,
                     checkpoint.ActiveTeam, _setup.Config.TeamTurnDurationMs, _characters.IsAlive);
                 uint turnId = _turn.TurnId;
+                _effects?.BeginTurn(turnId);
                 _gameplay.Events.Record((id, revision) =>
                     new TurnStartedEvent(matchId, id, revision, turnId, checkpoint.ActiveTeam, checkpoint.RoundNumber));
 
@@ -200,6 +220,8 @@ namespace ScrappyGoblins.Core.Match
                 SyncEliminated();
                 // Materials are taken on contact in any phase, in or out of the goblin's turn (4.4.4).
                 bool lootMoved = _loot != null && _loot.Tick(new AuthorityContext(_gameplay.MatchId, $"loot-{_turn.TurnId}"));
+                // Mines go off when a goblin comes near in any phase, in or out of its owner's turn (4.6.5.2).
+                bool effectsChanged = _effects != null && _effects.Tick(new AuthorityContext(_gameplay.MatchId, $"effects-{_turn.TurnId}"));
                 if (_turn.Phase == TurnPhase.ActTogether)
                 {
                     if (_gameplay.Clock.NowMs >= _turn.ActionDeadlineMs) CloseAct(atDeadline: true);
@@ -216,7 +238,7 @@ namespace ScrappyGoblins.Core.Match
                     if (Resolution.Status == ResolutionStatus.Ready) HandOver();
                     else if (Resolution.Status != ResolutionStatus.Pending) EndMatch(TechnicalFailure());
                 }
-                _gameplay.Events.Commit(forceStateChanged: lootMoved);
+                _gameplay.Events.Commit(forceStateChanged: lootMoved || effectsChanged);
             }
             catch
             {
@@ -284,19 +306,22 @@ namespace ScrappyGoblins.Core.Match
         }
 
         /// <summary>
-        /// Wind is chosen once per round (4.5.6), uniformly within the configured range (4.6, proposal); the round's
-        /// Supply Crates appear (4.4.5).
+        /// Wind is chosen once per round (4.5.6), uniformly within the configured range (4.6, proposal) unless the
+        /// level's weather sets it (4.6.10.1); the round's Supply Crates appear (4.4.5) and the level announces what
+        /// strikes next round.
         /// </summary>
         private void StartRound(int roundNumber)
         {
             FloatRange range = _physics.WindAcceleration;
-            float x = (float)(range.Min + (range.Max - range.Min) * _random.NextDouble());
+            float x = _environment?.ChooseWind(roundNumber) ?? (float)(range.Min + (range.Max - range.Min) * _random.NextDouble());
             WindState wind = new WindState(roundNumber, new Vector2Data(x, 0));
             Wind = wind;
             _projectiles.SetWind(wind);
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new WindChangedEvent(matchId, id, revision, wind));
-            _loot?.StartRound(new AuthorityContext(matchId, $"round-{roundNumber}"), roundNumber);
+            var authority = new AuthorityContext(matchId, $"round-{roundNumber}");
+            _loot?.StartRound(authority, roundNumber);
+            _environment?.StartRound(authority, roundNumber, wind);
         }
 
         /// <summary>A turn starts in Act Together: Plan has no separate time (4.1.2). Living goblins of the team refill Energy once per TurnId.</summary>
@@ -305,11 +330,14 @@ namespace ScrappyGoblins.Core.Match
             _turn.BeginTurn(team, roundNumber, turnInRound, _setup.Config.TeamTurnDurationMs, _characters.IsAlive);
             Resolution = null;
             uint turnId = _turn.TurnId;
+            _effects?.BeginTurn(turnId);
             var authority = new AuthorityContext(_gameplay.MatchId, $"turn-{turnId}");
             foreach (ulong actorId in _turn.ActiveActors)
                 if (_characters.IsAlive(actorId)) _energy.Apply(authority, EnergyChange.Reset(actorId, turnId));
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new TurnStartedEvent(matchId, id, revision, turnId, team, roundNumber));
+            // What the level announced strikes at the start of the round's first Act, before anyone moves (4.6.10.1).
+            _environment?.BeginTurn(authority, roundNumber, turnInRound);
         }
 
         /// <summary>
@@ -332,6 +360,8 @@ namespace ScrappyGoblins.Core.Match
             }
             _resolveDeadlineMs = _gameplay.Clock.NowMs + _setup.Config.ResolutionTimeoutMs;
             ChangePhase(TurnPhase.Resolve);
+            // Wind and water hurt the team whose turn ends, once, before Resolve can decide anything (4.6.10.8).
+            _environment?.EndTurn(new AuthorityContext(_gameplay.MatchId, $"turn-end-{_turn.TurnId}"), _turn.ActiveActors);
             Resolution = EvaluateResolution();
         }
 
@@ -363,8 +393,9 @@ namespace ScrappyGoblins.Core.Match
         /// <summary>Decides the result only after Resolve (4.1.5); otherwise the other team takes the next turn.</summary>
         private void HandOver()
         {
-            ChangePhase(TurnPhase.HandOver);
             uint turnId = _turn.TurnId;
+            _effects?.EndTurn(turnId);
+            ChangePhase(TurnPhase.HandOver);
             TeamId team = _turn.ActiveTeam;
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new TurnEndedEvent(matchId, id, revision, turnId, team));

@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+
+namespace ScrappyGoblins.Shared
+{
+    /// <summary>
+    /// How strong the desert's sand wind is felt (4.6.10.8): up to <see cref="UpTo"/> u/s² of wind, goblins walk at
+    /// <see cref="WalkScale"/> of their speed and lose <see cref="Damage"/> Health when their team's turn ends unsheltered.
+    /// </summary>
+    public readonly struct WindBand
+    {
+        public float UpTo { get; }
+        public float WalkScale { get; }
+        public int Damage { get; }
+        public WindBand(float upTo, float walkScale, int damage)
+        {
+            UpTo = DataGuard.NonNegative(upTo, nameof(upTo));
+            WalkScale = DataGuard.Positive(walkScale, nameof(walkScale));
+            if (walkScale > 1) throw new ArgumentOutOfRangeException(nameof(walkScale));
+            if (damage < 0) throw new ArgumentOutOfRangeException(nameof(damage));
+            Damage = damage;
+        }
+    }
+
+    /// <summary>A value that holds from <see cref="FirstRound"/> until the next step of its list.</summary>
+    public readonly struct RoundStep
+    {
+        public int FirstRound { get; }
+        public float Value { get; }
+        public RoundStep(int firstRound, float value)
+        {
+            if (firstRound < 1) throw new ArgumentOutOfRangeException(nameof(firstRound));
+            FirstRound = firstRound;
+            Value = DataGuard.NonNegative(value, nameof(value));
+        }
+    }
+
+    /// <summary>Numbers of the level weather and events (4.6.10, all Provisional), kept as data so playtests can tune them.</summary>
+    public sealed class EnvironmentConfig
+    {
+        /// <summary>Largest sand wind by round, either way (4.6.10.1); the sandstorm replaces it in its rounds.</summary>
+        public IReadOnlyList<RoundStep> SandWind { get; }
+        /// <summary>Sand wind in the sandstorm, left or right (4.6.10.8).</summary>
+        public float SandstormWind { get; }
+        /// <summary>By ascending <see cref="WindBand.UpTo"/>; stronger wind than the last band uses the last band.</summary>
+        public IReadOnlyList<WindBand> WindBands { get; }
+        /// <summary>Length of the shelter ray from the goblin's centre towards where the wind comes from.</summary>
+        public float ShelterRayLength { get; }
+        /// <summary>The shelter ray's tilt above the horizontal.</summary>
+        public float ShelterRayDegrees { get; }
+        /// <summary>Health lost when the own team's turn ends with the goblin's feet under the water.</summary>
+        public int WaterDamage { get; }
+        /// <summary>Rocks in each Meteor Rain wave by round.</summary>
+        public IReadOnlyList<RoundStep> MeteorCount { get; }
+        /// <summary>One falling rock: damage, damage radius, terrain radius and push (4.6.10.4).</summary>
+        public ProjectileDefinition Meteor { get; }
+        /// <summary>A Power Ring's hole: a projectile passing within this distance of its centre goes through.</summary>
+        public float PowerRingRadius { get; }
+        /// <summary>Damage of a projectile that went through a Power Ring.</summary>
+        public float PowerRingDamageMultiplier { get; }
+
+        public static EnvironmentConfig Prototype { get; } = new EnvironmentConfig(
+            new[] { new RoundStep(1, 2), new RoundStep(4, 3) }, 4,
+            new[] { new WindBand(1, 1, 0), new WindBand(2, 0.95f, 0), new WindBand(3, 0.9f, 5), new WindBand(4, 0.75f, 10) },
+            6, 30, 15,
+            new[] { new RoundStep(4, 2), new RoundStep(6, 3) },
+            new ProjectileDefinition("meteor", new FloatRange(0, 0), 0, false, 1, 25, DamageApplication.Explosion, 1.2f, 0.6f, 3, 0.3f),
+            0.75f, 1.25f);
+
+        public EnvironmentConfig(IEnumerable<RoundStep> sandWind, float sandstormWind, IEnumerable<WindBand> windBands,
+            float shelterRayLength, float shelterRayDegrees, int waterDamage, IEnumerable<RoundStep> meteorCount,
+            ProjectileDefinition meteor, float powerRingRadius, float powerRingDamageMultiplier)
+        {
+            SandWind = Ascending(sandWind, nameof(sandWind));
+            SandstormWind = DataGuard.NonNegative(sandstormWind, nameof(sandstormWind));
+            WindBands = ContractGuard.Copy(windBands);
+            if (WindBands.Count == 0) throw new ArgumentException("At least one wind band is required.", nameof(windBands));
+            for (int i = 1; i < WindBands.Count; i++)
+                if (WindBands[i].UpTo <= WindBands[i - 1].UpTo) throw new ArgumentException("Wind bands must rise.", nameof(windBands));
+            ShelterRayLength = DataGuard.Positive(shelterRayLength, nameof(shelterRayLength));
+            ShelterRayDegrees = DataGuard.NonNegative(shelterRayDegrees, nameof(shelterRayDegrees));
+            if (waterDamage < 0) throw new ArgumentOutOfRangeException(nameof(waterDamage));
+            WaterDamage = waterDamage;
+            MeteorCount = Ascending(meteorCount, nameof(meteorCount));
+            Meteor = meteor ?? throw new ArgumentNullException(nameof(meteor));
+            if (meteor.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A meteor explodes.", nameof(meteor));
+            PowerRingRadius = DataGuard.Positive(powerRingRadius, nameof(powerRingRadius));
+            PowerRingDamageMultiplier = DataGuard.Positive(powerRingDamageMultiplier, nameof(powerRingDamageMultiplier));
+        }
+
+        /// <summary>The band for a wind of this strength, either way.</summary>
+        public WindBand BandOf(float wind)
+        {
+            float strength = Math.Abs(wind);
+            foreach (WindBand band in WindBands)
+                if (strength <= band.UpTo) return band;
+            return WindBands[WindBands.Count - 1];
+        }
+
+        /// <summary>The value of the last step that started by <paramref name="round"/>; 0 before the first.</summary>
+        public static float At(IReadOnlyList<RoundStep> steps, int round)
+        {
+            float value = 0;
+            foreach (RoundStep step in steps)
+                if (step.FirstRound <= round) value = step.Value;
+            return value;
+        }
+
+        private static IReadOnlyList<RoundStep> Ascending(IEnumerable<RoundStep> steps, string name)
+        {
+            IReadOnlyList<RoundStep> copy = ContractGuard.Copy(steps);
+            for (int i = 1; i < copy.Count; i++)
+                if (copy[i].FirstRound <= copy[i - 1].FirstRound) throw new ArgumentException("Steps must be by ascending round.", name);
+            return copy;
+        }
+    }
+
+    /// <summary>Where a falling rock of Meteor Rain will land, marked the round before (4.5.9).</summary>
+    public readonly struct HazardMark
+    {
+        /// <summary>The ground under the mark when it was placed; the rock falls straight down onto whatever is there then.</summary>
+        public Vector2Data Position { get; }
+        public float Radius { get; }
+        /// <summary>The round whose first turn the rock lands in.</summary>
+        public int Round { get; }
+        public HazardMark(Vector2Data position, float radius, int round)
+        {
+            Position = position;
+            Radius = DataGuard.Positive(radius, nameof(radius));
+            Round = round;
+        }
+    }
+
+    /// <summary>A part of the terrain that will collapse (4.5.11), shown the round before.</summary>
+    public readonly struct HazardArea
+    {
+        public Vector2Data Min { get; }
+        public Vector2Data Max { get; }
+        public int Round { get; }
+        public HazardArea(Vector2Data min, Vector2Data max, int round)
+        {
+            if (max.X <= min.X || max.Y <= min.Y) throw new ArgumentOutOfRangeException(nameof(max));
+            Min = min;
+            Max = max;
+            Round = round;
+        }
+    }
+
+    /// <summary>The Power Ring hanging in the air (4.5.10).</summary>
+    public readonly struct PowerRingState
+    {
+        public Vector2Data Position { get; }
+        public float Radius { get; }
+        public PowerRingState(Vector2Data position, float radius)
+        {
+            Position = position;
+            Radius = DataGuard.Positive(radius, nameof(radius));
+        }
+    }
+
+    /// <summary>
+    /// MOD-15: the level's weather and events as everyone sees them (4.5.9–4.5.12). Warnings are public: they show
+    /// where and when something will happen, never anything hidden.
+    /// </summary>
+    public sealed class EnvironmentState
+    {
+        /// <summary>World height of the water; null while it is still at its starting level, which does no harm.</summary>
+        public float? WaterHeight { get; }
+        /// <summary>The height the water rises to at the start of the next round, announced this round.</summary>
+        public float? NextWaterHeight { get; }
+        public IReadOnlyList<HazardMark> Meteors { get; }
+        public IReadOnlyList<HazardArea> Landslides { get; }
+        public PowerRingState? PowerRing { get; }
+        /// <summary>The sandstorm starts next round (4.5.12: announced one round ahead).</summary>
+        public bool SandstormNext { get; }
+        /// <summary>Walking speed on the ground this round; 1 outside the desert.</summary>
+        public float WalkScale { get; }
+        /// <summary>
+        /// Living goblins this round's wind would hurt right now, since nothing shelters them; empty when the wind does
+        /// no harm. The HUD tells players whether they are sheltered.
+        /// </summary>
+        public IReadOnlyList<ulong> WindExposed { get; }
+
+        public static EnvironmentState Calm { get; } = new EnvironmentState(null, null, null, null, null, false, 1, null);
+
+        public EnvironmentState(float? waterHeight, float? nextWaterHeight, IEnumerable<HazardMark> meteors,
+            IEnumerable<HazardArea> landslides, PowerRingState? powerRing, bool sandstormNext, float walkScale,
+            IEnumerable<ulong> windExposed)
+        {
+            WaterHeight = waterHeight;
+            NextWaterHeight = nextWaterHeight;
+            Meteors = ContractGuard.Copy(meteors);
+            Landslides = ContractGuard.Copy(landslides);
+            PowerRing = powerRing;
+            SandstormNext = sandstormNext;
+            WalkScale = DataGuard.Positive(walkScale, nameof(walkScale));
+            WindExposed = ContractGuard.Copy(windExposed);
+        }
+    }
+
+    /// <summary>Values are on the wire; add new ones at the end.</summary>
+    public enum EnvironmentStrikeKind : byte { Meteor = 0, Landslide = 1, WaterRise = 2, Wind = 3, Water = 4 }
+
+    /// <summary>
+    /// The level acted (4.5.9–4.5.12): a rock landed, the marked ground collapsed, the water rose, or at a turn's end
+    /// the sand wind or the water hurt a goblin. Damage, carves and pushes it caused are their own events in the same
+    /// operation, after it.
+    /// </summary>
+    public sealed class EnvironmentStrikeEvent : ConfirmedGameplayEvent
+    {
+        public EnvironmentStrikeKind Kind { get; }
+        /// <summary>
+        /// Where a rock landed, the centre of a collapse, (0, water height) for a rise, or the centre of the goblin that
+        /// the wind or the water hurt.
+        /// </summary>
+        public Vector2Data Position { get; }
+        public EnvironmentStrikeEvent(string matchId, ulong eventId, ulong matchRevision, EnvironmentStrikeKind kind,
+            Vector2Data position) : base(matchId, eventId, matchRevision)
+        {
+            if (!Enum.IsDefined(typeof(EnvironmentStrikeKind), kind)) throw new ArgumentOutOfRangeException(nameof(kind));
+            Kind = kind;
+            Position = position;
+        }
+    }
+}

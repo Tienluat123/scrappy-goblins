@@ -1,4 +1,5 @@
 using System;
+using ScrappyGoblins.Shared;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.VFX
@@ -22,6 +23,11 @@ namespace ScrappyGoblins.Presentation.VFX
         private const float RewardSpeed = 0.5f;
         private const float RewardHeight = 1.3f;
         private static readonly Color RewardColor = new Color(1f, 0.84f, 0.3f, 1f);
+        // The level's own damage is named over the number, in the colour of what caused it.
+        private const float HazardHeight = 0.9f;
+        private const float MeteorScale = 1.8f;
+        private static readonly Color WindColor = new Color(0.95f, 0.75f, 0.45f, 1f);
+        private static readonly Color WaterColor = new Color(0.45f, 0.8f, 1f, 1f);
         private VfxLibrary _library;
         private EffectSlot[] _effects = Array.Empty<EffectSlot>();
         private LabelSlot[] _labels = Array.Empty<LabelSlot>();
@@ -86,6 +92,12 @@ namespace ScrappyGoblins.Presentation.VFX
                     ShowLabel(at + Vector3.up * 0.4f, cue.Text, LabelColor, LabelSeconds, LabelSpeed);
                     break;
                 case FeedbackKind.Opened: Burst(at, cue.Degrees); break;
+                case FeedbackKind.Hazard:
+                    if (cue.Strike == EnvironmentStrikeKind.Meteor) Play(VfxId.ExplosionLarge, at, 0, MeteorScale);
+                    else if (cue.Strike == EnvironmentStrikeKind.Wind || cue.Strike == EnvironmentStrikeKind.Water)
+                        ShowLabel(at + Vector3.up * HazardHeight, cue.Text,
+                            cue.Strike == EnvironmentStrikeKind.Wind ? WindColor : WaterColor, RewardSeconds, RewardSpeed);
+                    break;
                 case FeedbackKind.Reward:
                     Play(VfxId.ItemPickup, at + Vector3.up * 0.5f);
                     ShowLabel(at + Vector3.up * RewardHeight, cue.Text, RewardColor, RewardSeconds, RewardSpeed);

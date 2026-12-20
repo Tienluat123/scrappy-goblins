@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c8fa3d9aa7d404eb5cdd1f91f64510b, type: 3}
+  m_Name: Projectile_RustyRocket
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
+  _projectileDefinitionId: "rusty-rocket-projectile"
+  _speedRange: {x: 6, y: 14}
+  _gravityScale: 0.4
+  _affectedByWind: 1
+  _lifetimeMs: 12000
+  _damagePerHit: 60
+  _damageApplication: 2
+  _damageRadius: 2.2
+  _terrainDestructionRadius: 1.4
+  _maxImpulse: 6
+  _collisionRadius: 0.15
+  _restitution: 0
+  _detonatesOnExpiry: 0
+  _submunition: {fileID: 0}
+  _submunitionCount: 1
+  _submunitionSpreadDegrees: 0

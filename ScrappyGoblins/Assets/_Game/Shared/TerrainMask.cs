@@ -71,6 +71,10 @@ namespace ScrappyGoblins.Shared
 
         public bool IsSolid(int x, int y) => this[x, y] != TerrainCell.Empty;
 
+        /// <summary>The cell under a world point; Empty outside the mask.</summary>
+        public TerrainCell CellAt(Vector2Data point)
+            => this[(int)Math.Floor((point.X - Origin.X) / CellSize), (int)Math.Floor((point.Y - Origin.Y) / CellSize)];
+
         public TerrainCell[] CopyCells() => (TerrainCell[])_cells.Clone();
 
         /// <summary>Replaces all cells in-place and notifies listeners so views and colliders refresh without rebinding.</summary>

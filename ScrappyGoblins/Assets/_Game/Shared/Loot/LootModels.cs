@@ -142,9 +142,14 @@ namespace ScrappyGoblins.Shared
     /// <summary>Loot numbers of §4.6.4.1 and §4.6.7 (baseline prototype, kept as data so playtests can tune them).</summary>
     public sealed class LootConfig
     {
-        /// <summary>Metal Scrap at each scrap point, picked uniformly from Min to Max once per match.</summary>
+        /// <summary>Units at each map point, picked uniformly from Min to Max once per match.</summary>
         public int ScrapPointMinimum { get; }
         public int ScrapPointMaximum { get; }
+        /// <summary>
+        /// Relative chance of the material a map point holds, rolled with its units. Provisional (Khoa, playtest
+        /// 2026-12-20): half the points hold Wood or Rubber instead of Metal Scrap, so the commons are not crate-only.
+        /// </summary>
+        public IReadOnlyDictionary<string, int> PointMaterials { get; }
         /// <summary>
         /// Reach of automatic pickup, from the surface of the goblin's collider (4.6.7.5). Provisional 0.5 u:
         /// DES-004's 0.75 u felt too far in playtest.
@@ -174,13 +179,17 @@ namespace ScrappyGoblins.Shared
             3,
             new[]
             {
-                new LootStage(1, 1, Weights(25, 20, 20, 15, 15, 5)),
-                new LootStage(4, 2, Weights(20, 15, 15, 20, 20, 10)),
-                new LootStage(8, 3, Weights(15, 10, 10, 25, 25, 15))
-            });
+                // Provisional (Khoa, playtest 2026-12-20): commons early, Gunpowder and Gear late.
+                new LootStage(1, 1, Weights(30, 30, 30, 5, 5, 0)),
+                new LootStage(4, 2, Weights(25, 25, 25, 10, 10, 5)),
+                new LootStage(8, 3, Weights(10, 10, 10, 30, 30, 10))
+            },
+            Weights(50, 25, 25, 0, 0, 0));
 
+        /// <param name="pointMaterials">Null: every map point holds Metal Scrap.</param>
         public LootConfig(int scrapPointMinimum, int scrapPointMaximum, float pickupRadius, float interactionRange,
-            float crateSize, float chestSize, float crateClearance, ContainerReward crate, ContainerReward chest, int chestDraws, IEnumerable<LootStage> stages)
+            float crateSize, float chestSize, float crateClearance, ContainerReward crate, ContainerReward chest, int chestDraws,
+            IEnumerable<LootStage> stages, IReadOnlyDictionary<string, int> pointMaterials = null)
         {
             if (scrapPointMinimum < 0 || scrapPointMaximum < scrapPointMinimum)
                 throw new ArgumentOutOfRangeException(nameof(scrapPointMinimum));
@@ -203,6 +212,17 @@ namespace ScrappyGoblins.Shared
                 if (ordered[i] == null || ordered[i].FirstRound <= ordered[i - 1].FirstRound)
                     throw new ArgumentException("Stages go by ascending first round.", nameof(stages));
             Stages = ordered.AsReadOnly();
+            var points = new Dictionary<string, int>(StringComparer.Ordinal);
+            int total = 0;
+            foreach (KeyValuePair<string, int> weight in pointMaterials
+                ?? new Dictionary<string, int> { [MaterialIds.MetalScrap] = 1 })
+            {
+                if (weight.Value < 0) throw new ArgumentOutOfRangeException(nameof(pointMaterials));
+                points[ContractGuard.Id(weight.Key, nameof(pointMaterials))] = weight.Value;
+                total += weight.Value;
+            }
+            if (total <= 0) throw new ArgumentException("Map points need a material with weight.", nameof(pointMaterials));
+            PointMaterials = points;
         }
 
         /// <summary>The stage in force in a round.</summary>

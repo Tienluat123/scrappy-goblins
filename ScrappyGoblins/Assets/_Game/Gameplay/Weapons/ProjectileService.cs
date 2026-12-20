@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
+using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -10,16 +12,27 @@ namespace ScrappyGoblins.Gameplay.Weapons
 {
     /// <summary>
     /// MOD-09 projectiles: owns every live projectile on the authority (4.3.5). Each fixed step moves it under
-    /// gravity and wind, sweeps a circle along the move and resolves the first solid contact exactly once, as
-    /// its own operation, through Combat. The cleanup zone, the simulation bounds and the lifetime remove a
-    /// projectile without any effect. Resolution waits until <see cref="ActiveCount"/> is 0.
+    /// gravity and wind, sweeps a circle along the move and acts exactly once, as its own operation: on its first
+    /// solid contact, or for a bouncing one only when its fuse runs out (4.6.5.2). Acting is an impact through
+    /// Combat, or a split into submunitions. The cleanup zone and the simulation bounds remove a projectile without
+    /// any effect, and so does the lifetime unless it is a fuse. One that flies through the Power Ring's hole does
+    /// more damage, once, and carries on; its submunitions keep that (4.5.10, 4.6.10.6). Three projectiles act
+    /// differently on contact (4.6.5.2): a piercing one cuts through destructible ground and goblins, a drilling one
+    /// drills into destructible ground before it explodes, and an anchoring one stops, pulls and explodes on its
+    /// timer. Resolution waits until <see cref="ActiveCount"/> is 0.
     /// </summary>
     public sealed class ProjectileService
     {
         private const float MinimumMove = 1e-6f;
+        // A bounced projectile restarts this far off the surface, so its next sweep does not start inside it.
+        private const float BounceSkin = 0.01f;
+        // Float drift of the summed drilling steps; far below a terrain cell.
+        private const float DepthTolerance = 1e-4f;
 
         private readonly GameplayContext _context;
         private readonly CombatService _combat;
+        private readonly TerrainService _terrain;
+        private readonly int _terrainLayer;
         private readonly PhysicsConfig _physics;
         private readonly ProjectileBody _prefab;
         private readonly Dictionary<string, ProjectileBody> _prefabsByDefinition = new Dictionary<string, ProjectileBody>();
@@ -30,6 +43,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly ContactFilter2D _contactFilter;
         private readonly ContactFilter2D _goblinFilter;
         private Vector2 _wind;
+        private PowerRingState? _ring;
+        private float _ringMultiplier = 1;
         private ulong _lastProjectileId;
 
         public int ActiveCount => _live.Count;
@@ -37,11 +52,18 @@ namespace ScrappyGoblins.Gameplay.Weapons
         /// <param name="prefab">Body for any projectile definition without its own prefab.</param>
         /// <param name="bounds">The arena's simulation area; leaving it is backup cleanup (4.3.5).</param>
         /// <param name="definitionPrefabs">Bodies keyed by their <see cref="ProjectileBody.ProjectileDefinitionId"/>.</param>
+        /// <param name="terrain">
+        /// The arena's destructible terrain, which piercing and drilling projectiles cut through. Without it every
+        /// piece of ground counts as indestructible to them.
+        /// </param>
         public ProjectileService(GameplayContext context, CombatService combat, PhysicsConfig physics,
-            ProjectileBody prefab, Rect bounds, IEnumerable<ProjectileBody> definitionPrefabs = null)
+            ProjectileBody prefab, Rect bounds, IEnumerable<ProjectileBody> definitionPrefabs = null,
+            TerrainService terrain = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            _terrain = terrain;
+            _terrainLayer = LayerMask.NameToLayer("Terrain");
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             _prefab = prefab != null ? prefab : throw new ArgumentNullException(nameof(prefab));
             if (bounds.width <= 0 || bounds.height <= 0) throw new ArgumentOutOfRangeException(nameof(bounds));
@@ -65,6 +87,16 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <summary>Set by the wind owner once per round (4.5.6); a projectile reads it on every step.</summary>
         public void SetWind(WindState wind) => _wind = new Vector2(wind.Acceleration.X, wind.Acceleration.Y);
+
+        /// <summary>
+        /// Set by the Environment when a Power Ring appears or goes (4.6.10.6): a projectile whose path crosses its
+        /// hole has its damage multiplied, at most once. Null removes it.
+        /// </summary>
+        public void SetPowerRing(PowerRingState? ring, float damageMultiplier)
+        {
+            _ring = ring;
+            _ringMultiplier = damageMultiplier > 0 ? damageMultiplier : throw new ArgumentOutOfRangeException(nameof(damageMultiplier));
+        }
 
         public IReadOnlyList<ProjectileState> Read()
         {
@@ -95,22 +127,69 @@ namespace ScrappyGoblins.Gameplay.Weapons
             return projectile.State();
         }
 
+        /// <summary>
+        /// Trusted, inside the caller's operation: an explosion of <paramref name="definition"/> where nothing flies
+        /// (a mine going off). It is announced like a projectile's, under a projectile ID of its own, and resolved by
+        /// Combat like one.
+        /// </summary>
+        internal void Explode(AuthorityContext authority, ulong sourceActorId, ProjectileDefinition definition, Vector2 position)
+        {
+            ulong id = ++_lastProjectileId;
+            string matchId = _context.MatchId;
+            Vector2Data at = Data(position);
+            _context.Events.Record((eventId, revision) =>
+                new ProjectileExplodedEvent(matchId, eventId, revision, id, sourceActorId, at));
+            OperationResult<ImpactResult> result = _combat.ResolveImpact(authority,
+                new ImpactRequest(sourceActorId, definition, at, default, null));
+            if (!result.IsSuccess)
+                throw new InvalidOperationException($"Explosion {id} of {definition.ProjectileDefinitionId} was not resolved: {result.Status}.");
+        }
+
         internal void Step(ProjectileBody body, float dt)
         {
             if (!_live.TryGetValue(body.ProjectileId, out Projectile projectile) || projectile.Body != body) return;
+            if (projectile.AnchoredAtAge.HasValue)
+            {
+                StepAnchored(projectile, dt);
+                return;
+            }
+            if (projectile.Drilling)
+            {
+                StepDrilling(projectile, dt);
+                return;
+            }
             ProjectileDefinition definition = projectile.Definition;
             Vector2 acceleration = new Vector2(_physics.Gravity.X, _physics.Gravity.Y) * definition.GravityScale;
             if (definition.AffectedByWind) acceleration += _wind;
             projectile.Velocity += acceleration * dt;
             Vector2 move = projectile.Velocity * dt;
             if (!projectile.ClearOfSource) projectile.ClearOfSource = !TouchesSource(projectile);
+            if (definition.Pierce != null)
+            {
+                StepPiercing(projectile, move, dt);
+                return;
+            }
 
             // Only contacts before the lifetime ends and before the bounds are left can resolve.
-            float reach = Math.Min(LifetimeLeft(projectile, dt), BoundsExit(projectile.Position, move));
-            switch (Sweep(projectile, move * reach, out RaycastHit2D contact, out GoblinMotor goblin))
+            float lifeLeft = LifetimeLeft(projectile, dt), boundsLeft = BoundsExit(projectile.Position, move);
+            float reach = Math.Min(lifeLeft, boundsLeft);
+            Contact contactKind = Sweep(projectile, move * reach, false, out RaycastHit2D contact, out GoblinMotor goblin);
+            // Only the part of the move made before the contact can pass through the ring.
+            float travelled = contactKind == Contact.None ? reach : contact.fraction * reach;
+            if (!projectile.Boosted && ThroughRing(projectile.Position, move * travelled)) projectile.Boosted = true;
+            switch (contactKind)
             {
+                case Contact.Impact when definition.Restitution > 0:
+                    Bounce(projectile, contact, dt);
+                    return;
+                case Contact.Impact when definition.Anchor != null:
+                    AnchorAt(projectile, contact.centroid, dt);
+                    return;
+                case Contact.Impact when definition.Drill != null && goblin == null && IntoDestructibleGround(contact, move):
+                    StartDrilling(projectile, contact.centroid, dt);
+                    return;
                 case Contact.Impact:
-                    Impact(projectile, contact.centroid, goblin);
+                    Act(projectile, contact.centroid, goblin);
                     return;
                 case Contact.Cleanup:
                     RemoveAndNotify(projectile);
@@ -118,18 +197,283 @@ namespace ScrappyGoblins.Gameplay.Weapons
             }
             if (reach < 1)
             {
-                RemoveAndNotify(projectile);
+                // Leaving the simulation area only ever cleans up; a fuse that runs out inside it still goes off.
+                if (boundsLeft < lifeLeft) RemoveAndNotify(projectile);
+                else Expire(projectile, projectile.Position + move * reach);
                 return;
             }
 
             projectile.Position += move;
             projectile.Age += dt;
-            if (!_bounds.Contains(projectile.Position) || projectile.Age * 1000 >= definition.LifetimeMs)
+            if (!_bounds.Contains(projectile.Position)) RemoveAndNotify(projectile);
+            else if (projectile.Age * 1000 >= definition.LifetimeMs) Expire(projectile, projectile.Position);
+            else body.MoveTo(projectile.Position);
+        }
+
+        /// <summary>
+        /// A bouncing projectile stops at the contact for this step and keeps its speed along the surface and
+        /// <see cref="ProjectileDefinition.Restitution"/> of it along the normal, turned away from the surface.
+        /// </summary>
+        private void Bounce(Projectile projectile, RaycastHit2D contact, float dt)
+        {
+            Vector2 normal = contact.normal;
+            float into = Vector2.Dot(projectile.Velocity, normal);
+            if (into < 0) projectile.Velocity -= (1 + projectile.Definition.Restitution) * into * normal;
+            projectile.Position = contact.centroid + normal * BounceSkin;
+            // The whole step counts, so a grenade resting on the ground still burns its fuse.
+            projectile.Age += dt;
+            projectile.Body.MoveTo(projectile.Position);
+        }
+
+        /// <summary>
+        /// A piercing projectile (Saw Disc) moves on through destructible ground, cutting its path, and through
+        /// goblins and Supply Crates, striking each goblin once. Indestructible ground, any other solid, its range,
+        /// its lifetime or the bounds stop it without effect.
+        /// </summary>
+        private void StepPiercing(Projectile projectile, Vector2 move, float dt)
+        {
+            ProjectileDefinition definition = projectile.Definition;
+            float distance = move.magnitude;
+            float rangeLeft = distance > 0 ? (definition.Pierce.Range - projectile.Travelled) / distance : 1;
+            float reach = Mathf.Clamp01(Math.Min(Math.Min(LifetimeLeft(projectile, dt), BoundsExit(projectile.Position, move)), rangeLeft));
+            Vector2 path = move * reach, to = projectile.Position + path;
+            bool stopped = _terrain != null && _terrain.Mask.CrossesIndestructible(Data(projectile.Position), Data(to));
+            if (stopped)
             {
                 RemoveAndNotify(projectile);
                 return;
             }
-            body.MoveTo(projectile.Position);
+
+            Vector2 flight = distance > 0 ? move / distance : Vector2.zero;
+            // It never stops at a contact, so the ring counts for its whole step.
+            if (!projectile.Boosted && ThroughRing(projectile.Position, path)) projectile.Boosted = true;
+            var authority = new AuthorityContext(_context.MatchId, $"cut:{projectile.Id}");
+            _context.Events.BeginOperation();
+            try
+            {
+                Sweep(projectile, path);
+                foreach (RaycastHit2D hit in _hits)
+                {
+                    Contact kind = Classify(projectile, hit, out GoblinMotor goblin);
+                    if (kind == Contact.Ignore) continue;
+                    if (kind == Contact.Cleanup || kind == Contact.Solid || kind == Contact.Ground && _terrain == null)
+                    {
+                        stopped = true;
+                        break;
+                    }
+                    if (kind == Contact.Ground || goblin != null && !projectile.Struck.Add(goblin.ActorId)) continue;
+                    Strike(authority, projectile, hit.centroid, flight, goblin);
+                }
+                if (!stopped && _terrain != null)
+                    _terrain.Destroy(authority, new TerrainCarve(Data(to), definition.TerrainDestructionRadius));
+                _context.Events.Commit();
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+
+            if (stopped || reach < 1)
+            {
+                RemoveAndNotify(projectile);
+                return;
+            }
+            projectile.Position = to;
+            projectile.Travelled += distance;
+            projectile.Age += dt;
+            if (projectile.Age * 1000 >= definition.LifetimeMs) RemoveAndNotify(projectile);
+            else projectile.Body.MoveTo(projectile.Position);
+        }
+
+        private void Strike(AuthorityContext authority, Projectile projectile, Vector2 at, Vector2 flight, GoblinMotor goblin)
+        {
+            OperationResult<ImpactResult> result = _combat.ResolveHit(authority, new ImpactRequest(projectile.SourceActorId,
+                projectile.Definition, Data(at), Data(flight), goblin != null ? goblin.ActorId : (ulong?)null,
+                projectile.Boosted ? _ringMultiplier : 1));
+            if (!result.IsSuccess)
+                throw new InvalidOperationException($"Hit of projectile {projectile.Id} was not resolved: {result.Status}.");
+        }
+
+        /// <summary>True when the ground just past the contact, along the flight, can be destroyed.</summary>
+        private bool IntoDestructibleGround(RaycastHit2D contact, Vector2 move)
+        {
+            if (_terrain == null || contact.collider.gameObject.layer != _terrainLayer || move.sqrMagnitude <= 0) return false;
+            Vector2 inside = contact.point + move.normalized * (_terrain.Mask.CellSize * 0.5f);
+            return _terrain.Mask.CellAt(Data(inside)) == TerrainCell.Destructible;
+        }
+
+        /// <summary>A drilling projectile enters the ground at the contact, straight on at its drilling speed.</summary>
+        private void StartDrilling(Projectile projectile, Vector2 position, float dt)
+        {
+            projectile.Drilling = true;
+            projectile.Velocity = projectile.Velocity.normalized * projectile.Definition.Drill.Speed;
+            projectile.Position = position;
+            projectile.Age += dt;
+            projectile.Body.MoveTo(position);
+        }
+
+        /// <summary>
+        /// Drills on in a straight line without gravity or wind, carving its tunnel behind it (4.6.9.2). It explodes
+        /// on any goblin, crate or solid other than the ground, before indestructible ground, once its centre has
+        /// been in the ground and comes out of it (into a cave too), or when it has drilled its whole depth.
+        /// </summary>
+        private void StepDrilling(Projectile projectile, float dt)
+        {
+            DrillProfile drill = projectile.Definition.Drill;
+            Vector2 move = projectile.Velocity * dt;
+            float distance = move.magnitude;
+            float reach = Mathf.Clamp01(Math.Min(Math.Min(LifetimeLeft(projectile, dt), BoundsExit(projectile.Position, move)),
+                (drill.MaxDepth - projectile.Travelled) / distance));
+            switch (Sweep(projectile, move * reach, true, out RaycastHit2D contact, out GoblinMotor goblin))
+            {
+                case Contact.Impact:
+                    Act(projectile, contact.centroid, goblin);
+                    return;
+                case Contact.Cleanup:
+                    RemoveAndNotify(projectile);
+                    return;
+            }
+            Vector2 to = projectile.Position + move * reach;
+            if (_terrain.Mask.CrossesIndestructible(Data(projectile.Position), Data(to)))
+            {
+                Act(projectile, projectile.Position, null);
+                return;
+            }
+            projectile.Position = to;
+            projectile.Travelled += distance * reach;
+            projectile.Age += dt * reach;
+            projectile.Body.MoveTo(to);
+            // The tunnel ends at its centre, so the cell under the centre is still the ground as it was.
+            if (_terrain.Mask.CellAt(Data(to)) != TerrainCell.Empty) projectile.Buried = true;
+            else if (projectile.Buried)
+            {
+                Act(projectile, to, null);
+                return;
+            }
+            if (projectile.Travelled >= drill.MaxDepth - DepthTolerance)
+            {
+                Act(projectile, to, null);
+                return;
+            }
+            if (reach < 1)
+            {
+                // Out of time or out of the arena: cleanup only, as for any projectile.
+                RemoveAndNotify(projectile);
+                return;
+            }
+            _context.Events.BeginOperation();
+            try
+            {
+                _terrain.Destroy(new AuthorityContext(_context.MatchId, $"drill:{projectile.Id}"),
+                    new TerrainCarve(Data(to - move / distance * drill.TunnelRadius), drill.TunnelRadius));
+                _context.Events.Commit();
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
+        /// <summary>An anchoring projectile stops where it touched something solid; its warning starts now.</summary>
+        private void AnchorAt(Projectile projectile, Vector2 position, float dt)
+        {
+            projectile.Heading = projectile.Velocity.normalized;
+            projectile.Velocity = Vector2.zero;
+            projectile.Position = position;
+            projectile.Age += dt;
+            projectile.AnchoredAtAge = projectile.Age;
+            projectile.Body.MoveTo(position);
+            Notify();
+        }
+
+        /// <summary>After its warning it pulls once; after its delay it explodes where it is anchored.</summary>
+        private void StepAnchored(Projectile projectile, float dt)
+        {
+            AnchorProfile anchor = projectile.Definition.Anchor;
+            projectile.Age += dt;
+            // Rounded so float drift of the summed steps does not push a mark one step late.
+            double anchoredMs = Math.Round((projectile.Age - projectile.AnchoredAtAge.Value) * 1000, 3);
+            if (!projectile.Pulled && anchoredMs >= anchor.WarningMs)
+            {
+                projectile.Pulled = true;
+                _context.Events.BeginOperation();
+                try
+                {
+                    OperationResult<ImpactResult> result = _combat.ResolvePull(
+                        new AuthorityContext(_context.MatchId, $"pull:{projectile.Id}"),
+                        new PullRequest(projectile.SourceActorId, Data(projectile.Position), anchor.PullRadius, anchor.PullImpulse));
+                    if (!result.IsSuccess)
+                        throw new InvalidOperationException($"Pull of projectile {projectile.Id} was not resolved: {result.Status}.");
+                    _context.Events.Commit(forceStateChanged: true);
+                }
+                catch
+                {
+                    _context.Events.Discard();
+                    throw;
+                }
+            }
+            if (anchoredMs >= anchor.WarningMs + anchor.DetonateDelayMs) Act(projectile, projectile.Position, null);
+        }
+
+        /// <summary>The end of the lifetime: a fuse goes off where the projectile is, anything else just vanishes.</summary>
+        private void Expire(Projectile projectile, Vector2 position)
+        {
+            if (projectile.Definition.DetonatesOnExpiry) Act(projectile, position, null);
+            else RemoveAndNotify(projectile);
+        }
+
+        /// <summary>The projectile's single effect: it splits into its submunitions, or impacts.</summary>
+        private void Act(Projectile projectile, Vector2 position, GoblinMotor goblin)
+        {
+            if (projectile.Definition.Submunitions != null) Split(projectile, position);
+            else Impact(projectile, position, goblin);
+        }
+
+        /// <summary>
+        /// Releases the submunitions at <paramref name="position"/>, fanned around the parent's flight at the top of
+        /// their speed range, as one operation. The parent does no damage of its own.
+        /// </summary>
+        private void Split(Projectile projectile, Vector2 position)
+        {
+            Remove(projectile);
+            Submunitions split = projectile.Definition.Submunitions;
+            Vector2 flight = projectile.Velocity.sqrMagnitude > 0 ? projectile.Velocity.normalized : Vector2.down;
+            _context.Events.BeginOperation();
+            try
+            {
+                for (int i = 0; i < split.Count; i++)
+                {
+                    Vector2 direction = Rotate(flight, Fan(i, split.Count, split.SpreadDegrees));
+                    ProjectileState bomblet = Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile,
+                        position, direction * split.Projectile.Speed.Max);
+                    // They keep the parent's ring bonus and can't get it a second time (4.6.10.6).
+                    _live[bomblet.ProjectileId].Boosted = projectile.Boosted;
+                }
+                _context.Events.Commit(forceStateChanged: true);
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
+        /// <summary>Angle of item <paramref name="index"/> of <paramref name="count"/>, spread evenly and centred on 0.</summary>
+        internal static float Fan(int index, int count, float spreadDegrees)
+            => count <= 1 ? 0 : -spreadDegrees / 2 + spreadDegrees * index / (count - 1);
+
+        internal static Vector2 Rotate(Vector2 value, float degrees) => Quaternion.Euler(0, 0, degrees) * value;
+
+        /// <summary>True when the segment passes within the ring's radius of its centre.</summary>
+        private bool ThroughRing(Vector2 from, Vector2 move)
+        {
+            if (!_ring.HasValue) return false;
+            var center = new Vector2(_ring.Value.Position.X, _ring.Value.Position.Y);
+            float length2 = move.sqrMagnitude;
+            float t = length2 > 0 ? Mathf.Clamp01(Vector2.Dot(center - from, move) / length2) : 0;
+            return (from + move * t - center).sqrMagnitude <= _ring.Value.Radius * _ring.Value.Radius;
         }
 
         /// <summary>Fraction of this step's move made before the lifetime ends, from 0 to 1.</summary>
@@ -147,34 +491,52 @@ namespace ScrappyGoblins.Gameplay.Weapons
             return Math.Max(fraction, 0);
         }
 
-        private Contact Sweep(Projectile projectile, Vector2 move, out RaycastHit2D contact, out GoblinMotor goblin)
+        /// <summary>The first contact along the move: an impact or the cleanup zone; the ground is skipped if asked.</summary>
+        private Contact Sweep(Projectile projectile, Vector2 move, bool throughGround, out RaycastHit2D contact,
+            out GoblinMotor goblin)
         {
             contact = default;
             goblin = null;
-            float distance = move.magnitude;
-            if (distance < MinimumMove) return Contact.None;
-            _hits.Clear();
-            Physics2D.CircleCast(projectile.Position, projectile.Definition.CollisionRadius, move / distance,
-                _contactFilter, _hits, distance);
-            _hits.Sort((a, b) => a.distance.CompareTo(b.distance));
+            Sweep(projectile, move);
             foreach (RaycastHit2D hit in _hits)
             {
-                if (hit.collider.isTrigger)
-                {
-                    // Effect zones are passed through (projectile-interactions.md); the cleanup zone removes the
-                    // projectile and a Supply Crate's box stops it, which breaks the crate (the Gold Chest has none).
-                    if (hit.collider.GetComponent<ProjectileCleanupZone>() != null) return Contact.Cleanup;
-                    if (hit.collider.GetComponent<LootBody>() == null) continue;
-                    contact = hit;
-                    return Contact.Impact;
-                }
-                GoblinMotor motor = hit.rigidbody != null ? hit.rigidbody.GetComponent<GoblinMotor>() : null;
-                if (motor != null && motor.ActorId == projectile.SourceActorId && !projectile.ClearOfSource) continue;
+                Contact kind = Classify(projectile, hit, out GoblinMotor motor);
+                if (kind == Contact.Ignore || kind == Contact.Ground && throughGround) continue;
+                if (kind == Contact.Cleanup) return Contact.Cleanup;
                 contact = hit;
                 goblin = motor;
                 return Contact.Impact;
             }
             return Contact.None;
+        }
+
+        /// <summary>Fills <see cref="_hits"/> with every contact along the move, nearest first.</summary>
+        private void Sweep(Projectile projectile, Vector2 move)
+        {
+            _hits.Clear();
+            float distance = move.magnitude;
+            if (distance < MinimumMove) return;
+            Physics2D.CircleCast(projectile.Position, projectile.Definition.CollisionRadius, move / distance,
+                _contactFilter, _hits, distance);
+            _hits.Sort((a, b) => a.distance.CompareTo(b.distance));
+        }
+
+        private Contact Classify(Projectile projectile, RaycastHit2D hit, out GoblinMotor goblin)
+        {
+            goblin = null;
+            if (hit.collider.isTrigger)
+            {
+                // Effect zones are passed through (projectile-interactions.md); the cleanup zone removes the
+                // projectile, and a Supply Crate's or a mine's box stops it, which breaks the crate or sets off the
+                // mine (the Gold Chest has none).
+                if (hit.collider.GetComponent<ProjectileCleanupZone>() != null) return Contact.Cleanup;
+                return hit.collider.GetComponent<LootBody>() != null || hit.collider.GetComponent<EffectBody>() != null
+                    ? Contact.Crate : Contact.Ignore;
+            }
+            goblin = hit.rigidbody != null ? hit.rigidbody.GetComponent<GoblinMotor>() : null;
+            if (goblin != null)
+                return goblin.ActorId == projectile.SourceActorId && !projectile.ClearOfSource ? Contact.Ignore : Contact.Goblin;
+            return hit.collider.gameObject.layer == _terrainLayer ? Contact.Ground : Contact.Solid;
         }
 
         /// <summary>The single final effect of one projectile, committed as one operation (4.3.5).</summary>
@@ -184,7 +546,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             Remove(projectile);
             ProjectileDefinition definition = projectile.Definition;
             var at = new Vector2Data(position.x, position.y);
-            Vector2 flight = projectile.Velocity.normalized;
+            Vector2 flight = projectile.Velocity.sqrMagnitude > 0 ? projectile.Velocity.normalized : projectile.Heading;
             var authority = new AuthorityContext(_context.MatchId, $"impact:{projectile.Id}");
             _context.Events.BeginOperation();
             try
@@ -198,7 +560,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 }
                 OperationResult<ImpactResult> result = _combat.ResolveImpact(authority, new ImpactRequest(
                     projectile.SourceActorId, definition, at, new Vector2Data(flight.x, flight.y),
-                    goblin != null ? goblin.ActorId : (ulong?)null));
+                    goblin != null ? goblin.ActorId : (ulong?)null, projectile.Boosted ? _ringMultiplier : 1));
                 if (!result.IsSuccess)
                     throw new InvalidOperationException($"Impact of projectile {projectile.Id} was not resolved: {result.Status}.");
                 _context.Events.Commit(forceStateChanged: true);
@@ -225,6 +587,12 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private void RemoveAndNotify(Projectile projectile)
         {
             Remove(projectile);
+            Notify();
+        }
+
+        /// <summary>Publishes the projectiles' new state as an operation of its own.</summary>
+        private void Notify()
+        {
             _context.Events.BeginOperation();
             try
             {
@@ -243,7 +611,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
             projectile.Body.Despawn();
         }
 
-        private enum Contact { None, Impact, Cleanup }
+        private static Vector2Data Data(Vector2 value) => new Vector2Data(value.x, value.y);
+
+        private enum Contact { None, Impact, Cleanup, Ignore, Crate, Goblin, Ground, Solid }
 
         private sealed class Projectile
         {
@@ -256,6 +626,20 @@ namespace ScrappyGoblins.Gameplay.Weapons
             public Vector2 Velocity;
             public float Age;
             public bool ClearOfSource;
+            /// <summary>Distance cut (piercing) or drilled (drilling) so far.</summary>
+            public float Travelled;
+            /// <summary>Goblins a piercing projectile already struck; each is struck once.</summary>
+            public readonly HashSet<ulong> Struck = new HashSet<ulong>();
+            public bool Drilling;
+            /// <summary>A drilling projectile's centre has been inside the ground.</summary>
+            public bool Buried;
+            /// <summary>Its age when it anchored; null while it flies.</summary>
+            public float? AnchoredAtAge;
+            public bool Pulled;
+            /// <summary>Flight direction kept once it stops moving, for a push from its exact centre (4.6.9.3).</summary>
+            public Vector2 Heading;
+            /// <summary>Went through the Power Ring; a second pass adds nothing (4.6.10.6).</summary>
+            public bool Boosted;
 
             public Projectile(ulong id, ulong sourceActorId, string weaponId, ProjectileDefinition definition,
                 ProjectileBody body, Vector2 position, Vector2 velocity)

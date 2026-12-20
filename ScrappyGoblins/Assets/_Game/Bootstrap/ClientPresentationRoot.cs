@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Environment;
 using ScrappyGoblins.Presentation.Input;
+using ScrappyGoblins.Presentation.Effects;
 using ScrappyGoblins.Presentation.Loot;
 using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Presentation.UI;
@@ -37,9 +39,11 @@ namespace ScrappyGoblins.Bootstrap
         private MatchAudioPresenter _audio;
         private GoblinViewPresenter _goblins;
         private WeatherView _weather;
+        private EnvironmentView _environment;
         private IGameStateReader _state;
         private ulong _actorId;
         private LootViewPresenter _loot;
+        private EffectViewPresenter _mapEffects;
         private string _interactKey;
         private OptionsScreen _options;
         private int _optionsClosedFrame = -1;
@@ -106,11 +110,19 @@ namespace ScrappyGoblins.Bootstrap
                 root._effects = Resources.Load<VfxLibrary>(VfxLibrary.ResourcePath);
                 if (root._effects == null) throw new InvalidOperationException("Missing Resources/" + VfxLibrary.ResourcePath + ".asset.");
                 root.Feedback.Bind(root._effects);
+                var environment = new GameObject("EnvironmentEvents");
+                environment.transform.SetParent(root.transform, false);
+                root._environment = environment.AddComponent<EnvironmentView>();
+                ArenaLayout layout = FindAnyObjectByType<ArenaLayout>(); // Only levels have one.
+                root._environment.Bind(arenaViewBounds, layout != null ? layout.StartingWaterHeight : 0);
                 var lootLibrary = Resources.Load<LootLibrary>(LootLibrary.ResourcePath);
                 if (lootLibrary == null) throw new InvalidOperationException("Missing Resources/" + LootLibrary.ResourcePath + ".asset.");
                 var loot = new GameObject("Loot");
                 loot.transform.SetParent(root.transform, false);
                 root._loot = new LootViewPresenter(loot.transform, lootLibrary, data.Loot.InteractionRange);
+                var mapEffects = new GameObject("Mines and Glue");
+                mapEffects.transform.SetParent(root.transform, false);
+                root._mapEffects = new EffectViewPresenter(mapEffects.transform, lootLibrary, data.Weapons, data.Projectiles);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId, root.Items.TitleOf); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
@@ -161,9 +173,11 @@ namespace ScrappyGoblins.Bootstrap
             if (_weather != null && read.Value.Turn != null)
                 _weather.Show(read.Value.Turn.RoundNumber, read.Value.Wind.Acceleration.X);
             _audio?.Refresh(read.Value);
+            if (_environment != null) _environment.Show(read.Value, Time.deltaTime);
             GameplayInputController controller = Input?.Controller;
             _loot?.Refresh(read.Value, Time.deltaTime, _actorId,
                 controller != null && controller.CanAct ? _interactKey : null);
+            _mapEffects?.Refresh(read.Value);
             _feedback?.Refresh(read.Value);
             if (_goblins == null || controller == null) return;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
@@ -232,8 +246,13 @@ namespace ScrappyGoblins.Bootstrap
         private void PlayCue(FeedbackCue cue)
         {
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
+            else if (cue.Kind == FeedbackKind.Hazard && (cue.Strike == EnvironmentStrikeKind.WaterRise || cue.Strike == EnvironmentStrikeKind.Landslide))
+                Hud?.ShowBanner(Hud.BannerText != null ? Hud.BannerText + "\n" + cue.Text : cue.Text); // Under the turn's banner.
             else if (Feedback != null) Feedback.Play(cue);
-            if (cue.Kind == FeedbackKind.Explosion && CameraRig != null) CameraRig.Shake(_effects.Weapon(cue.WeaponId).Shake);
+            bool rock = cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.Meteor;
+            if (rock && _environment != null) _environment.Fall(cue.Position);
+            if ((cue.Kind == FeedbackKind.Explosion || rock) && CameraRig != null)
+                CameraRig.Shake(_effects.Weapon(rock ? null : cue.WeaponId).Shake);
         }
         private void ReturnToMenu() => ExitRequested?.Invoke();
         public void Release()
@@ -248,9 +267,16 @@ namespace ScrappyGoblins.Bootstrap
                 _feedback?.Dispose(); _feedback = null;
                 _audio?.Dispose(); _audio = null;
                 _loot?.Dispose(); _loot = null;
+                _mapEffects?.Dispose(); _mapEffects = null;
                 _goblins = null; _state = null;
                 if (_weather != null) _weather.Hide();
                 _weather = null;
+                if (_environment != null)
+                {
+                    _environment.Hide();
+                    if (Application.isPlaying) Destroy(_environment.gameObject); else DestroyImmediate(_environment.gameObject);
+                    _environment = null;
+                }
                 if (Feedback != null)
                 {
                     Feedback.Clear();
