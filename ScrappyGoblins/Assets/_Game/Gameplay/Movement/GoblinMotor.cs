@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Movement
@@ -15,10 +16,14 @@ namespace ScrappyGoblins.Gameplay.Movement
         // A surface facing the move direction at least this steeply is a wall (or ceiling), not a slope.
         private const float WallMinNormal = 0.8f;
         private const int Capacity = 8;
+        // Boxes keep a skin of about 0.01 u, so shapes that close already count as overlapping (see FitsAt).
+        private const float FitInset = 0.05f;
 
         private readonly ContactPoint2D[] _contacts = new ContactPoint2D[Capacity];
         private readonly RaycastHit2D[] _hits = new RaycastHit2D[Capacity];
         private readonly RaycastHit2D[] _pushedHits = new RaycastHit2D[Capacity];
+        private readonly List<Collider2D> _own = new List<Collider2D>();
+        private readonly List<Collider2D> _overlaps = new List<Collider2D>();
         private Rigidbody2D _body;
         private MovementService _service;
 
@@ -92,6 +97,23 @@ namespace ScrappyGoblins.Gameplay.Movement
                 if (other == null || other.bodyType != RigidbodyType2D.Dynamic || IsPinned(other, direction, skin)) return true;
             }
             return false;
+        }
+
+        /// <summary>True when the goblin, moved by <paramref name="offset"/>, would overlap nothing solid but itself.</summary>
+        internal bool FitsAt(Vector2 offset)
+        {
+            ContactFilter2D filter = SolidFilter(gameObject.layer);
+            Body.GetAttachedColliders(_own);
+            foreach (Collider2D collider in _own)
+            {
+                if (collider.isTrigger) continue;
+                Bounds bounds = collider.bounds;
+                Vector2 size = (Vector2)bounds.size - 2 * FitInset * Vector2.one;
+                Physics2D.OverlapBox((Vector2)bounds.center + offset, Vector2.Max(size, Vector2.zero), 0, filter, _overlaps);
+                foreach (Collider2D other in _overlaps)
+                    if (other.attachedRigidbody != Body) return false;
+            }
+            return true;
         }
 
         /// <summary>True when another goblin lies within <paramref name="distance"/> in <paramref name="direction"/>.</summary>

@@ -11,13 +11,15 @@ namespace ScrappyGoblins.Shared
     public enum CharacterStatus { Alive, Eliminated }
     public enum ActorActionStatus { Acting, Finished, Eliminated }
     public enum ActionStatus { Accepted, Rejected }
-    public enum ActionType { Jump, StartCharge, Fire, CancelCharge, UseItem, SelectWeapon, EndTurn, Craft, Interact, UseAbility }
+    public enum ActionType { Jump, StartCharge, Fire, CancelCharge, UseItem, SelectWeapon, EndTurn, Craft, Interact, UseAbility, GoblinToss }
     public enum MatchOutcome { Winner, Draw }
     public enum MatchTerminationReason { TeamEliminated, FinalHealthScore, SimultaneousElimination, TechnicalFailure }
     public enum ResolutionStatus { Pending, Ready, Faulted, TimedOut }
     public enum TerrainProgressStatus { Pending, Ready, Faulted }
     public enum ChargeStatus { Charging, Fired, Canceled }
     public enum Facing { Right, Left }
+    /// <summary>Goblin Toss (4.2.7): an offer waits for the teammate, then ends thrown or cancelled.</summary>
+    public enum GoblinTossStage { Offered, Thrown, Cancelled }
     public enum SubmissionStatus { Queued, NotSent, Unknown }
     public enum OperationStatus { Uninitialized, Success, Rejected, Faulted }
     public enum ActionError

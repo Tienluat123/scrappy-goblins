@@ -41,8 +41,8 @@ MOD-23 đọc [GameInputActions.inputactions](../../../ScrappyGoblins/Assets/_Ga
 | `Pause` | Escape | Mở menu cục bộ |
 | `PointerPosition` | Mouse Position | Vị trí con trỏ |
 | `PointerDelta` | Mouse Delta | Độ dịch con trỏ khi kéo camera |
-| Tương tác (action name TBD) | E, **chưa có trong asset** | CollectLootCommand cho rương/vũ khí |
-| Goblin Toss (action name TBD) | G, **chưa có trong asset** | GoblinTossCommand Offer/Accept; Low |
+| `Interact` | E | `InteractCommand` cho rương/vũ khí |
+| `Toss` | G | `GoblinTossCommand`: đề nghị ném đồng đội hoặc đồng ý khi được đề nghị. Màn hình chung chuyển bàn phím cho đồng đội được hỏi, sau cú ném họ giữ bàn phím để chỉnh hướng trên không |
 
 UI-001 triển khai `Presentation/Input/GameplayInputController` và `GameplayInputDriver` với Jump, ngắm bằng chuột, dùng vật phẩm, chọn vũ khí và EndTurn qua Shared. Controller luôn chọn hướng mặt theo phía con trỏ, gửi kèm `MoveInput` (cả khi đứng yên mà hướng đổi) và các lệnh ngắm; khi khóa góc, hướng mặt giữ nguyên. Phím số chọn vật phẩm theo thứ tự `GameplayInputController.OwnedItems`, cũng là thứ tự HUD hiển thị. Shift+chuột trái vẫn là CameraPan và không kích hoạt `Use`; nhấn chuột trên UI cũng không kích hoạt `Use`. Q/B/C/Escape chỉ phát yêu cầu tới tính năng/menu tương ứng; chưa triển khai ability. B, C và Escape hoạt động cả khi ngoài lượt hoặc khi HUD đang giữ focus.
 

@@ -64,6 +64,9 @@ namespace ScrappyGoblins.Tests.EditMode
             public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Result(command.TurnId);
             public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Result(input.TurnId);
             public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input) => Result(input.TurnId);
+            /// <summary>Goblins that may no longer act, whoever asks; everyone else may when nothing is rejected.</summary>
+            public readonly System.Collections.Generic.HashSet<ulong> Idle = new System.Collections.Generic.HashSet<ulong>();
+            public bool MayAct(ulong actorId) => Fault == null && !Reject.HasValue && !Idle.Contains(actorId);
             private OperationResult<TurnState> Result(uint turnId) => Fault != null
                 ? OperationResult<TurnState>.Faulted(Fault)
                 : CurrentTurn.HasValue && turnId != CurrentTurn

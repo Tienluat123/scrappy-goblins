@@ -5,12 +5,14 @@ using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Presentation.VFX
 {
-    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened, Hazard, HiddenHit }
+    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened, Hazard, HiddenHit, Toss }
 
     public readonly struct FeedbackCue
     {
         public FeedbackKind Kind { get; }
         public ulong EventId { get; }
+        /// <summary>For <see cref="FeedbackKind.Toss"/>: the viewer is the one asked, so G accepts.</summary>
+        public bool AsksViewer => Kind == FeedbackKind.Toss && Amount == 1;
         /// <summary>For <see cref="FeedbackKind.Hazard"/>: what the level did.</summary>
         public EnvironmentStrikeKind Strike => (EnvironmentStrikeKind)Amount;
         public Vector2Data Position { get; }
@@ -79,6 +81,7 @@ namespace ScrappyGoblins.Presentation.VFX
                 EnvironmentStrikeEvent strike => Hazard(strike),
                 // Damage to a goblin this viewer cannot see: only a mark where it struck (4.5.4).
                 HiddenHitEvent hidden => new FeedbackCue(FeedbackKind.HiddenHit, hidden.EventId, hidden.ImpactPosition, 0, "!"),
+                GoblinTossEvent toss when toss.Stage == GoblinTossStage.Offered => TossOffer(toss),
                 TurnStartedEvent turn => new FeedbackCue(FeedbackKind.TurnStarted, turn.EventId, default, turn.RoundNumber,
                     TurnText(turn)),
                 _ => (FeedbackCue?)null
@@ -145,6 +148,21 @@ namespace ScrappyGoblins.Presentation.VFX
                 _ => ""
             };
             return new FeedbackCue(FeedbackKind.Hazard, strike.EventId, strike.Position, (int)strike.Kind, text);
+        }
+
+        /// <summary>
+        /// A Goblin Toss offer, over the teammate it was made to. That player (everyone on a shared screen, where the
+        /// keyboard moves to them) is asked to accept; others only see it was offered.
+        /// </summary>
+        private FeedbackCue? TossOffer(GoblinTossEvent toss)
+        {
+            OperationResult<GameStateSnapshot> read = _context.State.Read();
+            if (!read.IsSuccess || read.Value == null) return null;
+            bool asked = _viewerActorId == 0 || _viewerActorId == toss.TargetId;
+            foreach (MovementState goblin in read.Value.Movement)
+                if (goblin.ActorId == toss.TargetId)
+                    return new FeedbackCue(FeedbackKind.Toss, toss.EventId, goblin.Position, asked ? 1 : 0, "TOSS?");
+            return null;
         }
 
         /// <summary>An explosion carves at its own position and already shows debris; any other carve is digging.</summary>

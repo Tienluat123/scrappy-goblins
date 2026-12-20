@@ -118,9 +118,13 @@ OperationResult<TurnState> Check(
 OperationResult<TurnState> CheckMove(
     CommandContext caller,
     MoveInput input);
+
+bool MayAct(
+    ulong actorId);
 ```
 
 - Chỉ đọc quyền điều khiển và điều kiện match/lượt/phase.
+- `MayAct` cho biết một goblin có đang được hành động hay không mà không cần caller, dùng cho luật xét goblin khác người gửi như đồng đội trong Goblin Toss. Yêu cầu của chính goblin vẫn đi qua `Check`.
 - Có thể từ chối `Unauthorized`, `StaleTurn`, `ActionNotAllowed`; không trừ tài nguyên.
 - Gameplay nhận abstraction qua Bootstrap, không tham chiếu Core implementation.
 

@@ -179,7 +179,7 @@ MOD-17 gửi command, MOD-18 xác minh nguồn/kích thước/định dạng và
 | NET-23 | ChargeAimInput | C → S | ChargeAimInput, MOD-09 | Unreliable đề xuất cho mẫu thay thế; kiểm tra charge/turn/sequence/góc; mẫu tới sau deadline không đổi phát timeout, giới hạn nhịp gửi còn TBD |
 | NET-24 | CancelChargeRequest | C → S | CancelChargeCommand, MOD-09 | Reliable; chỉ xử lý khi chính sách hủy ở Core Rules 4.3.1 được áp dụng; không biến canceled thành release |
 | NET-25 | CollectLootRequest | C → S | CollectLootCommand, MOD-14 | Reliable; E, quyền/tầm, claim và Inventory nguyên vẹn; nguyên liệu thụ động không cần request Client |
-| NET-26 | GoblinTossRequest | C → S | GoblinTossCommand, điều phối TBD | Reliable; Offer/Accept đúng người, proposalId, consent và phí một lần; Low, không mặc định P0 |
+| NET-26 | GoblinTossRequest | C → S | GoblinTossCommand, MOD-06 | Reliable; authority quyết định là đề nghị hay đồng ý theo đề nghị đang chờ, chỉ target mới đồng ý được, người ném trả phí một lần khi ném |
 | NET-27 | ChargeStateUpdate | S → C | ChargeState, MOD-09 | Reliable đề xuất cho start/terminal state tới người được phép; preview/góc liên tục và tần suất còn TBD |
 | NET-28 | BaselineRequest | C → S | BaselineRequest, MOD-17 → MOD-18/19 | Reliable đề xuất; chỉ người đã admission, rate/size limit theo gateway; yêu cầu full/terrain baseline khi thiếu nền hoặc mismatch |
 

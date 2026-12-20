@@ -174,6 +174,7 @@ namespace ScrappyGoblins.Tests.PlayMode.GP005
                 => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input)
                 => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            public bool MayAct(ulong actorId) => false;
         }
     }
 }

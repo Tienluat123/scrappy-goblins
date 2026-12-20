@@ -82,6 +82,31 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>Goblin Toss numbers of game-data-balance 4.6.8.2 (prototype baseline, kept as data for playtests).</summary>
+    public sealed class GoblinTossConfig
+    {
+        /// <summary>Furthest the two goblins may stand apart, centre to centre, in u.</summary>
+        public float Reach { get; }
+        /// <summary>How long an offer waits for the teammate.</summary>
+        public int AcceptWindowMs { get; }
+        public float LaunchSpeed { get; }
+        /// <summary>Above the horizontal, on the side the thrower faces.</summary>
+        public float LaunchDegrees { get; }
+        /// <summary>Paid by the thrower, only when the throw happens (4.6.8).</summary>
+        public EnergyAmount EnergyCost { get; }
+
+        public static GoblinTossConfig Prototype { get; } = new GoblinTossConfig(1.5f, 3000, 8, 45, new EnergyAmount(20));
+
+        public GoblinTossConfig(float reach, int acceptWindowMs, float launchSpeed, float launchDegrees, EnergyAmount energyCost)
+        {
+            Reach = DataGuard.Positive(reach, nameof(reach));
+            AcceptWindowMs = acceptWindowMs > 0 ? acceptWindowMs : throw new ArgumentOutOfRangeException(nameof(acceptWindowMs));
+            LaunchSpeed = DataGuard.Positive(launchSpeed, nameof(launchSpeed));
+            LaunchDegrees = launchDegrees >= 0 && launchDegrees <= 90 ? launchDegrees : throw new ArgumentOutOfRangeException(nameof(launchDegrees));
+            EnergyCost = energyCost;
+        }
+    }
+
     public sealed class CharacterGameData
     {
         public CharacterDefinition Definition { get; }

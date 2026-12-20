@@ -54,7 +54,8 @@ namespace ScrappyGoblins.Presentation.Input
         public bool AimLocked { get; private set; }
         public bool HasCharge => _chargeId != null;
         public MatchReadModel View => _view;
-        public event Action<CommandResult> ResultReceived;
+        /// <summary>The authority's answer to one of this controller's commands, with the kind of command it answers.</summary>
+        public event Action<ActionType, CommandResult> ResultReceived;
         /// <summary>The recipe ID and the authority's answer to it.</summary>
         public event Action<string, CommandResult> CraftAnswered;
         /// <summary>The recipe that still waits for an answer in this turn, or null.</summary>
@@ -233,6 +234,12 @@ namespace ScrappyGoblins.Presentation.Input
         public void Interact()
         {
             if (CanAct) Send(new InteractCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
+        }
+
+        /// <summary>G: offers to toss the teammate in reach, or accepts a teammate's offer (4.2.7).</summary>
+        public void Toss()
+        {
+            if (CanAct) Send(new GoblinTossCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
         }
 
         /// <summary>
@@ -414,7 +421,7 @@ namespace ScrappyGoblins.Presentation.Input
                 }
                 else if (pending.Command is SelectWeaponCommand && accepted) ClearCharge();
             }
-            ResultReceived?.Invoke(result);
+            ResultReceived?.Invoke(pending.Command.Type, result);
             if (pending.Command is CraftCommand craft) CraftAnswered?.Invoke(craft.RecipeId, result);
         }
 

@@ -45,6 +45,7 @@ namespace ScrappyGoblins.Bootstrap
         private LootViewPresenter _loot;
         private EffectViewPresenter _mapEffects;
         private string _interactKey;
+        private string _tossKey;
         private OptionsScreen _options;
         private int _optionsClosedFrame = -1;
         private string _bindings;
@@ -242,6 +243,7 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (Input == null) return;
             _interactKey = Input.KeyName("Interact");
+            _tossKey = Input.KeyName("Toss");
             if (Hud != null) Hud.ShowKeys(Input.KeyName("CameraOverview"), Input.KeyName("CameraReset"));
             if (Items != null) Items.ShowKeys(Input.KeyName("Backpack"), Input.KeyName("Crafting"));
         }
@@ -251,6 +253,8 @@ namespace ScrappyGoblins.Bootstrap
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
             else if (cue.Kind == FeedbackKind.Hazard && (cue.Strike == EnvironmentStrikeKind.WaterRise || cue.Strike == EnvironmentStrikeKind.Landslide))
                 Hud?.ShowBanner(Hud.BannerText != null ? Hud.BannerText + "\n" + cue.Text : cue.Text); // Under the turn's banner.
+            else if (cue.AsksViewer && Feedback != null)
+                Feedback.Play(new FeedbackCue(cue.Kind, cue.EventId, cue.Position, cue.Amount, $"{_tossKey}: GET TOSSED"));
             else if (Feedback != null) Feedback.Play(cue);
             bool rock = cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.Meteor;
             if (rock && _environment != null) _environment.Fall(cue.Position);
