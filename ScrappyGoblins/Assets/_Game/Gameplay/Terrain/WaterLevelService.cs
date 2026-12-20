@@ -22,17 +22,29 @@ namespace ScrappyGoblins.Gameplay.Terrain
 
         public OperationResult<WaterLevelState> SetLevel(AuthorityContext authority, float levelY,
             float? warningNextLevelY = null, int? nextRiseRound = null, bool commit = true)
+            => SetState(authority, true, levelY, warningNextLevelY, nextRiseRound, commit);
+
+        public OperationResult<WaterLevelState> SetState(AuthorityContext authority, bool isActive, float currentLevelY,
+            float? warningNextLevelY = null, int? nextRiseRound = null, bool commit = true)
         {
             if (!_context.Owns(authority)) return OperationResult<WaterLevelState>.Rejected(ActionError.Unauthorized);
-            if (float.IsNaN(levelY) || float.IsInfinity(levelY))
+            if (float.IsNaN(currentLevelY) || float.IsInfinity(currentLevelY))
                 return OperationResult<WaterLevelState>.Rejected(ActionError.InvalidArgument);
             if (warningNextLevelY.HasValue && (float.IsNaN(warningNextLevelY.Value) || float.IsInfinity(warningNextLevelY.Value)))
                 return OperationResult<WaterLevelState>.Rejected(ActionError.InvalidArgument);
             if (nextRiseRound.HasValue && nextRiseRound.Value < 1)
                 return OperationResult<WaterLevelState>.Rejected(ActionError.InvalidArgument);
 
+            if (Current.IsActive == isActive
+                && Current.CurrentLevelY == currentLevelY
+                && Current.WarningNextLevelY == warningNextLevelY
+                && Current.NextRiseRound == nextRiseRound)
+            {
+                return OperationResult<WaterLevelState>.Success(Current);
+            }
+
             if (commit) _context.Events.BeginOperation();
-            var next = new WaterLevelState(true, levelY, warningNextLevelY, nextRiseRound, Current.Revision + 1);
+            var next = new WaterLevelState(isActive, currentLevelY, warningNextLevelY, nextRiseRound, Current.Revision + 1);
             Current = next;
             string matchId = _context.MatchId;
             _context.Events.Record((id, matchRevision) =>

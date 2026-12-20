@@ -74,6 +74,13 @@ namespace ScrappyGoblins.Online.Networking
             if (!HasBaseline || _match == null)
                 return OperationResult<GameStateSnapshot>.Rejected(ActionError.ActionNotAllowed);
 
+            EnvironmentState environment = (_waterLevel.IsActive || _waterLevel.WarningNextLevelY.HasValue)
+                ? new EnvironmentState(
+                    _waterLevel.IsActive ? _waterLevel.CurrentLevelY : (float?)null,
+                    _waterLevel.WarningNextLevelY,
+                    null, null, null, false, 1f, null)
+                : EnvironmentState.Calm;
+
             return OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(
                 _match,
                 _turn,
@@ -88,6 +95,7 @@ namespace ScrappyGoblins.Online.Networking
                 _resolution,
                 _result,
                 _loot,
+                environment: environment,
                 effects: _effects,
                 waterLevel: _waterLevel));
         }

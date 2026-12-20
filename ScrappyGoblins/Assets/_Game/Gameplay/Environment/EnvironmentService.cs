@@ -37,6 +37,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         private readonly CombatService _combat;
         private readonly ProjectileService _projectiles;
         private readonly TerrainService _terrain;
+        private readonly WaterLevelService _waterLevel;
         private readonly EnvironmentPlan _plan;
         private readonly EnvironmentConfig _config;
         private readonly FloatRange _baseWind;
@@ -52,6 +53,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         private float _wind;
         private float? _water;
         private float? _nextWater;
+        private int? _nextWaterRound;
         private PowerRingState? _ring;
         private bool _sandstormNext;
 
@@ -59,7 +61,8 @@ namespace ScrappyGoblins.Gameplay.Environment
         /// <param name="bounds">The arena's simulation area: rocks are marked inside it and fall from its top.</param>
         public EnvironmentService(GameplayContext context, CharacterService characters, MovementService movement,
             CombatService combat, ProjectileService projectiles, TerrainService terrain, EnvironmentPlan plan,
-            EnvironmentConfig config, PhysicsConfig physics, Rect bounds, System.Random random)
+            EnvironmentConfig config, PhysicsConfig physics, Rect bounds, System.Random random,
+            WaterLevelService waterLevel = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -67,6 +70,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
             _terrain = terrain;
+            _waterLevel = waterLevel;
             _plan = plan ?? throw new ArgumentNullException(nameof(plan));
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _baseWind = (physics ?? throw new ArgumentNullException(nameof(physics))).WindAcceleration;
@@ -97,6 +101,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         {
             if (!_context.Owns(authority) || round < 1) return;
             Prepare(round, wind);
+            SyncWaterLevel(authority);
             int next = round + 1;
             foreach (PlannedEvent planned in _plan.Events)
             {
@@ -140,7 +145,9 @@ namespace ScrappyGoblins.Gameplay.Environment
                 {
                     _water = _plan.TideHeights[tide];
                     _nextWater = null;
+                    _nextWaterRound = null;
                     Strike(EnvironmentStrikeKind.WaterRise, new Vector2Data(0, _water.Value));
+                    SyncWaterLevel(authority);
                 }
                 tide++;
             }
@@ -197,6 +204,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             _projectiles.SetPowerRing(_ring, _config.PowerRingDamageMultiplier);
 
             _nextWater = null;
+            _nextWaterRound = null;
             _sandstormNext = false;
             int tide = 0;
             foreach (PlannedEvent planned in _plan.Events)
@@ -204,9 +212,18 @@ namespace ScrappyGoblins.Gameplay.Environment
                 if (planned.Kind == ArenaEventKind.Sandstorm && planned.FirstRound == round + 1) _sandstormNext = true;
                 if (planned.Kind != ArenaEventKind.Tide) continue;
                 if (planned.FirstRound == round + 1 && planned.WarningRound > 0 && round >= planned.WarningRound)
+                {
                     _nextWater = _plan.TideHeights[tide];
+                    _nextWaterRound = planned.FirstRound;
+                }
                 tide++;
             }
+        }
+
+        private void SyncWaterLevel(AuthorityContext authority)
+        {
+            if (_waterLevel == null) return;
+            _waterLevel.SetState(authority, _water.HasValue, _water ?? 0f, _nextWater, _nextWaterRound, commit: false);
         }
 
         /// <summary>

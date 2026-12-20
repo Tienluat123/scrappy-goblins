@@ -146,14 +146,15 @@ namespace ScrappyGoblins.Bootstrap
                 }
                 _loot.Prepare(lootSites ?? LootSites.None);
 
+                WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var environment = new EnvironmentService(gameplay, characters, movement, combat, projectiles, Terrain,
-                    environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random);
+                    environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random,
+                    waterLevel: WaterLevel);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot, environment, _effects);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
                 Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting, abilities);
 
-                WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot, effects: _effects,
                     abilities: abilities, waterLevel: waterLevelSource ?? WaterLevel);
