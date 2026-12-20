@@ -262,10 +262,12 @@ namespace ScrappyGoblins.Bootstrap
             _boundTerrainMask = mask;
             if (_view != null && _terrain != null && _terrain.Colors != null)
             {
+                if (_view.IsBound) _view.Unbind();
                 _view.Bind(mask, _terrain.Colors);
             }
             if (_colliders != null)
             {
+                if (_colliders.IsBound) _colliders.Unbind();
                 _colliders.Bind(
                     mask,
                     () => _boundTerrainReplica?.MarkCollidersBuilt(terrainId),
@@ -282,6 +284,8 @@ namespace ScrappyGoblins.Bootstrap
             }
             _clientViews?.Dispose();
             _clientViews = null;
+            _view?.Unbind();
+            _colliders?.Unbind();
             _boundTerrainMask = null;
             if (_boundTerrainReplica != null)
             {

@@ -77,6 +77,22 @@ namespace ScrappyGoblins.Shared
 
         public TerrainCell[] CopyCells() => (TerrainCell[])_cells.Clone();
 
+        /// <summary>Computes the FNV-1a checksum matching <c>TerrainBaseline.ComputeChecksum</c> without allocating.</summary>
+        public uint ComputeChecksum()
+        {
+            unchecked
+            {
+                uint hash = 2166136261u;
+                hash = (hash ^ (uint)Width) * 16777619u;
+                hash = (hash ^ (uint)Height) * 16777619u;
+                for (int i = 0; i < _cells.Length; i++)
+                {
+                    hash = (hash ^ (byte)_cells[i]) * 16777619u;
+                }
+                return hash;
+            }
+        }
+
         /// <summary>Replaces all cells in-place and notifies listeners so views and colliders refresh without rebinding.</summary>
         public void ReplaceCells(TerrainCell[] cells)
         {

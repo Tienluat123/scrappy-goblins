@@ -59,6 +59,12 @@ namespace ScrappyGoblins.Shared
         event Action<ConfirmedGameplayEvent> EventReceived;
     }
 
+    /// <summary>Read port for authoritative rising-tide water level state (NET-007 / #50).</summary>
+    public interface IWaterLevelSource
+    {
+        WaterLevelState Current { get; }
+    }
+
     public abstract class ConfirmedGameplayEvent
     {
         public string MatchId { get; }
@@ -244,5 +250,13 @@ namespace ScrappyGoblins.Shared
         public WindState Wind { get; }
         public WindChangedEvent(string matchId, ulong eventId, ulong matchRevision, WindState wind)
             : base(matchId, eventId, matchRevision) { Wind = wind; }
+    }
+
+    /// <summary>Authoritative water level change for rising-tide arenas (NET-007 / #50).</summary>
+    public sealed class WaterLevelChangedEvent : ConfirmedGameplayEvent
+    {
+        public WaterLevelState WaterLevel { get; }
+        public WaterLevelChangedEvent(string matchId, ulong eventId, ulong matchRevision, WaterLevelState waterLevel)
+            : base(matchId, eventId, matchRevision) { WaterLevel = waterLevel; }
     }
 }

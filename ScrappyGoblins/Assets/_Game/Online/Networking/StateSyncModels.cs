@@ -121,6 +121,7 @@ namespace ScrappyGoblins.Online.Networking
         OperationResult<GameStateSnapshot> ReadSnapshot();
         OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId);
         bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline);
+        bool TryComputeTerrainChecksum(string terrainId, out ulong revision, out uint checksum);
     }
 
     public sealed class StateBaselineMessage
@@ -147,6 +148,7 @@ namespace ScrappyGoblins.Online.Networking
         public IReadOnlyList<EffectState> Effects { get; }
         /// <summary>The recipient's own active skill (MOD-13); never another goblin's.</summary>
         public AbilityState OwnAbility { get; }
+        public WaterLevelState WaterLevel { get; }
 
         public StateBaselineMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
             MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -154,8 +156,9 @@ namespace ScrappyGoblins.Online.Networking
             IEnumerable<EnergyState> permittedEnergy, InventoryState ownInventory,
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result, IEnumerable<LootState> loot = null,
-            IEnumerable<EffectState> effects = null, AbilityState ownAbility = null)
+            WindState wind, ResolutionState resolution, MatchResult result,
+            IEnumerable<LootState> loot = null, IEnumerable<EffectState> effects = null,
+            AbilityState ownAbility = null, WaterLevelState waterLevel = default)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -179,6 +182,7 @@ namespace ScrappyGoblins.Online.Networking
             Loot = Copy(loot);
             Effects = Copy(effects);
             OwnAbility = ownAbility;
+            WaterLevel = waterLevel;
         }
 
         private static IReadOnlyList<T> Copy<T>(IEnumerable<T> source)
@@ -210,6 +214,7 @@ namespace ScrappyGoblins.Online.Networking
         public IReadOnlyList<EffectState> Effects { get; }
         /// <summary>The recipient's own active skill (MOD-13); never another goblin's.</summary>
         public AbilityState OwnAbility { get; }
+        public WaterLevelState WaterLevel { get; }
 
         public StateDeltaMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
             MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -218,8 +223,9 @@ namespace ScrappyGoblins.Online.Networking
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result,
-            IEnumerable<ConfirmedGameplayEvent> events, IEnumerable<LootState> loot = null,
-            IEnumerable<EffectState> effects = null, AbilityState ownAbility = null)
+            IEnumerable<ConfirmedGameplayEvent> events,
+            IEnumerable<LootState> loot = null, IEnumerable<EffectState> effects = null,
+            AbilityState ownAbility = null, WaterLevelState waterLevel = default)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -244,6 +250,7 @@ namespace ScrappyGoblins.Online.Networking
             Loot = Copy(loot);
             Effects = Copy(effects);
             OwnAbility = ownAbility;
+            WaterLevel = waterLevel;
         }
 
         private static IReadOnlyList<T> Copy<T>(IEnumerable<T> source)
@@ -277,8 +284,10 @@ namespace ScrappyGoblins.Online.Networking
         public ulong BaseRevision { get; }
         public ulong TerrainRevision { get; }
         public TerrainCarve Carve { get; }
+        public uint? PostCarveChecksum { get; }
 
-        public TerrainDeltaMessage(string matchId, string terrainId, ulong baseRevision, ulong terrainRevision, TerrainCarve carve)
+        public TerrainDeltaMessage(string matchId, string terrainId, ulong baseRevision, ulong terrainRevision,
+            TerrainCarve carve, uint? postCarveChecksum = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             if (string.IsNullOrWhiteSpace(terrainId)) throw new ArgumentException("Terrain ID is required.", nameof(terrainId));
@@ -287,6 +296,7 @@ namespace ScrappyGoblins.Online.Networking
             BaseRevision = baseRevision;
             TerrainRevision = terrainRevision;
             Carve = carve;
+            PostCarveChecksum = postCarveChecksum;
         }
     }
 
