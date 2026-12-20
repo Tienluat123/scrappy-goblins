@@ -113,6 +113,19 @@ namespace ScrappyGoblins.Online.Networking
             return false;
         }
 
+        public bool IsActorConnected(ulong actorId)
+        {
+            foreach (SessionAssignment assignment in _seatAssignments)
+            {
+                if (assignment != null && assignment.ActorId == actorId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public IReadOnlyDictionary<ulong, string> GetCharacterAssignments()
         {
             var result = new Dictionary<ulong, string>(AdmittedCount);
