@@ -33,12 +33,14 @@ namespace ScrappyGoblins.Core.Match
         private readonly LootService _loot;
         private readonly EffectService _effects;
         private readonly AbilityService _abilities;
+        private readonly IWaterLevelSource _waterLevel;
         private readonly ulong _viewerActorId;
 
         public GameStateReader(GameplayContext gameplay, MatchService match, CharacterService characters,
             EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
             ulong viewerActorId = 0, TerrainService terrain = null, InventoryService inventory = null,
-            LootService loot = null, EffectService effects = null, AbilityService abilities = null)
+            LootService loot = null, EffectService effects = null, AbilityService abilities = null,
+            IWaterLevelSource waterLevel = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _match = match ?? throw new ArgumentNullException(nameof(match));
@@ -52,6 +54,7 @@ namespace ScrappyGoblins.Core.Match
             _loot = loot;
             _effects = effects;
             _abilities = abilities;
+            _waterLevel = waterLevel;
             _viewerActorId = viewerActorId;
         }
 
@@ -60,12 +63,13 @@ namespace ScrappyGoblins.Core.Match
             TerrainState[] terrains = _terrain != null
                 ? new[] { new TerrainState(_terrain.TerrainId, _terrain.Revision) }
                 : null;
+            WaterLevelState waterLevel = _waterLevel != null ? _waterLevel.Current : WaterLevelState.Inactive;
             return OperationResult<GameStateSnapshot>.Success(
                 new GameStateSnapshot(_match.ReadMatch(), _match.Turn.Read(), _match.Players, ForEachActor(_characters.Read),
                     ForEachActor(_movement.Read), ForEachActor(_energy.Read),
                     _inventory != null ? ForEachActor(_inventory.Read) : null, _projectiles.Read(), terrains,
                     _match.Wind, _match.Resolution, _match.Result, _loot?.ReadPublic(), _match.ReadEnvironment(),
-                    _effects?.Read()));
+                    _effects?.Read(), waterLevel));
         }
 
         public OperationResult<MatchReadModel> ReadHud() => ReadHudFor(_viewerActorId, 0);
@@ -74,13 +78,14 @@ namespace ScrappyGoblins.Core.Match
         {
             bool viewer = false;
             foreach (PlayerState player in _match.Players) viewer |= player.ActorId == viewerActorId;
+            WaterLevelState waterLevel = _waterLevel != null ? _waterLevel.Current : WaterLevelState.Inactive;
             return OperationResult<MatchReadModel>.Success(new MatchReadModel(_gameplay.Events.Revision, serverTick,
                 _match.Status != MatchStatus.Waiting, _match.ReadMatch(), _match.Turn.Read(), _match.Players,
                 ForEachActor(_characters.Read), viewer ? new[] { _energy.Read(viewerActorId) } : null,
                 viewer && _inventory != null ? _inventory.Read(viewerActorId) : null,
                 viewer ? _weapons.ReadSelection(viewerActorId) : (WeaponSelectionState?)null,
                 viewer ? _weapons.ReadCharge(viewerActorId) : null, _match.Wind, _match.Resolution, _match.Result,
-                viewer ? _abilities?.Read(viewerActorId) : null));
+                viewer ? _abilities?.Read(viewerActorId) : null, waterLevel));
         }
 
         private List<T> ForEachActor<T>(Func<ulong, T> read)

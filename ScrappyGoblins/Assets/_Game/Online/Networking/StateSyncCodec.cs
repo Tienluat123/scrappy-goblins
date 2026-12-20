@@ -23,7 +23,8 @@ namespace ScrappyGoblins.Online.Networking
         // 5: mines and glue zones in every state message (GP-007).
         // 6: the recipient's own skill and its uses left (GP-008).
         // 7: Shield Walls and Scrap Turrets among the effects, each with its Health (GP-008).
-        public const byte WireVersion = 7;
+        // 8: water level state, WaterLevelChanged events, and terrain delta checksums (NET-007).
+        public const byte WireVersion = 8;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -49,7 +50,8 @@ namespace ScrappyGoblins.Online.Networking
             WindChanged = 14,
             InventoryChanged = 15,
             LootCollected = 16,
-            EnvironmentStrike = 17
+            EnvironmentStrike = 17,
+            WaterLevelChanged = 18
         }
 
         public static byte[] EncodeStateBaseline(StateBaselineMessage message)
@@ -62,7 +64,7 @@ namespace ScrappyGoblins.Online.Networking
                     message.Match, message.Turn, message.Players, message.VisibleCharacters, message.Movement,
                     message.PermittedEnergy, message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge,
                     message.Projectiles, message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot,
-                    message.Effects, message.OwnAbility);
+                    message.Effects, message.OwnAbility, message.WaterLevel);
             });
         }
 
@@ -79,14 +81,15 @@ namespace ScrappyGoblins.Online.Networking
                     out WeaponSelectionState? ownWeaponSelection, out ChargeState ownCharge,
                     out List<ProjectileState> projectiles, out List<TerrainState> terrain,
                     out WindState wind, out ResolutionState resolution, out MatchResult result,
-                    out List<LootState> loot, out List<EffectState> effects, out AbilityState ownAbility, out error))
+                    out List<LootState> loot, out List<EffectState> effects, out AbilityState ownAbility,
+                    out WaterLevelState waterLevel, out error))
                 {
                     return false;
                 }
                 if (reader.BaseStream.Position != payload.Length) { error = "Trailing bytes in state baseline."; return false; }
                 message = new StateBaselineMessage(matchId, matchRevision, serverTick, isReady, match, turn, players,
                     visibleCharacters, movement, permittedEnergy, ownInventory, ownWeaponSelection, ownCharge,
-                    projectiles, terrain, wind, resolution, result, loot, effects, ownAbility);
+                    projectiles, terrain, wind, resolution, result, loot, effects, ownAbility, waterLevel);
                 return true;
             }
             catch (Exception ex) when (IsMalformedException(ex))
@@ -110,7 +113,7 @@ namespace ScrappyGoblins.Online.Networking
                     message.Match, message.Turn, message.Players, message.VisibleCharacters, message.Movement,
                     message.PermittedEnergy, message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge,
                     message.Projectiles, message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot,
-                    message.Effects, message.OwnAbility);
+                    message.Effects, message.OwnAbility, message.WaterLevel);
                 WriteList(writer, message.Events, WriteEvent);
             });
         }
@@ -128,7 +131,8 @@ namespace ScrappyGoblins.Online.Networking
                     out WeaponSelectionState? ownWeaponSelection, out ChargeState ownCharge,
                     out List<ProjectileState> projectiles, out List<TerrainState> terrain,
                     out WindState wind, out ResolutionState resolution, out MatchResult result,
-                    out List<LootState> loot, out List<EffectState> effects, out AbilityState ownAbility, out error))
+                    out List<LootState> loot, out List<EffectState> effects, out AbilityState ownAbility,
+                    out WaterLevelState waterLevel, out error))
                 {
                     return false;
                 }
@@ -136,7 +140,7 @@ namespace ScrappyGoblins.Online.Networking
                 if (reader.BaseStream.Position != payload.Length) { error = "Trailing bytes in state delta."; return false; }
                 message = new StateDeltaMessage(matchId, matchRevision, serverTick, isReady, match, turn, players,
                     visibleCharacters, movement, permittedEnergy, ownInventory, ownWeaponSelection, ownCharge,
-                    projectiles, terrain, wind, resolution, result, events, loot, effects, ownAbility);
+                    projectiles, terrain, wind, resolution, result, events, loot, effects, ownAbility, waterLevel);
                 return true;
             }
             catch (Exception ex) when (IsMalformedException(ex))
@@ -201,6 +205,8 @@ namespace ScrappyGoblins.Online.Networking
                 writer.Write(message.BaseRevision);
                 writer.Write(message.TerrainRevision);
                 WriteTerrainCarve(writer, message.Carve);
+                writer.Write(message.PostCarveChecksum.HasValue);
+                if (message.PostCarveChecksum.HasValue) writer.Write(message.PostCarveChecksum.Value);
             });
         }
 
@@ -215,8 +221,9 @@ namespace ScrappyGoblins.Online.Networking
                 ulong baseRevision = reader.ReadUInt64();
                 ulong terrainRevision = reader.ReadUInt64();
                 TerrainCarve carve = ReadTerrainCarve(reader);
+                uint? postCarveChecksum = reader.ReadBoolean() ? reader.ReadUInt32() : (uint?)null;
                 if (reader.BaseStream.Position != payload.Length) { error = "Trailing bytes in terrain delta."; return false; }
-                message = new TerrainDeltaMessage(matchId, terrainId, baseRevision, terrainRevision, carve);
+                message = new TerrainDeltaMessage(matchId, terrainId, baseRevision, terrainRevision, carve, postCarveChecksum);
                 return true;
             }
             catch (Exception ex) when (IsMalformedException(ex))
@@ -343,8 +350,9 @@ namespace ScrappyGoblins.Online.Networking
             IReadOnlyList<EnergyState> permittedEnergy, InventoryState ownInventory,
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IReadOnlyList<ProjectileState> projectiles, IReadOnlyList<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result, IReadOnlyList<LootState> loot,
-            IReadOnlyList<EffectState> effects, AbilityState ownAbility)
+            WindState wind, ResolutionState resolution, MatchResult result,
+            IReadOnlyList<LootState> loot, IReadOnlyList<EffectState> effects, AbilityState ownAbility,
+            WaterLevelState waterLevel)
         {
             writer.Write(matchId);
             writer.Write(matchRevision);
@@ -368,6 +376,7 @@ namespace ScrappyGoblins.Online.Networking
             WriteList(writer, loot, WriteLoot);
             WriteList(writer, effects, WriteEffect);
             WriteOptional(writer, ownAbility, WriteAbility);
+            WriteWaterLevel(writer, waterLevel);
         }
 
         private static bool ReadStateBody(BinaryReader reader, out string matchId, out ulong matchRevision,
@@ -377,8 +386,8 @@ namespace ScrappyGoblins.Online.Networking
             out InventoryState ownInventory, out WeaponSelectionState? ownWeaponSelection,
             out ChargeState ownCharge, out List<ProjectileState> projectiles,
             out List<TerrainState> terrain, out WindState wind, out ResolutionState resolution,
-            out MatchResult result, out List<LootState> loot, out List<EffectState> effects, out AbilityState ownAbility,
-            out string error)
+            out MatchResult result, out List<LootState> loot, out List<EffectState> effects,
+            out AbilityState ownAbility, out WaterLevelState waterLevel, out string error)
         {
             error = null;
             matchId = ReadRequiredId(reader);
@@ -402,6 +411,7 @@ namespace ScrappyGoblins.Online.Networking
             loot = ReadList(reader, ReadLoot);
             effects = ReadList(reader, ReadEffect);
             ownAbility = ReadOptional(reader, ReadAbility);
+            waterLevel = ReadWaterLevel(reader);
             if (match.MatchId != matchId)
             {
                 error = "MatchId mismatch in state payload.";
@@ -720,6 +730,29 @@ namespace ScrappyGoblins.Online.Networking
         private static WindState ReadWind(BinaryReader reader)
             => new WindState(reader.ReadInt32(), ReadVector2(reader));
 
+        private static void WriteWaterLevel(BinaryWriter writer, WaterLevelState value)
+        {
+            writer.Write(value.IsActive);
+            writer.Write(value.CurrentLevelY);
+            writer.Write(value.WarningNextLevelY.HasValue);
+            if (value.WarningNextLevelY.HasValue) writer.Write(value.WarningNextLevelY.Value);
+            writer.Write(value.NextRiseRound.HasValue);
+            if (value.NextRiseRound.HasValue) writer.Write(value.NextRiseRound.Value);
+            writer.Write(value.Revision);
+        }
+
+        private static WaterLevelState ReadWaterLevel(BinaryReader reader)
+        {
+            bool isActive = reader.ReadBoolean();
+            float currentLevelY = ReadFinite(reader);
+            float? warningNextLevelY = reader.ReadBoolean() ? ReadFinite(reader) : (float?)null;
+            int? nextRiseRound = reader.ReadBoolean() ? reader.ReadInt32() : (int?)null;
+            if (nextRiseRound.HasValue && nextRiseRound.Value < 1)
+                throw new InvalidDataException($"Invalid water nextRiseRound {nextRiseRound.Value}.");
+            ulong revision = reader.ReadUInt64();
+            return new WaterLevelState(isActive, currentLevelY, warningNextLevelY, nextRiseRound, revision);
+        }
+
         private static void WriteResolution(BinaryWriter writer, ResolutionState value)
         {
             writer.Write(value.TurnId);
@@ -878,6 +911,10 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)e.Kind);
                     WriteVector2(writer, e.Position);
                     break;
+                case WaterLevelChangedEvent e:
+                    writer.Write((byte)EventKind.WaterLevelChanged);
+                    WriteWaterLevel(writer, e.WaterLevel);
+                    break;
                 default:
                     throw new NotSupportedException($"No wire layout for {value.GetType().Name}.");
             }
@@ -888,7 +925,7 @@ namespace ScrappyGoblins.Online.Networking
             string matchId = ReadRequiredId(reader);
             ulong eventId = reader.ReadUInt64();
             ulong matchRevision = reader.ReadUInt64();
-            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.EnvironmentStrike);
+            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.WaterLevelChanged);
             switch (kind)
             {
                 case EventKind.HealthChanged:
@@ -940,6 +977,8 @@ namespace ScrappyGoblins.Online.Networking
                     return new EnvironmentStrikeEvent(matchId, eventId, matchRevision,
                         (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.Water),
                         ReadVector2(reader));
+                case EventKind.WaterLevelChanged:
+                    return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));
                 default:
                     throw new InvalidDataException($"Unknown event kind {kind}.");
             }

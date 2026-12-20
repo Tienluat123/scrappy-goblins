@@ -18,6 +18,8 @@ namespace ScrappyGoblins.Online.Networking
         public const double DefaultMotionSyncHz = 20.0;
         public const double BaselineRequestsPerSecond = 1.0;
         public const int BaselineRequestBurst = 3;
+        /// <summary>Compute and attach a full-mask checksum on every Nth terrain carve delta to keep client carve frames within budget.</summary>
+        public const int DefaultTerrainChecksumInterval = 5;
 
         private readonly IStateSyncSource _source;
         private readonly Action<ulong, string, byte[], StateSyncChannel> _send;
@@ -25,7 +27,9 @@ namespace ScrappyGoblins.Online.Networking
         private readonly Action<string> _onWarning;
         private readonly double _stateIntervalSeconds;
         private readonly double _motionIntervalSeconds;
+        private readonly int _terrainChecksumInterval;
         private readonly Dictionary<ulong, Recipient> _recipients = new Dictionary<ulong, Recipient>();
+        private readonly Dictionary<string, ulong> _lastChecksummedRevision = new Dictionary<string, ulong>(StringComparer.Ordinal);
 
         private bool _disposed;
         private bool _pendingStateFlush;
@@ -42,10 +46,13 @@ namespace ScrappyGoblins.Online.Networking
             Func<double> clockSeconds = null,
             Action<string> onWarning = null,
             double stateSyncHz = DefaultStateSyncHz,
-            double motionSyncHz = DefaultMotionSyncHz)
+            double motionSyncHz = DefaultMotionSyncHz,
+            int terrainChecksumInterval = DefaultTerrainChecksumInterval)
         {
             _source = source ?? throw new ArgumentNullException(nameof(source));
             _send = send ?? throw new ArgumentNullException(nameof(send));
+            if (terrainChecksumInterval < 1) throw new ArgumentOutOfRangeException(nameof(terrainChecksumInterval));
+            _terrainChecksumInterval = terrainChecksumInterval;
             _clockSeconds = clockSeconds ?? StopwatchSeconds();
             _onWarning = onWarning;
             if (stateSyncHz <= 0) throw new ArgumentOutOfRangeException(nameof(stateSyncHz));
@@ -122,9 +129,18 @@ namespace ScrappyGoblins.Online.Networking
             {
                 if (value is TerrainChangedEvent terrainEvent)
                 {
+                    uint? postCarveChecksum = null;
+                    _lastChecksummedRevision.TryGetValue(terrainEvent.TerrainId, out ulong lastChecksummed);
+                    if (terrainEvent.TerrainRevision >= lastChecksummed + (ulong)_terrainChecksumInterval
+                        && _source.TryComputeTerrainChecksum(terrainEvent.TerrainId, out ulong currentRev, out uint checksum)
+                        && currentRev == terrainEvent.TerrainRevision)
+                    {
+                        postCarveChecksum = checksum;
+                        _lastChecksummedRevision[terrainEvent.TerrainId] = terrainEvent.TerrainRevision;
+                    }
                     var delta = new TerrainDeltaMessage(_source.MatchId, terrainEvent.TerrainId,
                         terrainEvent.TerrainRevision > 0 ? terrainEvent.TerrainRevision - 1 : 0,
-                        terrainEvent.TerrainRevision, terrainEvent.Carve);
+                        terrainEvent.TerrainRevision, terrainEvent.Carve, postCarveChecksum);
                     byte[] bytes = StateSyncCodec.EncodeTerrainDelta(delta);
                     foreach (Recipient recipient in _recipients.Values)
                     {
@@ -246,7 +262,8 @@ namespace ScrappyGoblins.Online.Networking
                     recipient.DrainEvents(),
                     snapshot.Loot,
                     snapshot.Effects,
-                    hud.OwnAbility);
+                    hud.OwnAbility,
+                    hud.WaterLevel);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
                 _send(recipient.ClientId, StateSyncCodec.StateDeltaMessageName, payload, StateSyncChannel.ReliableState);
@@ -306,7 +323,8 @@ namespace ScrappyGoblins.Online.Networking
                 hud.Result,
                 snapshot.Loot,
                 snapshot.Effects,
-                hud.OwnAbility);
+                hud.OwnAbility,
+                hud.WaterLevel);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);
             _send(recipient.ClientId, StateSyncCodec.StateBaselineMessageName, payload, StateSyncChannel.ReliableState);

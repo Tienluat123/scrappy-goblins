@@ -185,6 +185,11 @@ namespace ScrappyGoblins.Bootstrap
         private void TryStartDedicatedServerMatch()
         {
             if (_startFailed || _composition != null || _boundAdmission == null || _boundAdmission.HasOpenSeat) return;
+            if (!string.IsNullOrEmpty(_boundAdmission.RequestedArenaId)
+                && !string.Equals(_boundAdmission.RequestedArenaId, _arenaId, StringComparison.Ordinal))
+            {
+                return;
+            }
 
             DedicatedServerMatchAuthority authority = null;
             try

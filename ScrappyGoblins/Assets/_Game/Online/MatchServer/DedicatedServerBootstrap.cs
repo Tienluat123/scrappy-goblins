@@ -275,6 +275,7 @@ namespace ScrappyGoblins.Online.MatchServer
             // Pass forceOverrideCommandLineArgs: true because DedicatedServerConfig has already resolved
             // CLI > Environment > Defaults; otherwise UnityEngine.DedicatedServer.Arguments.Port (7777 default)
             // overrides environment-configured ports in UNITY_SERVER builds.
+            MatchNetworkConfig.ApplyTransportSettings(_transport);
             _transport.SetConnectionData(
                 forceOverrideCommandLineArgs: true,
                 NetworkEndpointConfig.DefaultConnectIpv4,
@@ -374,6 +375,11 @@ namespace ScrappyGoblins.Online.MatchServer
                     RejectApproval(request.ClientNetworkId, response, admitError);
                     return;
                 }
+
+                if (_reusableMatchId && _admission.AdmittedCount == 0 && _admission.PendingCount == 1)
+                {
+                    TrySwitchArenaScene(ticket.ArenaId);
+                }
             }
             else if (!_admission.HasOpenSeat)
             {
@@ -388,6 +394,21 @@ namespace ScrappyGoblins.Online.MatchServer
             response.CreatePlayerObject = false;
             response.Pending = false;
             LogInfo($"Approved clientId={request.ClientNetworkId} ({activeRemoteClients + 1}/{_settings.MaxClients}).");
+        }
+
+        private void TrySwitchArenaScene(string arenaId)
+        {
+            if (string.IsNullOrWhiteSpace(arenaId)) return;
+            if (string.Equals(SceneManager.GetActiveScene().name, arenaId, StringComparison.Ordinal)) return;
+            if (!Application.CanStreamedLevelBeLoaded(arenaId))
+            {
+                LogWarning($"Requested arena scene '{arenaId}' is not included in this server build; staying on '{SceneManager.GetActiveScene().name}'.");
+                return;
+            }
+
+            _admission.SetRequestedArenaId(arenaId);
+            LogInfo($"Switching dedicated server arena scene to '{arenaId}'.");
+            SceneManager.LoadScene(arenaId, LoadSceneMode.Single);
         }
 
         private static void RejectApproval(

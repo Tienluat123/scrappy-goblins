@@ -25,6 +25,12 @@ MonoBehaviour:
   - m_enabled: 1
     m_path: Assets/_Game/Scenes/Arenas/Arena_Desert.unity
     m_guid: ca61d074feffb4dba8e043792629aadf
+  - m_enabled: 1
+    m_path: Assets/_Game/Scenes/Arenas/Arena_Sea.unity
+    m_guid: d5cb9c51107e348bda07921c0c661eff
+  - m_enabled: 1
+    m_path: Assets/_Game/Scenes/Arenas/Arena_Volcano.unity
+    m_guid: 4668afd60a89648dc9396bf8f7cd3832
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:

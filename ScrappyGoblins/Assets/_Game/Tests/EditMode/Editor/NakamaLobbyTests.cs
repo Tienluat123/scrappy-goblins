@@ -308,6 +308,14 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsTrue(roster.TryAdmit(1, out _, out _, verifiedAlice.UserId, verifiedAlice.Team, verifiedAlice.CharacterId));
             Assert.IsFalse(roster.TryAdmit(2, out _, out _, verifiedAlice.UserId, TeamId.TeamB, FirstPlayableIds.Tinkerer));
 
+            // Optional ArenaId round-trips when provided and defaults to empty when omitted.
+            Assert.AreEqual(string.Empty, verifiedAlice.ArenaId);
+            string signedWithArena = AdmissionTicketCodec.SignTicket(
+                new AdmissionTicketPayload("m-test-1", "carol", FirstPlayableIds.Tinkerer, TeamId.TeamA, MatchFormat.OneVsOne, now + 120, "nonce-c", "Arena_Volcano"),
+                TestSigningKey);
+            Assert.IsTrue(AdmissionTicketCodec.TryVerifyTicket(signedWithArena, TestSigningKey, now, "m-test-1", usedNonces, out AdmissionTicketPayload verifiedCarol, out err), err);
+            Assert.AreEqual("Arena_Volcano", verifiedCarol.ArenaId);
+
             Assert.IsTrue(AdmissionTicketCodec.TryVerifyTicket(signedBob, TestSigningKey, now, "m-test-1", usedNonces, out AdmissionTicketPayload verifiedBob, out err), err);
             Assert.IsTrue(roster.TryAdmit(2, out _, out _, verifiedBob.UserId, verifiedBob.Team, verifiedBob.CharacterId));
 

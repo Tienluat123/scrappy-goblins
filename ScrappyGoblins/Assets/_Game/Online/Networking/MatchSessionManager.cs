@@ -446,6 +446,7 @@ namespace ScrappyGoblins.Online.Networking
             _transport.ConnectTimeoutMS = _endpointConfig.ConnectTimeoutMs;
             _transport.MaxConnectAttempts = _endpointConfig.MaxConnectAttempts;
             _transport.DisconnectTimeoutMS = _endpointConfig.DisconnectTimeoutMs;
+            MatchNetworkConfig.ApplyTransportSettings(_transport);
 
             _transport.SetConnectionData(address, port);
             if (!MatchNetworkConfig.ApplyMatchSettings(_networkManager.NetworkConfig))
