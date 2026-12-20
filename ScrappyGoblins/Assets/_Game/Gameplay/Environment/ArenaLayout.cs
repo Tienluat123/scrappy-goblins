@@ -26,7 +26,7 @@ namespace ScrappyGoblins.Gameplay.Environment
 
     /// <summary>
     /// What a level authors besides its terrain: places for loot and bosses, and the event schedule. Loot (GP-006)
-    /// and Environment (GP-009) read it; it starts nothing by itself. The MapValidator checks it.
+    /// and Environment (GP-009) take copies of it; it starts nothing by itself. The MapValidator checks it.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class ArenaLayout : MonoBehaviour
@@ -43,6 +43,8 @@ namespace ScrappyGoblins.Gameplay.Environment
         [SerializeField] private Rect[] _landslideZones = Array.Empty<Rect>();
         [Tooltip("World height of the water after each Tide event, rising. Empty on levels without a tide.")]
         [SerializeField] private float[] _tideHeights = Array.Empty<float>();
+        [Tooltip("World height of the water art's surface before the first tide (4.6.10.8). Looks only: it does no harm.")]
+        [SerializeField] private float _startingWaterHeight = -11.9f;
         [SerializeField] private ArenaEvent[] _events = Array.Empty<ArenaEvent>();
 
         public IReadOnlyList<Transform> ScrapPoints => _scrapPoints;
@@ -50,6 +52,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         public Transform GoldChestPoint => _goldChestPoint;
         public IReadOnlyList<Rect> LandslideZones => _landslideZones;
         public IReadOnlyList<float> TideHeights => _tideHeights;
+        public float StartingWaterHeight => _startingWaterHeight;
         public IReadOnlyList<ArenaEvent> Events => _events;
 
         /// <summary>
@@ -66,6 +69,16 @@ namespace ScrappyGoblins.Gameplay.Environment
             for (int i = 0; i < _cratePoints.Length; i++)
                 if (_cratePoints[i] != null) (i % 2 == 0 ? left : right).Add(Data(_cratePoints[i]));
             return new LootSites(format, scrap, left, right, _goldChestPoint != null ? Data(_goldChestPoint) : (Vector2Data?)null);
+        }
+
+        /// <summary>The schedule, tide heights and landslide zones for the Environment, in world units (4.6.10.1).</summary>
+        public EnvironmentPlan EnvironmentPlan()
+        {
+            var events = new List<PlannedEvent>(_events.Length);
+            foreach (ArenaEvent planned in _events)
+                events.Add(new PlannedEvent(planned.Kind, planned.WarningRound, planned.FirstRound, planned.LastRound,
+                    planned.Point != null ? Data(planned.Point) : (Vector2Data?)null));
+            return new EnvironmentPlan(events, _tideHeights, _landslideZones);
         }
 
         private static Vector2Data Data(Transform point) => new Vector2Data(point.position.x, point.position.y);

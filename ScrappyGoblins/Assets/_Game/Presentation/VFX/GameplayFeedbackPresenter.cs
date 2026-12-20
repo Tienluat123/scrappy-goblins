@@ -5,12 +5,14 @@ using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Presentation.VFX
 {
-    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened }
+    public enum FeedbackKind { Hit, Explosion, TurnStarted, Shot, Trail, Digging, Reward, Opened, Hazard }
 
     public readonly struct FeedbackCue
     {
         public FeedbackKind Kind { get; }
         public ulong EventId { get; }
+        /// <summary>For <see cref="FeedbackKind.Hazard"/>: what the level did.</summary>
+        public EnvironmentStrikeKind Strike => (EnvironmentStrikeKind)Amount;
         public Vector2Data Position { get; }
         public int Amount { get; }
         public string Text { get; }
@@ -74,6 +76,7 @@ namespace ScrappyGoblins.Presentation.VFX
                 ProjectileSpawnedEvent shot => Shot(shot),
                 ProjectileExplodedEvent boom => Explosion(boom),
                 TerrainChangedEvent terrain => Digging(terrain),
+                EnvironmentStrikeEvent strike => Hazard(strike),
                 TurnStartedEvent turn => new FeedbackCue(FeedbackKind.TurnStarted, turn.EventId, default, turn.RoundNumber,
                     TurnText(turn)),
                 _ => (FeedbackCue?)null
@@ -122,6 +125,24 @@ namespace ScrappyGoblins.Presentation.VFX
             _lastExplosion = boom.Position;
             string weapon = _flights.TryGetValue(boom.ProjectileId, out Flight flight) ? flight.WeaponId : null;
             return new FeedbackCue(FeedbackKind.Explosion, boom.EventId, boom.Position, 0, "", weapon);
+        }
+
+        /// <summary>
+        /// The level acting: a falling rock explodes where it landed and its crater shows no extra debris; the others
+        /// are named so players know why they lost Health or why the ground changed.
+        /// </summary>
+        private FeedbackCue Hazard(EnvironmentStrikeEvent strike)
+        {
+            if (strike.Kind == EnvironmentStrikeKind.Meteor) _lastExplosion = strike.Position;
+            string text = strike.Kind switch
+            {
+                EnvironmentStrikeKind.Wind => "SAND WIND",
+                EnvironmentStrikeKind.Water => "WATER",
+                EnvironmentStrikeKind.WaterRise => "THE WATER ROSE!",
+                EnvironmentStrikeKind.Landslide => "THE MARKED GROUND COLLAPSED!",
+                _ => ""
+            };
+            return new FeedbackCue(FeedbackKind.Hazard, strike.EventId, strike.Position, (int)strike.Kind, text);
         }
 
         /// <summary>An explosion carves at its own position and already shows debris; any other carve is digging.</summary>
@@ -193,7 +214,23 @@ namespace ScrappyGoblins.Presentation.VFX
         {
             TeamId? own = OwnTeam();
             string team = own == turn.TeamId ? "YOUR TEAM'S TURN" : TeamLabel.Name(turn.TeamId) + " TURN";
-            return $"ROUND {turn.RoundNumber}  ·  {team}";
+            string text = $"ROUND {turn.RoundNumber}  ·  {team}";
+            OperationResult<GameStateSnapshot> read = _context.State.Read();
+            return read.IsSuccess && read.Value != null ? text + Warnings(read.Value.Environment) : text;
+        }
+
+        /// <summary>What the level does next, a line each, under the turn's banner.</summary>
+        private static string Warnings(EnvironmentState environment)
+        {
+            if (environment == null) return "";
+            var text = new StringBuilder();
+            if (environment.Meteors.Count > 0) text.Append("\nROCKS FALL NEXT ROUND: KEEP OFF THE RED MARKS");
+            if (environment.Landslides.Count > 0) text.Append("\nTHE MARKED GROUND COLLAPSES NEXT ROUND");
+            if (environment.NextWaterHeight.HasValue) text.Append("\nTHE WATER RISES NEXT ROUND");
+            if (environment.SandstormNext) text.Append("\nSANDSTORM NEXT ROUND");
+            if (environment.PowerRing.HasValue) text.Append("\nPOWER RING: SHOTS THROUGH IT HIT HARDER");
+            if (environment.WindExposed.Count > 0) text.Append("\nSAND WIND HURTS AT TURN END: TAKE COVER");
+            return text.ToString();
         }
 
         private TeamId? OwnTeam()
