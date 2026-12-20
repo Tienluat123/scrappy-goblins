@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f56cd9f15820480c858ed33fdcba507e, type: 3}
+  m_Name: Weapon_GlueBomb
+  m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.WeaponSettings
+  _weaponId: "glue-bomb"
+  _category: 1
+  _use: 0
+  _effect: 0
+  _energyCost: 25
+  _projectilesPerShot: 1
+  _spreadDegrees: 0
+  _projectile: {fileID: 11400000, guid: 4c022e1b1e42443b813e3764a27ae35b, type: 2}
+  _blastRange: {x: 0, y: 0}
+  _blastConeDegrees: 0
+  _blastDamage: 0
+  _blastImpulse: 0

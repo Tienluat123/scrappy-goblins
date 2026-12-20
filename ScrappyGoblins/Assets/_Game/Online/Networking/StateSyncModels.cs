@@ -144,6 +144,7 @@ namespace ScrappyGoblins.Online.Networking
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
         public IReadOnlyList<LootState> Loot { get; }
+        public IReadOnlyList<EffectState> Effects { get; }
 
         public StateBaselineMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
             MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -151,7 +152,8 @@ namespace ScrappyGoblins.Online.Networking
             IEnumerable<EnergyState> permittedEnergy, InventoryState ownInventory,
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
-            WindState wind, ResolutionState resolution, MatchResult result, IEnumerable<LootState> loot = null)
+            WindState wind, ResolutionState resolution, MatchResult result, IEnumerable<LootState> loot = null,
+            IEnumerable<EffectState> effects = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -173,6 +175,7 @@ namespace ScrappyGoblins.Online.Networking
             Resolution = resolution;
             Result = result;
             Loot = Copy(loot);
+            Effects = Copy(effects);
         }
 
         private static IReadOnlyList<T> Copy<T>(IEnumerable<T> source)
@@ -201,6 +204,7 @@ namespace ScrappyGoblins.Online.Networking
         public MatchResult Result { get; }
         public IReadOnlyList<ConfirmedGameplayEvent> Events { get; }
         public IReadOnlyList<LootState> Loot { get; }
+        public IReadOnlyList<EffectState> Effects { get; }
 
         public StateDeltaMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
             MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -209,7 +213,8 @@ namespace ScrappyGoblins.Online.Networking
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result,
-            IEnumerable<ConfirmedGameplayEvent> events, IEnumerable<LootState> loot = null)
+            IEnumerable<ConfirmedGameplayEvent> events, IEnumerable<LootState> loot = null,
+            IEnumerable<EffectState> effects = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -232,6 +237,7 @@ namespace ScrappyGoblins.Online.Networking
             Result = result;
             Events = Copy(events);
             Loot = Copy(loot);
+            Effects = Copy(effects);
         }
 
         private static IReadOnlyList<T> Copy<T>(IEnumerable<T> source)

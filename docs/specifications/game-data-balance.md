@@ -125,14 +125,14 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 | Nguyên liệu | Nguồn đã chọn cho prototype |
 | --- | --- |
 | Metal Scrap | Điểm tài nguyên hữu hạn, phần thưởng nền của rương/boss, gói bổ sung và đồ rơi |
-| Wood | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
-| Rubber | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
+| Wood | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
+| Rubber | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Gunpowder | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Mechanical Gear | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Energy Crystal | Gói nguyên liệu bổ sung của rương/boss và đồ rơi, giữ tỷ lệ từng giai đoạn |
 | Ancient Core | Không sinh trong trận của bộ 12 vũ khí, chưa có công thức sử dụng |
 
-Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; không thêm điểm khai thác riêng cho sáu loại khác. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
+Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm giữ một loại nguyên liệu: Metal Scrap 50%, Wood 25%, Rubber 25% (provisional sau playtest 2026-12-20), có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; Gunpowder, Mechanical Gear, Energy Crystal và Ancient Core không nằm trong điểm tài nguyên. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
 Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure theo baseline đã chọn tại 4.6.3.4.
 
@@ -237,16 +237,16 @@ Các bảng sau là **baseline prototype**. Luật quyền nhận, chống lặp
 
 | Material | Round 1–3 | Round 4–7 | Round 8–10 |
 | --- | --- | --- | --- |
-| Metal Scrap | 25% | 20% | 15% |
-| Wood | 20% | 15% | 10% |
-| Rubber | 20% | 15% | 10% |
-| Gunpowder | 15% | 20% | 25% |
-| Mechanical Gear | 15% | 20% | 25% |
-| Energy Crystal | 5% | 10% | 15% |
+| Metal Scrap | 30% | 25% | 10% |
+| Wood | 30% | 25% | 10% |
+| Rubber | 30% | 25% | 10% |
+| Gunpowder | 5% | 10% | 30% |
+| Mechanical Gear | 5% | 10% | 30% |
+| Energy Crystal | 0% | 5% | 10% |
 | Ancient Core | 0% | 0% | 0% |
 | Tổng | 100% | 100% | 100% |
 
-Nhóm Common giảm từ 65% xuống 50% rồi 35%; Uncommon tăng 30% → 40% → 50%; Rare tăng 5% → 10% → 15%. Common vẫn xuất hiện cuối trận để người chơi còn ghép các công thức cần Wood/Rubber/Metal Scrap.
+Nhóm Common giảm từ 90% xuống 75% rồi 30%; Uncommon tăng 10% → 20% → 60%; Rare 0% → 5% → 10%. Cả ba cột là số provisional sau playtest 2026-12-20. Common vẫn xuất hiện cuối trận để người chơi còn ghép các công thức cần Wood/Rubber/Metal Scrap.
 
 Ancient Core tạm không rơi vì bộ 12 vũ khí chưa có công thức sử dụng. Khi đưa Core Prism vào phạm vi, cần duyệt lại công thức và bảng tỷ lệ; không tự bật Epic chỉ vì đã tới round 8.
 
@@ -371,10 +371,10 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 | Glue Bomb | 3–10 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
 | Rusty Rocket | 6–14 | 0,4 | Có | 12 | 2,2 | 1,4 | 6 |
 | Cluster Bomb | Bom mẹ 3–12; bom con 5 | 1 | Có | Bom mẹ 1; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
-| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan | 4 |
+| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
 | Magnet Bomb | 3–10 | 1 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
 
-Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
+Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm và giảm theo khoảng cách theo cùng cách. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
 
 ### 4.6.9.3 Damage và chỗ chắn
 
@@ -520,7 +520,7 @@ Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ p
 | Gió trong bão cát | 4 u/s², hướng vẫn chọn một lần mỗi round |
 | Tốc độ đi bộ theo độ mạnh của gió (chỉ ở Sa mạc) | Dưới 1 u/s²: 100%; từ 1 đến 2 u/s²: 95%; trên 2 đến 3 u/s²: 90%; 4 u/s²: 75%. Áp dụng cho cả hai hướng đi, chỉ khi goblin đứng trên đất; nhảy và điều khiển trên không giữ nguyên. Energy vẫn tính theo thời gian đi |
 | Damage theo độ mạnh của gió (chỉ ở Sa mạc) | Đến 2 u/s²: 0; trên 2 đến 3 u/s²: 5 HP; 4 u/s²: 10 HP. Tính khi lượt của đội mình kết thúc, cho goblin sống không núp gió |
-| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu. Goblin (cả hai đội) và đạn không tính là vật chắn |
+| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu. Goblin trong hang cũng được che khi có mái ngay trên đầu, không cao hơn tầm tia vươn tới (3 u), dù tia chéo lọt ra cửa hang. Goblin (cả hai đội) và đạn không tính là vật chắn |
 | Damage của nước | 15 HP khi lượt của đội mình kết thúc, cho goblin sống có chân dưới mặt nước. Chỉ tính từ lần dâng đầu tiên (round 5); trước đó nước không gây damage |
 | Thời điểm trừ máu do gió và nước | Đầu Resolve của lượt đội mình, một lần mỗi lượt, trước khi xét kết quả trận; tính cả lượt cuối của round 10 |
 | Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Mực ban đầu chỉ để nhìn, ba mực dâng nằm trong `Tide Heights` của `ArenaLayout` |

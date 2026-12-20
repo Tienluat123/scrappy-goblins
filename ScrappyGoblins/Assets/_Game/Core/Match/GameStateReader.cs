@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Loot;
@@ -29,12 +30,13 @@ namespace ScrappyGoblins.Core.Match
         private readonly TerrainService _terrain;
         private readonly InventoryService _inventory;
         private readonly LootService _loot;
+        private readonly EffectService _effects;
         private readonly ulong _viewerActorId;
 
         public GameStateReader(GameplayContext gameplay, MatchService match, CharacterService characters,
             EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
             ulong viewerActorId = 0, TerrainService terrain = null, InventoryService inventory = null,
-            LootService loot = null)
+            LootService loot = null, EffectService effects = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _match = match ?? throw new ArgumentNullException(nameof(match));
@@ -46,6 +48,7 @@ namespace ScrappyGoblins.Core.Match
             _terrain = terrain;
             _inventory = inventory;
             _loot = loot;
+            _effects = effects;
             _viewerActorId = viewerActorId;
         }
 
@@ -58,7 +61,8 @@ namespace ScrappyGoblins.Core.Match
                 new GameStateSnapshot(_match.ReadMatch(), _match.Turn.Read(), _match.Players, ForEachActor(_characters.Read),
                     ForEachActor(_movement.Read), ForEachActor(_energy.Read),
                     _inventory != null ? ForEachActor(_inventory.Read) : null, _projectiles.Read(), terrains,
-                    _match.Wind, _match.Resolution, _match.Result, _loot?.ReadPublic()));
+                    _match.Wind, _match.Resolution, _match.Result, _loot?.ReadPublic(), _match.ReadEnvironment(),
+                    _effects?.Read()));
         }
 
         public OperationResult<MatchReadModel> ReadHud() => ReadHudFor(_viewerActorId, 0);
