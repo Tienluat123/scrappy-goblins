@@ -188,13 +188,19 @@ namespace ScrappyGoblins.Presentation.Input
         private void UpdateAim()
         {
             if (!_pointWorld.HasValue) { AimFacing = _bodyFacing; return; }
-            float world = _pointWorld.Value;
-            double x = Math.Cos(world * Math.PI / 180);
+            double x = Math.Cos(_pointWorld.Value * Math.PI / 180);
             if (Math.Abs(x) > 1e-4) AimFacing = x < 0 ? Facing.Left : Facing.Right;
-            float relative = AimFacing == Facing.Left ? 180 - world : world;
-            relative = (float)(relative - 360 * Math.Floor((relative + 180) / 360)); // into [-180, 180)
             FloatRange range = Weapon()?.AimRangeDegrees ?? _data.Physics.AimRangeDegrees;
-            AimDegrees = Math.Clamp(relative, range.Min, range.Max);
+            AimDegrees = Math.Clamp(PointerAim().Value, range.Min, range.Max);
+        }
+
+        /// <summary>The pointer's angle up from the horizontal <see cref="AimFacing"/> points at, in [-180, 180).</summary>
+        private float? PointerAim()
+        {
+            if (!_pointWorld.HasValue) return null;
+            float world = _pointWorld.Value;
+            float relative = AimFacing == Facing.Left ? 180 - world : world;
+            return (float)(relative - 360 * Math.Floor((relative + 180) / 360));
         }
 
         /// <summary>
@@ -227,6 +233,19 @@ namespace ScrappyGoblins.Presentation.Input
         public void Interact()
         {
             if (CanAct) Send(new InteractCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId()));
+        }
+
+        /// <summary>
+        /// Q: the goblin's active skill, aimed where the player points on the side it faces (straight down to straight
+        /// up). Ignored while a charge is held; the authority decides whether a use is left and pays for it.
+        /// </summary>
+        public void UseAbility()
+        {
+            AbilityState ability = _view?.OwnAbility;
+            if (!CanAct || HasCharge || ability == null || ability.ActorId != _identity.ActorId) return;
+            UpdateAim();
+            Send(new UseAbilityCommand(_identity.MatchId, _identity.ActorId, _turnId, _identity.NextRequestId(),
+                ability.AbilityId, Math.Clamp(PointerAim() ?? 0, -90, 90), AimFacing));
         }
 
         private void UseItem()

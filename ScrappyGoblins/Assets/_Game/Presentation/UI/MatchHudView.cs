@@ -146,7 +146,7 @@ namespace ScrappyGoblins.Presentation.UI
             _wind.text = $"WIND  {p.View.Wind.Acceleration.X:+0.0;-0.0;0.0}";
             _health.text = "HEALTH  " + MatchHudPresenter.Amount(p.Health) + " / " + MatchHudPresenter.Amount(p.MaxHealth);
             _energy.text = "ENERGY  " + MatchHudPresenter.Amount(p.Energy) + " / " + MatchHudPresenter.Amount(p.MaxEnergy);
-            _aim.text = $"AIM  {p.Aim:0}°     POWER  {p.Power * 100:0}%";
+            _aim.text = $"AIM  {p.Aim:0}°     POWER  {p.Power * 100:0}%" + (p.Ability.Length > 0 ? "   " + p.Ability : "");
             SetBar(_healthBar, p.Health, p.MaxHealth);
             SetBar(_energyBar, p.Energy, p.MaxEnergy);
             _powerBar.gameObject.SetActive(true); _powerBar.value = p.Power;
