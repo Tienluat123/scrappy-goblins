@@ -6,6 +6,7 @@ using ScrappyGoblins.Core.Turn;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Crafting;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Inventory;
@@ -85,7 +86,7 @@ namespace ScrappyGoblins.Bootstrap
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
                     : null;
                 var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
-                    data.Weapons, data.Projectiles, dig);
+                    data.Weapons, data.Projectiles, dig, combat);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -115,7 +116,8 @@ namespace ScrappyGoblins.Bootstrap
                     environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot, environment);
-                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot);
+                var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
+                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting);
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot);

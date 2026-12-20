@@ -93,8 +93,8 @@ namespace ScrappyGoblins.Gameplay.Loot
         }
 
         /// <summary>
-        /// Before the match starts: places the arena's finite scrap points (4.6.4.1), each holding Metal Scrap rolled
-        /// now, and the Gold Chest with its round 1 bonus (4.4.6), and keeps the crate spots for
+        /// Before the match starts: places the arena's finite scrap points (4.6.4.1), each holding one material and
+        /// its units rolled now, and the Gold Chest with its round 1 bonus (4.4.6), and keeps the crate spots for
         /// <see cref="StartRound"/>. Points inside the ground stay buried until dug out.
         /// </summary>
         public void Prepare(LootSites sites)
@@ -102,8 +102,9 @@ namespace ScrappyGoblins.Gameplay.Loot
             _sites = sites ?? throw new ArgumentNullException(nameof(sites));
             foreach (Vector2Data point in sites.ScrapPoints)
             {
+                string material = Pick(_config.PointMaterials);
                 int quantity = Roll(_config.ScrapPointMinimum, _config.ScrapPointMaximum);
-                if (quantity > 0) Add(LootKind.MaterialPack, Vector(point), new[] { new MaterialStack(MaterialIds.MetalScrap, quantity) });
+                if (quantity > 0) Add(LootKind.MaterialPack, Vector(point), new[] { new MaterialStack(material, quantity) });
             }
             if (sites.GoldChest.HasValue)
             {
@@ -378,20 +379,22 @@ namespace ScrappyGoblins.Gameplay.Loot
 
         private void Draw(Dictionary<string, int> bonus, LootStage stage, int draws)
         {
-            for (int i = 0; i < draws; i++)
+            for (int i = 0; i < draws; i++) Gain(bonus, Pick(stage.Weights), 1);
+        }
+
+        /// <summary>One material by relative weight, in catalog order so a seed always picks the same one.</summary>
+        private string Pick(IReadOnlyDictionary<string, int> weights)
+        {
+            int total = 0;
+            foreach (int weight in weights.Values) total += weight;
+            int roll = _random.Next(total);
+            foreach (string id in MaterialIds.All)
             {
-                int roll = _random.Next(stage.TotalWeight);
-                foreach (string id in MaterialIds.All)
-                {
-                    if (!stage.Weights.TryGetValue(id, out int weight)) continue;
-                    if (roll < weight)
-                    {
-                        Gain(bonus, id, 1);
-                        break;
-                    }
-                    roll -= weight;
-                }
+                if (!weights.TryGetValue(id, out int weight)) continue;
+                if (roll < weight) return id;
+                roll -= weight;
             }
+            throw new InvalidOperationException("Material weights name no catalog material.");
         }
 
         private int Roll(int minimum, int maximum) => _random.Next(minimum, maximum + 1);

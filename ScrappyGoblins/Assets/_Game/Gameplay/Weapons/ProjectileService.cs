@@ -10,14 +10,18 @@ namespace ScrappyGoblins.Gameplay.Weapons
 {
     /// <summary>
     /// MOD-09 projectiles: owns every live projectile on the authority (4.3.5). Each fixed step moves it under
-    /// gravity and wind, sweeps a circle along the move and resolves the first solid contact exactly once, as
-    /// its own operation, through Combat. The cleanup zone, the simulation bounds and the lifetime remove a
-    /// projectile without any effect. One that flies through the Power Ring's hole does more damage, once, and
-    /// carries on (4.5.10). Resolution waits until <see cref="ActiveCount"/> is 0.
+    /// gravity and wind, sweeps a circle along the move and acts exactly once, as its own operation: on its first
+    /// solid contact, or for a bouncing one only when its fuse runs out (4.6.5.2). Acting is an impact through
+    /// Combat, or a split into submunitions. The cleanup zone and the simulation bounds remove a projectile without
+    /// any effect, and so does the lifetime unless it is a fuse. One that flies through the Power Ring's hole does
+    /// more damage, once, and carries on; its submunitions keep that (4.5.10, 4.6.10.6). Resolution waits until
+    /// <see cref="ActiveCount"/> is 0.
     /// </summary>
     public sealed class ProjectileService
     {
         private const float MinimumMove = 1e-6f;
+        // A bounced projectile restarts this far off the surface, so its next sweep does not start inside it.
+        private const float BounceSkin = 0.01f;
 
         private readonly GameplayContext _context;
         private readonly CombatService _combat;
@@ -119,15 +123,19 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (!projectile.ClearOfSource) projectile.ClearOfSource = !TouchesSource(projectile);
 
             // Only contacts before the lifetime ends and before the bounds are left can resolve.
-            float reach = Math.Min(LifetimeLeft(projectile, dt), BoundsExit(projectile.Position, move));
+            float lifeLeft = LifetimeLeft(projectile, dt), boundsLeft = BoundsExit(projectile.Position, move);
+            float reach = Math.Min(lifeLeft, boundsLeft);
             Contact contactKind = Sweep(projectile, move * reach, out RaycastHit2D contact, out GoblinMotor goblin);
             // Only the part of the move made before the contact can pass through the ring.
             float travelled = contactKind == Contact.None ? reach : contact.fraction * reach;
             if (!projectile.Boosted && ThroughRing(projectile.Position, move * travelled)) projectile.Boosted = true;
             switch (contactKind)
             {
+                case Contact.Impact when definition.Restitution > 0:
+                    Bounce(projectile, contact, dt);
+                    return;
                 case Contact.Impact:
-                    Impact(projectile, contact.centroid, goblin);
+                    Act(projectile, contact.centroid, goblin);
                     return;
                 case Contact.Cleanup:
                     RemoveAndNotify(projectile);
@@ -135,19 +143,82 @@ namespace ScrappyGoblins.Gameplay.Weapons
             }
             if (reach < 1)
             {
-                RemoveAndNotify(projectile);
+                // Leaving the simulation area only ever cleans up; a fuse that runs out inside it still goes off.
+                if (boundsLeft < lifeLeft) RemoveAndNotify(projectile);
+                else Expire(projectile, projectile.Position + move * reach);
                 return;
             }
 
             projectile.Position += move;
             projectile.Age += dt;
-            if (!_bounds.Contains(projectile.Position) || projectile.Age * 1000 >= definition.LifetimeMs)
-            {
-                RemoveAndNotify(projectile);
-                return;
-            }
-            body.MoveTo(projectile.Position);
+            if (!_bounds.Contains(projectile.Position)) RemoveAndNotify(projectile);
+            else if (projectile.Age * 1000 >= definition.LifetimeMs) Expire(projectile, projectile.Position);
+            else body.MoveTo(projectile.Position);
         }
+
+        /// <summary>
+        /// A bouncing projectile stops at the contact for this step and keeps its speed along the surface and
+        /// <see cref="ProjectileDefinition.Restitution"/> of it along the normal, turned away from the surface.
+        /// </summary>
+        private void Bounce(Projectile projectile, RaycastHit2D contact, float dt)
+        {
+            Vector2 normal = contact.normal;
+            float into = Vector2.Dot(projectile.Velocity, normal);
+            if (into < 0) projectile.Velocity -= (1 + projectile.Definition.Restitution) * into * normal;
+            projectile.Position = contact.centroid + normal * BounceSkin;
+            // The whole step counts, so a grenade resting on the ground still burns its fuse.
+            projectile.Age += dt;
+            projectile.Body.MoveTo(projectile.Position);
+        }
+
+        /// <summary>The end of the lifetime: a fuse goes off where the projectile is, anything else just vanishes.</summary>
+        private void Expire(Projectile projectile, Vector2 position)
+        {
+            if (projectile.Definition.DetonatesOnExpiry) Act(projectile, position, null);
+            else RemoveAndNotify(projectile);
+        }
+
+        /// <summary>The projectile's single effect: it splits into its submunitions, or impacts.</summary>
+        private void Act(Projectile projectile, Vector2 position, GoblinMotor goblin)
+        {
+            if (projectile.Definition.Submunitions != null) Split(projectile, position);
+            else Impact(projectile, position, goblin);
+        }
+
+        /// <summary>
+        /// Releases the submunitions at <paramref name="position"/>, fanned around the parent's flight at the top of
+        /// their speed range, as one operation. The parent does no damage of its own.
+        /// </summary>
+        private void Split(Projectile projectile, Vector2 position)
+        {
+            Remove(projectile);
+            Submunitions split = projectile.Definition.Submunitions;
+            Vector2 flight = projectile.Velocity.sqrMagnitude > 0 ? projectile.Velocity.normalized : Vector2.down;
+            _context.Events.BeginOperation();
+            try
+            {
+                for (int i = 0; i < split.Count; i++)
+                {
+                    Vector2 direction = Rotate(flight, Fan(i, split.Count, split.SpreadDegrees));
+                    ProjectileState bomblet = Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile,
+                        position, direction * split.Projectile.Speed.Max);
+                    // They keep the parent's ring bonus and can't get it a second time (4.6.10.6).
+                    _live[bomblet.ProjectileId].Boosted = projectile.Boosted;
+                }
+                _context.Events.Commit(forceStateChanged: true);
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
+        /// <summary>Angle of item <paramref name="index"/> of <paramref name="count"/>, spread evenly and centred on 0.</summary>
+        internal static float Fan(int index, int count, float spreadDegrees)
+            => count <= 1 ? 0 : -spreadDegrees / 2 + spreadDegrees * index / (count - 1);
+
+        internal static Vector2 Rotate(Vector2 value, float degrees) => Quaternion.Euler(0, 0, degrees) * value;
 
         /// <summary>True when the segment passes within the ring's radius of its centre.</summary>
         private bool ThroughRing(Vector2 from, Vector2 move)

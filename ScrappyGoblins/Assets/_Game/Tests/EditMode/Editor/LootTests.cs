@@ -135,7 +135,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Tick();
             Tick();
             Assert.IsEmpty(_loot.Read());
-            Assert.AreEqual(rolled, Count(1, MaterialIds.MetalScrap), "taken exactly once");
+            Assert.AreEqual(rolled, Count(1, point.Materials.Single().MaterialId), "taken exactly once");
             LootCollectedEvent taken = _events.Events.OfType<LootCollectedEvent>().Single();
             Assert.AreEqual(1UL, taken.ActorId);
             Assert.AreEqual(point.LootId, taken.LootId);
@@ -152,10 +152,22 @@ namespace ScrappyGoblins.Tests.EditMode
             Goblin(4, new Vector2(3.5f, 0.6f));
             Goblin(3, new Vector2(4.5f, 0.6f));
             Tick();
-            Assert.That(Count(2, MaterialIds.MetalScrap), Is.GreaterThan(0), "nearer than goblin 1");
-            Assert.AreEqual(0, Count(1, MaterialIds.MetalScrap));
-            Assert.That(Count(3, MaterialIds.MetalScrap), Is.GreaterThan(0), "same distance as goblin 4, lower ActorId");
-            Assert.AreEqual(0, Count(4, MaterialIds.MetalScrap));
+            Assert.That(Held(2), Is.GreaterThan(0), "nearer than goblin 1");
+            Assert.AreEqual(0, Held(1));
+            Assert.That(Held(3), Is.GreaterThan(0), "same distance as goblin 4, lower ActorId");
+            Assert.AreEqual(0, Held(4));
+        }
+
+        [Test]
+        public void AMapPointHoldsMetalScrapWoodOrRubber()
+        {
+            var points = new List<Vector2Data>();
+            for (int i = 0; i < 40; i++) points.Add(new Vector2Data(-7 + i * 0.35f, 0));
+            Prepare(points.ToArray());
+
+            var held = _loot.Read().Select(p => p.Materials.Single().MaterialId).Distinct().ToList();
+            CollectionAssert.AreEquivalent(new[] { MaterialIds.MetalScrap, MaterialIds.Wood, MaterialIds.Rubber }, held,
+                "the commons are not crate-only");
         }
 
         [Test]
@@ -165,7 +177,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Goblin(1, new Vector2(0, 0.6f));
             Tick();
             Assert.IsTrue(_loot.Read().Single().Buried, "everyone sees where to dig");
-            Assert.AreEqual(0, Count(1, MaterialIds.MetalScrap), "nor takes it");
+            Assert.AreEqual(0, Held(1), "nor takes it");
 
             Carve(new Vector2Data(0, -1.2f), 0.6f);
             LootState uncovered = _loot.Read().Single();
@@ -604,6 +616,8 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private int Count(ulong actorId, string materialId)
             => _inventory.Read(actorId).Materials.Single(m => m.MaterialId == materialId).Quantity;
+
+        private int Held(ulong actorId) => _inventory.Read(actorId).Materials.Sum(m => m.Quantity);
 
         private void Place(ulong actorId, Vector2 position, bool keepVelocity = false)
         {

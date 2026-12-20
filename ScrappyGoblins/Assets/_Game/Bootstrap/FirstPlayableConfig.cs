@@ -49,15 +49,18 @@ namespace ScrappyGoblins.Bootstrap
                 WeaponDefinition definition = weapon.CreateSnapshot(physics);
                 weapons.Add(definition);
                 if (definition.ProjectileDefinitionId == null) continue;
-                if (sourceAssets.TryGetValue(definition.ProjectileDefinitionId, out var previous))
+                // A projectile's submunitions join the catalog too, so every live projectile's ID resolves.
+                for (ProjectileSettings asset = weapon.Projectile; asset != null; asset = asset.Submunition)
                 {
-                    if (previous != weapon.Projectile)
-                        throw new InvalidOperationException("Two projectile assets share ID " + definition.ProjectileDefinitionId);
-                }
-                else
-                {
-                    sourceAssets.Add(definition.ProjectileDefinitionId, weapon.Projectile);
-                    projectiles.Add(weapon.Projectile.CreateSnapshot());
+                    ProjectileDefinition projectile = asset.CreateSnapshot();
+                    if (sourceAssets.TryGetValue(projectile.ProjectileDefinitionId, out var previous))
+                    {
+                        if (previous != asset)
+                            throw new InvalidOperationException("Two projectile assets share ID " + projectile.ProjectileDefinitionId);
+                        break;
+                    }
+                    sourceAssets.Add(projectile.ProjectileDefinitionId, asset);
+                    projectiles.Add(projectile);
                 }
             }
             return new FirstPlayableGameData(_match.CreateSnapshot(format), _energy.CreateSnapshot(),

@@ -35,6 +35,24 @@ namespace ScrappyGoblins.Gameplay.Combat
         }
     }
 
+    /// <summary>A verified cone of force from a goblin (<see cref="BlastProfile"/>), already sized by the shot's power.</summary>
+    public readonly struct BlastRequest
+    {
+        public ulong SourceActorId { get; }
+        public BlastProfile Profile { get; }
+        public Vector2Data Origin { get; }
+        public Vector2Data Direction { get; }
+        public float Range { get; }
+        public BlastRequest(ulong sourceActorId, BlastProfile profile, Vector2Data origin, Vector2Data direction, float range)
+        {
+            SourceActorId = sourceActorId;
+            Profile = profile ?? throw new ArgumentNullException(nameof(profile));
+            Origin = origin;
+            Direction = direction;
+            Range = range > 0 ? range : throw new ArgumentOutOfRangeException(nameof(range));
+        }
+    }
+
     public readonly struct ImpactResult
     {
         public int TargetsDamaged { get; }
@@ -42,7 +60,7 @@ namespace ScrappyGoblins.Gameplay.Combat
     }
 
     /// <summary>
-    /// MOD-08: turns a verified impact into damage, knockback and terrain destruction (4.3.6–4.3.7). Every target
+    /// MOD-08: turns a verified impact or blast into damage, knockback and terrain destruction (4.3.6–4.3.7). Every target
     /// and its cover are worked out before anything changes, then Character applies Health, Movement the push,
     /// Terrain the carve and Loot breaks the Supply Crates hit, all in the caller's operation. Self Damage and
     /// Friendly Fire are always on.
@@ -107,6 +125,57 @@ namespace ScrappyGoblins.Gameplay.Combat
                 foreach (Hit hit in hits) if (hit.Damage > 0) spared.Add(hit.ActorId);
             }
 
+            int damaged = Apply(authority, impact.SourceActorId, hits);
+            // Cover was decided above, before the blast removes any of it (4.3.6).
+            if (_terrain != null && projectile.TerrainDestructionRadius > 0)
+                _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius * _terrain.BlastScale));
+            // A crate the projectile struck, or one inside the blast, breaks open on the ground left after the carve (4.4.5).
+            float reach = projectile.DamageApplication == DamageApplication.Explosion ? projectile.DamageRadius : 0;
+            _loot?.Break(authority, center, Math.Max(reach, projectile.CollisionRadius));
+            return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
+        }
+
+        /// <summary>
+        /// Every other living goblin whose nearest collider point lies within the blast's range and cone, with no
+        /// terrain between it and the origin, takes the blast's damage once and is pushed along the aim (4.6.5.2).
+        /// The blast neither carves terrain nor breaks crates.
+        /// </summary>
+        public OperationResult<ImpactResult> ResolveBlast(AuthorityContext authority, BlastRequest blast)
+        {
+            if (!_context.Owns(authority)) return OperationResult<ImpactResult>.Rejected(ActionError.Unauthorized);
+            var origin = new Vector2(blast.Origin.X, blast.Origin.Y);
+            Vector2 aim = Normalized(new Vector2(blast.Direction.X, blast.Direction.Y));
+            var nearest = new SortedDictionary<ulong, (float Distance, Vector2 Point)>();
+            _overlaps.Clear();
+            Physics2D.OverlapCircle(origin, blast.Range, _goblinFilter, _overlaps);
+            foreach (Collider2D collider in _overlaps)
+            {
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor == null || motor.ActorId == blast.SourceActorId || !_characters.IsAlive(motor.ActorId)
+                    || !_movement.TryRead(motor.ActorId, out _))
+                    continue;
+                Vector2 point = collider.ClosestPoint(origin);
+                float distance = Vector2.Distance(origin, point);
+                if (nearest.TryGetValue(motor.ActorId, out var known) && known.Distance <= distance) continue;
+                nearest[motor.ActorId] = (distance, point);
+            }
+
+            var hits = new List<Hit>();
+            foreach (var pair in nearest)
+            {
+                (float distance, Vector2 point) = pair.Value;
+                if (distance > blast.Range || distance > MinimumDirection
+                    && Vector2.Angle(aim, point - origin) > blast.Profile.ConeDegrees / 2 || Covered(origin, point))
+                    continue;
+                int damage = Damage(blast.Profile.Damage, 1, Multiplier(blast.SourceActorId, pair.Key));
+                hits.Add(new Hit(pair.Key, damage, point, aim * blast.Profile.Impulse));
+            }
+            return OperationResult<ImpactResult>.Success(new ImpactResult(Apply(authority, blast.SourceActorId, hits)));
+        }
+
+        /// <summary>Health first, then every push; returns how many goblins took damage.</summary>
+        private int Apply(AuthorityContext authority, ulong? source, List<Hit> hits)
+        {
             int damaged = 0;
             foreach (Hit hit in hits)
             {
@@ -115,18 +184,12 @@ namespace ScrappyGoblins.Gameplay.Combat
                 _characters.CommitDamage(hit.ActorId, hit.Damage);
                 int applied = before - _characters.Read(hit.ActorId).CurrentHealth;
                 damaged++;
-                RecordDamage(hit.ActorId, applied, hit.Point, impact.SourceActorId);
+                RecordDamage(hit.ActorId, applied, hit.Point, source);
             }
             foreach (Hit hit in hits)
                 if (hit.Impulse != Vector2.zero)
                     _movement.ApplyKnockback(authority, new KnockbackRequest(hit.ActorId, Data(hit.Impulse)));
-            // Cover was decided above, before the blast removes any of it (4.3.6).
-            if (_terrain != null && projectile.TerrainDestructionRadius > 0)
-                _terrain.Destroy(authority, new TerrainCarve(Data(center), projectile.TerrainDestructionRadius * _terrain.BlastScale));
-            // A crate the projectile struck, or one inside the blast, breaks open on the ground left after the carve (4.4.5).
-            float reach = projectile.DamageApplication == DamageApplication.Explosion ? projectile.DamageRadius : 0;
-            _loot?.Break(authority, center, Math.Max(reach, projectile.CollisionRadius));
-            return OperationResult<ImpactResult>.Success(new ImpactResult(damaged));
+            return damaged;
         }
 
         /// <summary>A projectile without an explosion damages only the goblin it touched; nothing else.</summary>

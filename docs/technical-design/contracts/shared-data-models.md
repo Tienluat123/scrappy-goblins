@@ -135,7 +135,7 @@ EnergyAmount movementCostPerSecond
 
 Chi phí craft, fire và ability đọc từ cấu hình tính năng, không chép thành hai nguồn giá. Đơn vị theo [EnergyAmount](#energyamount).
 
-Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond` và `JumpCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire và Shovel đọc giá từ từng `WeaponDefinition`, còn craft/ability nằm ngoài First Playable. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
+Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond` và `JumpCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire và Shovel đọc giá từ từng `WeaponDefinition`, craft đọc từ `RecipeDefinition`, còn ability nằm ngoài First Playable. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
 
 ### MaterialDefinition
 
@@ -156,12 +156,14 @@ EnergyAmount energyCost
 (float, float) aimRangeDegrees
 (float, float) shotPowerRange
 int projectilesPerShot
+float spreadDegrees
 WeaponCategory category
 ItemUse use
 ItemEffect effect
+BlastProfile? blast
 ```
 
-Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. `use` là Charged (góc và lực), Click (một lần, theo góc) hoặc Hold (liên tục khi giữ); `effect` là Projectile hoặc Dig. Hold chỉ đi với Dig, Charged chỉ đi với Projectile. `projectileDefinitionId` bắt buộc với Projectile và bỏ trống với Dig. Với Hold, `energyCost` là phí mỗi giây giữ. Nhóm Basic/Light/Heavy không phải rarity nguyên liệu.
+Bán kính dùng world units; góc dùng độ, lực chuẩn hóa 0–1. `use` là Charged (góc và lực), Click (một lần, theo góc) hoặc Hold (liên tục khi giữ); `effect` là Projectile, Dig hoặc Blast. Hold chỉ đi với Dig, Charged không đi với Dig. `projectileDefinitionId` bắt buộc với Projectile và bỏ trống với Dig/Blast. Các projectile của một phát chia đều trong `spreadDegrees`, tính giữa hai viên ngoài cùng và đối xứng quanh góc ngắm. `blast` bắt buộc với Blast: `FloatRange range` là tầm ở lực thấp nhất và cao nhất, `float coneDegrees` là độ mở toàn phần của nón, cùng `int damage` và `float impulse` đẩy theo hướng ngắm; Blast không tạo projectile. Với Hold, `energyCost` là phí mỗi giây giữ. Nhóm Basic/Light/Heavy không phải rarity nguyên liệu.
 
 ### ProjectileDefinition
 
@@ -197,6 +199,8 @@ Damage lưu trên mỗi projectile/thành phần, không lưu thêm tổng damag
 | Nảy/khoan/hút/keo | Hệ số nảy, độ sâu khoan, bán kính/thời điểm hút, vùng và hệ số chậm |
 
 Giá trị lấy từ Special Behavior/Physics Configuration; encoding còn TBD, không chép thành một bộ balance thứ hai.
+
+Tập con C# hiện tại đã có tham số cho nảy, fuse và tách bom con, chưa dùng `childProjectileDefinitionId`, `durationTeamTurns`, `behaviorId` hay `effectParameters`. `float restitution` lớn hơn 0 làm projectile nảy khỏi vật rắn và goblin, giữ phần vận tốc này theo pháp tuyến, thay vì tác động ở lần chạm đầu. `bool detonatesOnExpiry` là fuse: hết lifetime trong vùng mô phỏng thì tác động tại chỗ thay vì biến mất. `Submunitions? submunitions` gồm `ProjectileDefinition projectile`, `int count` và `float spreadDegrees`; khi có, tác động của projectile là tách thành các viên con ở tốc độ tối đa của chúng, chia đều quanh hướng bay, và bom mẹ không gây damage. Góc tỏa Shotgun và nón Air Blaster nằm ở `WeaponDefinition`.
 
 ### RecipeDefinition
 
