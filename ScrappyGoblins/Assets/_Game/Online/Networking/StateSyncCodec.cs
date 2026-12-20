@@ -24,8 +24,9 @@ namespace ScrappyGoblins.Online.Networking
         // 6: the recipient's own skill and its uses left (GP-008).
         // 7: Shield Walls and Scrap Turrets among the effects, each with its Health (GP-008).
         // 8: water level state, WaterLevelChanged events, and terrain delta checksums (NET-007).
-        // 9: GoblinToss events (GP-011).
-        public const byte WireVersion = 9;
+        // 9: Vanish and Decoy among the effects, and the hit marker an enemy gets for a vanished goblin (GP-008).
+        // 10: GoblinToss events (GP-011).
+        public const byte WireVersion = 10;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -53,7 +54,8 @@ namespace ScrappyGoblins.Online.Networking
             LootCollected = 16,
             EnvironmentStrike = 17,
             WaterLevelChanged = 18,
-            GoblinToss = 19
+            HiddenHit = 19,
+            GoblinToss = 20
         }
 
         public static byte[] EncodeStateBaseline(StateBaselineMessage message)
@@ -661,7 +663,7 @@ namespace ScrappyGoblins.Online.Networking
         private static EffectState ReadEffect(BinaryReader reader)
         {
             ulong id = reader.ReadUInt64();
-            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.Turret);
+            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.Decoy);
             string definitionId = ReadRequiredId(reader);
             ulong owner = reader.ReadUInt64();
             Vector2Data position = ReadVector2(reader);
@@ -917,6 +919,10 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)EventKind.WaterLevelChanged);
                     WriteWaterLevel(writer, e.WaterLevel);
                     break;
+                case HiddenHitEvent e:
+                    writer.Write((byte)EventKind.HiddenHit);
+                    WriteVector2(writer, e.ImpactPosition);
+                    break;
                 case GoblinTossEvent e:
                     writer.Write((byte)EventKind.GoblinToss);
                     writer.Write(e.ThrowerId);
@@ -987,6 +993,8 @@ namespace ScrappyGoblins.Online.Networking
                         ReadVector2(reader));
                 case EventKind.WaterLevelChanged:
                     return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));
+                case EventKind.HiddenHit:
+                    return new HiddenHitEvent(matchId, eventId, matchRevision, ReadVector2(reader));
                 case EventKind.GoblinToss:
                     return new GoblinTossEvent(matchId, eventId, matchRevision, reader.ReadUInt64(), reader.ReadUInt64(),
                         (GoblinTossStage)ReadEnum(reader, (byte)GoblinTossStage.Offered, (byte)GoblinTossStage.Cancelled));

@@ -211,8 +211,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Settle();
 
             Assert.AreEqual(ActionError.AbilityUnavailable, Use(Digger, AbilityIds.ShieldWall, 0).Error, "not its skill");
-            Assert.AreEqual(ActionError.AbilityUnavailable, Use(Other, AbilityIds.Vanish, 0).Error, "not in the match yet");
-            Assert.IsNull(_abilities.Read(Other), "nothing on the Sneak's HUD yet");
+            Assert.AreEqual(ActionError.AbilityUnavailable, Use(Other, AbilityIds.Vanish, 0).Error,
+                "refused where the match keeps no lasting effects");
+            Assert.AreEqual(3, _abilities.Read(Other).RemainingUses, "nothing was spent");
             Assert.AreEqual(ActionError.Unauthorized, _dispatcher.Dispatch(new CommandContext(MatchId, 2, Other, 1),
                 new UseAbilityCommand(MatchId, Digger, 1, ++_request, AbilityIds.DrillRush, 0, Facing.Right)).Value.Error,
                 "a player cannot use another goblin's skill");
@@ -352,7 +353,7 @@ namespace ScrappyGoblins.Tests.EditMode
             AbilityConfig a = AbilityConfig.Prototype;
             _abilities = new AbilityService(_context, _characters, _energy, _movement, _combat,
                 new AbilityConfig(a.Actives, a.DrillRush, a.HeavyBodyKnockbackScale, a.CollectorScrapRadius, treasureChance,
-                    a.HiddenTreasureScrap, a.ShieldWall, a.ScrapTurret), _terrain, _loot);
+                    a.HiddenTreasureScrap, a.ShieldWall, a.ScrapTurret, a.Vanish), _terrain, _loot);
             _dispatcher = new ActionDispatcher(_context, _movement, abilities: _abilities);
         }
 

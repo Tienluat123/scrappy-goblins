@@ -230,7 +230,7 @@ TBD effectParameters
 
 Passive không trực tiếp mất Energy; remainingUses chỉ áp dụng nơi có giới hạn. Chi phí/số lần và thông số hiệu ứng chưa duyệt vẫn Provisional.
 
-Tập con C# hiện tại là `AbilityConfig` trong `FirstPlayableGameData.Abilities`: danh sách `AbilityDefinition` của kỹ năng chủ động (`abilityId`, `displayName`, `energyCost`, `maxUsesPerMatch`) và mỗi kỹ năng một profile thay cho `effectId`/`effectParameters`. `DrillRushProfile` gồm tầm, tốc độ và bán kính đường hầm; `ShieldWallProfile` gồm Health, rộng, cao, khoảng đặt phía trước và số lượt đội; `ScrapTurretProfile` gồm Health, cạnh thân, tầm phóng, tầm bắn, khoảng cách giữa hai phát (ms), số phát mỗi lượt đội, số lượt đội và `ProjectileDefinition` của phát bắn (damage một phát). Hệ số bị động (Heavy Body, Magnetic Collector, Hidden Treasure) cũng nằm trong `AbilityConfig`. Kỹ năng của tướng không có trong danh sách thì Q bị từ chối `AbilityUnavailable`. `durationTeamTurns` nằm trong profile của kỹ năng tạo thực thể.
+Tập con C# hiện tại là `AbilityConfig` trong `FirstPlayableGameData.Abilities`: danh sách `AbilityDefinition` của kỹ năng chủ động (`abilityId`, `displayName`, `energyCost`, `maxUsesPerMatch`) và mỗi kỹ năng một profile thay cho `effectId`/`effectParameters`. `DrillRushProfile` gồm tầm, tốc độ và bán kính đường hầm; `ShieldWallProfile` gồm Health, rộng, cao, khoảng đặt phía trước và số lượt đội; `ScrapTurretProfile` gồm Health, cạnh thân, tầm phóng, tầm bắn, khoảng cách giữa hai phát (ms), số phát mỗi lượt đội, số lượt đội và `ProjectileDefinition` của phát bắn (damage một phát); `VanishProfile` gồm Health, rộng và cao của Decoy, còn thời hạn Vanish là luật (hết Act của lượt đội đối phương kế tiếp) nên không có trong profile. Hệ số bị động (Heavy Body, Magnetic Collector, Hidden Treasure) cũng nằm trong `AbilityConfig`. Kỹ năng của tướng không có trong danh sách thì Q bị từ chối `AbilityUnavailable`. `durationTeamTurns` nằm trong profile của kỹ năng tạo thực thể.
 
 ### ArenaDefinition
 
@@ -507,7 +507,7 @@ Gói nguyên liệu/giai đoạn lưu lúc nguồn xuất hiện; vũ khí rươ
 
 ```text
 EntityId effectId
-Mine | Glue | Wall | Turret kind
+Mine | Glue | Wall | Turret | Vanish | Decoy kind
 string definitionId
 EntityId ownerActorId
 Vector2Data position
@@ -516,7 +516,7 @@ TurnId expiresAfterTurnId
 int health
 ```
 
-Mìn, vùng keo, Shield Wall và Scrap Turret đang nằm trên bản đồ, cả hai đội đều thấy. Mìn và vùng keo có `definitionId` là `ProjectileDefinitionId`, thông số lấy từ `mine`/`zone` của projectile; tường và turret có `definitionId` là `AbilityId`, thông số lấy từ profile tương ứng trong `AbilityConfig`, `position` là tâm hộp. Chỉ mìn có thể chưa `armed`. `health` là Health còn lại của tường/turret (lớn hơn 0) và bằng 0 với mìn, vùng keo. Hiệu ứng bị gỡ sau Resolve của `expiresAfterTurnId`, trước Hand Over; mìn và vùng keo ở lại khi người đặt bị loại, còn tường và turret bị gỡ cùng chủ. Checkpoint offline và mọi bản đồng bộ đều mang danh sách đầy đủ; mìn chưa sẵn sàng khi khôi phục tính lại thời gian sẵn sàng từ đầu, turret khôi phục có lại số phát của lượt. Checkpoint giữ tên trường JSON `projectileDefinitionId` cho `definitionId` để bản lưu cũ vẫn đọc được.
+Mìn, vùng keo, Shield Wall và Scrap Turret đang nằm trên bản đồ, cả hai đội đều thấy. Mìn và vùng keo có `definitionId` là `ProjectileDefinitionId`, thông số lấy từ `mine`/`zone` của projectile; tường và turret có `definitionId` là `AbilityId`, thông số lấy từ profile tương ứng trong `AbilityConfig`, `position` là tâm hộp. Vanish và Decoy có `definitionId` là `vanish`/`decoy`; Vanish không có thân và `position` bằng 0, chỉ cho biết ai đang ẩn, còn `position` của Decoy là tâm hộp tại chỗ Sneak đứng lúc Vanish. Chỉ mìn có thể chưa `armed`. `health` là Health còn lại của tường/turret/Decoy (lớn hơn 0) và bằng 0 với mìn, vùng keo, Vanish. Hiệu ứng bị gỡ sau Resolve của `expiresAfterTurnId`, trước Hand Over, riêng Vanish và Decoy bị gỡ ngay khi Act của lượt đó kết thúc; mìn và vùng keo ở lại khi người đặt bị loại, còn tường, turret, Vanish và Decoy bị gỡ cùng chủ. Mục Vanish gửi cho cả hai đội vì nó không chứa vị trí; đội đối thủ chỉ biết goblin đang ẩn, điều vốn thấy được khi nó biến mất. Checkpoint offline và mọi bản đồng bộ đều mang danh sách đầy đủ; mìn chưa sẵn sàng khi khôi phục tính lại thời gian sẵn sàng từ đầu, turret khôi phục có lại số phát của lượt. Checkpoint giữ tên trường JSON `projectileDefinitionId` cho `definitionId` để bản lưu cũ vẫn đọc được.
 
 ### HazardState
 
@@ -670,7 +670,7 @@ Bản tổng hợp chỉ đọc của MOD-04.
 | `resolution` | `ResolutionState` |
 | Projectile | Danh sách projectile |
 | Loot | Danh sách loot |
-| Effects | `EffectState[]`: mìn, vùng keo, tường và turret |
+| Effects | `EffectState[]`: mìn, vùng keo, tường, turret, Vanish và Decoy |
 | Terrain | Các terrain revision |
 | `result` | `MatchResult?` |
 
@@ -699,7 +699,7 @@ MatchResult? result
 
 Readiness chỉ đúng sau baseline/scene/collider cần thiết. Event không thay baseline; dữ liệu thiếu không biến thành số 0. Visibility và chi tiết recipe/weapon/ability projection còn TBD tại Presentation. Không gửi toàn bộ Inventory đối thủ hoặc toàn bộ snapshot mỗi frame.
 
-Với phản hồi trúng Sneak đang Vanish, MOD-19 không chuyển nguyên payload DamageApplied cho đội đối thủ. Chỉ công bố điểm tác động cố định và định danh phản hồi để chống lặp; bỏ actorId/targetId ẩn, Health, số damage và mọi cập nhật vị trí theo thời gian. Đây là ngoại lệ phản hồi có chủ đích của Core Rules 4.5.4, không cho phép gửi state ẩn còn lại. Encoding của phản hồi giữ trạng thái Draft.
+Với phản hồi trúng Sneak đang Vanish, MOD-19 không chuyển nguyên payload DamageApplied cho đội đối thủ. Chỉ công bố điểm tác động cố định và định danh phản hồi để chống lặp; bỏ actorId/targetId ẩn, Health, số damage và mọi cập nhật vị trí theo thời gian. Đây là ngoại lệ phản hồi có chủ đích của Core Rules 4.5.4, không cho phép gửi state ẩn còn lại. Bản C# hiện tại: `GameStateReader.CanSee(viewer, actor)` chỉ trả false với goblin đối thủ đang Vanish, nên `ReadHudFor` bỏ nó khỏi `visibleCharacters`; `GameStateReader.ProjectEventFor(viewer, event)` bỏ `HealthChanged` của goblin ấy và đổi `DamageApplied` thành `HiddenHit` (`EventId` của damage, `impactPosition`) cho người xem cùng đội với `sourceActorId`, người khác không nhận gì.
 
 DamageApplied mang impactPosition do authority xác định: điểm va chạm cho đòn trực tiếp, điểm nhận tác động cho AoE hoặc tiếp đất. Phát sau khi owner xác nhận trừ máu, không phụ thuộc ProjectileExploded. MOD-19 dùng sourceActorId để xác định đội tấn công và lọc thành phản hồi ! chỉ gồm điểm tác động cố định cùng EventId; không gửi targetId, sourceActorId ẩn, Health hoặc số damage cho đối thủ. Điểm tác động không cập nhật theo di chuyển sau đó; không phát dấu ! cho bắn hụt hoặc damage bằng 0.
 
@@ -829,6 +829,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | HealthChanged | MOD-05 | EntityId actorId, int previous, int current | Sau thay đổi được xác nhận |
 | EnergyChanged | MOD-07 | EntityId actorId, EnergyAmount previous, EnergyAmount current | Sau thay đổi được xác nhận |
 | PlayerEliminated | MOD-05 | EntityId actorId | Tên chỉ goblin bị loại, không phải rời trận; naming cần review |
+| HiddenHit | MOD-19 lọc từ DamageApplied | Vector2Data impactPosition | Chỉ gửi cho đội gây đòn khi mục tiêu là goblin họ không được thấy (Vanish); cùng EventId với DamageApplied |
 | DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage, Vector2Data impactPosition, EntityId? sourceActorId | Owner Health là MOD-05/13/15 theo loại mục tiêu; sourceActorId là goblin gây đòn (turret dùng chủ), null cho tác động không thuộc goblin |
 | ProjectileSpawned | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Sau thay đổi được xác nhận |
 | ProjectileExploded | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Chỉ khi nổ thật, một lần/projectile |

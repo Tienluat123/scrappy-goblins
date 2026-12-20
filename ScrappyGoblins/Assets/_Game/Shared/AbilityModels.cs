@@ -109,6 +109,24 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>
+    /// Vanish and Decoy (4.6.3.3). Vanish lasts until the end of the next enemy team turn's Act (core-gameplay-rules
+    /// 4.5.4), a rule rather than a number; the Decoy left behind is a box the size of a goblin.
+    /// </summary>
+    public sealed class VanishProfile
+    {
+        public int DecoyHealth { get; }
+        public float DecoyWidth { get; }
+        public float DecoyHeight { get; }
+
+        public VanishProfile(int decoyHealth, float decoyWidth, float decoyHeight)
+        {
+            DecoyHealth = decoyHealth > 0 ? decoyHealth : throw new ArgumentOutOfRangeException(nameof(decoyHealth));
+            DecoyWidth = DataGuard.Positive(decoyWidth, nameof(decoyWidth));
+            DecoyHeight = DataGuard.Positive(decoyHeight, nameof(decoyHeight));
+        }
+    }
+
     /// <summary>Skill numbers of game-data-balance 4.6.3 (mostly proposals, kept as data so playtests can tune them).</summary>
     public sealed class AbilityConfig
     {
@@ -119,6 +137,7 @@ namespace ScrappyGoblins.Shared
         public DrillRushProfile DrillRush { get; }
         public ShieldWallProfile ShieldWall { get; }
         public ScrapTurretProfile ScrapTurret { get; }
+        public VanishProfile Vanish { get; }
         /// <summary>Heavy Body: the share of a combat push or pull the Bruiser still takes (25% less, 4.6.3.1).</summary>
         public float HeavyBodyKnockbackScale { get; }
         /// <summary>
@@ -131,14 +150,16 @@ namespace ScrappyGoblins.Shared
         public int HiddenTreasureScrap { get; }
 
         /// <summary>
-        /// Vanish joins with its effect. Shield Wall's Energy is paid when it is placed; taking it back is free (4.6.3).
-        /// The turret's body size and its shot's speed are not in the spec: placeholders for playtests.
+        /// Shield Wall's Energy is paid when it is placed; taking it back is free (4.6.3).
+        /// The turret's body size, its shot's speed and the Decoy's size (a goblin's collider) are not in the spec:
+        /// placeholders for playtests.
         /// </summary>
         public static AbilityConfig Prototype { get; } = new AbilityConfig(
             new[]
             {
                 new AbilityDefinition(AbilityIds.ShieldWall, "Shield Wall", new EnergyAmount(25), 3),
                 new AbilityDefinition(AbilityIds.ScrapTurret, "Scrap Turret", new EnergyAmount(40), 2),
+                new AbilityDefinition(AbilityIds.Vanish, "Vanish", new EnergyAmount(30), 3),
                 new AbilityDefinition(AbilityIds.DrillRush, "Drill Rush", new EnergyAmount(25), 3)
             },
             new DrillRushProfile(5f, 8f, 0.65f), 0.75f, 1.5f, 0.2f, 1,
@@ -146,11 +167,12 @@ namespace ScrappyGoblins.Shared
             new ScrapTurretProfile(30, 0.6f, 6f, 8f, 2000, 3, 4,
                 // Straight and quick, so the line of sight it was aimed along is the path it takes.
                 new ProjectileDefinition("scrap-turret-shot", new FloatRange(18, 18), 0, false, 700, 6,
-                    DamageApplication.Direct, 0, 0, 1, 0.08f)));
+                    DamageApplication.Direct, 0, 0, 1, 0.08f)),
+            new VanishProfile(1, 0.8f, 1.2f));
 
         public AbilityConfig(IEnumerable<AbilityDefinition> actives, DrillRushProfile drillRush,
             float heavyBodyKnockbackScale, float collectorScrapRadius, float hiddenTreasureChance, int hiddenTreasureScrap,
-            ShieldWallProfile shieldWall, ScrapTurretProfile scrapTurret)
+            ShieldWallProfile shieldWall, ScrapTurretProfile scrapTurret, VanishProfile vanish)
         {
             Actives = ContractGuard.Copy(actives);
             foreach (AbilityDefinition active in Actives)
@@ -161,6 +183,7 @@ namespace ScrappyGoblins.Shared
             DrillRush = drillRush ?? throw new ArgumentNullException(nameof(drillRush));
             ShieldWall = shieldWall ?? throw new ArgumentNullException(nameof(shieldWall));
             ScrapTurret = scrapTurret ?? throw new ArgumentNullException(nameof(scrapTurret));
+            Vanish = vanish ?? throw new ArgumentNullException(nameof(vanish));
             if (DataGuard.Positive(heavyBodyKnockbackScale, nameof(heavyBodyKnockbackScale)) > 1)
                 throw new ArgumentOutOfRangeException(nameof(heavyBodyKnockbackScale));
             HeavyBodyKnockbackScale = heavyBodyKnockbackScale;

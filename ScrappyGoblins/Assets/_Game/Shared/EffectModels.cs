@@ -12,12 +12,20 @@ namespace ScrappyGoblins.Shared
         /// <summary>A Bruiser's Shield Wall: a solid box that stops shots from both sides.</summary>
         Wall = 2,
         /// <summary>A Tinkerer's Scrap Turret: a solid box that shoots the nearest enemy in range.</summary>
-        Turret = 3
+        Turret = 3,
+        /// <summary>
+        /// A Sneak's Vanish: no body and no place (its position is always zero), only who is hidden and until when.
+        /// It ends at the end of the Act of turn <see cref="EffectState.ExpiresAfterTurnId"/>, not after its Resolve.
+        /// </summary>
+        Vanish = 4,
+        /// <summary>A Sneak's Decoy: a still copy where it vanished, which shots and blasts hit and turrets aim at.</summary>
+        Decoy = 5
     }
 
     /// <summary>
     /// One lasting effect entity or zone on the map (core-gameplay-rules 4.5.1): visible to both teams and gone after
-    /// the Resolve of team turn <see cref="ExpiresAfterTurnId"/>, before Hand Over. Its size and strength come from the
+    /// the Resolve of team turn <see cref="ExpiresAfterTurnId"/>, before Hand Over (a Vanish and its Decoy go at the end
+    /// of that turn's Act). Its size and strength come from the
     /// definition it names.
     /// </summary>
     public sealed class EffectState
@@ -31,17 +39,17 @@ namespace ScrappyGoblins.Shared
         /// </summary>
         public string DefinitionId { get; }
         /// <summary>
-        /// The goblin that placed or threw it. A mine or zone keeps lasting after that goblin is eliminated; a wall or
-        /// turret goes with it.
+        /// The goblin that placed or threw it. A mine or zone keeps lasting after that goblin is eliminated; a wall,
+        /// turret, Vanish or Decoy goes with it.
         /// </summary>
         public ulong OwnerActorId { get; }
-        /// <summary>A mine's centre, the zone's, or the centre of a wall's or turret's box.</summary>
+        /// <summary>A mine's centre, the zone's, or the centre of a wall's, turret's or Decoy's box; zero for a Vanish.</summary>
         public Vector2Data Position { get; }
         /// <summary>A mine that a goblin nearby would set off; always true for anything else.</summary>
         public bool Armed { get; }
         /// <summary>createdTurnId + team turns − 1 (game-data-balance 4.6.9).</summary>
         public uint ExpiresAfterTurnId { get; }
-        /// <summary>A wall's or turret's Health left; 0 for a mine or zone, which have none.</summary>
+        /// <summary>A wall's, turret's or Decoy's Health left; 0 for a mine, zone or Vanish, which have none.</summary>
         public int Health { get; }
 
         public EffectState(ulong effectId, EffectKind kind, string definitionId, ulong ownerActorId,
@@ -60,7 +68,10 @@ namespace ScrappyGoblins.Shared
                 : 0;
         }
 
-        /// <summary>Walls and turrets take damage and go when it runs out; mines and zones do not.</summary>
-        public static bool HasHealth(EffectKind kind) => kind == EffectKind.Wall || kind == EffectKind.Turret;
+        /// <summary>Walls, turrets and Decoys take damage and go when it runs out; mines, zones and Vanish do not.</summary>
+        public static bool HasHealth(EffectKind kind) => kind == EffectKind.Wall || kind == EffectKind.Turret || kind == EffectKind.Decoy;
+
+        /// <summary>A wall, turret, Vanish or Decoy is a skill's and goes with its owner; mines and zones stay.</summary>
+        public static bool GoesWithOwner(EffectKind kind) => kind != EffectKind.Mine && kind != EffectKind.Glue;
     }
 }

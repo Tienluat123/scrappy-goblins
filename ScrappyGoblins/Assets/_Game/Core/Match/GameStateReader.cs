@@ -16,8 +16,9 @@ namespace ScrappyGoblins.Core.Match
 {
     /// <summary>
     /// MOD-04 for the local authority: copies of the owners' current state, never a second mutable source.
-    /// The HUD view is scoped to one viewer goblin (its own Energy, inventory, weapon, charge and skill); online clients read
-    /// MOD-19's filtered replica instead.
+    /// The HUD view is scoped to one viewer goblin (its own Energy, inventory, weapon, charge and skill, and no enemy
+    /// goblin while it is vanished); online clients read MOD-19's filtered replica instead. The full snapshot
+    /// (<see cref="Read"/>) is for the authority, which filters it per recipient with <see cref="CanSee"/>.
     /// </summary>
     public sealed class GameStateReader : IGameStateReader
     {
@@ -81,11 +82,58 @@ namespace ScrappyGoblins.Core.Match
             WaterLevelState waterLevel = _waterLevel != null ? _waterLevel.Current : WaterLevelState.Inactive;
             return OperationResult<MatchReadModel>.Success(new MatchReadModel(_gameplay.Events.Revision, serverTick,
                 _match.Status != MatchStatus.Waiting, _match.ReadMatch(), _match.Turn.Read(), _match.Players,
-                ForEachActor(_characters.Read), viewer ? new[] { _energy.Read(viewerActorId) } : null,
+                Visible(viewerActorId), viewer ? new[] { _energy.Read(viewerActorId) } : null,
                 viewer && _inventory != null ? _inventory.Read(viewerActorId) : null,
                 viewer ? _weapons.ReadSelection(viewerActorId) : (WeaponSelectionState?)null,
                 viewer ? _weapons.ReadCharge(viewerActorId) : null, _match.Wind, _match.Resolution, _match.Result,
                 viewer ? _abilities?.Read(viewerActorId) : null, waterLevel));
+        }
+
+        /// <summary>
+        /// False only for an enemy's vanished goblin (core-gameplay-rules 4.5.4): its owner and teammates still see it,
+        /// a spectator does not.
+        /// </summary>
+        public bool CanSee(ulong viewerActorId, ulong actorId)
+        {
+            if (_effects == null || !_effects.IsVanished(actorId)) return true;
+            TeamId? viewer = TeamOf(viewerActorId);
+            return viewer.HasValue && viewer == TeamOf(actorId);
+        }
+
+        /// <summary>
+        /// The event as <paramref name="viewerActorId"/> may receive it, or null when it may not. A hidden goblin's
+        /// Health changes are withheld; damage to it reaches the attacking team only as a <see cref="HiddenHitEvent"/>
+        /// at the impact point (4.5.4), and no one else.
+        /// </summary>
+        public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value)
+        {
+            switch (value)
+            {
+                case HealthChangedEvent health when !CanSee(viewerActorId, health.ActorId):
+                    return null;
+                case DamageAppliedEvent damage when !CanSee(viewerActorId, damage.TargetId):
+                    TeamId? viewer = TeamOf(viewerActorId);
+                    return viewer.HasValue && damage.SourceActorId.HasValue && viewer == TeamOf(damage.SourceActorId.Value)
+                        ? new HiddenHitEvent(damage.MatchId, damage.EventId, damage.MatchRevision, damage.ImpactPosition)
+                        : null;
+                default:
+                    return value;
+            }
+        }
+
+        private List<CharacterState> Visible(ulong viewerActorId)
+        {
+            var values = new List<CharacterState>(_match.Players.Count);
+            foreach (PlayerState player in _match.Players)
+                if (CanSee(viewerActorId, player.ActorId)) values.Add(_characters.Read(player.ActorId));
+            return values;
+        }
+
+        private TeamId? TeamOf(ulong actorId)
+        {
+            foreach (PlayerState player in _match.Players)
+                if (player.ActorId == actorId) return player.TeamId;
+            return null;
         }
 
         private List<T> ForEachActor<T>(Func<ulong, T> read)

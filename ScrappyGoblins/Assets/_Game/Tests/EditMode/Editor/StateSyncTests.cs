@@ -585,6 +585,8 @@ namespace ScrappyGoblins.Tests.EditMode
                     null, Wind, null, Result));
             }
 
+            public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value) => value;
+
             public bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline)
             {
                 baseline = null;

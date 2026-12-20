@@ -39,6 +39,9 @@ namespace ScrappyGoblins.Bootstrap
 
         public OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId) => _reader.ReadHudFor(viewerActorId, ServerTick);
 
+        public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value)
+            => _reader.ProjectEventFor(viewerActorId, value);
+
         public bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline)
         {
             baseline = null;

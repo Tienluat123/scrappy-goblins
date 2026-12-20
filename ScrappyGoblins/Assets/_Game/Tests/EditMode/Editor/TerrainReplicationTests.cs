@@ -343,6 +343,7 @@ namespace ScrappyGoblins.Tests.EditMode
             public ulong ServerTick { get; private set; } = 1;
             public IGameplayEventSource Events => _context.Events;
             public IReadOnlyList<string> TerrainIds => new[] { _terrain.TerrainId };
+            public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value) => value;
 
             public TerrainSyncSource(GameplayContext context, TerrainService terrain, WaterLevelService water)
             {

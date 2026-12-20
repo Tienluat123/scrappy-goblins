@@ -150,6 +150,14 @@ namespace ScrappyGoblins.Online.Networking
 
                 foreach (Recipient recipient in _recipients.Values)
                 {
+                    // Visibility (Vanish) first: what this recipient may not see is withheld or reduced to a hit marker.
+                    ConfirmedGameplayEvent projected = _source.ProjectEventFor(recipient.ActorId, value);
+                    if (projected == null) continue;
+                    if (projected is HiddenHitEvent)
+                    {
+                        recipient.BufferEvent(projected);
+                        continue;
+                    }
                     if (value is EnergyChangedEvent energyEvent && energyEvent.ActorId != recipient.ActorId) continue;
                     // Like the inventory itself (N3), its change notices go to the owner only.
                     if (value is InventoryChangedEvent inventoryEvent && inventoryEvent.ActorId != recipient.ActorId) continue;

@@ -17,6 +17,8 @@ namespace ScrappyGoblins.Presentation.VFX
         private const int BurstSlots = 4;
         private const float LabelSeconds = 0.9f;
         private const float LabelSpeed = 1.2f;
+        // The "!" for a hit on a vanished goblin stands still at the impact point for 0.5 s (4.6.3.3).
+        private const float HiddenHitSeconds = 0.5f;
         private static readonly Color LabelColor = new Color(1f, 0.25f, 0.2f, 1f);
         // Loot lines stay longer and rise slower than damage: there is more to read.
         private const float RewardSeconds = 2f;
@@ -95,6 +97,7 @@ namespace ScrappyGoblins.Presentation.VFX
                     ShowLabel(at + Vector3.up * 0.4f, cue.Text, LabelColor, LabelSeconds, LabelSpeed);
                     break;
                 case FeedbackKind.Opened: Burst(at, cue.Degrees); break;
+                case FeedbackKind.HiddenHit: ShowLabel(at, cue.Text, LabelColor, HiddenHitSeconds, 0); break;
                 case FeedbackKind.Hazard:
                     if (cue.Strike == EnvironmentStrikeKind.Meteor) Play(VfxId.ExplosionLarge, at, 0, MeteorScale);
                     else if (cue.Strike == EnvironmentStrikeKind.Wind || cue.Strike == EnvironmentStrikeKind.Water)
