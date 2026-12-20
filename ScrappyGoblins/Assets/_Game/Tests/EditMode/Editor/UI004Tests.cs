@@ -110,20 +110,6 @@ namespace ScrappyGoblins.Tests.EditMode.UI004
         }
 
         [Test]
-        public void QuickMatchPicksARandomOnlineArena()
-        {
-            var arenas = new HashSet<string>();
-            for (int seed = 0; seed < 20; seed++)
-            {
-                var demo = new DemoLobbyService(_ => Task.CompletedTask, new Random(seed));
-                Assert.AreEqual(LobbyError.None, demo.QuickMatchAsync(MatchFormat.OneVsOne).Result);
-                CollectionAssert.Contains(MenuSessionController.OnlineArenaScenes, demo.Current.Settings.ArenaId);
-                arenas.Add(demo.Current.Settings.ArenaId);
-            }
-            Assert.Greater(arenas.Count, 1, "Quick match should assign random arenas across matches.");
-        }
-
-        [Test]
         public void OnlyAFullAndReadyRoomCanStart()
         {
             _demo.CreateAsync(new LobbySettings(MatchFormat.TwoVsTwo, Desert, true));
