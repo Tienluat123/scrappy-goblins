@@ -571,7 +571,16 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.IsNotNull(so.FindProperty("_view").objectReferenceValue);
                 Assert.IsNotNull(so.FindProperty("_goblinPrefab").objectReferenceValue);
                 Assert.IsNotNull(so.FindProperty("_projectilePrefab").objectReferenceValue);
-                Assert.AreEqual(2, so.FindProperty("_weaponProjectiles").arraySize);
+                SerializedProperty weaponProjectiles = so.FindProperty("_weaponProjectiles");
+                var drawn = new List<string>();
+                for (int i = 0; i < weaponProjectiles.arraySize; i++)
+                {
+                    var body = weaponProjectiles.GetArrayElementAtIndex(i).objectReferenceValue as ProjectileBody;
+                    Assert.IsNotNull(body, $"_weaponProjectiles[{i}] is empty.");
+                    drawn.Add(body.ProjectileDefinitionId);
+                }
+                CollectionAssert.AllItemsAreUnique(drawn);
+                CollectionAssert.IsSubsetOf(new[] { "slingshot-projectile", "scrap-bomb-projectile", "scrap-turret-shot" }, drawn);
                 Assert.AreEqual(4, so.FindProperty("_spawnPoints").arraySize);
                 Assert.IsNotNull(so.FindProperty("_characters").objectReferenceValue);
                 Assert.IsNotNull(so.FindProperty("_camera").objectReferenceValue);

@@ -122,8 +122,10 @@ namespace ScrappyGoblins.Bootstrap
                 root._loot = new LootViewPresenter(loot.transform, lootLibrary, data.Loot.InteractionRange);
                 var mapEffects = new GameObject("Mines and Glue");
                 mapEffects.transform.SetParent(root.transform, false);
-                root._mapEffects = new EffectViewPresenter(mapEffects.transform, lootLibrary, data.Weapons, data.Projectiles,
-                    data.Abilities);
+                var effectLibrary = Resources.Load<EffectLibrary>(EffectLibrary.ResourcePath);
+                if (effectLibrary == null) throw new InvalidOperationException("Missing Resources/" + EffectLibrary.ResourcePath + ".asset.");
+                root._mapEffects = new EffectViewPresenter(mapEffects.transform, lootLibrary, effectLibrary, data.Weapons,
+                    data.Projectiles, data.Abilities);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId, root.Items.TitleOf); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
