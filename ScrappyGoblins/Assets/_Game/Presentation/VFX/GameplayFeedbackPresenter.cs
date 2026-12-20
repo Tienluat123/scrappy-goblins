@@ -41,7 +41,9 @@ namespace ScrappyGoblins.Presentation.VFX
         private const float TrailSpacing = 0.6f;
         private const float SameSpot = 0.05f;
         private static readonly string[] DamageTexts = new string[256];
-        private readonly HashSet<ulong> _played = new HashSet<ulong>();
+        // Sized for a whole match's cues, so recording one does not grow the set mid-match (VFX-001).
+        private const int PlayedCapacity = 4096;
+        private readonly HashSet<ulong> _played = new HashSet<ulong>(PlayedCapacity);
         private readonly Dictionary<ulong, LootState> _loot = new Dictionary<ulong, LootState>(); // As last drawn: a crate is gone from the state once opened.
         private readonly Dictionary<ulong, Flight> _flights = new Dictionary<ulong, Flight>(); // Kept all match: an explosion may be announced after its projectile left the state.
         private Vector2Data? _lastExplosion;
