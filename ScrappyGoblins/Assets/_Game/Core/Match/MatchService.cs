@@ -220,8 +220,10 @@ namespace ScrappyGoblins.Core.Match
                 SyncEliminated();
                 // Materials are taken on contact in any phase, in or out of the goblin's turn (4.4.4).
                 bool lootMoved = _loot != null && _loot.Tick(new AuthorityContext(_gameplay.MatchId, $"loot-{_turn.TurnId}"));
-                // Mines go off when a goblin comes near in any phase, in or out of its owner's turn (4.6.5.2).
-                bool effectsChanged = _effects != null && _effects.Tick(new AuthorityContext(_gameplay.MatchId, $"effects-{_turn.TurnId}"));
+                // Mines go off when a goblin comes near in any phase, in or out of its owner's turn (4.6.5.2);
+                // turrets shoot in either team's Act, never in Resolve (4.5.3).
+                bool effectsChanged = _effects != null && _effects.Tick(new AuthorityContext(_gameplay.MatchId, $"effects-{_turn.TurnId}"),
+                    _turn.Phase == TurnPhase.ActTogether);
                 if (_turn.Phase == TurnPhase.ActTogether)
                 {
                     if (_gameplay.Clock.NowMs >= _turn.ActionDeadlineMs) CloseAct(atDeadline: true);

@@ -348,7 +348,8 @@ namespace ScrappyGoblins.Online.Persistence
                 if (dto.effects == null) return false;
                 foreach (EffectDto e in dto.effects)
                     if (e == null || !Enum.IsDefined(typeof(EffectKind), e.kind) || !IsFinite(e.x) || !IsFinite(e.y)
-                        || string.IsNullOrWhiteSpace(e.projectileDefinitionId)) return false;
+                        || string.IsNullOrWhiteSpace(e.projectileDefinitionId)
+                        || (EffectState.HasHealth((EffectKind)e.kind) ? e.health <= 0 : e.health != 0)) return false;
             }
 
             return true;
@@ -488,7 +489,7 @@ namespace ScrappyGoblins.Online.Persistence
             var effects = new List<EffectState>(saved.Count);
             foreach (EffectDto e in saved)
                 effects.Add(new EffectState(e.effectId, (EffectKind)e.kind, e.projectileDefinitionId, e.ownerActorId,
-                    new Vector2Data(e.x, e.y), e.armed, e.expiresAfterTurnId));
+                    new Vector2Data(e.x, e.y), e.armed, e.expiresAfterTurnId, e.health));
             return effects;
         }
 
@@ -498,9 +499,9 @@ namespace ScrappyGoblins.Online.Persistence
             foreach (EffectState e in effects)
                 saved.Add(new EffectDto
                 {
-                    effectId = e.EffectId, kind = (int)e.Kind, projectileDefinitionId = e.ProjectileDefinitionId,
+                    effectId = e.EffectId, kind = (int)e.Kind, projectileDefinitionId = e.DefinitionId,
                     ownerActorId = e.OwnerActorId, x = e.Position.X, y = e.Position.Y, armed = e.Armed,
-                    expiresAfterTurnId = e.ExpiresAfterTurnId
+                    expiresAfterTurnId = e.ExpiresAfterTurnId, health = e.Health
                 });
             return saved;
         }
@@ -711,12 +712,15 @@ namespace ScrappyGoblins.Online.Persistence
         {
             public ulong effectId;
             public int kind;
+            // EffectState.DefinitionId: a wall's or turret's skill ID too. The name is kept so older saves still load.
             public string projectileDefinitionId;
             public ulong ownerActorId;
             public float x;
             public float y;
             public bool armed;
             public uint expiresAfterTurnId;
+            // A wall's or turret's Health; 0 for a mine or zone (and in saves from before walls and turrets).
+            public int health;
         }
 
         [Serializable]

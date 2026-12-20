@@ -207,12 +207,12 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             Build();
             Goblin(Digger, DiggerHero, new Vector2(-4, 0.61f));
-            Goblin(Other, Bruiser, new Vector2(2, 0.61f));
+            Goblin(Other, Sneak, new Vector2(2, 0.61f));
             Settle();
 
-            Assert.AreEqual(ActionError.AbilityUnavailable, Use(Digger, AbilityIds.Vanish, 0).Error, "not its skill");
-            Assert.AreEqual(ActionError.AbilityUnavailable, Use(Other, AbilityIds.ShieldWall, 0).Error, "not in the match yet");
-            Assert.IsNull(_abilities.Read(Other), "nothing on the Bruiser's HUD yet");
+            Assert.AreEqual(ActionError.AbilityUnavailable, Use(Digger, AbilityIds.ShieldWall, 0).Error, "not its skill");
+            Assert.AreEqual(ActionError.AbilityUnavailable, Use(Other, AbilityIds.Vanish, 0).Error, "not in the match yet");
+            Assert.IsNull(_abilities.Read(Other), "nothing on the Sneak's HUD yet");
             Assert.AreEqual(ActionError.Unauthorized, _dispatcher.Dispatch(new CommandContext(MatchId, 2, Other, 1),
                 new UseAbilityCommand(MatchId, Digger, 1, ++_request, AbilityIds.DrillRush, 0, Facing.Right)).Value.Error,
                 "a player cannot use another goblin's skill");
@@ -337,6 +337,8 @@ namespace ScrappyGoblins.Tests.EditMode
             = new CharacterDefinition(FirstPlayableIds.Bruiser, 120, AbilityIds.ShieldWall, AbilityIds.HeavyBody);
         private static readonly CharacterDefinition Tinkerer
             = new CharacterDefinition(FirstPlayableIds.Tinkerer, 100, AbilityIds.ScrapTurret, AbilityIds.MagneticCollector);
+        private static readonly CharacterDefinition Sneak
+            = new CharacterDefinition(FirstPlayableIds.Sneak, 90, AbilityIds.Vanish, AbilityIds.Decoy);
 
         /// <summary>Loot whose map points hold one unit of <paramref name="pointMaterial"/>, then the skills.</summary>
         private void Build(string pointMaterial = MaterialIds.MetalScrap, float treasureChance = 0.2f)
@@ -350,7 +352,7 @@ namespace ScrappyGoblins.Tests.EditMode
             AbilityConfig a = AbilityConfig.Prototype;
             _abilities = new AbilityService(_context, _characters, _energy, _movement, _combat,
                 new AbilityConfig(a.Actives, a.DrillRush, a.HeavyBodyKnockbackScale, a.CollectorScrapRadius, treasureChance,
-                    a.HiddenTreasureScrap), _terrain, _loot);
+                    a.HiddenTreasureScrap, a.ShieldWall, a.ScrapTurret), _terrain, _loot);
             _dispatcher = new ActionDispatcher(_context, _movement, abilities: _abilities);
         }
 

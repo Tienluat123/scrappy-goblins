@@ -86,13 +86,13 @@ namespace ScrappyGoblins.Bootstrap
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain, _loot);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles, Terrain);
-                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles);
+                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles, data.Abilities);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics, _loot)
                     : null;
                 var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles, dig, combat, _effects);
-                var abilities = new AbilityService(gameplay, characters, energy, movement, combat, data.Abilities, Terrain, _loot);
+                var abilities = new AbilityService(gameplay, characters, energy, movement, combat, data.Abilities, Terrain, _loot, _effects);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)

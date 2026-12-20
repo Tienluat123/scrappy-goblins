@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
@@ -23,6 +24,10 @@ namespace ScrappyGoblins.Gameplay.Abilities
     /// <item>Drill Rush: from the ground, the Digger dashes along the aim, drilling a tunnel ahead of it, until it has
     /// gone its range, meets indestructible ground or another goblin, or may no longer act. It does no damage and
     /// charges no Movement Energy; when it stops, the goblin falls as usual.</item>
+    /// <item>Shield Wall: a wall stands ahead of the Bruiser on the ground, through the Effects. Q while it stands takes
+    /// it back instead, for no Energy and no use, even with no placement left (4.5.2).</item>
+    /// <item>Scrap Turret: a turret lands where the aim first meets the ground within its deploy range, through the
+    /// Effects; one at a time (4.5.3).</item>
     /// </list>
     /// </summary>
     public sealed class AbilityService
@@ -39,14 +44,16 @@ namespace ScrappyGoblins.Gameplay.Abilities
         private readonly CombatService _combat;
         private readonly TerrainService _terrain;
         private readonly LootService _loot;
+        private readonly EffectService _effects;
         private readonly AbilityConfig _config;
         private readonly Dictionary<ulong, Entry> _actors = new Dictionary<ulong, Entry>();
 
         /// <param name="terrain">Null in an arena without terrain: Drill Rush then only dashes.</param>
         /// <param name="loot">Null where the match has no loot: Magnetic Collector and Hidden Treasure do nothing.</param>
+        /// <param name="effects">Null where the match keeps no lasting effects: Shield Wall and Scrap Turret are refused.</param>
         public AbilityService(GameplayContext context, CharacterService characters, EnergyService energy,
             MovementService movement, CombatService combat, AbilityConfig config, TerrainService terrain = null,
-            LootService loot = null)
+            LootService loot = null, EffectService effects = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -56,6 +63,7 @@ namespace ScrappyGoblins.Gameplay.Abilities
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _terrain = terrain;
             _loot = loot;
+            _effects = effects;
         }
 
         /// <summary>
@@ -120,9 +128,12 @@ namespace ScrappyGoblins.Gameplay.Abilities
                 return allowed.Status == OperationStatus.Rejected && allowed.Error.HasValue
                     ? OperationResult<AbilityState>.Rejected(allowed.Error.Value)
                     : OperationResult<AbilityState>.Faulted(allowed.Failure ?? new InternalFailure("authorization-uninitialized"));
+            // Taking a standing wall back needs neither a use left nor Energy (4.6.3.1); nothing is refunded.
+            if (active.AbilityId == AbilityIds.ShieldWall && _effects != null && _effects.TakeBackWall(command.ActorId))
+                return OperationResult<AbilityState>.Success(Read(command.ActorId));
             if (entry.Spent >= active.MaxUsesPerMatch)
                 return OperationResult<AbilityState>.Rejected(ActionError.AbilityUnavailable);
-            ActionError? error = CheckEffect(command);
+            ActionError? error = CheckEffect(command, out Vector2 spot);
             if (error.HasValue) return OperationResult<AbilityState>.Rejected(error.Value);
             EnergyChange spend = EnergyChange.Spend(command.ActorId, active.EnergyCost);
             error = _energy.Validate(spend);
@@ -130,29 +141,41 @@ namespace ScrappyGoblins.Gameplay.Abilities
 
             _energy.Commit(spend);
             entry.Spent++;
-            StartEffect(caller, command);
+            StartEffect(caller, command, spot);
             return OperationResult<AbilityState>.Success(Read(command.ActorId));
         }
 
-        private ActionError? CheckEffect(UseAbilityCommand command)
+        /// <param name="spot">Where a wall or turret would stand; unused by other skills.</param>
+        private ActionError? CheckEffect(UseAbilityCommand command, out Vector2 spot)
         {
+            spot = default;
             switch (command.AbilityId)
             {
                 case AbilityIds.DrillRush:
                     if (!Aim.InRange(command.AimDegrees, DrillAim)) return ActionError.InvalidArgument;
                     // Only from the ground, and not again while it still dashes (4.5.5).
                     return _movement.CanDash(command.ActorId) ? (ActionError?)null : ActionError.ActionNotAllowed;
+                case AbilityIds.ShieldWall when _effects != null:
+                    return _effects.FindWallSpot(command.ActorId, command.Facing, out spot);
+                case AbilityIds.ScrapTurret when _effects != null:
+                    return _effects.FindTurretSpot(command.ActorId, command.AimDegrees, command.Facing, out spot);
                 default:
                     return ActionError.AbilityUnavailable;
             }
         }
 
-        private void StartEffect(CommandContext caller, UseAbilityCommand command)
+        private void StartEffect(CommandContext caller, UseAbilityCommand command, Vector2 spot)
         {
             switch (command.AbilityId)
             {
                 case AbilityIds.DrillRush:
                     StartDrillRush(caller, command);
+                    break;
+                case AbilityIds.ShieldWall:
+                    _effects.Build(EffectKind.Wall, command.ActorId, spot);
+                    break;
+                case AbilityIds.ScrapTurret:
+                    _effects.Build(EffectKind.Turret, command.ActorId, spot);
                     break;
             }
         }

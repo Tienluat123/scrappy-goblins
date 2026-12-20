@@ -7,9 +7,10 @@ using UnityEngine;
 namespace ScrappyGoblins.Presentation.Effects
 {
     /// <summary>
-    /// Draws the mines and glue zones of the current state, offline and online alike, for both teams (4.6.5.2):
-    /// a mine as its weapon's picture, dim until armed, with a faint disc where a goblin would set it off; a glue zone
-    /// as a translucent disc of its radius. Placeholder looks until final art. Presentation only.
+    /// Draws the lasting effects of the current state, offline and online alike, for both teams (4.6.5.2, 4.5.2,
+    /// 4.5.3): a mine as its weapon's picture, dim until armed, with a faint disc where a goblin would set it off; a
+    /// glue zone as a translucent disc of its radius; a wall or turret as a box of its size that darkens as it loses
+    /// Health. Placeholder looks until final art. Presentation only.
     /// </summary>
     public sealed class EffectViewPresenter : IDisposable
     {
@@ -19,21 +20,27 @@ namespace ScrappyGoblins.Presentation.Effects
         private static readonly Color UnarmedTint = new Color(0.55f, 0.55f, 0.55f, 1f);
         private static readonly Color TriggerColor = new Color(1f, 0.25f, 0.15f, 0.12f);
         private static readonly Color GlueColor = new Color(0.85f, 0.8f, 0.2f, 0.4f);
+        private static readonly Color WallColor = new Color(0.55f, 0.65f, 0.8f, 1f);
+        private static readonly Color TurretColor = new Color(0.85f, 0.5f, 0.2f, 1f);
+        private static readonly Color BrokenColor = new Color(0.25f, 0.22f, 0.2f, 1f);
 
         private readonly Transform _parent;
         private readonly LootLibrary _library;
+        private readonly AbilityConfig _abilities;
         private readonly Dictionary<string, ProjectileDefinition> _projectiles = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _placedBy = new Dictionary<string, string>(StringComparer.Ordinal);
         private readonly Dictionary<ulong, View> _views = new Dictionary<ulong, View>();
         private readonly HashSet<ulong> _listed = new HashSet<ulong>();
         private readonly List<ulong> _gone = new List<ulong>();
         private Sprite _disc;
+        private Sprite _box;
 
         public EffectViewPresenter(Transform parent, LootLibrary library, IEnumerable<WeaponDefinition> weapons,
-            IEnumerable<ProjectileDefinition> projectiles)
+            IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities)
         {
             _parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent));
             _library = library != null ? library : throw new ArgumentNullException(nameof(library));
+            _abilities = abilities ?? throw new ArgumentNullException(nameof(abilities));
             foreach (ProjectileDefinition projectile in projectiles ?? throw new ArgumentNullException(nameof(projectiles)))
                 _projectiles[projectile.ProjectileDefinitionId] = projectile;
             foreach (WeaponDefinition weapon in weapons ?? throw new ArgumentNullException(nameof(weapons)))
@@ -48,7 +55,20 @@ namespace ScrappyGoblins.Presentation.Effects
             _listed.Clear();
             foreach (EffectState effect in snapshot.Effects)
             {
-                if (!_projectiles.TryGetValue(effect.ProjectileDefinitionId, out ProjectileDefinition definition)) continue;
+                if (EffectState.HasHealth(effect.Kind))
+                {
+                    _listed.Add(effect.EffectId);
+                    if (!_views.TryGetValue(effect.EffectId, out View box))
+                    {
+                        box = CreateBox(effect);
+                        _views.Add(effect.EffectId, box);
+                    }
+                    bool wall = effect.Kind == EffectKind.Wall;
+                    int most = wall ? _abilities.ShieldWall.Health : _abilities.ScrapTurret.Health;
+                    box.Picture.color = Color.Lerp(BrokenColor, wall ? WallColor : TurretColor, (float)effect.Health / most);
+                    continue;
+                }
+                if (!_projectiles.TryGetValue(effect.DefinitionId, out ProjectileDefinition definition)) continue;
                 _listed.Add(effect.EffectId);
                 if (!_views.TryGetValue(effect.EffectId, out View view))
                 {
@@ -77,6 +97,38 @@ namespace ScrappyGoblins.Presentation.Effects
                 Destroy(_disc);
             }
             _disc = null;
+            if (_box != null)
+            {
+                Destroy(_box.texture);
+                Destroy(_box);
+            }
+            _box = null;
+        }
+
+        private View CreateBox(EffectState effect)
+        {
+            var root = new GameObject($"{effect.Kind} {effect.EffectId}");
+            root.transform.SetParent(_parent, false);
+            root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
+            var go = new GameObject("Picture");
+            go.transform.SetParent(root.transform, false);
+            go.transform.localScale = effect.Kind == EffectKind.Wall
+                ? new Vector3(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height, 1)
+                : Vector3.one * _abilities.ScrapTurret.Size;
+            var picture = go.AddComponent<SpriteRenderer>();
+            picture.sprite = _box ??= CreateBox();
+            picture.sortingLayerName = SortingLayer;
+            picture.sortingOrder = 10;
+            return new View(root, null, picture);
+        }
+
+        /// <summary>A white square one unit across.</summary>
+        private static Sprite CreateBox()
+        {
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            texture.SetPixel(0, 0, Color.white);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1);
         }
 
         private View Create(EffectState effect, ProjectileDefinition definition)
@@ -95,7 +147,7 @@ namespace ScrappyGoblins.Presentation.Effects
                 picture = go.AddComponent<SpriteRenderer>();
                 picture.sortingLayerName = SortingLayer;
                 picture.sortingOrder = 10;
-                picture.sprite = _library.PictureOf(_placedBy.TryGetValue(effect.ProjectileDefinitionId, out string weaponId) ? weaponId : null);
+                picture.sprite = _library.PictureOf(_placedBy.TryGetValue(effect.DefinitionId, out string weaponId) ? weaponId : null);
                 if (picture.sprite != null && picture.sprite.bounds.size.y > 0)
                     go.transform.localScale = Vector3.one * (MineSize / picture.sprite.bounds.size.y);
             }

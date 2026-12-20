@@ -54,6 +54,61 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>Shield Wall (4.6.3.1): a fixed wall in front of the Bruiser that blocks shots from both sides.</summary>
+    public sealed class ShieldWallProfile
+    {
+        public int Health { get; }
+        public float Width { get; }
+        public float Height { get; }
+        /// <summary>From the goblin's centre to the wall's, along its facing.</summary>
+        public float PlaceDistance { get; }
+        /// <summary>Team turns it stands, counting the one it was placed in.</summary>
+        public int TeamTurns { get; }
+
+        public ShieldWallProfile(int health, float width, float height, float placeDistance, int teamTurns)
+        {
+            Health = health > 0 ? health : throw new ArgumentOutOfRangeException(nameof(health));
+            Width = DataGuard.Positive(width, nameof(width));
+            Height = DataGuard.Positive(height, nameof(height));
+            PlaceDistance = DataGuard.Positive(placeDistance, nameof(placeDistance));
+            TeamTurns = teamTurns > 0 ? teamTurns : throw new ArgumentOutOfRangeException(nameof(teamTurns));
+        }
+    }
+
+    /// <summary>
+    /// Scrap Turret (4.6.3.2): a square turret launched along the aim onto the ground, which shoots the nearest enemy in
+    /// range during either team's Act.
+    /// </summary>
+    public sealed class ScrapTurretProfile
+    {
+        public int Health { get; }
+        /// <summary>Side of its square body.</summary>
+        public float Size { get; }
+        /// <summary>Furthest from the goblin's centre that it can land.</summary>
+        public float DeployRange { get; }
+        /// <summary>Reach of its shots, from its centre to the nearest point of a target's collider.</summary>
+        public float Range { get; }
+        public int ShotIntervalMs { get; }
+        public int ShotsPerTurn { get; }
+        /// <summary>Team turns it stands, counting the one it was launched in.</summary>
+        public int TeamTurns { get; }
+        /// <summary>What it shoots: its damage is the damage of one shot.</summary>
+        public ProjectileDefinition Shot { get; }
+
+        public ScrapTurretProfile(int health, float size, float deployRange, float range, int shotIntervalMs,
+            int shotsPerTurn, int teamTurns, ProjectileDefinition shot)
+        {
+            Health = health > 0 ? health : throw new ArgumentOutOfRangeException(nameof(health));
+            Size = DataGuard.Positive(size, nameof(size));
+            DeployRange = DataGuard.Positive(deployRange, nameof(deployRange));
+            Range = DataGuard.Positive(range, nameof(range));
+            ShotIntervalMs = shotIntervalMs >= 0 ? shotIntervalMs : throw new ArgumentOutOfRangeException(nameof(shotIntervalMs));
+            ShotsPerTurn = shotsPerTurn > 0 ? shotsPerTurn : throw new ArgumentOutOfRangeException(nameof(shotsPerTurn));
+            TeamTurns = teamTurns > 0 ? teamTurns : throw new ArgumentOutOfRangeException(nameof(teamTurns));
+            Shot = shot ?? throw new ArgumentNullException(nameof(shot));
+        }
+    }
+
     /// <summary>Skill numbers of game-data-balance 4.6.3 (mostly proposals, kept as data so playtests can tune them).</summary>
     public sealed class AbilityConfig
     {
@@ -62,6 +117,8 @@ namespace ScrappyGoblins.Shared
         /// <summary>The active skills the match can use. A hero whose skill is missing here has no Q yet.</summary>
         public IReadOnlyList<AbilityDefinition> Actives { get; }
         public DrillRushProfile DrillRush { get; }
+        public ShieldWallProfile ShieldWall { get; }
+        public ScrapTurretProfile ScrapTurret { get; }
         /// <summary>Heavy Body: the share of a combat push or pull the Bruiser still takes (25% less, 4.6.3.1).</summary>
         public float HeavyBodyKnockbackScale { get; }
         /// <summary>
@@ -74,14 +131,26 @@ namespace ScrappyGoblins.Shared
         public int HiddenTreasureScrap { get; }
 
         /// <summary>
-        /// Drill Rush is the only active skill so far; Shield Wall, Scrap Turret and Vanish join with their effects.
+        /// Vanish joins with its effect. Shield Wall's Energy is paid when it is placed; taking it back is free (4.6.3).
+        /// The turret's body size and its shot's speed are not in the spec: placeholders for playtests.
         /// </summary>
         public static AbilityConfig Prototype { get; } = new AbilityConfig(
-            new[] { new AbilityDefinition(AbilityIds.DrillRush, "Drill Rush", new EnergyAmount(25), 3) },
-            new DrillRushProfile(5f, 8f, 0.65f), 0.75f, 1.5f, 0.2f, 1);
+            new[]
+            {
+                new AbilityDefinition(AbilityIds.ShieldWall, "Shield Wall", new EnergyAmount(25), 3),
+                new AbilityDefinition(AbilityIds.ScrapTurret, "Scrap Turret", new EnergyAmount(40), 2),
+                new AbilityDefinition(AbilityIds.DrillRush, "Drill Rush", new EnergyAmount(25), 3)
+            },
+            new DrillRushProfile(5f, 8f, 0.65f), 0.75f, 1.5f, 0.2f, 1,
+            new ShieldWallProfile(60, 0.4f, 2.5f, 1.2f, 4),
+            new ScrapTurretProfile(30, 0.6f, 6f, 8f, 2000, 3, 4,
+                // Straight and quick, so the line of sight it was aimed along is the path it takes.
+                new ProjectileDefinition("scrap-turret-shot", new FloatRange(18, 18), 0, false, 700, 6,
+                    DamageApplication.Direct, 0, 0, 1, 0.08f)));
 
         public AbilityConfig(IEnumerable<AbilityDefinition> actives, DrillRushProfile drillRush,
-            float heavyBodyKnockbackScale, float collectorScrapRadius, float hiddenTreasureChance, int hiddenTreasureScrap)
+            float heavyBodyKnockbackScale, float collectorScrapRadius, float hiddenTreasureChance, int hiddenTreasureScrap,
+            ShieldWallProfile shieldWall, ScrapTurretProfile scrapTurret)
         {
             Actives = ContractGuard.Copy(actives);
             foreach (AbilityDefinition active in Actives)
@@ -90,6 +159,8 @@ namespace ScrappyGoblins.Shared
                 _actives.Add(active.AbilityId, active);
             }
             DrillRush = drillRush ?? throw new ArgumentNullException(nameof(drillRush));
+            ShieldWall = shieldWall ?? throw new ArgumentNullException(nameof(shieldWall));
+            ScrapTurret = scrapTurret ?? throw new ArgumentNullException(nameof(scrapTurret));
             if (DataGuard.Positive(heavyBodyKnockbackScale, nameof(heavyBodyKnockbackScale)) > 1)
                 throw new ArgumentOutOfRangeException(nameof(heavyBodyKnockbackScale));
             HeavyBodyKnockbackScale = heavyBodyKnockbackScale;

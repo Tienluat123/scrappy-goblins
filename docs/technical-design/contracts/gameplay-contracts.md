@@ -206,9 +206,10 @@ OperationResult<ImpactResult> ResolvePull(
 - `ResolveBlast` xét mọi goblin còn sống khác người bắn có điểm collider gần nhất nằm trong tầm và nón, không bị đất chắn; mỗi goblin nhận damage một lần và bị đẩy theo hướng ngắm, không phá đất hay rương.
 - `ResolveHit` dành cho projectile còn bay tiếp sau va chạm (Saw Disc): chỉ goblin bị chạm nhận damage trực tiếp và lực đẩy, rương bị chạm thì vỡ; không phá đất vì projectile tự cắt đường. Mỗi goblin chỉ bị một Saw Disc gọi một lần.
 - `ResolvePull` kéo mọi goblin còn sống của cả hai đội có điểm collider gần nhất trong `PullRequest.Radius` về phía tâm, lực giảm theo khoảng cách như lực nổ và bị đất chắn; không gây damage.
-- Sau mỗi `ResolveImpact`/`ResolveHit`, event C# `Struck(authority, impact, reach)` báo điểm và tầm tác động cho `EffectService` (vùng keo, mìn bị bắn trúng) mà Combat không phụ thuộc ngược vào nó.
+- Sau mỗi `ResolveImpact`/`ResolveHit`, event C# `Struck(authority, impact, reach)` báo điểm và tầm tác động cho `EffectService` (vùng keo, mìn bị bắn trúng, damage cho tường/turret) mà Combat không phụ thuộc ngược vào nó.
+- Shield Wall và Scrap Turret che vụ nổ, lực hút và Air Blaster như đất (layer Structure cùng Terrain là vật che).
 - Không ghi state nội bộ của họ.
-- Phát `DamageApplied` sau khi owner Health xác nhận: Character cho goblin, Ability cho tường/turret, Environment cho boss.
+- Phát `DamageApplied` sau khi owner Health xác nhận: Character cho goblin, Environment cho boss. Health của tường/turret do `EffectService` trừ và đồng bộ trong `EffectState`, không có `DamageApplied` riêng.
 
 #### IWeaponService
 
@@ -258,7 +259,7 @@ OperationResult<ImpactResult> ResolveContact(
 
 #### EffectService
 
-**Provider:** MOD-09 · **Consumers:** `WeaponService` (Place), `MatchService` (lượt và bước authority), host (checkpoint) gọi.
+**Provider:** MOD-09 · **Consumers:** `WeaponService` (Place), `AbilityService` (tường, turret), `MatchService` (lượt và bước authority), host (checkpoint) gọi.
 
 ```csharp
 OperationResult<EffectState> Place(
@@ -269,16 +270,40 @@ OperationResult<EffectState> Place(
     Facing facing,
     EnergyAmount cost);
 
-bool Tick(AuthorityContext authority);
+ActionError? FindWallSpot(
+    EntityId actorId,
+    Facing facing,
+    out Vector2 center);
+
+ActionError? FindTurretSpot(
+    EntityId actorId,
+    float aimDegrees,
+    Facing facing,
+    out Vector2 center);
+
+EffectState Build(
+    EffectKind kind,
+    EntityId actorId,
+    Vector2 center);
+
+bool TakeBackWall(EntityId actorId);
+
+bool Tick(
+    AuthorityContext authority,
+    bool acting);
+
 void BeginTurn(TurnId turnId);
 void EndTurn(TurnId turnId);
 IReadOnlyList<EffectState> Read();
 void Restore(IEnumerable<EffectState> effects);
 ```
 
-- Sở hữu mìn và vùng keo (`EffectState`). `Place` đặt mìn nơi tia ngắm từ tâm goblin đầu tiên chạm đất trong `placeRange` rồi trừ phí; đủ `maxPerOwner` trả `ActionNotAllowed`, tia không chạm đất trả `InvalidTarget`, cả hai không trừ Energy.
+- Sở hữu mìn, vùng keo, tường và turret (`EffectState`). `Place` đặt mìn nơi tia ngắm từ tâm goblin đầu tiên chạm đất trong `placeRange` rồi trừ phí; đủ `maxPerOwner` trả `ActionNotAllowed`, tia không chạm đất trả `InvalidTarget`, cả hai không trừ Energy.
 - `Tick` chạy mỗi bước authority ở mọi phase: mìn sẵn sàng sau `armMs`, nổ khi goblin sống bất kỳ (kể cả người đặt) có collider trong `triggerRadius`; goblin trong vùng keo đi ngang với hệ số nhỏ nhất của các vùng đang chồng lên (không cộng dồn) qua `MovementService.SetControlScale`. Trả true khi state đổi mà không có event.
 - Đòn có damage chạm tới mìn thì mìn nổ một lần; vụ nổ của mìn có thể kích nổ mìn khác. Mỗi mìn được gỡ trước khi nổ nên không nổ hai lần.
+- `FindWallSpot` và `FindTurretSpot` chỉ kiểm tra, không đổi state; `AbilityService` gọi chúng trước khi trừ Energy, rồi gọi `Build` với vị trí trả về. Tường đặt tâm cách tâm goblin `placeDistance` theo hướng mặt, chân trên đất đứng được dưới cả hai cạnh, gần độ cao goblin, không có đất/tường/turret chắn giữa. Turret đáp tại điểm đầu tiên tia ngắm chạm đất đứng được trong `deployRange`; tia gặp goblin, tường hay turret trước thì `InvalidTarget`. Cả hai không chồng lên goblin, đất, tường hay turret (`InvalidTarget`); mỗi goblin một tường và một turret (`ActionNotAllowed` khi cái cũ còn).
+- Tường và turret là hộp rắn trên layer Structure: goblin đứng lên được, projectile dừng tại đó (projectile nảy thì nảy, Drill Rocket nổ, Saw Disc dừng), không phải đất để đào. Vụ nổ trừ Health theo khoảng cách tới điểm gần nhất của hộp như với goblin và bị đất chắn; projectile không nổ chỉ trừ Health khi chạm hộp mà không trúng goblin. Hết Health thì gỡ một lần. `Tick` gỡ tường/turret của chủ đã bị loại.
+- Khi `acting` (Act của đội bất kỳ, không phải Resolve), mỗi turret bắn goblin còn sống khác đội gần nhất trong tầm, đo tới điểm collider gần nhất, không bị đất/tường/turret khác che; bằng khoảng cách thì ActorId nhỏ hơn. Phát bắn là projectile thẳng của `ScrapTurretProfile.Shot`, nguồn là chủ turret, xuất phát ngoài hộp; cách nhau ít nhất `shotIntervalMs` và tối đa `shotsPerTurn` phát mỗi lượt đội (`BeginTurn` đặt lại). Đạn đã bắn vẫn bay tiếp khi turret bị gỡ.
 - `MatchService` gọi `BeginTurn` khi bắt đầu lượt và `EndTurn` sau Resolve, trước Hand Over, để gỡ hiệu ứng hết `expiresAfterTurnId`. `GameStateSnapshot`, checkpoint offline và state sync mang danh sách đầy đủ; `StateSyncCodec.WireVersion` tăng vì layout đổi.
 
 #### ITerrainService
@@ -344,9 +369,10 @@ OperationResult<AbilityState> Use(
     UseAbilityCommand command);
 ```
 
-- Kiểm tra kỹ năng, mục tiêu, giới hạn dùng và Energy.
-- Sở hữu trạng thái sử dụng, nhờ nơi sở hữu áp dụng hiệu ứng.
-- Phát `AbilityUsed` sau thành công; kiểu mục tiêu và phạm vi giao dịch còn TBD.
+- Kiểm tra theo thứ tự: người gọi điều khiển goblin, kỹ năng là của tướng đó và có trong `AbilityConfig` (`AbilityUnavailable`), goblin còn sống, quyền lượt, còn lần dùng, kiểm tra riêng của kỹ năng, rồi Energy. Chỉ khi mọi kiểm tra đạt mới trừ Energy và một lần dùng; từ chối không tốn gì.
+- Ngoại lệ thu tường: khi Shield Wall của goblin còn đứng, Q (sau kiểm tra quyền) gỡ tường, không trừ Energy hay lần dùng và không cần còn lần đặt; không hoàn phí/lần đặt cũ.
+- Sở hữu trạng thái sử dụng, nhờ nơi sở hữu áp dụng hiệu ứng: dash qua Movement, đường hầm qua Terrain, tường và turret qua `EffectService`.
+- Phát `AbilityUsed` sau thành công; kiểu mục tiêu và phạm vi giao dịch còn TBD. Bản C# hiện tại chưa phát event này: client biết kết quả qua `CommandResult`, `EnergyChanged` và state đồng bộ.
 
 #### ILootService
 
