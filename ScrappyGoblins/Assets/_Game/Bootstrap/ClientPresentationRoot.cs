@@ -132,7 +132,7 @@ namespace ScrappyGoblins.Bootstrap
                 AudioManager audio = AudioManager.Ensure();
                 if (audio != null)
                     root._audio = new MatchAudioPresenter(composition.Presentation, identity.MatchId,
-                        sharedScreen ? 0 : identity.ActorId, audio.Library, audio);
+                        sharedScreen ? 0 : identity.ActorId, audio.Library, audio, root.Input.Controller);
                 if (root.Hud.IsModal) root.OnHudModalChanged(true); // A result already on screen keeps gameplay input off.
                 Installed?.Invoke(root);
                 return root;
@@ -160,6 +160,7 @@ namespace ScrappyGoblins.Bootstrap
             _actorId = identity.ActorId;
             _bindings = GameSettings.Current.InputBindingOverridesJson;
             Input.Bind(composition.Presentation, data, identity, playerId, CameraRig, _bindings);
+            _audio?.BindInput(Input.Controller);
             Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, Input.Controller, _sharedScreen));
             Items.Bind(new ItemsPresenter(composition.Presentation, data, identity, Input.Controller));
             if (Hud.IsModal) SetUiBlocked(true);
