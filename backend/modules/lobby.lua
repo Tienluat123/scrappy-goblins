@@ -2,19 +2,13 @@
 -- Compatible with Nakama Server 3.37.0 Lua runtime.
 
 local nk = require("nakama")
+math.randomseed(os.time())
 
 local CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 local DEFAULT_ARENA = "Arena_Desert"
 local VALID_ARENAS = {
-    Arena_Desert = true,
-    Arena_Sea = true,
-    Arena_Volcano = true
+    Arena_Desert = true
 }
-local ARENA_LIST = { "Arena_Desert", "Arena_Sea", "Arena_Volcano" }
-
-local function pick_random_arena()
-    return ARENA_LIST[math.random(1, #ARENA_LIST)]
-end
 
 local function normalize_format(raw)
     if raw == "TwoVsTwo" or raw == "2v2" then
@@ -286,9 +280,9 @@ local function rpc_lobby_quick_match(context, payload)
     if not format then
         return nk.json_encode({ error = "Unavailable" })
     end
-    local arena_id = req.arenaId
+    local arena_id = req.arenaId or DEFAULT_ARENA
     if not VALID_ARENAS[arena_id] then
-        arena_id = pick_random_arena()
+        arena_id = DEFAULT_ARENA
     end
 
     local rooms = list_public_rooms()
@@ -393,7 +387,7 @@ local function on_matchmaker_matched(context, matched_users)
     local match_id = nk.match_create("lobby_room", {
         code = code,
         format = format,
-        arenaId = pick_random_arena(),
+        arenaId = DEFAULT_ARENA,
         isPublic = false
     })
     return match_id

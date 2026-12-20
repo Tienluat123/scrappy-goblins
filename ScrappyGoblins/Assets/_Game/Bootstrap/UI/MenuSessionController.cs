@@ -32,13 +32,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         public static readonly string[] ArenaScenes = { ArenaScene, "Arena_Sea", "Arena_Volcano" };
         public static readonly string[] ArenaNames = { "Desert", "Sea", "Volcano" };
         /// <summary>The levels an online room may pick.</summary>
-        public static readonly string[] OnlineArenaScenes = ArenaScenes;
-        private static readonly Random SharedRandom = new Random();
-        public static string PickRandomOnlineArena(Random random = null)
-        {
-            Random rng = random ?? SharedRandom;
-            return OnlineArenaScenes[rng.Next(OnlineArenaScenes.Length)];
-        }
+        public static readonly string[] OnlineArenaScenes = { ArenaScene };
         /// <summary>Not a level: it is missing from the level list and only the tutorial loads it.</summary>
         public const string TutorialScene = "Arena_Tutorial";
         public static string ArenaName(string scene)
