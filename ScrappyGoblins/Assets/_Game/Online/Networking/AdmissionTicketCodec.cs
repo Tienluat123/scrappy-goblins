@@ -17,6 +17,7 @@ namespace ScrappyGoblins.Online.Networking
         public MatchFormat Format { get; }
         public long ExpiresAtUnix { get; }
         public string Nonce { get; }
+        public string ArenaId { get; }
 
         public AdmissionTicketPayload(
             string matchId,
@@ -25,7 +26,8 @@ namespace ScrappyGoblins.Online.Networking
             TeamId team,
             MatchFormat format,
             long expiresAtUnix,
-            string nonce)
+            string nonce,
+            string arenaId = null)
         {
             MatchId = matchId ?? string.Empty;
             UserId = userId ?? string.Empty;
@@ -34,6 +36,7 @@ namespace ScrappyGoblins.Online.Networking
             Format = format;
             ExpiresAtUnix = expiresAtUnix;
             Nonce = nonce ?? string.Empty;
+            ArenaId = arenaId ?? string.Empty;
         }
     }
 
@@ -99,7 +102,7 @@ namespace ScrappyGoblins.Online.Networking
         {
             if (payload == null) throw new ArgumentNullException(nameof(payload));
 
-            string json = new Dictionary<string, object>
+            var fields = new Dictionary<string, object>
             {
                 { "matchId", payload.MatchId },
                 { "userId", payload.UserId },
@@ -108,7 +111,12 @@ namespace ScrappyGoblins.Online.Networking
                 { "format", payload.Format == MatchFormat.TwoVsTwo ? "TwoVsTwo" : "OneVsOne" },
                 { "expiresAtUnix", payload.ExpiresAtUnix },
                 { "nonce", payload.Nonce }
-            }.ToJson();
+            };
+            if (!string.IsNullOrWhiteSpace(payload.ArenaId))
+            {
+                fields["arenaId"] = payload.ArenaId;
+            }
+            string json = fields.ToJson();
 
             string encodedPayload = Base64UrlEncode(Encoding.UTF8.GetBytes(json));
             if (string.IsNullOrEmpty(signingKey))
@@ -205,6 +213,7 @@ namespace ScrappyGoblins.Online.Networking
             string formatRaw = GetString(dict, "format");
             long expiresAtUnix = GetLong(dict, "expiresAtUnix", 0);
             string nonce = GetString(dict, "nonce");
+            string arenaId = GetString(dict, "arenaId");
 
             if (!MatchRoster.IsValidMatchId(matchId))
             {
@@ -256,7 +265,7 @@ namespace ScrappyGoblins.Online.Networking
                 usedNonces.Add(nonce);
             }
 
-            payload = new AdmissionTicketPayload(matchId, userId, characterId, team, format, expiresAtUnix, nonce);
+            payload = new AdmissionTicketPayload(matchId, userId, characterId, team, format, expiresAtUnix, nonce, arenaId);
             return true;
         }
 

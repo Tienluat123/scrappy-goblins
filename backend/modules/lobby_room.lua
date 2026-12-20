@@ -10,7 +10,9 @@ local OP_MATCH_ALLOCATED = 2
 
 local DEFAULT_ARENA = "Arena_Desert"
 local VALID_ARENAS = {
-    Arena_Desert = true
+    Arena_Desert = true,
+    Arena_Sea = true,
+    Arena_Volcano = true
 }
 
 local DEFAULT_OWNED_HEROES = {
@@ -326,7 +328,7 @@ local function resolve_server_endpoint(context)
     return address, port, protocol, signing_key
 end
 
-local function mint_ticket(match_id, member, format, expires_at_unix, signing_key)
+local function mint_ticket(match_id, member, format, expires_at_unix, signing_key, arena_id)
     local payload_json = nk.json_encode({
         matchId = match_id,
         userId = member.userId,
@@ -334,7 +336,8 @@ local function mint_ticket(match_id, member, format, expires_at_unix, signing_ke
         team = member.team,
         format = format,
         expiresAtUnix = expires_at_unix,
-        nonce = nk.uuid_v4()
+        nonce = nk.uuid_v4(),
+        arenaId = arena_id
     })
     local encoded_payload = base64url(payload_json)
     if type(signing_key) == "string" and #signing_key > 0 then
@@ -616,7 +619,7 @@ function M.match_signal(context, dispatcher, tick, state, data)
         local allocs = {}
 
         for _, member in ipairs(state.members) do
-            local ticket = mint_ticket(match_id, member, state.format, expires_at_unix, signing_key)
+            local ticket = mint_ticket(match_id, member, state.format, expires_at_unix, signing_key, state.arenaId)
             local alloc_dto = {
                 matchId = match_id,
                 address = address,
