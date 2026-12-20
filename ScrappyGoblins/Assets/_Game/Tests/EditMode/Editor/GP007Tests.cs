@@ -716,7 +716,7 @@ namespace ScrappyGoblins.Tests.EditMode
         private void Tick()
         {
             _context.Events.BeginOperation();
-            _effects.Tick(Trusted("tick"));
+            _effects.Tick(Trusted("tick"), false);
             _context.Events.Commit();
         }
 

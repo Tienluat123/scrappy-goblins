@@ -135,7 +135,7 @@ EnergyAmount movementCostPerSecond
 
 Chi phí craft, fire và ability đọc từ cấu hình tính năng, không chép thành hai nguồn giá. Đơn vị theo [EnergyAmount](#energyamount).
 
-Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond` và `JumpCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire và Shovel đọc giá từ từng `WeaponDefinition`, craft đọc từ `RecipeDefinition`, còn ability nằm ngoài First Playable. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
+Tập con C# của DATA-001 dùng `MaxEnergy`, `MovementCostPerSecond` và `JumpCost`; chưa triển khai danh sách `actionCosts` tổng quát. Air Control dùng cùng phí Movement và không bị tính thêm lần nữa. Fire và Shovel đọc giá từ từng `WeaponDefinition`, craft đọc từ `RecipeDefinition`, kỹ năng chủ động đọc từ `AbilityDefinition` trong `AbilityConfig`. Đây là profile triển khai hiện tại, không thay schema mở rộng hoặc chốt wire encoding.
 
 ### MaterialDefinition
 
@@ -229,6 +229,8 @@ TBD effectParameters
 ```
 
 Passive không trực tiếp mất Energy; remainingUses chỉ áp dụng nơi có giới hạn. Chi phí/số lần và thông số hiệu ứng chưa duyệt vẫn Provisional.
+
+Tập con C# hiện tại là `AbilityConfig` trong `FirstPlayableGameData.Abilities`: danh sách `AbilityDefinition` của kỹ năng chủ động (`abilityId`, `displayName`, `energyCost`, `maxUsesPerMatch`) và mỗi kỹ năng một profile thay cho `effectId`/`effectParameters`. `DrillRushProfile` gồm tầm, tốc độ và bán kính đường hầm; `ShieldWallProfile` gồm Health, rộng, cao, khoảng đặt phía trước và số lượt đội; `ScrapTurretProfile` gồm Health, cạnh thân, tầm phóng, tầm bắn, khoảng cách giữa hai phát (ms), số phát mỗi lượt đội, số lượt đội và `ProjectileDefinition` của phát bắn (damage một phát). Hệ số bị động (Heavy Body, Magnetic Collector, Hidden Treasure) cũng nằm trong `AbilityConfig`. Kỹ năng của tướng không có trong danh sách thì Q bị từ chối `AbilityUnavailable`. `durationTeamTurns` nằm trong profile của kỹ năng tạo thực thể.
 
 ### ArenaDefinition
 
@@ -478,6 +480,8 @@ TBD effectState
 
 State tạo/thu tường và hiệu ứng dài hạn tách khỏi việc kích hoạt đang chờ. Bộ đếm không reset vì reconnect hoặc bot. effectState/visibility còn TBD.
 
+Tập con C# hiện tại chỉ có `actorId`, `abilityId` và `remainingUses`; chỉ người điều khiển goblin nhận state này (`OwnAbility` trong state sync), checkpoint offline lưu số lần đã dùng (`abilityUsesSpent`). Tường và turret đang đứng là `EffectState` thuộc MOD-09, không nằm trong `AbilityState` qua `deploymentId`.
+
 ### LootState
 
 **Sở hữu:** MOD-14.
@@ -503,15 +507,16 @@ Gói nguyên liệu/giai đoạn lưu lúc nguồn xuất hiện; vũ khí rươ
 
 ```text
 EntityId effectId
-Mine | Glue kind
-ProjectileDefinitionId projectileDefinitionId
+Mine | Glue | Wall | Turret kind
+string definitionId
 EntityId ownerActorId
 Vector2Data position
 bool armed
 TurnId expiresAfterTurnId
+int health
 ```
 
-Mìn và vùng keo đang nằm trên bản đồ, cả hai đội đều thấy. Thông số lấy từ `mine`/`zone` của projectile. Vùng keo luôn `armed`. Hiệu ứng bị gỡ sau Resolve của `expiresAfterTurnId`, trước Hand Over, kể cả khi người đặt đã bị loại. Checkpoint offline và mọi bản đồng bộ đều mang danh sách đầy đủ; mìn chưa sẵn sàng khi khôi phục tính lại thời gian sẵn sàng từ đầu.
+Mìn, vùng keo, Shield Wall và Scrap Turret đang nằm trên bản đồ, cả hai đội đều thấy. Mìn và vùng keo có `definitionId` là `ProjectileDefinitionId`, thông số lấy từ `mine`/`zone` của projectile; tường và turret có `definitionId` là `AbilityId`, thông số lấy từ profile tương ứng trong `AbilityConfig`, `position` là tâm hộp. Chỉ mìn có thể chưa `armed`. `health` là Health còn lại của tường/turret (lớn hơn 0) và bằng 0 với mìn, vùng keo. Hiệu ứng bị gỡ sau Resolve của `expiresAfterTurnId`, trước Hand Over; mìn và vùng keo ở lại khi người đặt bị loại, còn tường và turret bị gỡ cùng chủ. Checkpoint offline và mọi bản đồng bộ đều mang danh sách đầy đủ; mìn chưa sẵn sàng khi khôi phục tính lại thời gian sẵn sàng từ đầu, turret khôi phục có lại số phát của lượt. Checkpoint giữ tên trường JSON `projectileDefinitionId` cho `definitionId` để bản lưu cũ vẫn đọc được.
 
 ### HazardState
 
@@ -668,7 +673,7 @@ Bản tổng hợp chỉ đọc của MOD-04.
 | `resolution` | `ResolutionState` |
 | Projectile | Danh sách projectile |
 | Loot | Danh sách loot |
-| Effects | `EffectState[]`: mìn và vùng keo |
+| Effects | `EffectState[]`: mìn, vùng keo, tường và turret |
 | Terrain | Các terrain revision |
 | `result` | `MatchResult?` |
 

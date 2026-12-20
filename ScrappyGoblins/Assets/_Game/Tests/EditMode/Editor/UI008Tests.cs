@@ -62,6 +62,62 @@ namespace ScrappyGoblins.Tests.EditMode.UI008
             Assert.AreEqual(0, presenter.Seat, "Going back to 1 V 1 leaves seat 4.");
         }
 
+        [Test]
+        public void LevelProgressData_UnlocksNextLevelOnlyAfterWin()
+        {
+            var progress = LevelProgressData.CreateDefault();
+            var setup = new OfflineSetup();
+            using var presenter = new OfflineSetupPresenter(setup, new Shop(), progress.IsUnlocked);
+
+            Assert.IsTrue(presenter.IsUnlocked(0));
+            Assert.IsFalse(presenter.IsUnlocked(1));
+            Assert.IsFalse(presenter.IsUnlocked(2));
+
+            presenter.ChooseLevel(1);
+            Assert.AreEqual(0, setup.Level);
+            Assert.AreEqual("Win level 1 to unlock this one.", presenter.Message);
+
+            Assert.IsTrue(progress.RecordWin(0));
+            Assert.IsFalse(progress.RecordWin(0), "Re-recording the same win is idempotent.");
+            presenter.ChooseLevel(1);
+            Assert.AreEqual(1, setup.Level);
+            Assert.IsEmpty(presenter.Message);
+
+            presenter.ChooseLevel(2);
+            Assert.AreEqual(1, setup.Level);
+            Assert.AreEqual("Win level 2 to unlock this one.", presenter.Message);
+
+            progress.RecordWin(1);
+            presenter.ChooseLevel(2);
+            Assert.AreEqual(2, setup.Level);
+            Assert.IsEmpty(presenter.Message);
+        }
+
+        [Test]
+        public void DevMode_UnlocksAllLevelsWithoutMutatingProgress_AndFallsBackWhenDisabled()
+        {
+            var progress = LevelProgressData.CreateDefault();
+            var setup = new OfflineSetup();
+            using var presenter = new OfflineSetupPresenter(setup, new Shop(), progress.IsUnlocked);
+
+            Assert.IsFalse(presenter.DevMode);
+            Assert.IsFalse(presenter.IsUnlocked(2));
+
+            presenter.ToggleDevMode();
+            Assert.IsTrue(presenter.DevMode);
+            Assert.IsTrue(presenter.IsUnlocked(1));
+            Assert.IsTrue(presenter.IsUnlocked(2));
+
+            presenter.ChooseLevel(2);
+            Assert.AreEqual(2, setup.Level);
+            Assert.AreEqual(0, progress.HighestUnlockedLevel, "DevMode must not persist level unlocks.");
+
+            presenter.ToggleDevMode();
+            Assert.IsFalse(presenter.DevMode);
+            Assert.AreEqual(0, setup.Level, "Disabling DevMode resets a locked selection back to level 0.");
+            Assert.IsFalse(presenter.IsUnlocked(2));
+        }
+
         private sealed class Shop : IShopService
         {
             public EconomyConfig Economy => EconomyConfig.Default;

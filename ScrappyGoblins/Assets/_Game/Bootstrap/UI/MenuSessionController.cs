@@ -40,6 +40,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             int index = Array.IndexOf(ArenaScenes, scene);
             return index >= 0 ? ArenaNames[index] : scene;
         }
+        public static int ArenaIndex(string scene) => Array.IndexOf(ArenaScenes, scene);
         public static bool IsArena(string scene) => Array.IndexOf(ArenaScenes, scene) >= 0;
         /// <summary>A scene that shows the match HUD.</summary>
         public static bool HasMatch(string scene) => scene == TutorialScene || IsArena(scene);

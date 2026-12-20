@@ -15,6 +15,7 @@ namespace ScrappyGoblins.Online.Persistence
         public const int CurrentSchemaVersion = 1;
         public const string SettingsFileName = "settings.json";
         public const string TutorialFileName = "tutorial.json";
+        public const string LevelProgressFileName = "level_progress.json";
         public const string ProfileFileName = "profile.json";
         public const string OfflineCheckpointFileName = "offline_checkpoint.json";
 
@@ -36,6 +37,7 @@ namespace ScrappyGoblins.Online.Persistence
 
         private string SettingsPath => Path.Combine(_rootDirectory, SettingsFileName);
         private string TutorialPath => Path.Combine(_rootDirectory, TutorialFileName);
+        private string LevelProgressPath => Path.Combine(_rootDirectory, LevelProgressFileName);
         private string ProfilePath => Path.Combine(_rootDirectory, ProfileFileName);
         private string OfflineCheckpointPath => Path.Combine(_rootDirectory, OfflineCheckpointFileName);
 
@@ -126,6 +128,50 @@ namespace ScrappyGoblins.Online.Persistence
                 tutorial.PendingOnlineRewardClaim = true;
             }
             SaveTutorialProgress(tutorial);
+        }
+
+        public PersistenceLoadResult<LevelProgressData> LoadLevelProgress()
+        {
+            PersistenceLoadResult<LevelProgressDto> loaded = JsonFileStore.Load<LevelProgressDto>(
+                LevelProgressPath, ValidateLevelProgress, "Level progress");
+
+            if (loaded.Status == SaveLoadStatus.Loaded)
+            {
+                return new PersistenceLoadResult<LevelProgressData>(FromDto(loaded.Value), SaveLoadStatus.Loaded);
+            }
+
+            LevelProgressData defaults = LevelProgressData.CreateDefault();
+            if (loaded.Status == SaveLoadStatus.IoError)
+            {
+                PublishNotice(loaded.Notice);
+                return new PersistenceLoadResult<LevelProgressData>(defaults, SaveLoadStatus.IoError, loaded.Notice);
+            }
+
+            if (loaded.Status == SaveLoadStatus.ResetFromCorrupt)
+            {
+                TrySaveQuietly(LevelProgressPath, ToDto(defaults));
+                PublishNotice(loaded.Notice);
+                return new PersistenceLoadResult<LevelProgressData>(defaults, SaveLoadStatus.ResetFromCorrupt, loaded.Notice);
+            }
+
+            return new PersistenceLoadResult<LevelProgressData>(defaults, SaveLoadStatus.CreatedDefault);
+        }
+
+        public void SaveLevelProgress(LevelProgressData progress)
+        {
+            if (progress == null) throw new ArgumentNullException(nameof(progress));
+            LevelProgressDto dto = ToDto(progress);
+            if (!ValidateLevelProgress(dto))
+                throw new ArgumentException("Level progress contains invalid values.", nameof(progress));
+            JsonFileStore.Save(LevelProgressPath, dto);
+        }
+
+        public LevelProgressData RecordOfflineLevelWin(int levelIndex)
+        {
+            LevelProgressData progress = LoadLevelProgress().Value;
+            progress.RecordWin(levelIndex);
+            SaveLevelProgress(progress);
+            return progress;
         }
 
         public PersistenceLoadResult<LocalProfileData> LoadProfile()
@@ -250,6 +296,20 @@ namespace ScrappyGoblins.Online.Persistence
             return dto.currentStage >= 0 && dto.currentStage <= TutorialProgressData.MaxStage;
         }
 
+        private static bool ValidateLevelProgress(LevelProgressDto dto)
+        {
+            if (dto == null || dto.schemaVersion != CurrentSchemaVersion) return false;
+            if (dto.highestUnlockedLevel < 0 || dto.highestUnlockedLevel >= LevelProgressData.TotalLevels) return false;
+            if (dto.completedLevels == null) return false;
+            var seen = new HashSet<int>();
+            for (int i = 0; i < dto.completedLevels.Count; i++)
+            {
+                int level = dto.completedLevels[i];
+                if (level < 0 || level >= LevelProgressData.TotalLevels || !seen.Add(level)) return false;
+            }
+            return true;
+        }
+
         private bool ValidateProfile(ProfileDto dto)
         {
             if (dto == null || dto.schemaVersion != CurrentSchemaVersion) return false;
@@ -348,7 +408,8 @@ namespace ScrappyGoblins.Online.Persistence
                 if (dto.effects == null) return false;
                 foreach (EffectDto e in dto.effects)
                     if (e == null || !Enum.IsDefined(typeof(EffectKind), e.kind) || !IsFinite(e.x) || !IsFinite(e.y)
-                        || string.IsNullOrWhiteSpace(e.projectileDefinitionId)) return false;
+                        || string.IsNullOrWhiteSpace(e.projectileDefinitionId)
+                        || (EffectState.HasHealth((EffectKind)e.kind) ? e.health <= 0 : e.health != 0)) return false;
             }
 
             return true;
@@ -407,6 +468,19 @@ namespace ScrappyGoblins.Online.Persistence
             completed = data.Completed,
             rewardClaimed = data.RewardClaimed,
             pendingOnlineRewardClaim = data.PendingOnlineRewardClaim
+        };
+
+        private static LevelProgressData FromDto(LevelProgressDto dto) => new LevelProgressData
+        {
+            HighestUnlockedLevel = dto.highestUnlockedLevel,
+            CompletedLevels = new List<int>(dto.completedLevels)
+        };
+
+        private static LevelProgressDto ToDto(LevelProgressData data) => new LevelProgressDto
+        {
+            schemaVersion = CurrentSchemaVersion,
+            highestUnlockedLevel = data.HighestUnlockedLevel,
+            completedLevels = data.CompletedLevels != null ? new List<int>(data.CompletedLevels) : new List<int>()
         };
 
         private static LocalProfileData FromDto(ProfileDto dto) => new LocalProfileData(
@@ -488,7 +562,7 @@ namespace ScrappyGoblins.Online.Persistence
             var effects = new List<EffectState>(saved.Count);
             foreach (EffectDto e in saved)
                 effects.Add(new EffectState(e.effectId, (EffectKind)e.kind, e.projectileDefinitionId, e.ownerActorId,
-                    new Vector2Data(e.x, e.y), e.armed, e.expiresAfterTurnId));
+                    new Vector2Data(e.x, e.y), e.armed, e.expiresAfterTurnId, e.health));
             return effects;
         }
 
@@ -498,9 +572,9 @@ namespace ScrappyGoblins.Online.Persistence
             foreach (EffectState e in effects)
                 saved.Add(new EffectDto
                 {
-                    effectId = e.EffectId, kind = (int)e.Kind, projectileDefinitionId = e.ProjectileDefinitionId,
+                    effectId = e.EffectId, kind = (int)e.Kind, projectileDefinitionId = e.DefinitionId,
                     ownerActorId = e.OwnerActorId, x = e.Position.X, y = e.Position.Y, armed = e.Armed,
-                    expiresAfterTurnId = e.ExpiresAfterTurnId
+                    expiresAfterTurnId = e.ExpiresAfterTurnId, health = e.Health
                 });
             return saved;
         }
@@ -631,6 +705,14 @@ namespace ScrappyGoblins.Online.Persistence
         }
 
         [Serializable]
+        private sealed class LevelProgressDto
+        {
+            public int schemaVersion;
+            public int highestUnlockedLevel;
+            public List<int> completedLevels;
+        }
+
+        [Serializable]
         private sealed class ProfileDto
         {
             public int schemaVersion;
@@ -711,12 +793,15 @@ namespace ScrappyGoblins.Online.Persistence
         {
             public ulong effectId;
             public int kind;
+            // EffectState.DefinitionId: a wall's or turret's skill ID too. The name is kept so older saves still load.
             public string projectileDefinitionId;
             public ulong ownerActorId;
             public float x;
             public float y;
             public bool armed;
             public uint expiresAfterTurnId;
+            // A wall's or turret's Health; 0 for a mine or zone (and in saves from before walls and turrets).
+            public int health;
         }
 
         [Serializable]

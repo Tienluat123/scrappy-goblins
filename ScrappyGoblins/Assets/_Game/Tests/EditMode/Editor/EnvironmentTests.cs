@@ -277,6 +277,23 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void AShieldWallUpwindSheltersUntilItIsGone()
+        {
+            Build(Plan(new PlannedEvent(ArenaEventKind.Sandstorm, 0, 8, 10)));
+            StartRound(8, 4); // blowing right: the wind comes from the west
+            // A Shield Wall's solid box (0.4 × 2.5 u, Structure layer) standing just west of East.
+            var wall = new GameObject("Wall") { layer = LayerMask.NameToLayer("Structure") };
+            _objects.Add(wall);
+            wall.transform.position = new Vector2(3.2f, 1.27f);
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.4f, 2.5f);
+            CollectionAssert.AreEqual(new[] { West }, _environment.Read(new[] { West, East }).WindExposed);
+
+            Object.DestroyImmediate(wall);
+            CollectionAssert.AreEqual(new[] { West, East }, _environment.Read(new[] { West, East }).WindExposed,
+                "a wall shot to pieces no longer shelters");
+        }
+
+        [Test]
         public void ARoofJustOverheadSheltersWhereTheTiltedRayLeavesTheCave()
         {
             // East stands under a slab from x = 3 to 5 at y = 1.75. With the wind from the east, the tilted ray passes

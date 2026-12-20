@@ -116,8 +116,8 @@ namespace ScrappyGoblins.Gameplay.Combat
             _terrain = terrain;
             _loot = loot;
             _goblinFilter = Filter("Player");
-            // Terrain is the only cover in the First Playable; Shield Wall joins it with GP-008.
-            _coverFilter = Filter("Terrain");
+            // Shield Walls and Scrap Turrets shield like terrain (4.5.2).
+            _coverFilter = Filter("Terrain", "Structure");
         }
 
         /// <summary>The goblin's team decides Friendly Fire; an actor without a team only takes Self Damage.</summary>
@@ -126,6 +126,9 @@ namespace ScrappyGoblins.Gameplay.Combat
             if (_teams.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already has a team.");
             _teams.Add(actorId, team);
         }
+
+        /// <summary>The goblin's team, for skills that tell friend from foe (Scrap Turret, 4.5.3).</summary>
+        internal bool TryGetTeam(ulong actorId, out TeamId team) => _teams.TryGetValue(actorId, out team);
 
         /// <summary>
         /// The share of every combat push or pull the goblin takes (Heavy Body, 4.5.2); 1 unless a passive set it.
@@ -363,10 +366,10 @@ namespace ScrappyGoblins.Gameplay.Combat
 
         private static Vector2Data Data(Vector2 value) => new Vector2Data(value.x, value.y);
 
-        private static ContactFilter2D Filter(string layer)
+        private static ContactFilter2D Filter(params string[] layers)
         {
             var filter = new ContactFilter2D { useTriggers = false };
-            filter.SetLayerMask(LayerMask.GetMask(layer));
+            filter.SetLayerMask(LayerMask.GetMask(layers));
             return filter;
         }
 

@@ -189,6 +189,51 @@ namespace ScrappyGoblins.Shared
     }
 
     /// <summary>
+    /// Persisted offline campaign/arena progression (UI-008 / #111).
+    /// Level 0 (Desert) is always unlocked; winning level N unlocks level N + 1.
+    /// </summary>
+    public sealed class LevelProgressData
+    {
+        public const int TotalLevels = 3;
+        public const int DefaultHighestUnlockedLevel = 0;
+
+        public int HighestUnlockedLevel { get; set; } = DefaultHighestUnlockedLevel;
+        public List<int> CompletedLevels { get; set; } = new List<int>();
+
+        public static LevelProgressData CreateDefault() => new LevelProgressData();
+
+        public bool IsUnlocked(int levelIndex)
+            => levelIndex >= 0 && levelIndex < TotalLevels && levelIndex <= HighestUnlockedLevel;
+
+        public bool HasCompleted(int levelIndex)
+            => CompletedLevels != null && CompletedLevels.Contains(levelIndex);
+
+        public bool RecordWin(int levelIndex)
+        {
+            if (levelIndex < 0 || levelIndex >= TotalLevels)
+                throw new ArgumentOutOfRangeException(nameof(levelIndex), $"Expected level index in [0, {TotalLevels - 1}].");
+
+            bool changed = false;
+            if (CompletedLevels == null) CompletedLevels = new List<int>();
+            if (!CompletedLevels.Contains(levelIndex))
+            {
+                CompletedLevels.Add(levelIndex);
+                CompletedLevels.Sort();
+                changed = true;
+            }
+
+            int nextUnlock = Math.Min(TotalLevels - 1, levelIndex + 1);
+            if (nextUnlock > HighestUnlockedLevel)
+            {
+                HighestUnlockedLevel = nextUnlock;
+                changed = true;
+            }
+
+            return changed;
+        }
+    }
+
+    /// <summary>
     /// Local read/cache mirror of Nakama-owned wallet, hero ownership, and equipped cosmetics (§4.7.1–4.7.3).
     /// Mutated only when syncing from Nakama (BE-005).
     /// </summary>

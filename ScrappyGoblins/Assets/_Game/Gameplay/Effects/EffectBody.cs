@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Effects
 {
-    /// <summary>Marks the hit box of a mine on the authority, so projectiles strike it (4.6.5.2).</summary>
+    /// <summary>Marks the hit box of a mine (4.6.5.2), or the solid box of a wall or turret, on the authority.</summary>
     [DisallowMultipleComponent]
     public sealed class EffectBody : MonoBehaviour
     {

@@ -22,8 +22,9 @@ namespace ScrappyGoblins.Online.Networking
         // 4: EnvironmentStrike events (GP-009); a client built earlier is refused rather than failing mid-match.
         // 5: mines and glue zones in every state message (GP-007).
         // 6: the recipient's own skill and its uses left (GP-008).
-        // 7: water level state and terrain delta checksums (NET-007).
-        public const byte WireVersion = 7;
+        // 7: Shield Walls and Scrap Turrets among the effects, each with its Health (GP-008).
+        // 8: water level state, WaterLevelChanged events, and terrain delta checksums (NET-007).
+        public const byte WireVersion = 8;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -647,23 +648,26 @@ namespace ScrappyGoblins.Online.Networking
         {
             writer.Write(value.EffectId);
             writer.Write((byte)value.Kind);
-            writer.Write(value.ProjectileDefinitionId);
+            writer.Write(value.DefinitionId);
             writer.Write(value.OwnerActorId);
             WriteVector2(writer, value.Position);
             writer.Write(value.Armed);
             writer.Write(value.ExpiresAfterTurnId);
+            writer.Write(value.Health);
         }
 
         private static EffectState ReadEffect(BinaryReader reader)
         {
             ulong id = reader.ReadUInt64();
-            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.Glue);
+            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.Turret);
             string definitionId = ReadRequiredId(reader);
             ulong owner = reader.ReadUInt64();
             Vector2Data position = ReadVector2(reader);
             bool armed = reader.ReadBoolean();
             uint expiresAfterTurnId = reader.ReadUInt32();
-            return new EffectState(id, kind, definitionId, owner, position, armed, expiresAfterTurnId);
+            int health = reader.ReadInt32();
+            if (EffectState.HasHealth(kind) ? health <= 0 : health != 0) throw new InvalidDataException("Invalid effect health.");
+            return new EffectState(id, kind, definitionId, owner, position, armed, expiresAfterTurnId, health);
         }
 
         private static void WriteProjectile(BinaryWriter writer, ProjectileState value)

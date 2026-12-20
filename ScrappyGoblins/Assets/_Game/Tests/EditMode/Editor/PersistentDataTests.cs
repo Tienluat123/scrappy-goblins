@@ -337,7 +337,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void OfflineCheckpoint_KeepsMinesAndGlueZones()
+        public void OfflineCheckpoint_KeepsMinesGlueZonesWallsAndTurrets()
         {
             var service = new PersistentDataService(_tempDir);
             var goblin = new GoblinCheckpointData(1, TeamId.TeamA, 1, FirstPlayableIds.Tinkerer, 100, 100,
@@ -349,7 +349,9 @@ namespace ScrappyGoblins.Tests.EditMode
             var effects = new[]
             {
                 new EffectState(4, EffectKind.Mine, "scrap-mine-projectile", 1, new Vector2Data(-1.5f, 0.2f), true, 6),
-                new EffectState(5, EffectKind.Glue, "glue-bomb-projectile", 2, new Vector2Data(3, 0.1f), true, 7)
+                new EffectState(5, EffectKind.Glue, "glue-bomb-projectile", 2, new Vector2Data(3, 0.1f), true, 7),
+                new EffectState(6, EffectKind.Wall, AbilityIds.ShieldWall, 1, new Vector2Data(-0.8f, 1.27f), true, 5, 45),
+                new EffectState(7, EffectKind.Turret, AbilityIds.ScrapTurret, 2, new Vector2Data(1, 0.32f), true, 6, 30)
             };
             service.SaveOfflineCheckpoint(new MatchCheckpointData("cp-effects", "Arena_Desert", MatchFormat.OneVsOne,
                 FirstPlayableIds.Tinkerer, 2, 1, 3, TeamId.TeamA, new WindState(2, new Vector2Data(0.5f, 0f)), "main",
@@ -359,10 +361,10 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(SaveLoadStatus.Loaded, loaded.Status);
             Assert.IsNull(loaded.Value.Loot, "saved without loot");
             CollectionAssert.AreEqual(
-                effects.Select(e => (e.EffectId, e.Kind, e.ProjectileDefinitionId, e.OwnerActorId, e.Position.X, e.Position.Y,
-                    e.Armed, e.ExpiresAfterTurnId)),
-                loaded.Value.Effects.Select(e => (e.EffectId, e.Kind, e.ProjectileDefinitionId, e.OwnerActorId, e.Position.X,
-                    e.Position.Y, e.Armed, e.ExpiresAfterTurnId)));
+                effects.Select(e => (e.EffectId, e.Kind, e.DefinitionId, e.OwnerActorId, e.Position.X, e.Position.Y,
+                    e.Armed, e.ExpiresAfterTurnId, e.Health)),
+                loaded.Value.Effects.Select(e => (e.EffectId, e.Kind, e.DefinitionId, e.OwnerActorId, e.Position.X,
+                    e.Position.Y, e.Armed, e.ExpiresAfterTurnId, e.Health)));
         }
 
         [Test]
@@ -406,6 +408,66 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual("Arena_Desert", navigatedScene);
                 Assert.AreEqual("cp-menu-1", session.ResumedCheckpoint.MatchId);
             }
+        }
+
+        [Test]
+        public void LevelProgress_FreshSaveUnlocksOnlyLevel1_WinningUnlocksNextAndPersists()
+        {
+            var service = new PersistentDataService(_tempDir);
+            PersistenceLoadResult<LevelProgressData> fresh = service.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.CreatedDefault, fresh.Status);
+            Assert.AreEqual(0, fresh.Value.HighestUnlockedLevel);
+            Assert.IsTrue(fresh.Value.IsUnlocked(0));
+            Assert.IsFalse(fresh.Value.IsUnlocked(1));
+            Assert.IsFalse(fresh.Value.IsUnlocked(2));
+            Assert.IsFalse(fresh.Value.HasCompleted(0));
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.RecordOfflineLevelWin(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => service.RecordOfflineLevelWin(LevelProgressData.TotalLevels));
+
+            LevelProgressData afterWin0 = service.RecordOfflineLevelWin(0);
+            Assert.AreEqual(1, afterWin0.HighestUnlockedLevel);
+            Assert.IsTrue(afterWin0.IsUnlocked(1));
+            Assert.IsFalse(afterWin0.IsUnlocked(2));
+            Assert.IsTrue(afterWin0.HasCompleted(0));
+
+            // Fresh service instance reads persisted progression from disk.
+            var restarted = new PersistentDataService(_tempDir);
+            PersistenceLoadResult<LevelProgressData> reloaded = restarted.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.Loaded, reloaded.Status);
+            Assert.AreEqual(1, reloaded.Value.HighestUnlockedLevel);
+            CollectionAssert.AreEqual(new[] { 0 }, reloaded.Value.CompletedLevels);
+
+            LevelProgressData afterWin1 = restarted.RecordOfflineLevelWin(1);
+            Assert.AreEqual(2, afterWin1.HighestUnlockedLevel);
+            Assert.IsTrue(afterWin1.IsUnlocked(2));
+
+            LevelProgressData afterWin2 = restarted.RecordOfflineLevelWin(2);
+            Assert.AreEqual(2, afterWin2.HighestUnlockedLevel);
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, afterWin2.CompletedLevels);
+        }
+
+        [Test]
+        public void LevelProgress_CorruptFileResetsToDefaultAndRaisesNotice()
+        {
+            string path = Path.Combine(_tempDir, PersistentDataService.LevelProgressFileName);
+            File.WriteAllText(path, "{ broken json");
+
+            var service = new PersistentDataService(_tempDir);
+            string raised = null;
+            service.NoticeRaised += msg => raised = msg;
+
+            PersistenceLoadResult<LevelProgressData> corrupt = service.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.ResetFromCorrupt, corrupt.Status);
+            Assert.AreEqual(0, corrupt.Value.HighestUnlockedLevel);
+            Assert.IsNotEmpty(raised);
+
+            // Schema-invalid (out-of-range level index) also resets cleanly.
+            File.WriteAllText(path, "{\"schemaVersion\":1,\"highestUnlockedLevel\":5,\"completedLevels\":[0,9]}");
+            PersistenceLoadResult<LevelProgressData> invalid = service.LoadLevelProgress();
+            Assert.AreEqual(SaveLoadStatus.ResetFromCorrupt, invalid.Status);
+            Assert.AreEqual(0, invalid.Value.HighestUnlockedLevel);
+            Assert.IsEmpty(invalid.Value.CompletedLevels);
         }
 
         private MatchRig BuildRig(string matchId)
