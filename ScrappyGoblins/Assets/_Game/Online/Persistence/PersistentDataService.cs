@@ -537,7 +537,8 @@ namespace ScrappyGoblins.Online.Persistence
                     g.ownedWeapons,
                     g.selectedWeaponId,
                     materials,
-                    g.abilityUsesSpent));
+                    g.abilityUsesSpent,
+                    g.bot));
             }
 
             return new MatchCheckpointData(
@@ -630,7 +631,8 @@ namespace ScrappyGoblins.Online.Persistence
                     ownedWeapons = new List<string>(g.OwnedWeapons),
                     selectedWeaponId = g.SelectedWeaponId ?? string.Empty,
                     materials = materials,
-                    abilityUsesSpent = g.AbilityUsesSpent
+                    abilityUsesSpent = g.AbilityUsesSpent,
+                    bot = g.Bot
                 });
             }
 
@@ -760,6 +762,7 @@ namespace ScrappyGoblins.Online.Persistence
             public string selectedWeaponId;
             public List<MaterialStackDto> materials;
             public int abilityUsesSpent;
+            public bool bot;
         }
 
         [Serializable]

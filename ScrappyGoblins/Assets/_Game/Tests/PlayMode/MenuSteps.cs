@@ -24,10 +24,22 @@ namespace ScrappyGoblins.Tests.PlayMode
             return Object.FindFirstObjectByType<OfflineSetupScreen>();
         }
 
-        public static void StartOffline(string format = "OneVsOneButton")
+        /// <param name="hotseat">Every seat is played at this screen; otherwise the setup's AI seats stay.</param>
+        public static void StartOffline(string format = "OneVsOneButton", bool hotseat = true)
         {
             OfflineSetupScreen setup = OpenOffline();
             Press(setup, format);
+            if (hotseat)
+            {
+                int seats = format == "TwoVsTwoButton" ? 4 : 2;
+                // P1 is picked and a player already; picking it again would switch it.
+                for (int seat = 2; seat <= seats; seat++)
+                {
+                    Button button = Find(setup, "Seat" + seat);
+                    button.onClick.Invoke(); // Picks it.
+                    if (button.GetComponentInChildren<Text>().text.Contains("· AI ·")) button.onClick.Invoke(); // Switches it.
+                }
+            }
             Press(setup, "StartButton");
         }
     }

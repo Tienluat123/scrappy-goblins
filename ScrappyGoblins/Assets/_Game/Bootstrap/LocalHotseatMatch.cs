@@ -5,6 +5,7 @@ using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Core.Turn;
 using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Abilities;
+using ScrappyGoblins.Gameplay.AI;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
@@ -57,11 +58,15 @@ namespace ScrappyGoblins.Bootstrap
         public GoblinMotor Goblin { get; }
         public MatchComposition Composition { get; internal set; }
         public ClientInputIdentity Identity { get; }
+        /// <summary>How the AI plays this seat (AI-001); null when a player at this screen does.</summary>
+        public AiProfile Bot { get; }
+        public bool IsBot => Bot != null;
 
-        public LocalSeat(string matchId, PlayerState player, GoblinMotor goblin, ulong controlRevision)
+        public LocalSeat(string matchId, PlayerState player, GoblinMotor goblin, ulong controlRevision, AiProfile bot = null)
         {
             Player = player ?? throw new ArgumentNullException(nameof(player));
             Goblin = goblin != null ? goblin : throw new ArgumentNullException(nameof(goblin));
+            Bot = bot;
             // One identity per seat for the whole match keeps its request and input counters increasing.
             Identity = new ClientInputIdentity(matchId, player.ActorId, controlRevision);
         }
@@ -69,11 +74,13 @@ namespace ScrappyGoblins.Bootstrap
 
     /// <summary>
     /// Offline Practice authority for a shared screen (First Playable): the whole match runs in this process and the
-    /// active team's seat owns the keyboard. Used by Arena_Prototype and Sandbox_Match so both play the same rules.
+    /// active team's player seat owns the keyboard; AI seats play through their own seat's ports (AI-001). Used by
+    /// Arena_Prototype and Sandbox_Match so both play the same rules.
     /// </summary>
     public sealed class LocalHotseatMatch : IDisposable
     {
         private readonly List<LocalSeat> _seats = new List<LocalSeat>();
+        private readonly List<BotController> _bots = new List<BotController>();
         private readonly FirstPlayableGameData _data;
         private readonly MatchSetup _setup;
         private bool _disposed;
@@ -179,6 +186,10 @@ namespace ScrappyGoblins.Bootstrap
                 seat.Composition = MatchComposition.CreateOffline(authority, new CommandContext(matchId,
                     seat.Player.PlayerId, seat.Player.ActorId, seat.Identity.ControlRevision));
                 _seats.Add(seat);
+                // The AI sees and acts only through the seat's ports, as its player would.
+                if (seat.IsBot)
+                    _bots.Add(new BotController(matchId, seat.Player.ActorId, seat.Composition.Presentation.Actions,
+                        seat.Composition.Presentation.State, data, seat.Bot, clock, parts.Bounds));
             }
             _setup = new MatchSetup(matchId, data.Match, arenaId, roster, spawns);
         }
@@ -233,7 +244,8 @@ namespace ScrappyGoblins.Bootstrap
                     owned,
                     sel.SelectedWeaponId,
                     inventory.Materials,
-                    Abilities.ReadUsesSpent(actorId)));
+                    Abilities.ReadUsesSpent(actorId),
+                    seat.IsBot));
             }
 
             return new MatchCheckpointData(
@@ -283,33 +295,47 @@ namespace ScrappyGoblins.Bootstrap
 
         public void Tick()
         {
-            if (!_disposed) Match.Tick();
+            if (_disposed) return;
+            Match.Tick();
+            foreach (BotController bot in _bots) bot.Tick();
+        }
+
+        /// <summary>The seats a player at this screen controls.</summary>
+        public IEnumerable<LocalSeat> PlayerSeats()
+        {
+            foreach (LocalSeat seat in _seats)
+                if (!seat.IsBot) yield return seat;
         }
 
         public static Facing SpawnFacing(float x, Rect bounds) => x > bounds.center.x ? Facing.Left : Facing.Right;
 
         /// <summary>
-        /// The active team's first goblin still acting: teammates share the keyboard in seat order and pass it on
-        /// EndTurn. Once none is acting, <paramref name="current"/> keeps it if on that team, else the team's first
-        /// seat; before the match has a turn, the first seat.
+        /// The active team's first player goblin still acting: teammates share the keyboard in seat order and pass it
+        /// on EndTurn; AI seats never take it. Once none is acting, <paramref name="current"/> keeps it if on that
+        /// team, else the team's first player seat; otherwise <paramref name="current"/>, or the first player seat
+        /// (the first seat when every seat is AI).
         /// </summary>
         public LocalSeat ActiveSeat(LocalSeat current = null)
         {
             TeamId active = Turn.ActiveTeam;
             LocalSeat fallback = current != null && current.Player.TeamId == active ? current : null;
+            LocalSeat first = null;
             foreach (LocalSeat seat in _seats)
             {
+                if (seat.IsBot) continue;
+                first ??= seat;
                 if (seat.Player.TeamId != active) continue;
                 if (Turn.StatusOf(seat.Player.ActorId) == ActorActionStatus.Acting) return seat;
                 fallback ??= seat;
             }
-            return fallback ?? _seats[0];
+            return fallback ?? current ?? first ?? _seats[0];
         }
 
         public void Dispose()
         {
             if (_disposed) return;
             _disposed = true;
+            foreach (BotController bot in _bots) bot.Dispose();
             foreach (LocalSeat seat in _seats) seat.Composition?.Dispose();
             Loot.Dispose();
             Effects.Dispose();
@@ -334,6 +360,12 @@ namespace ScrappyGoblins.Bootstrap
         public HotseatClient(LocalHotseatMatch match, Camera output, Rect arenaViewBounds, LocalSeat onlySeat = null)
         {
             _match = match ?? throw new ArgumentNullException(nameof(match));
+            // A lone player against the AI keeps the keyboard and the screen speaks to them, as in the tutorial.
+            if (onlySeat == null)
+            {
+                var players = new List<LocalSeat>(match.PlayerSeats());
+                if (players.Count == 1) onlySeat = players[0];
+            }
             _fixedSeat = onlySeat != null;
             Controlled = onlySeat ?? match.ActiveSeat();
             Root = ClientPresentationRoot.Install(Controlled.Composition, match.Data, Controlled.Identity,

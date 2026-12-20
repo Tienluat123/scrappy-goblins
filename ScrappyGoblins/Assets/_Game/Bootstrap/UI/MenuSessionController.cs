@@ -17,7 +17,8 @@ namespace ScrappyGoblins.Bootstrap.UI
         /// <summary>Connects to the configured game server.</summary>
         bool StartOnline();
         bool StartOnline(string address, ushort port);
-        bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds);
+        /// <param name="botSeats">Which seats the AI plays, in seat order; null leaves every seat to players.</param>
+        bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds, IReadOnlyList<bool> botSeats);
         bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint);
         bool StartTutorial();
         bool Stop(string reason);
@@ -100,13 +101,17 @@ namespace ScrappyGoblins.Bootstrap.UI
             Begin(MatchSessionMode.OnlineClient, _session.StartOnline);
         }
 
-        /// <summary>Hot-seat Offline Practice: every seat of <paramref name="format"/> shares this screen.</summary>
-        public void Practice(MatchFormat format = MatchFormat.OneVsOne, string arena = ArenaScene, IReadOnlyList<string> characterIds = null)
+        /// <summary>
+        /// Offline Practice: the seats of <paramref name="format"/> the AI does not play share this screen; the AI's
+        /// difficulty follows the level.
+        /// </summary>
+        public void Practice(MatchFormat format = MatchFormat.OneVsOne, string arena = ArenaScene, IReadOnlyList<string> characterIds = null,
+            IReadOnlyList<bool> botSeats = null)
         {
             if (_disposed || Busy || _session.Current.IsActive) return;
             if (!IsArena(arena)) throw new ArgumentException($"'{arena}' is not a level.", nameof(arena));
             _arena = arena;
-            Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format, characterIds));
+            Begin(MatchSessionMode.OfflinePractice, () => _session.StartLocal(format, characterIds, botSeats));
         }
 
         /// <summary>Starts the tutorial; the scene itself goes to the last checkpoint.</summary>

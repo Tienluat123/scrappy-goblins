@@ -40,7 +40,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI008
         [Test]
         public void EachSeatPicksItsOwnHero()
         {
-            var setup = new OfflineSetup();
+            var setup = new OfflineSetup { Bots = new bool[OfflineSetup.MaxSeats] }; // Hot-seat: every seat a player's.
             using var presenter = new OfflineSetupPresenter(setup, new Shop(), _ => true);
             presenter.ChooseHero(FirstPlayableIds.Bruiser);
             presenter.ChooseSeat(1);
@@ -118,7 +118,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI008
             Assert.IsFalse(presenter.IsUnlocked(2));
         }
 
-        private sealed class Shop : IShopService
+        internal sealed class Shop : IShopService
         {
             public EconomyConfig Economy => EconomyConfig.Default;
             public LocalProfileData Profile { get; } = new LocalProfileData(0, EconomyConfig.Default.DefaultOwnedHeroes, Array.Empty<string>(), null, null, null);
