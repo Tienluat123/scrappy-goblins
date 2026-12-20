@@ -7,6 +7,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Gameplay.Inventory;
@@ -29,6 +30,7 @@ namespace ScrappyGoblins.Bootstrap
         private readonly MatchSetup _setup;
         private readonly TerrainColliderBuilder _colliders;
         private readonly LootService _loot;
+        private readonly EffectService _effects;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
         private bool _disposed;
 
@@ -81,12 +83,13 @@ namespace ScrappyGoblins.Bootstrap
                 _loot = new LootService(gameplay, characters, movement, inventory, Terrain, data.Loot, data.Weapons, random);
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain, _loot);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
-                    weaponProjectiles);
+                    weaponProjectiles, Terrain);
+                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
                     : null;
                 var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
-                    data.Weapons, data.Projectiles, dig, combat);
+                    data.Weapons, data.Projectiles, dig, combat, _effects);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -115,17 +118,18 @@ namespace ScrappyGoblins.Bootstrap
                 var environment = new EnvironmentService(gameplay, characters, movement, combat, projectiles, Terrain,
                     environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
-                    projectiles, Terrain, data.Physics, random, _loot, environment);
+                    projectiles, Terrain, data.Physics, random, _loot, environment, _effects);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
                 Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting);
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
-                    viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot);
+                    viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot, effects: _effects);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
             }
             catch
             {
+                _effects?.Dispose();
                 _loot?.Dispose();
                 _colliders?.Unbind();
                 DestroySpawnedGoblins();
@@ -147,6 +151,7 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_disposed) return;
             _disposed = true;
+            _effects?.Dispose();
             _loot?.Dispose();
             _colliders?.Unbind();
             DestroySpawnedGoblins();

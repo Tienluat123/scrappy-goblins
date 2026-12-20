@@ -244,7 +244,8 @@ namespace ScrappyGoblins.Online.Networking
                     hud.Resolution,
                     hud.Result,
                     recipient.DrainEvents(),
-                    snapshot.Loot);
+                    snapshot.Loot,
+                    snapshot.Effects);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
                 _send(recipient.ClientId, StateSyncCodec.StateDeltaMessageName, payload, StateSyncChannel.ReliableState);
@@ -302,7 +303,8 @@ namespace ScrappyGoblins.Online.Networking
                 hud.Wind,
                 hud.Resolution,
                 hud.Result,
-                snapshot.Loot);
+                snapshot.Loot,
+                snapshot.Effects);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);
             _send(recipient.ClientId, StateSyncCodec.StateBaselineMessageName, payload, StateSyncChannel.ReliableState);

@@ -371,10 +371,10 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 | Glue Bomb | 3–10 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
 | Rusty Rocket | 6–14 | 0,4 | Có | 12 | 2,2 | 1,4 | 6 |
 | Cluster Bomb | Bom mẹ 3–12; bom con 5 | 1 | Có | Bom mẹ 1; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
-| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan | 4 |
+| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
 | Magnet Bomb | 3–10 | 1 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
 
-Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
+Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm và giảm theo khoảng cách theo cùng cách. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
 
 ### 4.6.9.3 Damage và chỗ chắn
 

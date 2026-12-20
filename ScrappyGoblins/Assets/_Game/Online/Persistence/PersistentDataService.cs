@@ -343,6 +343,14 @@ namespace ScrappyGoblins.Online.Persistence
                 }
             }
 
+            if (dto.hasEffects)
+            {
+                if (dto.effects == null) return false;
+                foreach (EffectDto e in dto.effects)
+                    if (e == null || !Enum.IsDefined(typeof(EffectKind), e.kind) || !IsFinite(e.x) || !IsFinite(e.y)
+                        || string.IsNullOrWhiteSpace(e.projectileDefinitionId)) return false;
+            }
+
             return true;
         }
 
@@ -470,7 +478,30 @@ namespace ScrappyGoblins.Online.Persistence
                 dto.terrainId,
                 carves,
                 goblins,
-                dto.hasLoot ? Loot(dto.loot) : null);
+                dto.hasLoot ? Loot(dto.loot) : null,
+                dto.hasEffects ? Effects(dto.effects) : null);
+        }
+
+        private static List<EffectState> Effects(List<EffectDto> saved)
+        {
+            var effects = new List<EffectState>(saved.Count);
+            foreach (EffectDto e in saved)
+                effects.Add(new EffectState(e.effectId, (EffectKind)e.kind, e.projectileDefinitionId, e.ownerActorId,
+                    new Vector2Data(e.x, e.y), e.armed, e.expiresAfterTurnId));
+            return effects;
+        }
+
+        private static List<EffectDto> Effects(IReadOnlyList<EffectState> effects)
+        {
+            var saved = new List<EffectDto>(effects.Count);
+            foreach (EffectState e in effects)
+                saved.Add(new EffectDto
+                {
+                    effectId = e.EffectId, kind = (int)e.Kind, projectileDefinitionId = e.ProjectileDefinitionId,
+                    ownerActorId = e.OwnerActorId, x = e.Position.X, y = e.Position.Y, armed = e.Armed,
+                    expiresAfterTurnId = e.ExpiresAfterTurnId
+                });
+            return saved;
         }
 
         private static List<LootState> Loot(List<LootDto> saved)
@@ -545,7 +576,9 @@ namespace ScrappyGoblins.Online.Persistence
                 terrainCarves = carves,
                 goblins = goblins,
                 hasLoot = data.Loot != null,
-                loot = data.Loot != null ? Loot(data.Loot) : new List<LootDto>()
+                loot = data.Loot != null ? Loot(data.Loot) : new List<LootDto>(),
+                hasEffects = data.Effects != null,
+                effects = data.Effects != null ? Effects(data.Effects) : new List<EffectDto>()
             };
         }
 
@@ -665,6 +698,22 @@ namespace ScrappyGoblins.Online.Persistence
             /// <summary>False in saves from before loot existed; such a save restores no loot.</summary>
             public bool hasLoot;
             public List<LootDto> loot;
+            /// <summary>False in saves from before mines and glue existed; such a save restores none.</summary>
+            public bool hasEffects;
+            public List<EffectDto> effects;
+        }
+
+        [Serializable]
+        private sealed class EffectDto
+        {
+            public ulong effectId;
+            public int kind;
+            public string projectileDefinitionId;
+            public ulong ownerActorId;
+            public float x;
+            public float y;
+            public bool armed;
+            public uint expiresAfterTurnId;
         }
 
         [Serializable]

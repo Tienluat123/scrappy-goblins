@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Inventory;
 using ScrappyGoblins.Gameplay.Movement;
@@ -33,6 +34,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly ProjectileService _projectiles;
         private readonly DigService _dig;
         private readonly CombatService _combat;
+        private readonly EffectService _effects;
         private readonly PhysicsConfig _physics;
         private readonly Dictionary<string, WeaponDefinition> _weapons = new Dictionary<string, WeaponDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, ProjectileDefinition> _projectileDefinitions = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
@@ -41,10 +43,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
         /// <param name="projectiles">Null where the arena has no projectiles: its projectile items are not usable.</param>
         /// <param name="dig">Null where the arena has no terrain: its dig items are not usable.</param>
         /// <param name="combat">Null where the arena has no combat: its blast items are not usable.</param>
+        /// <param name="effects">Null where the arena keeps no effects: its place items are not usable.</param>
         public WeaponService(GameplayContext context, CharacterService characters, InventoryService inventory,
             EnergyService energy, MovementService movement, ProjectileService projectiles, PhysicsConfig physics,
             IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectileDefinitions,
-            DigService dig = null, CombatService combat = null)
+            DigService dig = null, CombatService combat = null, EffectService effects = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -54,13 +57,16 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _projectiles = projectiles;
             _dig = dig;
             _combat = combat;
+            _effects = effects;
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             foreach (ProjectileDefinition value in projectileDefinitions ?? throw new ArgumentNullException(nameof(projectileDefinitions)))
                 _projectileDefinitions.Add(value.ProjectileDefinitionId, value);
             foreach (WeaponDefinition value in weapons ?? throw new ArgumentNullException(nameof(weapons)))
             {
-                if (value.Effect == ItemEffect.Projectile && !_projectileDefinitions.ContainsKey(value.ProjectileDefinitionId))
+                if (value.ProjectileDefinitionId != null && !_projectileDefinitions.ContainsKey(value.ProjectileDefinitionId))
                     throw new ArgumentException($"Weapon {value.WeaponId} has no projectile {value.ProjectileDefinitionId}.", nameof(weapons));
+                if (value.Effect == ItemEffect.Place && _projectileDefinitions[value.ProjectileDefinitionId].Mine == null)
+                    throw new ArgumentException($"Weapon {value.WeaponId} places {value.ProjectileDefinitionId}, which is no mine.", nameof(weapons));
                 _weapons.Add(value.WeaponId, value);
             }
         }
@@ -237,7 +243,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <summary>
         /// Uses the selected Click item once: a projectile item fires at the top of its power range, a dig item digs
-        /// once for its cost. The goblin turns to the facing the use names. Returns the selection with its new aim.
+        /// once for its cost and a place item lays its mine (4.6.5.2). The goblin turns to the facing the use names.
+        /// Returns the selection with its new aim.
         /// </summary>
         public OperationResult<WeaponSelectionState> Use(AuthorityContext authority, UseItemCommand command)
         {
@@ -256,6 +263,14 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 OperationResult<TerrainProgress> dug = _dig.Dig(authority, command.ActorId, command.AimDegrees,
                     command.Facing, weapon.EnergyCost);
                 if (!dug.IsSuccess) return Fail<WeaponSelectionState, TerrainProgress>(dug);
+                Turn(actor, command.AimDegrees, command.Facing);
+                return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
+            }
+            if (weapon.Effect == ItemEffect.Place)
+            {
+                OperationResult<EffectState> placed = _effects.Place(authority, command.ActorId, weapon.ProjectileDefinitionId,
+                    command.AimDegrees, command.Facing, weapon.EnergyCost);
+                if (!placed.IsSuccess) return Fail<WeaponSelectionState, EffectState>(placed);
                 Turn(actor, command.AimDegrees, command.Facing);
                 return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
             }
@@ -301,6 +316,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
         {
             ItemEffect.Projectile => _projectiles != null,
             ItemEffect.Blast => _combat != null,
+            ItemEffect.Place => _effects != null,
             _ => _dig != null
         };
 

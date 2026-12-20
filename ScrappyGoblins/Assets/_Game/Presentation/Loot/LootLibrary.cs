@@ -56,9 +56,7 @@ namespace ScrappyGoblins.Presentation.Loot
             {
                 case LootKind.SupplyCrate: return _supplyCrate;
                 case LootKind.GoldChest: return loot.Opened ? _goldChestOpened : _goldChest;
-                case LootKind.Weapon:
-                    _byWeapon ??= Index(_weapons, look => look?.WeaponId, look => look.Picture);
-                    return _byWeapon.TryGetValue(loot.WeaponId, out Sprite weapon) && weapon != null ? weapon : _anyWeapon;
+                case LootKind.Weapon: return PictureOf(loot.WeaponId);
                 default:
                     _byMaterial ??= Index(_materials, look => look?.MaterialId, look => look.Picture);
                     return loot.Materials.Count > 0 && _byMaterial.TryGetValue(loot.Materials[0].MaterialId, out Sprite picture)
@@ -66,7 +64,14 @@ namespace ScrappyGoblins.Presentation.Loot
             }
         }
 
-        private static Dictionary<string, Sprite> Index<T>(IEnumerable<T> looks, Func<T, string> id, Func<T, Sprite> picture)
+        /// <summary>A weapon's own picture, or the generic one.</summary>
+        public Sprite PictureOf(string weaponId)
+        {
+            _byWeapon ??= Index(_weapons, look => look?.WeaponId, look => look.Picture);
+            return weaponId != null && _byWeapon.TryGetValue(weaponId, out Sprite weapon) && weapon != null ? weapon : _anyWeapon;
+        }
+
+                private static Dictionary<string, Sprite> Index<T>(IEnumerable<T> looks, Func<T, string> id, Func<T, Sprite> picture)
         {
             var index = new Dictionary<string, Sprite>(StringComparer.Ordinal);
             foreach (T look in looks)

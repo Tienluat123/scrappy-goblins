@@ -6,6 +6,7 @@ using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Environment;
 using ScrappyGoblins.Presentation.Input;
+using ScrappyGoblins.Presentation.Effects;
 using ScrappyGoblins.Presentation.Loot;
 using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Presentation.UI;
@@ -42,6 +43,7 @@ namespace ScrappyGoblins.Bootstrap
         private IGameStateReader _state;
         private ulong _actorId;
         private LootViewPresenter _loot;
+        private EffectViewPresenter _mapEffects;
         private string _interactKey;
         private OptionsScreen _options;
         private int _optionsClosedFrame = -1;
@@ -118,6 +120,9 @@ namespace ScrappyGoblins.Bootstrap
                 var loot = new GameObject("Loot");
                 loot.transform.SetParent(root.transform, false);
                 root._loot = new LootViewPresenter(loot.transform, lootLibrary, data.Loot.InteractionRange);
+                var mapEffects = new GameObject("Mines and Glue");
+                mapEffects.transform.SetParent(root.transform, false);
+                root._mapEffects = new EffectViewPresenter(mapEffects.transform, lootLibrary, data.Weapons, data.Projectiles);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId, root.Items.TitleOf); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
@@ -172,6 +177,7 @@ namespace ScrappyGoblins.Bootstrap
             GameplayInputController controller = Input?.Controller;
             _loot?.Refresh(read.Value, Time.deltaTime, _actorId,
                 controller != null && controller.CanAct ? _interactKey : null);
+            _mapEffects?.Refresh(read.Value);
             _feedback?.Refresh(read.Value);
             if (_goblins == null || controller == null) return;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
@@ -261,6 +267,7 @@ namespace ScrappyGoblins.Bootstrap
                 _feedback?.Dispose(); _feedback = null;
                 _audio?.Dispose(); _audio = null;
                 _loot?.Dispose(); _loot = null;
+                _mapEffects?.Dispose(); _mapEffects = null;
                 _goblins = null; _state = null;
                 if (_weather != null) _weather.Hide();
                 _weather = null;

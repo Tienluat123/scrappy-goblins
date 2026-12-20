@@ -52,6 +52,13 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(LootKind.GoldChest, decoded.Loot[2].Kind);
             Assert.IsTrue(decoded.Loot[2].Opened);
             Assert.AreEqual(-12.5f, decoded.Loot[2].Tilt, 1e-5f);
+            Assert.AreEqual(2, decoded.Effects.Count);
+            EffectState mine = decoded.Effects[0];
+            Assert.AreEqual((9UL, EffectKind.Mine, "scrap-mine-projectile", 10UL, false, 6u),
+                (mine.EffectId, mine.Kind, mine.ProjectileDefinitionId, mine.OwnerActorId, mine.Armed, mine.ExpiresAfterTurnId));
+            Assert.AreEqual(-1.5f, mine.Position.X, 1e-5f);
+            Assert.AreEqual(0.2f, mine.Position.Y, 1e-5f);
+            Assert.AreEqual((EffectKind.Glue, true), (decoded.Effects[1].Kind, decoded.Effects[1].Armed));
         }
 
         [Test]
@@ -82,10 +89,12 @@ namespace ScrappyGoblins.Tests.EditMode
             var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
                 baseMsg.Match, baseMsg.Turn, baseMsg.Players, baseMsg.VisibleCharacters, baseMsg.Movement,
                 baseMsg.PermittedEnergy, baseMsg.OwnInventory, baseMsg.OwnWeaponSelection, baseMsg.OwnCharge,
-                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events, baseMsg.Loot);
+                baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events, baseMsg.Loot,
+                baseMsg.Effects);
 
             byte[] encoded = StateSyncCodec.EncodeStateDelta(delta);
             Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encoded, out StateDeltaMessage decoded, out string error), error);
+            Assert.AreEqual(2, decoded.Effects.Count, "a delta carries every lasting effect too");
             Assert.AreEqual(events.Length, decoded.Events.Count);
             for (int i = 0; i < events.Length; i++)
             {
@@ -188,6 +197,11 @@ namespace ScrappyGoblins.Tests.EditMode
                         new[] { new MaterialStack(MaterialIds.MetalScrap, 2) }, buried: true),
                     new LootState(6, LootKind.Weapon, new Vector2Data(2, 0), Array.Empty<MaterialStack>(), weaponId: "glue-bomb"),
                     new LootState(7, LootKind.GoldChest, new Vector2Data(0, 0), Array.Empty<MaterialStack>(), opened: true, tilt: -12.5f)
+                },
+                new[]
+                {
+                    new EffectState(9, EffectKind.Mine, "scrap-mine-projectile", 10, new Vector2Data(-1.5f, 0.2f), false, 6),
+                    new EffectState(11, EffectKind.Glue, "glue-bomb-projectile", 3, new Vector2Data(2, 0.1f), true, 7)
                 });
         }
     }
