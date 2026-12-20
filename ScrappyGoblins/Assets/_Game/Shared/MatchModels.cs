@@ -177,6 +177,8 @@ namespace ScrappyGoblins.Shared
         public InventoryState OwnInventory { get; }
         public WeaponSelectionState? OwnWeaponSelection { get; }
         public ChargeState OwnCharge { get; }
+        /// <summary>The viewer's own active skill; null for a spectator or a hero whose skill is not in the match.</summary>
+        public AbilityState OwnAbility { get; }
         public WindState Wind { get; }
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
@@ -185,7 +187,7 @@ namespace ScrappyGoblins.Shared
             TurnState turn, IEnumerable<PlayerState> players, IEnumerable<CharacterState> visibleCharacters,
             IEnumerable<EnergyState> permittedEnergy, InventoryState ownInventory,
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge, WindState wind,
-            ResolutionState resolution, MatchResult result,
+            ResolutionState resolution, MatchResult result, AbilityState ownAbility = null,
             WaterLevelState waterLevel = default)
         {
             MatchRevision = matchRevision;
@@ -199,6 +201,7 @@ namespace ScrappyGoblins.Shared
             OwnInventory = ownInventory;
             OwnWeaponSelection = ownWeaponSelection;
             OwnCharge = ownCharge;
+            OwnAbility = ownAbility;
             Wind = wind;
             Resolution = resolution;
             Result = result;

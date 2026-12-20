@@ -321,7 +321,7 @@ namespace ScrappyGoblins.Online.Persistence
                 if (g.currentHealth < 0 || g.initialMaxHealth <= 0 || g.currentHealth > g.initialMaxHealth) return false;
                 if (!IsFinite(g.posX) || !IsFinite(g.posY)) return false;
                 if (double.IsNaN(g.currentEnergy) || double.IsInfinity(g.currentEnergy) || g.currentEnergy < 0) return false;
-                if (g.ownedWeapons == null || g.materials == null) return false;
+                if (g.ownedWeapons == null || g.materials == null || g.abilityUsesSpent < 0) return false;
                 for (int m = 0; m < g.materials.Count; m++)
                 {
                     if (string.IsNullOrWhiteSpace(g.materials[m].materialId) || g.materials[m].quantity < 0) return false;
@@ -462,7 +462,8 @@ namespace ScrappyGoblins.Online.Persistence
                     g.hasLastResetTurnId ? g.lastResetTurnId : (uint?)null,
                     g.ownedWeapons,
                     g.selectedWeaponId,
-                    materials));
+                    materials,
+                    g.abilityUsesSpent));
             }
 
             return new MatchCheckpointData(
@@ -554,7 +555,8 @@ namespace ScrappyGoblins.Online.Persistence
                     lastResetTurnId = g.LastResetTurnId ?? 0,
                     ownedWeapons = new List<string>(g.OwnedWeapons),
                     selectedWeaponId = g.SelectedWeaponId ?? string.Empty,
-                    materials = materials
+                    materials = materials,
+                    abilityUsesSpent = g.AbilityUsesSpent
                 });
             }
 
@@ -675,6 +677,7 @@ namespace ScrappyGoblins.Online.Persistence
             public List<string> ownedWeapons;
             public string selectedWeaponId;
             public List<MaterialStackDto> materials;
+            public int abilityUsesSpent;
         }
 
         [Serializable]

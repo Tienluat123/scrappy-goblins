@@ -4,6 +4,7 @@ using ScrappyGoblins.Core;
 using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Core.Turn;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Abilities;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
@@ -99,10 +100,11 @@ namespace ScrappyGoblins.Bootstrap
                     weaponProjectiles, Terrain);
                 _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles);
                 var dig = Terrain != null
-                    ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics)
+                    ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics, _loot)
                     : null;
                 var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles, dig, combat, _effects);
+                var abilities = new AbilityService(gameplay, characters, energy, movement, combat, data.Abilities, Terrain, _loot);
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -140,6 +142,7 @@ namespace ScrappyGoblins.Bootstrap
                     combat.Register(player.ActorId, player.TeamId);
                     inventory.Register(player.ActorId, basicWeapons);
                     weapons.Register(player.ActorId);
+                    abilities.Register(player.ActorId, character.Definition);
                 }
                 _loot.Prepare(lootSites ?? LootSites.None);
 
@@ -148,12 +151,12 @@ namespace ScrappyGoblins.Bootstrap
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot, environment, _effects);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
-                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting);
+                Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting, abilities);
 
                 WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot, effects: _effects,
-                    waterLevel: waterLevelSource ?? WaterLevel);
+                    abilities: abilities, waterLevel: waterLevelSource ?? WaterLevel);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
                 Authority.Events.EventReceived += HandleGameplayEvent;

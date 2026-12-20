@@ -55,7 +55,7 @@ namespace ScrappyGoblins.Online.Networking
         public const string CommandMessageName = "SG.Command";
         public const string InputMessageName = "SG.Input";
         public const string ResultMessageName = "SG.CommandResult";
-        public const byte WireVersion = 3;
+        public const byte WireVersion = 4; // 4: UseAbility (GP-008)
 
         /// <summary>Gateway limit for one encoded discrete command (interface contracts: 4 KiB).</summary>
         public const int MaxCommandBytes = 4096;
@@ -111,6 +111,11 @@ namespace ScrappyGoblins.Online.Networking
                         break;
                     case CraftCommand craft:
                         writer.Write(craft.RecipeId);
+                        break;
+                    case UseAbilityCommand ability:
+                        writer.Write(ability.AbilityId);
+                        writer.Write(ability.AimDegrees);
+                        writer.Write((byte)ability.Facing);
                         break;
                     default:
                         throw new NotSupportedException($"No wire layout for {command.GetType().Name}.");
@@ -176,6 +181,10 @@ namespace ScrappyGoblins.Online.Networking
                             break;
                         case ActionType.Craft:
                             command = new CraftCommand(matchId, actorId, turnId, requestId, ReadClientId(reader));
+                            break;
+                        case ActionType.UseAbility:
+                            command = new UseAbilityCommand(matchId, actorId, turnId, requestId, ReadClientId(reader),
+                                reader.ReadSingle(), (Facing)reader.ReadByte());
                             break;
                         default:
                             error = $"Unsupported command type {type}.";

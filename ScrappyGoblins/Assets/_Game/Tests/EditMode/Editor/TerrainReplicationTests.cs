@@ -389,7 +389,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 EnergyState[] ownEnergy = _energies.Where(e => e.ActorId == viewerActorId).ToArray();
                 return OperationResult<MatchReadModel>.Success(new MatchReadModel(
                     MatchRevision, ServerTick, true, _match, _turn, _players, _chars, ownEnergy,
-                    null, null, null, new WindState(1, new Vector2Data(0, 0)), null, null, _water.Current));
+                    null, null, null, new WindState(1, new Vector2Data(0, 0)), null, null, waterLevel: _water.Current));
             }
 
             public bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline)

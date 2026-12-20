@@ -27,6 +27,7 @@ namespace ScrappyGoblins.Online.Networking
         private InventoryState _ownInventory;
         private WeaponSelectionState? _ownWeaponSelection;
         private ChargeState _ownCharge;
+        private AbilityState _ownAbility;
         private IReadOnlyList<TerrainState> _terrainStates = Array.Empty<TerrainState>();
         private WindState _wind;
         private WaterLevelState _waterLevel;
@@ -111,6 +112,7 @@ namespace ScrappyGoblins.Online.Networking
                 _wind,
                 _resolution,
                 _result,
+                _ownAbility,
                 _waterLevel));
         }
 
@@ -123,7 +125,7 @@ namespace ScrappyGoblins.Online.Networking
                 message.Players, message.VisibleCharacters, message.Movement, message.PermittedEnergy,
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
                 message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot,
-                message.Effects, message.WaterLevel);
+                message.Effects, message.OwnAbility, message.WaterLevel);
 
             HasBaseline = true;
             NotifyStateChanged();
@@ -144,7 +146,7 @@ namespace ScrappyGoblins.Online.Networking
                 message.Players, message.VisibleCharacters, message.Movement, message.PermittedEnergy,
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
                 message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot,
-                message.Effects, message.WaterLevel);
+                message.Effects, message.OwnAbility, message.WaterLevel);
 
             IReadOnlyList<ConfirmedGameplayEvent> events = message.Events;
             for (int i = 0; i < events.Count; i++)
@@ -204,7 +206,7 @@ namespace ScrappyGoblins.Online.Networking
             InventoryState ownInventory, WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge,
             IReadOnlyList<ProjectileState> projectiles, IReadOnlyList<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result, IReadOnlyList<LootState> loot,
-            IReadOnlyList<EffectState> effects, WaterLevelState waterLevel)
+            IReadOnlyList<EffectState> effects, AbilityState ownAbility, WaterLevelState waterLevel)
         {
             bool acceptMotion = !HasBaseline || serverTick >= _lastMotionTick;
             MatchRevision = matchRevision;
@@ -221,6 +223,7 @@ namespace ScrappyGoblins.Online.Networking
             _ownInventory = ownInventory;
             _ownWeaponSelection = ownWeaponSelection;
             _ownCharge = ownCharge;
+            _ownAbility = ownAbility;
             _terrainStates = terrain ?? Array.Empty<TerrainState>();
             _wind = wind;
             _resolution = resolution;

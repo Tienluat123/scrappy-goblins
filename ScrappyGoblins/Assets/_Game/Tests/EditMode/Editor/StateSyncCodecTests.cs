@@ -96,7 +96,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 baseMsg.Match, baseMsg.Turn, baseMsg.Players, baseMsg.VisibleCharacters, baseMsg.Movement,
                 baseMsg.PermittedEnergy, baseMsg.OwnInventory, baseMsg.OwnWeaponSelection, baseMsg.OwnCharge,
                 baseMsg.Projectiles, baseMsg.Terrain, baseMsg.Wind, baseMsg.Resolution, baseMsg.Result, events,
-                baseMsg.Loot, baseMsg.Effects, baseMsg.WaterLevel);
+                baseMsg.Loot, baseMsg.Effects, baseMsg.OwnAbility, baseMsg.WaterLevel);
 
             byte[] encoded = StateSyncCodec.EncodeStateDelta(delta);
             Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encoded, out StateDeltaMessage decoded, out string error), error);
@@ -234,7 +234,7 @@ namespace ScrappyGoblins.Tests.EditMode
                     new EffectState(9, EffectKind.Mine, "scrap-mine-projectile", 10, new Vector2Data(-1.5f, 0.2f), false, 6),
                     new EffectState(11, EffectKind.Glue, "glue-bomb-projectile", 3, new Vector2Data(2, 0.1f), true, 7)
                 },
-                water);
+                waterLevel: water);
         }
     }
 }

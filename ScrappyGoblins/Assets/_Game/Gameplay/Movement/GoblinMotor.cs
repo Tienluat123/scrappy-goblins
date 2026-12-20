@@ -94,6 +94,14 @@ namespace ScrappyGoblins.Gameplay.Movement
             return false;
         }
 
+        /// <summary>True when another goblin lies within <paramref name="distance"/> in <paramref name="direction"/>.</summary>
+        internal bool HitsGoblin(Vector2 direction, float distance)
+        {
+            var filter = new ContactFilter2D { useTriggers = false };
+            filter.SetLayerMask(LayerMask.GetMask("Player"));
+            return Body.Cast(direction, filter, _hits, distance) > 0;
+        }
+
         private bool IsPinned(Rigidbody2D pushed, Vector2 direction, float skin)
         {
             int count = pushed.Cast(direction, SolidFilter(pushed.gameObject.layer), _pushedHits, skin);

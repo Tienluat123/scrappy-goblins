@@ -4,6 +4,7 @@ using ScrappyGoblins.Core;
 using ScrappyGoblins.Core.Match;
 using ScrappyGoblins.Core.Turn;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Abilities;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
 using ScrappyGoblins.Gameplay.Crafting;
@@ -92,6 +93,7 @@ namespace ScrappyGoblins.Bootstrap
         public InventoryService Inventory { get; }
         public LootService Loot { get; }
         public EffectService Effects { get; }
+        public AbilityService Abilities { get; }
         public IReadOnlyList<LocalSeat> Seats => _seats;
         public FirstPlayableGameData Data => _data;
         public TurnState ReadTurn() => Turn.Read();
@@ -130,9 +132,10 @@ namespace ScrappyGoblins.Bootstrap
             Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
                 parts.WeaponProjectiles, Terrain);
             Effects = new EffectService(Gameplay, Characters, Energy, Movement, Projectiles, combat, data.Projectiles);
-            var dig = new DigService(Gameplay, Characters, Energy, Movement, Terrain, data.Physics);
+            var dig = new DigService(Gameplay, Characters, Energy, Movement, Terrain, data.Physics, Loot);
             Weapons = new WeaponService(Gameplay, Characters, Inventory, Energy, Movement, Projectiles, data.Physics,
                 data.Weapons, data.Projectiles, dig, combat, Effects);
+            Abilities = new AbilityService(Gameplay, Characters, Energy, Movement, combat, data.Abilities, Terrain, Loot);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
@@ -153,6 +156,7 @@ namespace ScrappyGoblins.Bootstrap
                 combat.Register(actorId, seat.Player.TeamId);
                 Inventory.Register(actorId, basic);
                 Weapons.Register(actorId);
+                Abilities.Register(actorId, character.Definition);
                 roster.Add(seat.Player);
                 spawns.Add(new SpawnAssignment(actorId, new Vector2Data(at.x, at.y)));
             }
@@ -163,12 +167,12 @@ namespace ScrappyGoblins.Bootstrap
             Match = new MatchService(Gameplay, Turn, GameMode.OfflinePractice, Characters, Energy, Movement, Weapons,
                 Projectiles, Terrain, data.Physics, random, Loot, environment, Effects);
             var crafting = new CraftingService(Gameplay, Characters, Inventory, Energy, data.Recipes, data.Weapons);
-            var dispatcher = new ActionDispatcher(Gameplay, Movement, Weapons, Match, Loot, crafting);
+            var dispatcher = new ActionDispatcher(Gameplay, Movement, Weapons, Match, Loot, crafting, Abilities);
             foreach (LocalSeat seat in seats)
             {
                 if (seat.Identity.MatchId != matchId) throw new ArgumentException("Every seat must belong to this match.", nameof(seats));
                 var reader = new GameStateReader(Gameplay, Match, Characters, Energy, Movement, Weapons, Projectiles,
-                    seat.Player.ActorId, inventory: Inventory, loot: Loot, effects: Effects);
+                    seat.Player.ActorId, inventory: Inventory, loot: Loot, effects: Effects, abilities: Abilities);
                 var authority = new AuthorityServices(matchId, Gameplay, Match, dispatcher, reader, Gameplay.Events);
                 seat.Composition = MatchComposition.CreateOffline(authority, new CommandContext(matchId,
                     seat.Player.PlayerId, seat.Player.ActorId, seat.Identity.ControlRevision));
@@ -226,7 +230,8 @@ namespace ScrappyGoblins.Bootstrap
                     en.LastResetTurnId,
                     owned,
                     sel.SelectedWeaponId,
-                    inventory.Materials));
+                    inventory.Materials,
+                    Abilities.ReadUsesSpent(actorId)));
             }
 
             return new MatchCheckpointData(
@@ -263,6 +268,7 @@ namespace ScrappyGoblins.Bootstrap
                 Energy.Restore(g.ActorId, new EnergyAmount(g.CurrentEnergy), g.LastResetTurnId);
                 Inventory.Restore(g.ActorId, g.OwnedWeapons, g.Materials);
                 Weapons.Restore(g.ActorId, g.SelectedWeaponId);
+                Abilities.Restore(g.ActorId, g.AbilityUsesSpent);
             }
             // A save from before loot existed has none: the match keeps the loot it just placed.
             if (checkpoint.Loot != null) Loot.Restore(checkpoint.Loot);

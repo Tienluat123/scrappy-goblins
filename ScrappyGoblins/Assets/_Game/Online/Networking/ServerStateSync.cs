@@ -262,6 +262,7 @@ namespace ScrappyGoblins.Online.Networking
                     recipient.DrainEvents(),
                     snapshot.Loot,
                     snapshot.Effects,
+                    hud.OwnAbility,
                     hud.WaterLevel);
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
@@ -322,6 +323,7 @@ namespace ScrappyGoblins.Online.Networking
                 hud.Result,
                 snapshot.Loot,
                 snapshot.Effects,
+                hud.OwnAbility,
                 hud.WaterLevel);
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay;
+using ScrappyGoblins.Gameplay.Abilities;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Effects;
 using ScrappyGoblins.Gameplay.Energy;
@@ -15,7 +16,7 @@ namespace ScrappyGoblins.Core.Match
 {
     /// <summary>
     /// MOD-04 for the local authority: copies of the owners' current state, never a second mutable source.
-    /// The HUD view is scoped to one viewer goblin (its own Energy, inventory, weapon and charge); online clients read
+    /// The HUD view is scoped to one viewer goblin (its own Energy, inventory, weapon, charge and skill); online clients read
     /// MOD-19's filtered replica instead.
     /// </summary>
     public sealed class GameStateReader : IGameStateReader
@@ -31,13 +32,15 @@ namespace ScrappyGoblins.Core.Match
         private readonly InventoryService _inventory;
         private readonly LootService _loot;
         private readonly EffectService _effects;
+        private readonly AbilityService _abilities;
         private readonly IWaterLevelSource _waterLevel;
         private readonly ulong _viewerActorId;
 
         public GameStateReader(GameplayContext gameplay, MatchService match, CharacterService characters,
             EnergyService energy, MovementService movement, WeaponService weapons, ProjectileService projectiles,
             ulong viewerActorId = 0, TerrainService terrain = null, InventoryService inventory = null,
-            LootService loot = null, EffectService effects = null, IWaterLevelSource waterLevel = null)
+            LootService loot = null, EffectService effects = null, AbilityService abilities = null,
+            IWaterLevelSource waterLevel = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _match = match ?? throw new ArgumentNullException(nameof(match));
@@ -50,6 +53,7 @@ namespace ScrappyGoblins.Core.Match
             _inventory = inventory;
             _loot = loot;
             _effects = effects;
+            _abilities = abilities;
             _waterLevel = waterLevel;
             _viewerActorId = viewerActorId;
         }
@@ -81,7 +85,7 @@ namespace ScrappyGoblins.Core.Match
                 viewer && _inventory != null ? _inventory.Read(viewerActorId) : null,
                 viewer ? _weapons.ReadSelection(viewerActorId) : (WeaponSelectionState?)null,
                 viewer ? _weapons.ReadCharge(viewerActorId) : null, _match.Wind, _match.Resolution, _match.Result,
-                waterLevel));
+                viewer ? _abilities?.Read(viewerActorId) : null, waterLevel));
         }
 
         private List<T> ForEachActor<T>(Func<ulong, T> read)

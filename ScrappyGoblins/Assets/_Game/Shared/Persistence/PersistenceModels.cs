@@ -260,6 +260,8 @@ namespace ScrappyGoblins.Shared
         public IReadOnlyList<string> OwnedWeapons { get; }
         public string SelectedWeaponId { get; }
         public IReadOnlyList<MaterialStack> Materials { get; }
+        /// <summary>Uses of its active skill spent this match; a save from before skills has none.</summary>
+        public int AbilityUsesSpent { get; }
 
         public GoblinCheckpointData(
             int playerId,
@@ -276,7 +278,8 @@ namespace ScrappyGoblins.Shared
             uint? lastResetTurnId,
             IEnumerable<string> ownedWeapons,
             string selectedWeaponId,
-            IEnumerable<MaterialStack> materials)
+            IEnumerable<MaterialStack> materials,
+            int abilityUsesSpent = 0)
         {
             if (playerId <= 0) throw new ArgumentOutOfRangeException(nameof(playerId));
             if (teamId != TeamId.TeamA && teamId != TeamId.TeamB) throw new ArgumentOutOfRangeException(nameof(teamId));
@@ -299,6 +302,7 @@ namespace ScrappyGoblins.Shared
             OwnedWeapons = ContractGuard.Copy(ownedWeapons);
             SelectedWeaponId = selectedWeaponId ?? string.Empty;
             Materials = ContractGuard.Copy(materials);
+            AbilityUsesSpent = abilityUsesSpent >= 0 ? abilityUsesSpent : throw new ArgumentOutOfRangeException(nameof(abilityUsesSpent));
         }
     }
 
