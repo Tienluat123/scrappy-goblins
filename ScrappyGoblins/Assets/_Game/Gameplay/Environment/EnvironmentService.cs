@@ -48,6 +48,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>();
         private readonly ContactFilter2D _terrainFilter;
         private readonly ContactFilter2D _fallFilter;
+        private readonly ContactFilter2D _shelterFilter;
         private readonly int _goblinLayer;
         private float _wind;
         private float? _water;
@@ -77,6 +78,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             foreach (PlannedEvent planned in plan.Events) _sandWind |= planned.Kind == ArenaEventKind.Sandstorm;
             _terrainFilter = Filter("Terrain");
             _fallFilter = Filter("Terrain", "Player");
+            _shelterFilter = Filter("Terrain", "Structure");
             _goblinLayer = LayerMask.NameToLayer("Player");
         }
 
@@ -321,18 +323,19 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// A ray from the goblin's centre towards where the wind comes from, tilted up (4.6.10.8). Ground or a level
-        /// object in the way shelters it; goblins and projectiles never do. So does a roof no higher than that ray
-        /// reaches: in a cave the tilted ray may slip out of the mouth before it meets the ceiling.
+        /// A ray from the goblin's centre towards where the wind comes from, tilted up (4.6.10.8). Ground, a level
+        /// object or a Shield Wall (or Scrap Turret) in the way shelters it; goblins and projectiles never do. So does a
+        /// roof no higher than that ray reaches: in a cave the tilted ray may slip out of the mouth before it meets the
+        /// ceiling.
         /// </summary>
         private bool Sheltered(Bounds body)
         {
             float radians = _config.ShelterRayDegrees * Mathf.Deg2Rad;
             var toSource = new Vector2(-Math.Sign(_wind) * Mathf.Cos(radians), Mathf.Sin(radians));
             _hits.Clear();
-            if (Physics2D.Raycast(body.center, toSource, _terrainFilter, _hits, _config.ShelterRayLength) > 0) return true;
+            if (Physics2D.Raycast(body.center, toSource, _shelterFilter, _hits, _config.ShelterRayLength) > 0) return true;
             _hits.Clear();
-            return Physics2D.Raycast(body.center, Vector2.up, _terrainFilter, _hits, _config.ShelterRayLength * toSource.y) > 0;
+            return Physics2D.Raycast(body.center, Vector2.up, _shelterFilter, _hits, _config.ShelterRayLength * toSource.y) > 0;
         }
 
         /// <summary>The first thing straight below the arena's top at <paramref name="x"/>.</summary>
