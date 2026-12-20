@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Loot;
 using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Shared;
@@ -12,8 +13,8 @@ namespace ScrappyGoblins.Presentation.Effects
     /// 4.5.3): a mine as its weapon's picture, dim until armed, with a faint disc where a goblin would set it off; a
     /// glue zone as a translucent disc of its radius; a wall or turret as its picture standing on the ground, fitted
     /// to its height, that darkens as it loses Health (a wall shows its broken picture from half Health), or a tinted
-    /// box of its size without one; a Decoy as a copy of its goblin (4.5.4): team colour, eye, and the facing the
-    /// goblin last showed. Presentation only.
+    /// box of its size without one; a Decoy as a copy of its goblin (4.5.4): its hero's rig idling (else the
+    /// placeholder box and eye), team colour, and the facing the goblin last showed. Presentation only.
     /// </summary>
     public sealed class EffectViewPresenter : IDisposable
     {
@@ -27,7 +28,8 @@ namespace ScrappyGoblins.Presentation.Effects
         private static readonly Color GlueColor = new Color(0.85f, 0.8f, 0.2f, 0.4f);
         private static readonly Color WallColor = new Color(0.55f, 0.65f, 0.8f, 1f);
         private static readonly Color TurretColor = new Color(0.85f, 0.5f, 0.2f, 1f);
-        // The Decoy copies Goblin_Placeholder (GoblinView defaults); it must change with the goblin's look.
+        // The Decoy copies GoblinView's defaults (team colours, rig at the feet) or, without a rig, Goblin_Placeholder;
+        // it must change with the goblin's look.
         private static readonly Color GoblinTeamA = new Color(0.36f, 0.62f, 0.92f);
         private static readonly Color GoblinTeamB = new Color(0.92f, 0.42f, 0.34f);
         private static readonly Color GoblinNoTeam = new Color(0.6f, 0.6f, 0.6f);
@@ -45,13 +47,17 @@ namespace ScrappyGoblins.Presentation.Effects
         private readonly Dictionary<ulong, View> _views = new Dictionary<ulong, View>();
         private readonly HashSet<ulong> _listed = new HashSet<ulong>();
         private readonly Dictionary<ulong, Facing> _facing = new Dictionary<ulong, Facing>();
+        private readonly Dictionary<ulong, string> _heroes = new Dictionary<ulong, string>();
+        private readonly CharacterLookLibrary _heroLooks;
         private readonly List<ulong> _gone = new List<ulong>();
         private Sprite _disc;
         private Sprite _box;
 
         public EffectViewPresenter(Transform parent, LootLibrary library, EffectLibrary looks,
-            IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities)
+            IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities,
+            CharacterLookLibrary heroLooks = null)
         {
+            _heroLooks = heroLooks;
             _parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent));
             _library = library != null ? library : throw new ArgumentNullException(nameof(library));
             _looks = looks != null ? looks : throw new ArgumentNullException(nameof(looks));
@@ -104,6 +110,7 @@ namespace ScrappyGoblins.Presentation.Effects
             }
             // After the effects: a Decoy is made in the snapshot that hides its goblin, so it takes the facing seen before.
             foreach (MovementState movement in snapshot.Movement) _facing[movement.ActorId] = movement.Facing;
+            foreach (CharacterState character in snapshot.Characters) _heroes[character.ActorId] = character.CharacterId;
             _gone.Clear();
             foreach (ulong id in _views.Keys) if (!_listed.Contains(id)) _gone.Add(id);
             foreach (ulong id in _gone)
@@ -178,13 +185,24 @@ namespace ScrappyGoblins.Presentation.Effects
             var root = new GameObject($"{effect.Kind} {effect.EffectId}");
             root.transform.SetParent(_parent, false);
             root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
+            bool left = _facing.TryGetValue(effect.OwnerActorId, out Facing facing) && facing == Facing.Left;
+            TeamId team = TeamLabel.Of(snapshot.Players, effect.OwnerActorId) ?? TeamId.None;
+            Color color = TeamColors.Pick(team, team == TeamId.TeamA ? GoblinTeamA : team == TeamId.TeamB ? GoblinTeamB : GoblinNoTeam);
+            GoblinRig rigPrefab = _heroLooks != null && _heroes.TryGetValue(effect.OwnerActorId, out string hero)
+                ? _heroLooks.RigOf(hero) : null;
+            if (rigPrefab != null)
+            {
+                GoblinRig rig = UnityEngine.Object.Instantiate(rigPrefab, root.transform);
+                rig.transform.localPosition = new Vector3(0, -_abilities.Vanish.DecoyHeight / 2, 0);
+                rig.Face(left ? Facing.Left : Facing.Right);
+                rig.Paint(color, 1);
+                rig.Show(GoblinClip.Idle);
+                return new View(root, null, null, null, false);
+            }
             var visual = new GameObject("Visual");
             visual.transform.SetParent(root.transform, false);
-            bool left = _facing.TryGetValue(effect.OwnerActorId, out Facing facing) && facing == Facing.Left;
             visual.transform.localScale = new Vector3(_abilities.Vanish.DecoyWidth * (left ? -1 : 1), _abilities.Vanish.DecoyHeight, 1);
-            TeamId team = TeamLabel.Of(snapshot.Players, effect.OwnerActorId) ?? TeamId.None;
-            Color color = team == TeamId.TeamA ? GoblinTeamA : team == TeamId.TeamB ? GoblinTeamB : GoblinNoTeam;
-            SpriteRenderer body = Square(visual.transform, "Body", TeamColors.Pick(team, color), 0);
+            SpriteRenderer body = Square(visual.transform, "Body", color, 0);
             SpriteRenderer eye = Square(visual.transform, "Eye", GoblinEye, 1);
             eye.transform.localPosition = GoblinEyePosition;
             eye.transform.localScale = new Vector3(GoblinEyeSize.x, GoblinEyeSize.y, 1);

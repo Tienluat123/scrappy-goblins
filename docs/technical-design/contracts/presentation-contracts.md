@@ -320,21 +320,31 @@ Sau khi session sẵn sàng, Bootstrap/INT-001 gọi `ClientPresentationRoot.Ins
 
 ## PC-11: Character Animation
 
-MOD-26 do nhóm phụ trách, Luật tích hợp. Nguồn đọc là CharacterState, MovementState, WeaponSelectionState và sự kiện đã xác nhận.
+MOD-26 do nhóm phụ trách, Luật tích hợp. Mỗi hero có một rig (`{Hero}_Rig.prefab`, Animator `{Hero}_Animator.controller`, một state cho mỗi clip ART-002) trong `Resources/ScrappyGoblins/CharacterLookLibrary`. `GoblinView` thay placeholder bằng rig của `CharacterState.CharacterId`, đặt chân rig ở đáy collider. Hero hoặc library thiếu rig thì giữ placeholder.
 
-| State hoặc sự kiện | Phản hồi hình ảnh đề xuất |
+Animation chỉ đọc dữ liệu mọi client đã nhận, nên offline, hotseat và online dùng cùng một đường, không thêm dữ liệu mạng. Clip nền:
+
+| Điều kiện (ưu tiên từ trên xuống) | Clip |
 | --- | --- |
-| Đứng yên | Idle |
-| Di chuyển ngang | Walk |
-| Nhảy / vận tốc lên | Jump |
-| Đang rơi | Fall |
-| Tiếp đất | Land |
-| Ngắm | Aim |
-| Bắn được xác nhận | Fire |
-| Damage được xác nhận | Hit reaction |
-| Goblin bị loại | Death |
+| `CharacterStatus.Eliminated` | Death, cắt mọi clip khác |
+| `MatchResult` có đội thắng | Victory hoặc Defeat theo đội; hòa thì giữ clip thường |
+| Không chạm đất, \|vận tốc dọc\| > 0,5 u/s | Jump khi đi lên, Fall khi rơi |
+| \|vận tốc ngang\| > 0,2 u/s | Walk |
+| Goblin đang điều khiển được hành động | Aim |
+| Còn lại | Idle, chậm lại khi đội đang chờ lượt |
 
-Clip và transition cụ thể chờ asset/gameplay. Animation event không gây damage hoặc quyết định timing authority. Chính sách predicted animation còn TBD.
+Clip một lần chạy hết rồi trả về clip nền:
+
+| Nguồn | Clip |
+| --- | --- |
+| Kết thúc Jump/Fall | Land |
+| Health giảm | Hit, thắng các clip khác cùng snapshot |
+| `ProjectileState` mới cách chủ ≤ 1,5 u | Fire, Throw hoặc Dig theo item (súng Fire; bom, đĩa, mìn Throw; Shovel Dig) |
+| `EffectState` mới cách chủ ≤ 1,5 u | Mine/Glue: Throw; Wall, Turret, Vanish, Decoy: Ability |
+| `LootCollectedEvent` | PickUp |
+| `TerrainChangedEvent` không trùng vụ nổ, trong tầm Shovel của goblin đang hành động | Dig |
+
+Chỉ goblin đang điều khiển cầm item và xoay item theo aim, vì lựa chọn vũ khí và aim của người khác là riêng tư (N3). Item ẩn trong Ability, Craft, PickUp, Victory, Defeat, Death và từ frame 3 của Throw. `Back` ẩn khi Wall hoặc Turret của goblin còn đứng. Decoy dùng rig của chủ ở clip Idle. Animation không gây damage và không quyết định timing authority; chưa có predicted animation.
 
 ## PC-12: Audio và VFX
 
