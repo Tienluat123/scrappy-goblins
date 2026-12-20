@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Presentation.UI;
 using ScrappyGoblins.Shared;
 
@@ -20,6 +21,7 @@ namespace ScrappyGoblins.Presentation.Audio
         private readonly ulong _viewerActorId;
         private readonly AudioLibrary _library;
         private readonly IAudioOutput _output;
+        private GameplayInputController _input;
         private readonly HashSet<ulong> _played = new HashSet<ulong>();
         private readonly Dictionary<ulong, Motion> _motions = new Dictionary<ulong, Motion>();
         private readonly Dictionary<ulong, string> _weapons = new Dictionary<ulong, string>();
@@ -34,7 +36,8 @@ namespace ScrappyGoblins.Presentation.Audio
         private bool _disposed;
 
         /// <param name="viewerActorId">Decides between the victory and defeat jingle; 0 on a shared screen.</param>
-        public MatchAudioPresenter(PresentationContext context, string matchId, ulong viewerActorId, AudioLibrary library, IAudioOutput output)
+        public MatchAudioPresenter(PresentationContext context, string matchId, ulong viewerActorId, AudioLibrary library,
+            IAudioOutput output, GameplayInputController input = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _matchId = string.IsNullOrWhiteSpace(matchId) ? throw new ArgumentException("Match ID is required.", nameof(matchId)) : matchId;
@@ -42,6 +45,23 @@ namespace ScrappyGoblins.Presentation.Audio
             _library = library != null ? library : throw new ArgumentNullException(nameof(library));
             _output = output ?? throw new ArgumentNullException(nameof(output));
             _context.Events.EventReceived += OnEvent;
+            BindInput(input);
+        }
+
+        /// <summary>Craft results are private to the input owner. Rebind when hotseat control changes.</summary>
+        public void BindInput(GameplayInputController input)
+        {
+            if (_disposed) throw new ObjectDisposedException(nameof(MatchAudioPresenter));
+            if (_input != null) _input.CraftAnswered -= OnCraftAnswered;
+            _input = input;
+            if (_input != null) _input.CraftAnswered += OnCraftAnswered;
+        }
+
+        private void OnCraftAnswered(string recipeId, CommandResult result)
+        {
+            if (_disposed || _ended || result == null || result.MatchId != _matchId
+                || result.Status != ActionStatus.Accepted) return;
+            _output.Play(SoundId.Crafting);
         }
 
         private void OnEvent(ConfirmedGameplayEvent value)
@@ -199,6 +219,8 @@ namespace ScrappyGoblins.Presentation.Audio
         {
             if (_disposed) return;
             _disposed = true;
+            if (_input != null) _input.CraftAnswered -= OnCraftAnswered;
+            _input = null;
             _context.Events.EventReceived -= OnEvent;
         }
 
