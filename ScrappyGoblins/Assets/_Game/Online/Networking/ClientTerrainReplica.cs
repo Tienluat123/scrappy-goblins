@@ -127,6 +127,14 @@ namespace ScrappyGoblins.Online.Networking
             {
                 entry.Mask.Carve(delta.Carve);
                 entry.Revision = delta.TerrainRevision;
+                if (delta.PostCarveChecksum.HasValue && entry.Mask.ComputeChecksum() != delta.PostCarveChecksum.Value)
+                {
+                    entry.Status = TerrainSyncStatus.Resyncing;
+                    entry.ColliderRevision = null;
+                    entry.BaselineRequestedForCurrentState = false;
+                    RequestBaseline(entry, resetKnownRevision: true);
+                    return;
+                }
                 TerrainDeltaApplied?.Invoke(entry.TerrainId, entry.Revision);
                 return;
             }
@@ -193,8 +201,10 @@ namespace ScrappyGoblins.Online.Networking
                 entry.Mask = new TerrainMask(baseline.Width, baseline.Height, baseline.CellSize, baseline.Origin, cells);
             }
 
-            ReplayBufferedDeltas(entry);
-            TerrainBaselineApplied?.Invoke(entry.TerrainId, entry.Mask, entry.Revision);
+            if (ReplayBufferedDeltas(entry))
+            {
+                TerrainBaselineApplied?.Invoke(entry.TerrainId, entry.Mask, entry.Revision);
+            }
         }
 
         private Entry GetOrCreate(string terrainId)
@@ -207,10 +217,11 @@ namespace ScrappyGoblins.Online.Networking
             return entry;
         }
 
-        private void RequestBaseline(Entry entry)
+        private void RequestBaseline(Entry entry, bool resetKnownRevision = false)
         {
             entry.BaselineRequestedForCurrentState = true;
-            BaselineRequested?.Invoke(new BaselineRequestMessage(_matchId, BaselineRequestKind.Terrain, entry.TerrainId, entry.Revision));
+            ulong knownRevision = resetKnownRevision ? 0UL : entry.Revision;
+            BaselineRequested?.Invoke(new BaselineRequestMessage(_matchId, BaselineRequestKind.Terrain, entry.TerrainId, knownRevision));
         }
 
         private static bool TryDecodeBaselineCells(PendingBaselineBuffer pending, out TerrainCell[] cells)
@@ -246,9 +257,9 @@ namespace ScrappyGoblins.Online.Networking
             }
         }
 
-        private static void ReplayBufferedDeltas(Entry entry)
+        private bool ReplayBufferedDeltas(Entry entry)
         {
-            if (entry.BufferedDeltas.Count == 0) return;
+            if (entry.BufferedDeltas.Count == 0) return true;
             var toRemove = new List<ulong>();
             foreach (var pair in entry.BufferedDeltas)
             {
@@ -262,10 +273,20 @@ namespace ScrappyGoblins.Online.Networking
                 {
                     entry.Mask.Carve(delta.Carve);
                     entry.Revision = delta.TerrainRevision;
+                    if (delta.PostCarveChecksum.HasValue && entry.Mask.ComputeChecksum() != delta.PostCarveChecksum.Value)
+                    {
+                        entry.Status = TerrainSyncStatus.Resyncing;
+                        entry.ColliderRevision = null;
+                        entry.BaselineRequestedForCurrentState = false;
+                        entry.BufferedDeltas.Clear();
+                        RequestBaseline(entry, resetKnownRevision: true);
+                        return false;
+                    }
                     toRemove.Add(pair.Key);
                 }
             }
             for (int i = 0; i < toRemove.Count; i++) entry.BufferedDeltas.Remove(toRemove[i]);
+            return true;
         }
 
         private sealed class Entry

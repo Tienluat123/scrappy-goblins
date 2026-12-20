@@ -49,6 +49,58 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void DedicatedServer_RefusesToStartForDifferentRequestedArena_AndStartsForMatchingArena()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            var admission = new MatchAdmissionService(roster);
+            admission.SetRequestedArenaId("Arena_Sea");
+            var commands = new ServerCommandRouter(admission);
+            var stateSync = new ServerStateSyncRouter(admission);
+            var session = new FakeOnlineSession
+            {
+                ServerAdmission = admission,
+                ServerCommands = commands,
+                ServerStateSync = stateSync
+            };
+
+            var spawns = new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) };
+            var clock = new Clock();
+            int desertCreateCount = 0;
+            int seaCreateCount = 0;
+            string capturedArenaId = null;
+
+            using (var desertCoordinator = new OnlineMatchSessionCoordinator(
+                session, _data, "Arena_Desert", spawns,
+                setup =>
+                {
+                    desertCreateCount++;
+                    return CreateAuthority(setup, clock);
+                }))
+            using (var seaCoordinator = new OnlineMatchSessionCoordinator(
+                session, _data, "Arena_Sea", spawns,
+                setup =>
+                {
+                    seaCreateCount++;
+                    capturedArenaId = setup.ArenaId;
+                    return CreateAuthority(setup, clock);
+                }))
+            {
+                Assert.IsTrue(roster.TryAdmit(101, out _, out _));
+                Assert.IsTrue(roster.TryAdmit(102, out _, out _));
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+
+                Assert.AreEqual(0, desertCreateCount, "Old scene coordinator must not build authority when another arena is requested.");
+                Assert.IsNull(desertCoordinator.CurrentComposition);
+                Assert.AreEqual(1, seaCreateCount, "Target scene coordinator must build authority once its scene is active.");
+                Assert.IsNotNull(seaCoordinator.CurrentComposition);
+                Assert.AreEqual("Arena_Sea", capturedArenaId);
+
+                admission.Unbind();
+                Assert.AreEqual(string.Empty, admission.RequestedArenaId, "Unbind must clear RequestedArenaId.");
+            }
+        }
+
+        [Test]
         public void DedicatedServer_WaitsUntilRosterFills_ThenStartsMatchAndRoutesRealCommandsToCoreDispatcher()
         {
             var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);

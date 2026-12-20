@@ -26,7 +26,7 @@ NET-005 đồng bộ state trận đấu, lượt/round/phase, nhân vật, Ener
 - **Phát hiện hụt revision terrain và resync:** `ServerStateSync` đẩy `SG.TerrainBaseline` trước `SG.StateBaseline` khi Client vào trận để tránh gửi trùng. `ClientTerrainReplica` áp dụng tuần tự các delta (`BaseRevision == Revision && TerrainRevision == Revision + 1`); khi hụt revision sẽ chuyển sang `TerrainSyncStatus.Resyncing`, giữ bộ đệm delta mới hơn, tạm tắt `ClientStateReplica.IsReady` và gửi `SG.BaselineRequest` (server xếp hàng trả lời nếu vượt rate limit thay vì bỏ rơi). Baseline chia chunk được kiểm tra FNV-1a trước khi thay mask và chạy lại delta đã đệm; tiến độ collider (`Pending`/`Ready`/`Faulted`) theo dõi riêng với revision của mask.
 - **Mìn, vùng keo, tường, turret, Vanish và Decoy:** baseline và delta đều mang toàn bộ `EffectState` (danh sách nhỏ, gửi lại nguyên vẹn mỗi lần), kể cả Health của tường/turret/Decoy; mục Vanish không có vị trí; Client vẽ theo danh sách này, không tự tính sẵn sàng, hết hạn hay damage.
 - **Kỹ năng của mình:** baseline và delta mang `OwnAbility` (kỹ năng chủ động và số lần còn) của riêng người nhận, không gửi cho Client khác.
-- **Phiên bản layout:** mọi payload bắt đầu bằng `StateSyncCodec.WireVersion` (hiện là 8: Vanish, Decoy và `HiddenHit`); đổi layout thì tăng version và Client build cũ bị từ chối thay vì đọc sai giữa trận.
+- **Phiên bản layout:** mọi payload bắt đầu bằng `StateSyncCodec.WireVersion` (hiện là 9: Vanish, Decoy và `HiddenHit`); đổi layout thì tăng version và Client build cũ bị từ chối thay vì đọc sai giữa trận.
 - **Cô lập lỗi sync:** Ngoại lệ trong `HandleEventReceived` / `HandleStateChanged` được bắt và log cảnh báo tại `ServerStateSync`, không làm gián đoạn commit của authority.
 
 ## Điểm nối tích hợp

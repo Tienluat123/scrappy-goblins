@@ -33,6 +33,8 @@ namespace ScrappyGoblins.Presentation.Terrain
         private int _scale;
         private bool _dirty;
 
+        public bool IsBound => _mask != null;
+
         /// <param name="colors">As large as the mask or a whole multiple of it.</param>
         public void Bind(TerrainMask mask, Texture2D colors)
         {
@@ -135,14 +137,38 @@ namespace ScrappyGoblins.Presentation.Terrain
         /// <summary>Below the mask counts as ground, so the bottom edge has no rim.</summary>
         private int Solid(int x, int y) => _mask.IsSolid(x, y < 0 ? 0 : y) ? 1 : 0;
 
-        private void OnDestroy()
+        /// <summary>Detaches from the current mask and releases runtime textures so another match can bind.</summary>
+        public void Unbind()
         {
             if (_mask != null) _mask.Changed -= Draw;
-            if (_staging != null) Destroy(_staging);
-            if (_texture == null) return;
-            Sprite sprite = GetComponent<SpriteRenderer>().sprite;
-            if (sprite != null && sprite.texture == _texture) Destroy(sprite);
-            Destroy(_texture);
+            if (_staging != null)
+            {
+                if (Application.isPlaying) Destroy(_staging);
+                else DestroyImmediate(_staging);
+            }
+            if (_texture != null)
+            {
+                SpriteRenderer renderer = GetComponent<SpriteRenderer>();
+                Sprite sprite = renderer != null ? renderer.sprite : null;
+                if (sprite != null && sprite.texture == _texture)
+                {
+                    renderer.sprite = null;
+                    if (Application.isPlaying) Destroy(sprite);
+                    else DestroyImmediate(sprite);
+                }
+                if (Application.isPlaying) Destroy(_texture);
+                else DestroyImmediate(_texture);
+            }
+            _mask = null;
+            _texture = null;
+            _staging = null;
+            _source = null;
+            _block = null;
+            _density = null;
+            _scale = 0;
+            _dirty = false;
         }
+
+        private void OnDestroy() => Unbind();
     }
 }

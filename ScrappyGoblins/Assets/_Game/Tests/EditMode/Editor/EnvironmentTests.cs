@@ -76,6 +76,140 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void OnlineSeaMatch_Round5RiseAndRound6Warning_ReplicatesToClientsLateJoinerAndEnvironmentView()
+        {
+            var seaPlan = new EnvironmentPlan(
+                new[]
+                {
+                    new PlannedEvent(ArenaEventKind.Tide, 4, 5, 10),
+                    new PlannedEvent(ArenaEventKind.Tide, 6, 7, 10),
+                    new PlannedEvent(ArenaEventKind.Tide, 8, 9, 10)
+                },
+                new[] { -10f, -8.2f, -6.4f },
+                null);
+            Build(seaPlan, match: false);
+            var waterService = new WaterLevelService(_context);
+            var random = new System.Random(1);
+            var envWithWater = new EnvironmentService(_context, _characters, _movement, _combat, _projectiles, _terrain,
+                seaPlan, EnvironmentConfig.Prototype, Physics(), Bounds, random, waterLevel: waterService);
+            _environment = envWithWater;
+            _match = new MatchService(_context, _turn, GameMode.Online, _characters, _energy, _movement,
+                _weapons, _projectiles, _terrain, Physics(), random, environment: envWithWater);
+            var matchConfig = new MatchConfig(MatchFormat.OneVsOne, 10, 2, 50000, 15000, 10000, null, "test");
+            Assert.IsTrue(_match.Start(Trusted(), new MatchSetup(MatchId, matchConfig, "Arena_Sea", _roster, null)).IsSuccess);
+
+            var reader = new ScrappyGoblins.Core.Match.GameStateReader(_context, _match, _characters, _energy, _movement,
+                _weapons, _projectiles, viewerActorId: 0, terrain: _terrain, inventory: _inventory, waterLevel: waterService);
+            var syncSource = new ScrappyGoblins.Bootstrap.AuthorityStateSyncSource(_context, reader, _terrain);
+            var client1 = new ScrappyGoblins.Online.Networking.ClientStateReplica(MatchId, West);
+            var client2 = new ScrappyGoblins.Online.Networking.ClientStateReplica(MatchId, East);
+            var lateClient = new ScrappyGoblins.Online.Networking.ClientStateReplica(MatchId, West);
+
+            void Deliver(ScrappyGoblins.Online.Networking.ClientStateReplica target, string name, byte[] bytes)
+            {
+                switch (name)
+                {
+                    case ScrappyGoblins.Online.Networking.StateSyncCodec.StateBaselineMessageName:
+                        Assert.IsTrue(ScrappyGoblins.Online.Networking.StateSyncCodec.TryDecodeStateBaseline(bytes, out var b, out string e1), e1);
+                        target.ApplyBaseline(b);
+                        break;
+                    case ScrappyGoblins.Online.Networking.StateSyncCodec.StateDeltaMessageName:
+                        Assert.IsTrue(ScrappyGoblins.Online.Networking.StateSyncCodec.TryDecodeStateDelta(bytes, out var d, out string e2), e2);
+                        target.ApplyDelta(d);
+                        break;
+                    case ScrappyGoblins.Online.Networking.StateSyncCodec.TerrainBaselineMessageName:
+                        Assert.IsTrue(ScrappyGoblins.Online.Networking.StateSyncCodec.TryDecodeTerrainBaselineChunk(bytes, out var tb, out string e3), e3);
+                        target.Terrain.ApplyBaselineChunk(tb);
+                        break;
+                    case ScrappyGoblins.Online.Networking.StateSyncCodec.TerrainDeltaMessageName:
+                        Assert.IsTrue(ScrappyGoblins.Online.Networking.StateSyncCodec.TryDecodeTerrainDelta(bytes, out var td, out string e4), e4);
+                        target.Terrain.ApplyDelta(td);
+                        break;
+                }
+            }
+
+            void EndCurrentTurn()
+            {
+                ulong active = _turn.Read().ActiveTeam == TeamId.TeamA ? West : East;
+                var ctx = new CommandContext(MatchId, (int)active, active, 1);
+                _context.Events.BeginOperation();
+                Assert.IsTrue(_match.EndTurn(new AuthorityContext(MatchId, "end", ctx),
+                    new EndTurnCommand(MatchId, active, _turn.Read().TurnId, ++_request)).IsSuccess);
+                _context.Events.Commit();
+                _clock.NowMs += 200;
+                _match.Tick();
+            }
+
+            using (var server = new ScrappyGoblins.Online.Networking.ServerStateSync(syncSource, (cid, name, bytes, _) =>
+            {
+                Deliver(cid == 1 ? client1 : cid == 2 ? client2 : lateClient, name, bytes);
+            }, () => 0))
+            {
+                server.AddRecipient(1, West);
+                server.AddRecipient(2, East);
+
+                // Advance to round 4 (2 turns per round in 1v1).
+                while (_turn.Read().RoundNumber < 4) EndCurrentTurn();
+                Assert.AreEqual(4, _turn.Read().RoundNumber);
+                foreach (var c in new[] { client1, client2 })
+                {
+                    Assert.IsFalse(c.WaterLevel.IsActive);
+                    Assert.AreEqual(-10f, c.WaterLevel.WarningNextLevelY.Value, 1e-5f);
+                    Assert.AreEqual(5, c.WaterLevel.NextRiseRound.Value);
+                    Assert.AreEqual(-10f, c.Read().Value.Environment.NextWaterHeight.Value, 1e-5f);
+                }
+
+                // Advance to round 5: tide rises to -10f.
+                while (_turn.Read().RoundNumber < 5) EndCurrentTurn();
+                Assert.AreEqual(5, _turn.Read().RoundNumber);
+                Assert.AreEqual(-10f, waterService.Current.CurrentLevelY, 1e-5f);
+                foreach (var c in new[] { client1, client2 })
+                {
+                    Assert.IsTrue(c.WaterLevel.IsActive);
+                    Assert.AreEqual(-10f, c.WaterLevel.CurrentLevelY, 1e-5f);
+                    Assert.IsNull(c.WaterLevel.WarningNextLevelY);
+                    Assert.AreEqual(-10f, c.Read().Value.Environment.WaterHeight.Value, 1e-5f);
+                }
+
+                // Advance to round 6: still at -10f, warns -8.2f for round 7.
+                while (_turn.Read().RoundNumber < 6) EndCurrentTurn();
+                Assert.AreEqual(6, _turn.Read().RoundNumber);
+                foreach (var c in new[] { client1, client2 })
+                {
+                    Assert.IsTrue(c.WaterLevel.IsActive);
+                    Assert.AreEqual(-10f, c.WaterLevel.CurrentLevelY, 1e-5f);
+                    Assert.AreEqual(-8.2f, c.WaterLevel.WarningNextLevelY.Value, 1e-5f);
+                    Assert.AreEqual(7, c.WaterLevel.NextRiseRound.Value);
+                    Assert.AreEqual(-8.2f, c.Read().Value.Environment.NextWaterHeight.Value, 1e-5f);
+                }
+
+                // Late join in round 6 receives current height (-10f) and next warning (-8.2f) from baseline.
+                server.AddRecipient(3, West);
+                Assert.IsTrue(lateClient.WaterLevel.IsActive);
+                Assert.AreEqual(-10f, lateClient.WaterLevel.CurrentLevelY, 1e-5f);
+                Assert.AreEqual(-8.2f, lateClient.WaterLevel.WarningNextLevelY.Value, 1e-5f);
+                Assert.AreEqual(7, lateClient.WaterLevel.NextRiseRound.Value);
+
+                // Client EnvironmentView raises Foreground_Water art to match replicated water height.
+                var art = new GameObject("Foreground_Water");
+                var viewGo = new GameObject("EnvironmentView_Test");
+                _objects.Add(viewGo);
+                try
+                {
+                    var view = viewGo.AddComponent<ScrappyGoblins.Presentation.Environment.EnvironmentView>();
+                    view.Bind(new Rect(-48, -13.5f, 96, 27), -11.9f);
+                    view.Show(lateClient.Read().Value, 10f);
+                    Assert.AreEqual(1.9f, art.transform.parent.localPosition.y, 1e-3f);
+                }
+                finally
+                {
+                    if (art.transform.parent != null) _objects.Add(art.transform.parent.gameObject);
+                    else _objects.Add(art);
+                }
+            }
+        }
+
+        [Test]
         public void SandWindGrowsInStagesAndTheSandstormBlowsAtFullStrength()
         {
             Build(Plan(new PlannedEvent(ArenaEventKind.Sandstorm, 0, 8, 10)));

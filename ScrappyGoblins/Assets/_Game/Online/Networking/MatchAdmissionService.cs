@@ -50,6 +50,9 @@ namespace ScrappyGoblins.Online.Networking
         public int AdmittedCount => _roster.AdmittedCount;
         public int PendingCount => _pendingByClientId.Count;
         public bool HasOpenSeat => _roster.AdmittedCount + _pendingByClientId.Count < _roster.SeatCount;
+        public string RequestedArenaId { get; private set; } = string.Empty;
+
+        public void SetRequestedArenaId(string arenaId) => RequestedArenaId = arenaId ?? string.Empty;
 
         public event Action<SessionAssignment> PlayerAdmitted;
         public event Action<SessionAssignment> PlayerReleased;
@@ -147,6 +150,7 @@ namespace ScrappyGoblins.Online.Networking
         public void Unbind()
         {
             _pendingByClientId.Clear();
+            RequestedArenaId = string.Empty;
             if (_networkManager == null) return;
             _networkManager.OnClientConnectedCallback -= HandleClientConnected;
             _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
@@ -196,6 +200,7 @@ namespace ScrappyGoblins.Online.Networking
             bool hadSeat = _roster.Release(clientId, out SessionAssignment released);
             if (_reusableMatch && _roster.AdmittedCount == 0 && _pendingByClientId.Count == 0)
             {
+                RequestedArenaId = string.Empty;
                 _roster.TryReconfigureWhenEmpty(_defaultMatchId, _defaultFormat);
             }
 
@@ -212,7 +217,7 @@ namespace ScrappyGoblins.Online.Networking
             {
                 writer.WriteValueSafe(payload);
                 _networkManager.CustomMessagingManager.SendNamedMessage(
-                    SessionAssignmentCodec.MessageName, clientId, writer, NetworkDelivery.ReliableSequenced);
+                    SessionAssignmentCodec.MessageName, clientId, writer, NetworkDelivery.ReliableFragmentedSequenced);
             }
         }
     }

@@ -44,6 +44,7 @@ namespace ScrappyGoblins.Bootstrap
         public AuthorityStateSyncSource SyncSource { get; }
         public MatchService Match { get; }
         public TerrainService Terrain { get; }
+        public WaterLevelService WaterLevel { get; }
         public ActionDispatcher Dispatcher { get; }
         public event Action<MatchResultSubmission> MatchResultReady;
 
@@ -64,7 +65,9 @@ namespace ScrappyGoblins.Bootstrap
             LootSites lootSites = null,
             EnvironmentPlan environmentPlan = null,
             IReadOnlyDictionary<ulong, string> actorCharacterIds = null,
-            Func<ulong, bool> isActorConnected = null)
+            Func<ulong, bool> isActorConnected = null,
+            WaterLevelState initialWaterLevel = default,
+            IWaterLevelSource waterLevelSource = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _isActorConnected = isActorConnected;
@@ -143,8 +146,10 @@ namespace ScrappyGoblins.Bootstrap
                 }
                 _loot.Prepare(lootSites ?? LootSites.None);
 
+                WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var environment = new EnvironmentService(gameplay, characters, movement, combat, projectiles, Terrain,
-                    environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random);
+                    environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random,
+                    waterLevel: WaterLevel);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot, environment, _effects);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
@@ -152,7 +157,7 @@ namespace ScrappyGoblins.Bootstrap
 
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot, effects: _effects,
-                    abilities: abilities);
+                    abilities: abilities, waterLevel: waterLevelSource ?? WaterLevel);
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
                 Authority.Events.EventReceived += HandleGameplayEvent;

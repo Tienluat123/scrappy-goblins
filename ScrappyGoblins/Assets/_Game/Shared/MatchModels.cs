@@ -134,12 +134,14 @@ namespace ScrappyGoblins.Shared
         public EnvironmentState Environment { get; }
         /// <summary>Mines and glue zones on the map, seen by both teams.</summary>
         public IReadOnlyList<EffectState> Effects { get; }
+        public WaterLevelState WaterLevel { get; }
         public GameStateSnapshot(MatchState match, TurnState turn, IEnumerable<PlayerState> players,
             IEnumerable<CharacterState> characters, IEnumerable<MovementState> movement,
             IEnumerable<EnergyState> energy, IEnumerable<InventoryState> inventories,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result, IEnumerable<LootState> loot = null,
-            EnvironmentState environment = null, IEnumerable<EffectState> effects = null)
+            EnvironmentState environment = null, IEnumerable<EffectState> effects = null,
+            WaterLevelState waterLevel = default)
         {
             Match = match ?? throw new ArgumentNullException(nameof(match));
             Turn = turn;
@@ -156,6 +158,7 @@ namespace ScrappyGoblins.Shared
             Loot = ContractGuard.Copy(loot);
             Environment = environment ?? EnvironmentState.Calm;
             Effects = ContractGuard.Copy(effects);
+            WaterLevel = waterLevel;
         }
     }
 
@@ -179,11 +182,13 @@ namespace ScrappyGoblins.Shared
         public WindState Wind { get; }
         public ResolutionState Resolution { get; }
         public MatchResult Result { get; }
+        public WaterLevelState WaterLevel { get; }
         public MatchReadModel(ulong matchRevision, ulong serverTick, bool isReady, MatchState match,
             TurnState turn, IEnumerable<PlayerState> players, IEnumerable<CharacterState> visibleCharacters,
             IEnumerable<EnergyState> permittedEnergy, InventoryState ownInventory,
             WeaponSelectionState? ownWeaponSelection, ChargeState ownCharge, WindState wind,
-            ResolutionState resolution, MatchResult result, AbilityState ownAbility = null)
+            ResolutionState resolution, MatchResult result, AbilityState ownAbility = null,
+            WaterLevelState waterLevel = default)
         {
             MatchRevision = matchRevision;
             ServerTick = serverTick;
@@ -200,6 +205,7 @@ namespace ScrappyGoblins.Shared
             Wind = wind;
             Resolution = resolution;
             Result = result;
+            WaterLevel = waterLevel;
         }
     }
 }

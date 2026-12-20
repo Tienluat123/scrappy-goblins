@@ -72,7 +72,7 @@ namespace ScrappyGoblins.Bootstrap.Demo
         public Task<LobbyError> JoinByCodeAsync(string code) => code == "GB7K2M" ? JoinAsync("rusty") : JoinAsync("unknown");
 
         public Task<LobbyError> QuickMatchAsync(MatchFormat format)
-            => JoinAsync(_rooms.First(room => room.Settings.Format == format && !room.IsFull).LobbyId);
+            => JoinAsync(_rooms.First(item => item.Settings.Format == format && !item.IsFull).LobbyId);
 
         public Task LeaveAsync()
         {

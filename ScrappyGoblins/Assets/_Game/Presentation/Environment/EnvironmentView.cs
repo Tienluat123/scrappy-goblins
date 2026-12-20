@@ -78,11 +78,11 @@ namespace ScrappyGoblins.Presentation.Environment
                 foreach (HazardMark mark in environment.Meteors) Rock(mark);
                 foreach (HazardArea zone in environment.Landslides) Collapse(zone);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
-                Water(environment);
                 foreach (ulong actorId in environment.WindExposed)
                     foreach (MovementState goblin in snapshot.Movement)
                         if (goblin.ActorId == actorId) Label(At(goblin.Position) + Vector3.up * 1.3f, "IN THE WIND", WindColor);
             }
+            Water(snapshot);
             for (int i = _shapesUsed; i < _shapes.Count; i++) _shapes[i].enabled = false;
             for (int i = _labelsUsed; i < _labels.Count; i++) _labels[i].gameObject.SetActive(false);
             Advance(seconds);
@@ -151,12 +151,15 @@ namespace ScrappyGoblins.Presentation.Environment
             Label(at + Vector3.up * (ring.Radius + 0.5f), "POWER RING  x1.25", RingColor);
         }
 
-        private void Water(EnvironmentState environment)
+        private void Water(GameStateSnapshot snapshot)
         {
-            _waterTarget = environment.WaterHeight.HasValue ? environment.WaterHeight.Value - _waterStart : 0;
-            if (environment.WaterHeight.HasValue) Across(environment.WaterHeight.Value, WaterColor, null);
-            if (environment.NextWaterHeight.HasValue)
-                Across(environment.NextWaterHeight.Value, new Color(WaterColor.r, WaterColor.g, WaterColor.b, 0.5f),
+            EnvironmentState environment = snapshot.Environment;
+            float? current = environment?.WaterHeight ?? (snapshot.WaterLevel.IsActive ? snapshot.WaterLevel.CurrentLevelY : (float?)null);
+            float? next = environment?.NextWaterHeight ?? snapshot.WaterLevel.WarningNextLevelY;
+            _waterTarget = current.HasValue ? current.Value - _waterStart : 0;
+            if (current.HasValue) Across(current.Value, WaterColor, null);
+            if (next.HasValue)
+                Across(next.Value, new Color(WaterColor.r, WaterColor.g, WaterColor.b, 0.5f),
                     "THE WATER RISES TO HERE NEXT ROUND");
         }
 
