@@ -105,6 +105,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             if (config == null) throw new ArgumentNullException(nameof(config));
             if (_actors.ContainsKey(actorId)) throw new InvalidOperationException($"Actor {actorId} already moves.");
             motor.Body.mass = config.Mass;
+            motor.FitCollider(new Vector2(config.ColliderSize.X, config.ColliderSize.Y));
             motor.Bind(this, actorId);
             _actors.Add(actorId, new Actor(actorId, motor, config) { Facing = facing });
         }

@@ -141,6 +141,26 @@ namespace ScrappyGoblins.Shared
         { ProjectileId = projectileId; SourceActorId = sourceActorId; Position = position; }
     }
 
+    /// <summary>
+    /// A cone item such as the Air Blaster was used (MOD-09), whether or not it reached anyone; it spawns no projectile.
+    /// <see cref="Degrees"/> is the world direction of the cone (0° is +x, counter-clockwise).
+    /// </summary>
+    public sealed class BlastFiredEvent : ConfirmedGameplayEvent
+    {
+        public ulong SourceActorId { get; }
+        public string WeaponId { get; }
+        public Vector2Data Origin { get; }
+        public float Degrees { get; }
+        public BlastFiredEvent(string matchId, ulong eventId, ulong matchRevision, ulong sourceActorId, string weaponId,
+            Vector2Data origin, float degrees) : base(matchId, eventId, matchRevision)
+        {
+            SourceActorId = sourceActorId;
+            WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
+            Origin = origin;
+            Degrees = ContractGuard.Finite(degrees, nameof(degrees));
+        }
+    }
+
     public sealed class DamageAppliedEvent : ConfirmedGameplayEvent
     {
         public ulong TargetId { get; }

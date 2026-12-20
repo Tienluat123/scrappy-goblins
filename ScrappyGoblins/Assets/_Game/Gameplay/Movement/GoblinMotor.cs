@@ -34,6 +34,15 @@ namespace ScrappyGoblins.Gameplay.Movement
 
         private void FixedUpdate() => _service?.Step(this, Time.fixedDeltaTime);
 
+        /// <summary>Sizes the goblin's capsule to its hero (4.6.9.5), keeping its feet where the prefab has them.</summary>
+        internal void FitCollider(Vector2 size)
+        {
+            if (!TryGetComponent(out CapsuleCollider2D capsule) || capsule.size == size) return;
+            float feet = capsule.offset.y - capsule.size.y / 2;
+            capsule.size = size;
+            capsule.offset = new Vector2(capsule.offset.x, feet + size.y / 2);
+        }
+
         internal void FallIntoAbyss() => _service?.EnterAbyss(this);
 
         /// <summary>

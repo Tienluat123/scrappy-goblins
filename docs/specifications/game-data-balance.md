@@ -413,7 +413,7 @@ Rơi xuống vực ngoài arena vẫn bị loại ngay theo luật đã chốt. 
 | Điểm còn thiếu | Đề xuất |
 | --- | --- |
 | Dig Range / Radius | Tâm vùng đào cách tâm goblin 0,9 u theo góc ngắm, bán kính 0,65 u, nên hố chạm thân goblin: đào thẳng xuống không còn lớp đất dưới chân; không vượt vật chắn bất hoại/tường |
-| Goblin Collider | Capsule đứng, rộng 0,8 u × cao 1,2 u; chung bốn nhân vật, nằm trong pose 128 px ở PPU 64 |
+| Goblin Collider | Capsule đứng, rộng 0,8 u; cao từ chân tới đỉnh đầu của art từng hero: Bruiser 1,3 u, Tinkerer 1,38 u, Sneak 1,44 u, Digger 1,25 u. Chân giữ ở 0,6 u dưới tâm goblin như capsule 1,2 u chung trước đây |
 | Trúng đất không thể phá | Không xóa đất; đào hoàn toàn không hợp lệ không trừ Energy |
 | Chỉnh hướng trên không | Gia tốc ngang tối đa 12 u/s², giới hạn theo Movement Speed; không xóa vận tốc do lực ngoài |
 | Thả phím | Giảm phần vận tốc điều khiển về 0 trong 0,15 giây, giữ trọng lực và lực ngoài |

@@ -17,5 +17,6 @@ MonoBehaviour:
   _movementSpeed: 3
   _jumpImpulse: 6
   _mass: 1
+  _colliderHeight: 1.38
   _activeAbilityId: "scrap-turret"
   _passiveAbilityId: "magnetic-collector"

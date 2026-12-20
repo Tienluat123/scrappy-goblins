@@ -23,6 +23,10 @@ namespace ScrappyGoblins.Presentation.Characters
         [SerializeField] private SpriteRenderer[] _teamAccents = Array.Empty<SpriteRenderer>();
         [Tooltip("The Animator rotates it every frame; the item goes on a child at (0, 0).")]
         [SerializeField] private Transform _weaponGrip;
+        [Tooltip("The near arm; turns with WeaponGrip about the shoulder to aim.")]
+        [SerializeField] private Transform _frontArm;
+        [Tooltip("The near shoulder in rig units from the feet, art facing right.")]
+        [SerializeField] private Vector2 _shoulder;
         [SerializeField] private GameObject _back;
         [Tooltip("Above the headgear, below FrontArm.")]
         [SerializeField] private int _itemOrder = 5;
@@ -104,14 +108,23 @@ namespace ScrappyGoblins.Presentation.Characters
         }
 
         /// <summary>
-        /// Draws <paramref name="picture"/> in the hand, turned to <paramref name="aimWorldDegrees"/> when given; call it
-        /// after the Animator has posed the grip (LateUpdate). Hidden in the clips that free the hand, and in Throw once
-        /// the item has left it.
+        /// Draws <paramref name="picture"/> in the hand. With <paramref name="aimWorldDegrees"/> the near arm and the
+        /// grip turn together about the shoulder until the item points along the aim (not in Throw, whose swing is
+        /// drawn). Call it after the Animator has posed the grip (LateUpdate); the Animator poses it again next frame.
+        /// Hidden in the clips that free the hand, and in Throw once the item has left it.
         /// </summary>
         public void Hold(Sprite picture, float? aimWorldDegrees, Facing facing, float alpha)
         {
             if (_weaponGrip == null) return;
             bool shown = picture != null && HoldsItem();
+            float turn = 0;
+            if (shown && aimWorldDegrees.HasValue && Current != GoblinClip.Throw)
+            {
+                // The rig mirrors through its X scale, so a left aim is taken in the mirrored frame.
+                float local = facing == Facing.Left ? 180 - aimWorldDegrees.Value : aimWorldDegrees.Value;
+                turn = Mathf.DeltaAngle(_weaponGrip.localEulerAngles.z, local);
+            }
+            TurnArm(turn);
             if (_item == null)
             {
                 if (!shown) return;
@@ -124,15 +137,23 @@ namespace ScrappyGoblins.Presentation.Characters
             if (!shown) return;
             _item.sprite = picture;
             _item.color = new Color(1, 1, 1, alpha);
-            float angle = 0;
-            if (aimWorldDegrees.HasValue)
-            {
-                // The rig mirrors through its X scale, so a left aim is taken in the mirrored frame.
-                float local = facing == Facing.Left ? 180 - aimWorldDegrees.Value : aimWorldDegrees.Value;
-                angle = Mathf.DeltaAngle(_weaponGrip.localEulerAngles.z, local);
-            }
             _item.transform.localPosition = Vector3.zero;
-            _item.transform.localRotation = Quaternion.Euler(0, 0, angle);
+            _item.transform.localRotation = Quaternion.identity;
+        }
+
+        /// <summary>Turns the near arm and the grip by <paramref name="degrees"/> about the shoulder; 0 leaves the drawn pose.</summary>
+        private void TurnArm(float degrees)
+        {
+            Quaternion turn = Quaternion.Euler(0, 0, degrees);
+            Vector3 shoulder = _shoulder;
+            if (_frontArm != null)
+            {
+                _frontArm.localRotation = turn;
+                _frontArm.localPosition = shoulder - turn * shoulder;
+            }
+            if (degrees == 0) return;
+            _weaponGrip.localPosition = shoulder + turn * (_weaponGrip.localPosition - shoulder);
+            _weaponGrip.localRotation = turn * _weaponGrip.localRotation;
         }
 
         private bool HoldsItem()

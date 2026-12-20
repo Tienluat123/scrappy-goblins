@@ -340,11 +340,12 @@ Clip một lần chạy hết rồi trả về clip nền:
 | Kết thúc Jump/Fall | Land |
 | Health giảm | Hit, thắng các clip khác cùng snapshot |
 | `ProjectileState` mới cách chủ ≤ 1,5 u | Fire, Throw hoặc Dig theo item (súng Fire; bom, đĩa, mìn Throw; Shovel Dig) |
+| `BlastFiredEvent` | Fire của người bắn; phản hồi bắn (VFX AirBlast, âm thanh) như ProjectileSpawned |
 | `EffectState` mới cách chủ ≤ 1,5 u | Mine/Glue: Throw; Wall, Turret, Vanish, Decoy: Ability |
 | `LootCollectedEvent` | PickUp |
 | `TerrainChangedEvent` không trùng vụ nổ, trong tầm Shovel của goblin đang hành động | Dig |
 
-Chỉ goblin đang điều khiển cầm item và xoay item theo aim, vì lựa chọn vũ khí và aim của người khác là riêng tư (N3). Item ẩn trong Ability, Craft, PickUp, Victory, Defeat, Death và từ frame 3 của Throw. `Back` ẩn khi Wall hoặc Turret của goblin còn đứng. Decoy dùng rig của chủ ở clip Idle. Animation không gây damage và không quyết định timing authority; chưa có predicted animation.
+Chỉ goblin đang điều khiển cầm item, vì lựa chọn vũ khí và aim của người khác là riêng tư (N3). Khi ngắm, `FrontArm` và `WeaponGrip` cùng xoay quanh vai của hero (trừ Throw) tới khi item chỉ theo aim. Item ẩn trong Ability, Craft, PickUp, Victory, Defeat, Death và từ frame 3 của Throw. `Back` ẩn khi Wall hoặc Turret của goblin còn đứng. Decoy dùng rig của chủ ở clip Idle. Animation không gây damage và không quyết định timing authority; chưa có predicted animation.
 
 ## PC-12: Audio và VFX
 

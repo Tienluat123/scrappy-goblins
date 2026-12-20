@@ -55,6 +55,33 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(GoblinClip.Fire, _looks.UseOf(FirstPlayableIds.Slingshot));
         }
 
+        [Test]
+        public void EachHerosColliderReachesTheTopOfItsHeadWithTheFeetKept()
+        {
+            FirstPlayableGameData data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.TwoVsTwo);
+            foreach (CharacterGameData hero in data.Characters)
+            {
+                string name = char.ToUpperInvariant(hero.Definition.CharacterId[0]) + hero.Definition.CharacterId.Substring(1);
+                float top = 0;
+                foreach (string clip in new[] { "Idle", "Walk", "Aim" })
+                {
+                    var anim = AssetDatabase.LoadAssetAtPath<AnimationClip>($"Assets/_Game/Content/Characters/{name}/{name}_{clip}.anim");
+                    AnimationCurve y = AnimationUtility.GetEditorCurve(anim,
+                        EditorCurveBinding.FloatCurve("HatAnchor", typeof(Transform), "m_LocalPosition.y"));
+                    foreach (Keyframe key in y.keys) top = Mathf.Max(top, key.value);
+                }
+                Assert.GreaterOrEqual(hero.Movement.ColliderSize.Y, top - 0.01f, $"{name}'s head is inside its collider");
+            }
+
+            GameObject goblin = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
+            _objects.Add(goblin);
+            var capsule = goblin.GetComponent<CapsuleCollider2D>();
+            float feet = capsule.offset.y - capsule.size.y / 2;
+            goblin.GetComponent<ScrappyGoblins.Gameplay.Movement.GoblinMotor>().FitCollider(new Vector2(0.8f, 1.44f));
+            Assert.AreEqual(1.44f, capsule.size.y, 1e-5f);
+            Assert.AreEqual(feet, capsule.offset.y - capsule.size.y / 2, 1e-5f, "the feet stay where they were");
+        }
+
         [TestCase(true, null, true, 0f, 0f, false, GoblinClip.Death)]
         [TestCase(false, true, true, 0f, 0f, false, GoblinClip.Victory)]
         [TestCase(false, false, true, 0f, 0f, false, GoblinClip.Defeat)]
@@ -85,13 +112,18 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(GoblinClip.Idle, b.Rig.Current);
             Assert.IsTrue(a.Rig.Item.gameObject.activeSelf);
             Assert.AreEqual(_looks.PictureOf(FirstPlayableIds.Slingshot), a.Rig.Item.sprite);
-            Assert.AreEqual(30, a.Rig.Item.transform.localEulerAngles.z, 0.01f, "the item points along the aim");
+            Assert.AreEqual(30, a.Rig.WeaponGrip.localEulerAngles.z, 0.01f, "the hand points the item along the aim");
+            Assert.AreEqual(0, a.Rig.Item.transform.localEulerAngles.z, 0.01f, "the item stays in the hand");
+            Transform arm = a.Rig.transform.Find("FrontArm");
+            Assert.AreEqual(30, arm.localEulerAngles.z, 0.01f, "the arm turns with the hand");
+            Vector3 shoulder = new Vector3(-0.321f, 0.733f, 0); // Bruiser's
+            Assert.Less((arm.localPosition + arm.localRotation * shoulder - shoulder).magnitude, 1e-4f, "about the shoulder");
             Assert.IsTrue(b.Rig.Item == null || !b.Rig.Item.gameObject.activeSelf, "another goblin's item is private");
 
             presenter.Refresh(Snapshot(80, Facing.Left, CharacterStatus.Alive), 1, 150, FirstPlayableIds.Slingshot);
             Assert.AreEqual(GoblinClip.Hit, b.Rig.Current, "lost Health plays Hit");
             Assert.Less(b.Rig.transform.localScale.x, 0, "a goblin facing left is mirrored");
-            Assert.AreEqual(30, a.Rig.Item.transform.localEulerAngles.z, 0.01f, "a left aim is taken in the mirrored rig");
+            Assert.AreEqual(30, a.Rig.WeaponGrip.localEulerAngles.z, 0.01f, "a left aim is taken in the mirrored rig");
 
             presenter.Refresh(Snapshot(80, Facing.Left, CharacterStatus.Alive,
                 projectiles: new[] { new ProjectileState(7, 2, FirstPlayableIds.ScrapBomb, "scrap-bomb", new Vector2Data(3.3f, 0.2f), default, null) },
@@ -101,6 +133,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(GoblinClip.Ability, a.Rig.Current, "a wall set up beside its owner plays Ability");
             Assert.IsFalse(a.Rig.transform.Find("Back").gameObject.activeSelf, "the wall's gear has left the back");
             Assert.IsFalse(a.Rig.Item.gameObject.activeSelf, "Ability frees the hand");
+            Assert.AreEqual(0, a.Rig.transform.Find("FrontArm").localEulerAngles.z, 0.01f, "the arm is back in its drawn pose");
 
             presenter.Refresh(Snapshot(0, Facing.Left, CharacterStatus.Eliminated), 1, null, null);
             Assert.AreEqual(GoblinClip.Death, b.Rig.Current, "elimination cuts any clip short");

@@ -370,6 +370,8 @@ MonoBehaviour:
   - {fileID: 7334422293113216213}
   - {fileID: 8929025112354897740}
   _weaponGrip: {fileID: 8588592583090254440}
+  _frontArm: {fileID: 7735063699730148610}
+  _shoulder: {x: -0.124, y: 0.698}
   _back: {fileID: 8578706959329555166}
   _itemOrder: 5
   _throwReleaseFrame: 2

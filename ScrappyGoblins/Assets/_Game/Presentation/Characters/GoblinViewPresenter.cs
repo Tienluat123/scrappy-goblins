@@ -14,7 +14,7 @@ namespace ScrappyGoblins.Presentation.Characters
     /// Animation (ANIM-001) is read from what every client already receives, so offline, hotseat and online goblins
     /// animate the same way without data of their own: the base clip from status, result, movement and turn; Fire or
     /// Throw from a new projectile or mine beside its owner; Ability from a new wall, turret, Vanish or Decoy; Hit from
-    /// lost Health; Land after a fall; PickUp and Dig from their confirmed events.
+    /// lost Health; Land after a fall; PickUp, an Air Blaster blast and Dig from their confirmed events.
     /// </para>
     /// </summary>
     public sealed class GoblinViewPresenter : IDisposable
@@ -48,7 +48,7 @@ namespace ScrappyGoblins.Presentation.Characters
         public GoblinViewPresenter(IEnumerable<GoblinView> views) : this(views, null, null, null, 0) { }
 
         /// <param name="looks">Heroes' rigs and held items; null keeps the placeholder.</param>
-        /// <param name="context">Confirmed events for PickUp and Dig; null leaves those clips out.</param>
+        /// <param name="context">Confirmed events for PickUp, blasts and Dig; null leaves those clips out.</param>
         /// <param name="digReach">How far from a goblin its Shovel carves (DigRange + DigRadius).</param>
         public GoblinViewPresenter(IEnumerable<GoblinView> views, CharacterLookLibrary looks, PresentationContext context,
             string matchId, float digReach)
@@ -218,6 +218,7 @@ namespace ScrappyGoblins.Presentation.Characters
             switch (value)
             {
                 case LootCollectedEvent taken: Raise(taken.ActorId, GoblinClip.PickUp); break;
+                case BlastFiredEvent blast when _looks != null: Raise(blast.SourceActorId, _looks.UseOf(blast.WeaponId)); break;
                 case ProjectileExplodedEvent boom: _explosions.Add(boom.Position); break;
                 case TerrainChangedEvent terrain: _carves.Add(terrain.Carve.Center); break;
             }

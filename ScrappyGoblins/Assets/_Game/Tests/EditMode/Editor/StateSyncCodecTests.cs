@@ -93,7 +93,8 @@ namespace ScrappyGoblins.Tests.EditMode
                 new InventoryChangedEvent(Match, 15, 2, 10, 3),
                 new LootCollectedEvent(Match, 16, 2, 10, 5, "glue-bomb", new[] { new MaterialStack(MaterialIds.Rubber, 3) }),
                 new EnvironmentStrikeEvent(Match, 17, 2, EnvironmentStrikeKind.Water, new Vector2Data(0, -8.2f)),
-                new WaterLevelChangedEvent(Match, 18, 2, new WaterLevelState(true, -2.5f, -1.0f, 5, 4))
+                new WaterLevelChangedEvent(Match, 18, 2, new WaterLevelState(true, -2.5f, -1.0f, 5, 4)),
+                new BlastFiredEvent(Match, 19, 2, 10, "air-blaster", new Vector2Data(1, 2), 150)
             };
 
             var delta = new StateDeltaMessage(baseMsg.MatchId, baseMsg.MatchRevision, baseMsg.ServerTick, baseMsg.IsReady,
@@ -127,6 +128,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(-1.0f, decodedEventWater.WarningNextLevelY.Value, 1e-5f);
             Assert.AreEqual(5, decodedEventWater.NextRiseRound.Value);
             Assert.AreEqual(4ul, decodedEventWater.Revision);
+            var blast = (BlastFiredEvent)decoded.Events[18];
+            Assert.AreEqual((10UL, "air-blaster", 2f, 150f), (blast.SourceActorId, blast.WeaponId, blast.Origin.Y, blast.Degrees));
             Assert.AreEqual(baseMsg.WaterLevel, decoded.WaterLevel);
         }
 
