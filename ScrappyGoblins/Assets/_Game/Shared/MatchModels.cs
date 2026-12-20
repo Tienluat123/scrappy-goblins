@@ -130,6 +130,8 @@ namespace ScrappyGoblins.Shared
         public MatchResult Result { get; }
         /// <summary>Uncovered loot on the map; buried loot is not listed.</summary>
         public IReadOnlyList<LootState> Loot { get; }
+        /// <summary>The level's weather and events (MOD-15); calm where the source does not know them.</summary>
+        public EnvironmentState Environment { get; }
         /// <summary>Mines and glue zones on the map, seen by both teams.</summary>
         public IReadOnlyList<EffectState> Effects { get; }
         public GameStateSnapshot(MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -137,7 +139,7 @@ namespace ScrappyGoblins.Shared
             IEnumerable<EnergyState> energy, IEnumerable<InventoryState> inventories,
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result, IEnumerable<LootState> loot = null,
-            IEnumerable<EffectState> effects = null)
+            EnvironmentState environment = null, IEnumerable<EffectState> effects = null)
         {
             Match = match ?? throw new ArgumentNullException(nameof(match));
             Turn = turn;
@@ -152,6 +154,7 @@ namespace ScrappyGoblins.Shared
             Resolution = resolution;
             Result = result;
             Loot = ContractGuard.Copy(loot);
+            Environment = environment ?? EnvironmentState.Calm;
             Effects = ContractGuard.Copy(effects);
         }
     }

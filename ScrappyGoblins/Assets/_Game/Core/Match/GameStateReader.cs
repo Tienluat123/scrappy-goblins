@@ -61,7 +61,8 @@ namespace ScrappyGoblins.Core.Match
                 new GameStateSnapshot(_match.ReadMatch(), _match.Turn.Read(), _match.Players, ForEachActor(_characters.Read),
                     ForEachActor(_movement.Read), ForEachActor(_energy.Read),
                     _inventory != null ? ForEachActor(_inventory.Read) : null, _projectiles.Read(), terrains,
-                    _match.Wind, _match.Resolution, _match.Result, _loot?.ReadPublic(), _effects?.Read()));
+                    _match.Wind, _match.Resolution, _match.Result, _loot?.ReadPublic(), _match.ReadEnvironment(),
+                    _effects?.Read()));
         }
 
         public OperationResult<MatchReadModel> ReadHud() => ReadHudFor(_viewerActorId, 0);

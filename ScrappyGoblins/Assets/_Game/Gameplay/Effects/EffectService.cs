@@ -187,8 +187,9 @@ namespace ScrappyGoblins.Gameplay.Effects
         {
             ProjectileDefinition projectile = impact.Projectile;
             var center = new Vector2(impact.Position.X, impact.Position.Y);
-            if (projectile.Zone != null)
-                Add(EffectKind.Glue, projectile, impact.SourceActorId, center, Expiry(projectile.Zone.TeamTurns), true);
+            // Only a goblin's shot carries a zone; environment strikes have no source.
+            if (projectile.Zone != null && impact.SourceActorId.HasValue)
+                Add(EffectKind.Glue, projectile, impact.SourceActorId.Value, center, Expiry(projectile.Zone.TeamTurns), true);
             if (projectile.DamagePerHit <= 0) return;
             var hit = new List<Effect>();
             foreach (Effect effect in _effects.Values)

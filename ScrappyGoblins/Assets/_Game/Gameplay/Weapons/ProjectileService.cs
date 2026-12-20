@@ -15,10 +15,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
     /// gravity and wind, sweeps a circle along the move and acts exactly once, as its own operation: on its first
     /// solid contact, or for a bouncing one only when its fuse runs out (4.6.5.2). Acting is an impact through
     /// Combat, or a split into submunitions. The cleanup zone and the simulation bounds remove a projectile without
-    /// any effect, and so does the lifetime unless it is a fuse. Three projectiles act differently on contact
-    /// (4.6.5.2): a piercing one cuts through destructible ground and goblins, a drilling one drills into destructible
-    /// ground before it explodes, and an anchoring one stops, pulls and explodes on its timer. Resolution waits until
-    /// <see cref="ActiveCount"/> is 0.
+    /// any effect, and so does the lifetime unless it is a fuse. One that flies through the Power Ring's hole does
+    /// more damage, once, and carries on; its submunitions keep that (4.5.10, 4.6.10.6). Three projectiles act
+    /// differently on contact (4.6.5.2): a piercing one cuts through destructible ground and goblins, a drilling one
+    /// drills into destructible ground before it explodes, and an anchoring one stops, pulls and explodes on its
+    /// timer. Resolution waits until <see cref="ActiveCount"/> is 0.
     /// </summary>
     public sealed class ProjectileService
     {
@@ -42,6 +43,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly ContactFilter2D _contactFilter;
         private readonly ContactFilter2D _goblinFilter;
         private Vector2 _wind;
+        private PowerRingState? _ring;
+        private float _ringMultiplier = 1;
         private ulong _lastProjectileId;
 
         public int ActiveCount => _live.Count;
@@ -84,6 +87,16 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <summary>Set by the wind owner once per round (4.5.6); a projectile reads it on every step.</summary>
         public void SetWind(WindState wind) => _wind = new Vector2(wind.Acceleration.X, wind.Acceleration.Y);
+
+        /// <summary>
+        /// Set by the Environment when a Power Ring appears or goes (4.6.10.6): a projectile whose path crosses its
+        /// hole has its damage multiplied, at most once. Null removes it.
+        /// </summary>
+        public void SetPowerRing(PowerRingState? ring, float damageMultiplier)
+        {
+            _ring = ring;
+            _ringMultiplier = damageMultiplier > 0 ? damageMultiplier : throw new ArgumentOutOfRangeException(nameof(damageMultiplier));
+        }
 
         public IReadOnlyList<ProjectileState> Read()
         {
@@ -160,7 +173,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
             // Only contacts before the lifetime ends and before the bounds are left can resolve.
             float lifeLeft = LifetimeLeft(projectile, dt), boundsLeft = BoundsExit(projectile.Position, move);
             float reach = Math.Min(lifeLeft, boundsLeft);
-            switch (Sweep(projectile, move * reach, false, out RaycastHit2D contact, out GoblinMotor goblin))
+            Contact contactKind = Sweep(projectile, move * reach, false, out RaycastHit2D contact, out GoblinMotor goblin);
+            // Only the part of the move made before the contact can pass through the ring.
+            float travelled = contactKind == Contact.None ? reach : contact.fraction * reach;
+            if (!projectile.Boosted && ThroughRing(projectile.Position, move * travelled)) projectile.Boosted = true;
+            switch (contactKind)
             {
                 case Contact.Impact when definition.Restitution > 0:
                     Bounce(projectile, contact, dt);
@@ -426,8 +443,10 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 for (int i = 0; i < split.Count; i++)
                 {
                     Vector2 direction = Rotate(flight, Fan(i, split.Count, split.SpreadDegrees));
-                    Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile, position,
-                        direction * split.Projectile.Speed.Max);
+                    ProjectileState bomblet = Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile,
+                        position, direction * split.Projectile.Speed.Max);
+                    // They keep the parent's ring bonus and can't get it a second time (4.6.10.6).
+                    _live[bomblet.ProjectileId].Boosted = projectile.Boosted;
                 }
                 _context.Events.Commit(forceStateChanged: true);
             }
@@ -443,6 +462,16 @@ namespace ScrappyGoblins.Gameplay.Weapons
             => count <= 1 ? 0 : -spreadDegrees / 2 + spreadDegrees * index / (count - 1);
 
         internal static Vector2 Rotate(Vector2 value, float degrees) => Quaternion.Euler(0, 0, degrees) * value;
+
+        /// <summary>True when the segment passes within the ring's radius of its centre.</summary>
+        private bool ThroughRing(Vector2 from, Vector2 move)
+        {
+            if (!_ring.HasValue) return false;
+            var center = new Vector2(_ring.Value.Position.X, _ring.Value.Position.Y);
+            float length2 = move.sqrMagnitude;
+            float t = length2 > 0 ? Mathf.Clamp01(Vector2.Dot(center - from, move) / length2) : 0;
+            return (from + move * t - center).sqrMagnitude <= _ring.Value.Radius * _ring.Value.Radius;
+        }
 
         /// <summary>Fraction of this step's move made before the lifetime ends, from 0 to 1.</summary>
         private static float LifetimeLeft(Projectile projectile, float dt)
@@ -528,7 +557,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 }
                 OperationResult<ImpactResult> result = _combat.ResolveImpact(authority, new ImpactRequest(
                     projectile.SourceActorId, definition, at, new Vector2Data(flight.x, flight.y),
-                    goblin != null ? goblin.ActorId : (ulong?)null));
+                    goblin != null ? goblin.ActorId : (ulong?)null, projectile.Boosted ? _ringMultiplier : 1));
                 if (!result.IsSuccess)
                     throw new InvalidOperationException($"Impact of projectile {projectile.Id} was not resolved: {result.Status}.");
                 _context.Events.Commit(forceStateChanged: true);
@@ -606,6 +635,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
             public bool Pulled;
             /// <summary>Flight direction kept once it stops moving, for a push from its exact centre (4.6.9.3).</summary>
             public Vector2 Heading;
+            /// <summary>Went through the Power Ring; a second pass adds nothing (4.6.10.6).</summary>
+            public bool Boosted;
 
             public Projectile(ulong id, ulong sourceActorId, string weaponId, ProjectileDefinition definition,
                 ProjectileBody body, Vector2 position, Vector2 velocity)

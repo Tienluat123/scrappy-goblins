@@ -9,10 +9,11 @@ using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Combat
 {
-    /// <summary>A contact the authority verified (Projectile, later Ability/Environment); never from a client payload.</summary>
+    /// <summary>A contact the authority verified (Projectile, Environment, later Ability); never from a client payload.</summary>
     public readonly struct ImpactRequest
     {
-        public ulong SourceActorId { get; }
+        /// <summary>Null for the level itself, such as a falling rock: nobody's Self Damage or Friendly Fire.</summary>
+        public ulong? SourceActorId { get; }
         public ProjectileDefinition Projectile { get; }
         /// <summary>Contact point for a direct hit; centre of the explosion otherwise.</summary>
         public Vector2Data Position { get; }
@@ -20,14 +21,17 @@ namespace ScrappyGoblins.Gameplay.Combat
         public Vector2Data Direction { get; }
         /// <summary>The goblin the projectile touched, if any.</summary>
         public ulong? DirectTargetId { get; }
-        public ImpactRequest(ulong sourceActorId, ProjectileDefinition projectile, Vector2Data position,
-            Vector2Data direction, ulong? directTargetId)
+        /// <summary>Scales the damage only, never the push or the carve (Power Ring, 4.6.10.6).</summary>
+        public float DamageMultiplier { get; }
+        public ImpactRequest(ulong? sourceActorId, ProjectileDefinition projectile, Vector2Data position,
+            Vector2Data direction, ulong? directTargetId, float damageMultiplier = 1)
         {
             SourceActorId = sourceActorId;
             Projectile = projectile ?? throw new ArgumentNullException(nameof(projectile));
             Position = position;
             Direction = direction;
             DirectTargetId = directTargetId;
+            DamageMultiplier = damageMultiplier > 0 ? damageMultiplier : throw new ArgumentOutOfRangeException(nameof(damageMultiplier));
         }
     }
 
@@ -122,7 +126,12 @@ namespace ScrappyGoblins.Gameplay.Combat
             _teams.Add(actorId, team);
         }
 
-        public OperationResult<ImpactResult> ResolveImpact(AuthorityContext authority, ImpactRequest impact)
+        /// <param name="spared">
+        /// Goblins already hit by the same wave of a level event (4.6.10.4): skipped, and every goblin this impact
+        /// damages is added. Null for a projectile.
+        /// </param>
+        public OperationResult<ImpactResult> ResolveImpact(AuthorityContext authority, ImpactRequest impact,
+            ISet<ulong> spared = null)
         {
             if (!_context.Owns(authority)) return OperationResult<ImpactResult>.Rejected(ActionError.Unauthorized);
             ProjectileDefinition projectile = impact.Projectile;
@@ -130,8 +139,13 @@ namespace ScrappyGoblins.Gameplay.Combat
             var flight = new Vector2(impact.Direction.X, impact.Direction.Y);
 
             List<Hit> hits = projectile.DamageApplication == DamageApplication.Explosion
-                ? ExplosionHits(impact.SourceActorId, projectile, center, flight)
+                ? ExplosionHits(impact.SourceActorId, projectile, center, flight, impact.DamageMultiplier)
                 : DirectHits(impact, projectile, center, flight);
+            if (spared != null)
+            {
+                hits.RemoveAll(hit => spared.Contains(hit.ActorId));
+                foreach (Hit hit in hits) if (hit.Damage > 0) spared.Add(hit.ActorId);
+            }
 
             int damaged = Apply(authority, impact.SourceActorId, hits);
             // Cover was decided above, before the blast removes any of it (4.3.6).
@@ -205,7 +219,7 @@ namespace ScrappyGoblins.Gameplay.Combat
         }
 
         /// <summary>Health first, then every push; returns how many goblins took damage.</summary>
-        private int Apply(AuthorityContext authority, ulong source, List<Hit> hits)
+        private int Apply(AuthorityContext authority, ulong? source, List<Hit> hits)
         {
             int damaged = 0;
             foreach (Hit hit in hits)
@@ -230,7 +244,7 @@ namespace ScrappyGoblins.Gameplay.Combat
             if (projectile.DamageApplication != DamageApplication.Direct || !impact.DirectTargetId.HasValue) return hits;
             ulong target = impact.DirectTargetId.Value;
             if (!_characters.IsAlive(target) || !_movement.TryRead(target, out _)) return hits;
-            int damage = Damage(projectile.DamagePerHit, 1, Multiplier(impact.SourceActorId, target));
+            int damage = Damage(projectile.DamagePerHit, 1, Multiplier(impact.SourceActorId, target) * impact.DamageMultiplier);
             hits.Add(new Hit(target, damage, point, Normalized(flight) * projectile.MaxImpulse));
             return hits;
         }
@@ -239,7 +253,8 @@ namespace ScrappyGoblins.Gameplay.Combat
         /// Every living goblin with a collider inside the damage radius, measured to its nearest collider point
         /// (4.3.6). Terrain between the centre and that point shields it from both damage and push.
         /// </summary>
-        private List<Hit> ExplosionHits(ulong source, ProjectileDefinition projectile, Vector2 center, Vector2 flight)
+        private List<Hit> ExplosionHits(ulong? source, ProjectileDefinition projectile, Vector2 center, Vector2 flight,
+            float damageMultiplier)
         {
             float radius = projectile.DamageRadius;
             var hits = new List<Hit>();
@@ -248,7 +263,7 @@ namespace ScrappyGoblins.Gameplay.Combat
                 (float distance, Vector2 point, Vector2 body) = pair.Value;
                 float falloff = Math.Max(0, 1 - distance / radius);
                 if (falloff <= 0 || Covered(center, point)) continue;
-                int damage = Damage(projectile.DamagePerHit, falloff, Multiplier(source, pair.Key));
+                int damage = Damage(projectile.DamagePerHit, falloff, Multiplier(source, pair.Key) * damageMultiplier);
                 // Provisional (4.6.9.2): pushed away from the centre towards the goblin's body.
                 Vector2 away = body - center;
                 Vector2 direction = away.sqrMagnitude > MinimumDirection * MinimumDirection ? away.normalized : Normalized(flight);
@@ -292,8 +307,26 @@ namespace ScrappyGoblins.Gameplay.Combat
             return false;
         }
 
-        private float Multiplier(ulong source, ulong target)
+        /// <summary>
+        /// Health lost to the level itself, such as wind or water at the end of a turn (4.6.10.8): no push, no carve,
+        /// no source. Rejected for a goblin that is not alive.
+        /// </summary>
+        public OperationResult<CharacterState> ApplyEnvironmentDamage(AuthorityContext authority, ulong actorId,
+            int damage, Vector2Data at)
         {
+            if (!_context.Owns(authority)) return OperationResult<CharacterState>.Rejected(ActionError.Unauthorized);
+            if (damage <= 0) return OperationResult<CharacterState>.Rejected(ActionError.InvalidArgument);
+            if (!_characters.IsAlive(actorId)) return OperationResult<CharacterState>.Rejected(ActionError.InvalidTarget);
+            int before = _characters.Read(actorId).CurrentHealth;
+            _characters.CommitDamage(actorId, damage);
+            RecordDamage(actorId, before - _characters.Read(actorId).CurrentHealth, new Vector2(at.X, at.Y), null);
+            return OperationResult<CharacterState>.Success(_characters.Read(actorId));
+        }
+
+        private float Multiplier(ulong? from, ulong target)
+        {
+            if (!from.HasValue) return 1;
+            ulong source = from.Value;
             if (source == target) return _physics.SelfDamageMultiplier;
             return _teams.TryGetValue(source, out TeamId a) && _teams.TryGetValue(target, out TeamId b)
                 && a != TeamId.None && a == b ? _physics.FriendlyFireMultiplier : 1;
@@ -304,7 +337,7 @@ namespace ScrappyGoblins.Gameplay.Combat
             // Rounded first so float noise such as 15.0000004 does not ceil up to 16.
             => (int)Math.Ceiling(Math.Round((double)maximum * falloff * multiplier, 4));
 
-        private void RecordDamage(ulong target, int applied, Vector2 point, ulong source)
+        private void RecordDamage(ulong target, int applied, Vector2 point, ulong? source)
         {
             string matchId = _context.MatchId;
             Vector2Data position = Data(point);

@@ -41,6 +41,18 @@ namespace ScrappyGoblins.Gameplay.Movement
         private readonly EnergyService _energy;
         private readonly PhysicsConfig _physics;
         private readonly Dictionary<ulong, Actor> _actors = new Dictionary<ulong, Actor>();
+        private float _groundSpeedScale = 1;
+        private readonly List<Collider2D> _colliders = new List<Collider2D>();
+
+        /// <summary>
+        /// Scales walking speed on the ground only, for the desert's sand wind (4.6.10.8); jumps and air control keep
+        /// full speed, so no gap gets out of reach. Energy is still paid per second walked.
+        /// </summary>
+        public float GroundSpeedScale
+        {
+            get => _groundSpeedScale;
+            internal set => _groundSpeedScale = value > 0 && value <= 1 ? value : throw new ArgumentOutOfRangeException(nameof(value));
+        }
 
         public MovementService(GameplayContext context, CharacterService characters, EnergyService energy,
             PhysicsConfig physics)
@@ -67,6 +79,24 @@ namespace ScrappyGoblins.Gameplay.Movement
             Actor actor = _actors[actorId];
             Rigidbody2D body = actor.Motor.Body;
             return new MovementState(actorId, ToData(body.position), ToData(body.linearVelocity), actor.Grounded, actor.Facing);
+        }
+
+        /// <summary>World box of the goblin's colliders, for checks against the level such as water and shelter.</summary>
+        internal bool TryReadBounds(ulong actorId, out Bounds bounds)
+        {
+            bounds = default;
+            if (!_actors.TryGetValue(actorId, out Actor actor)) return false;
+            _colliders.Clear();
+            actor.Motor.Body.GetAttachedColliders(_colliders);
+            bool any = false;
+            foreach (Collider2D collider in _colliders)
+            {
+                if (collider.isTrigger) continue;
+                if (any) bounds.Encapsulate(collider.bounds);
+                else bounds = collider.bounds;
+                any = true;
+            }
+            return any;
         }
 
         public bool TryRead(ulong actorId, out MovementState state)
@@ -312,7 +342,7 @@ namespace ScrappyGoblins.Gameplay.Movement
 
             bool held = grounded && !leaving;
             float axis = PaidAxis(actor, dt);
-            ApplyControl(actor, body, axis, grounded, held, dt);
+            ApplyControl(actor, body, axis, grounded, held, dt, _groundSpeedScale);
             if (held) HoldOnGround(body, groundNormal, gap, actor.ControlledVelocity + actor.KnockbackVelocity, dt);
         }
 
@@ -385,7 +415,8 @@ namespace ScrappyGoblins.Gameplay.Movement
         /// decays the controlled part to zero over InputReleaseSeconds. Colliders have no friction, so the
         /// horizontal knockback part is braked at the same rate while the ground holds the goblin.
         /// </summary>
-        private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, bool held, float dt)
+        private static void ApplyControl(Actor actor, Rigidbody2D body, float axis, bool grounded, bool held, float dt,
+            float groundScale)
         {
             MovementConfig config = actor.Config;
             float speed = config.Speed * actor.ControlScale;
@@ -397,7 +428,7 @@ namespace ScrappyGoblins.Gameplay.Movement
 
             float next;
             if (axis == 0) next = Mathf.MoveTowards(controlled, 0, braking);
-            else if (grounded) next = axis * speed;
+            else if (grounded) next = axis * speed * groundScale;
             else next = Mathf.MoveTowards(controlled, axis * speed, config.AirControlAcceleration * dt);
             float nextKnockback = held ? Mathf.MoveTowards(knockback, 0, braking) : knockback;
 

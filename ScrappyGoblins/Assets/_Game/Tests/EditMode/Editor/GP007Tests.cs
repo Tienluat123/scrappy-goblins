@@ -294,6 +294,22 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void BombletsKeepTheRingBonusOfAParentThatFlewThroughIt()
+        {
+            // Two identical drops on flat ground; only the one over the Target crosses the ring before it splits.
+            Place(Shooter, new Vector2(-6, 0.61f));
+            Place(Target, new Vector2(1, 0.61f));
+            _projectiles.SetPowerRing(new PowerRingState(new Vector2Data(1, 3), 0.75f), 1.25f);
+            Launch(ClusterBomb(), new Vector2(-6, 5), new Vector2(0, -5), source: Target);
+            Launch(ClusterBomb(), new Vector2(1, 5), new Vector2(0, -5), source: Shooter);
+            RunUntilLanded();
+
+            int plain = 100 - HealthOf(Shooter), boosted = 100 - HealthOf(Target);
+            Assert.Greater(plain, 0, "the bomblets hit");
+            Assert.AreEqual(plain * 1.25f, boosted, 3, "×1.25 once, rounded per hit (4.6.10.6)");
+        }
+
+        [Test]
         public void TheAirBlasterPushesAndHurtsAGoblinInItsConeWithoutSpawningAnything()
         {
             Place(Target, new Vector2(-1.5f, 0.61f));

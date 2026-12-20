@@ -84,7 +84,7 @@ namespace ScrappyGoblins.Online.Networking
                 _resolution,
                 _result,
                 _loot,
-                _effects));
+                effects: _effects));
         }
 
         public OperationResult<MatchReadModel> ReadHud()

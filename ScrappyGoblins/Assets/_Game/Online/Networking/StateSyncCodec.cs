@@ -19,8 +19,9 @@ namespace ScrappyGoblins.Online.Networking
         public const string TerrainBaselineMessageName = "SG.TerrainBaseline";
         public const string BaselineRequestMessageName = "SG.BaselineRequest";
 
-        // 4: mines and glue zones in every state message (GP-007); a client built earlier is refused.
-        public const byte WireVersion = 4;
+        // 4: EnvironmentStrike events (GP-009); a client built earlier is refused rather than failing mid-match.
+        // 5: mines and glue zones in every state message (GP-007).
+        public const byte WireVersion = 5;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -45,7 +46,8 @@ namespace ScrappyGoblins.Online.Networking
             ActorActionChanged = 13,
             WindChanged = 14,
             InventoryChanged = 15,
-            LootCollected = 16
+            LootCollected = 16,
+            EnvironmentStrike = 17
         }
 
         public static byte[] EncodeStateBaseline(StateBaselineMessage message)
@@ -853,6 +855,11 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)EventKind.WindChanged);
                     WriteWind(writer, e.Wind);
                     break;
+                case EnvironmentStrikeEvent e:
+                    writer.Write((byte)EventKind.EnvironmentStrike);
+                    writer.Write((byte)e.Kind);
+                    WriteVector2(writer, e.Position);
+                    break;
                 default:
                     throw new NotSupportedException($"No wire layout for {value.GetType().Name}.");
             }
@@ -863,7 +870,7 @@ namespace ScrappyGoblins.Online.Networking
             string matchId = ReadRequiredId(reader);
             ulong eventId = reader.ReadUInt64();
             ulong matchRevision = reader.ReadUInt64();
-            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.LootCollected);
+            var kind = (EventKind)ReadEnum(reader, (byte)EventKind.HealthChanged, (byte)EventKind.EnvironmentStrike);
             switch (kind)
             {
                 case EventKind.HealthChanged:
@@ -911,6 +918,10 @@ namespace ScrappyGoblins.Online.Networking
                     return new LootCollectedEvent(matchId, eventId, matchRevision, actorId, lootId,
                         string.IsNullOrEmpty(weaponId) ? null : weaponId, materials);
                 }
+                case EventKind.EnvironmentStrike:
+                    return new EnvironmentStrikeEvent(matchId, eventId, matchRevision,
+                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.Water),
+                        ReadVector2(reader));
                 default:
                     throw new InvalidDataException($"Unknown event kind {kind}.");
             }

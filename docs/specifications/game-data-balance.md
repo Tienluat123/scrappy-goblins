@@ -520,7 +520,7 @@ Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ p
 | Gió trong bão cát | 4 u/s², hướng vẫn chọn một lần mỗi round |
 | Tốc độ đi bộ theo độ mạnh của gió (chỉ ở Sa mạc) | Dưới 1 u/s²: 100%; từ 1 đến 2 u/s²: 95%; trên 2 đến 3 u/s²: 90%; 4 u/s²: 75%. Áp dụng cho cả hai hướng đi, chỉ khi goblin đứng trên đất; nhảy và điều khiển trên không giữ nguyên. Energy vẫn tính theo thời gian đi |
 | Damage theo độ mạnh của gió (chỉ ở Sa mạc) | Đến 2 u/s²: 0; trên 2 đến 3 u/s²: 5 HP; 4 u/s²: 10 HP. Tính khi lượt của đội mình kết thúc, cho goblin sống không núp gió |
-| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu. Goblin (cả hai đội) và đạn không tính là vật chắn |
+| Núp gió | Kẻ một tia dài 6 u từ giữa thân goblin về phía gió thổi tới, chếch lên 30°. Tia chạm đất, vật rắn của màn hoặc tường chắn thì goblin được che và không mất máu. Goblin trong hang cũng được che khi có mái ngay trên đầu, không cao hơn tầm tia vươn tới (3 u), dù tia chéo lọt ra cửa hang. Goblin (cả hai đội) và đạn không tính là vật chắn |
 | Damage của nước | 15 HP khi lượt của đội mình kết thúc, cho goblin sống có chân dưới mặt nước. Chỉ tính từ lần dâng đầu tiên (round 5); trước đó nước không gây damage |
 | Thời điểm trừ máu do gió và nước | Đầu Resolve của lượt đội mình, một lần mỗi lượt, trước khi xét kết quả trận; tính cả lượt cuối của round 10 |
 | Mặt nước | Bắt đầu ở y = −11,9; ba lần dâng lên −10, −8,2 và −6,4 (round 5, 7, 9). Mực ban đầu chỉ để nhìn, ba mực dâng nằm trong `Tide Heights` của `ArenaLayout` |
