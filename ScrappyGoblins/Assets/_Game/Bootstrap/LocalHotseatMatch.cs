@@ -131,11 +131,11 @@ namespace ScrappyGoblins.Bootstrap
             var combat = new CombatService(Gameplay, Characters, Movement, data.Physics, Terrain, Loot);
             Projectiles = new ProjectileService(Gameplay, combat, data.Physics, parts.Projectile, parts.Bounds,
                 parts.WeaponProjectiles, Terrain);
-            Effects = new EffectService(Gameplay, Characters, Energy, Movement, Projectiles, combat, data.Projectiles);
+            Effects = new EffectService(Gameplay, Characters, Energy, Movement, Projectiles, combat, data.Projectiles, data.Abilities);
             var dig = new DigService(Gameplay, Characters, Energy, Movement, Terrain, data.Physics, Loot);
             Weapons = new WeaponService(Gameplay, Characters, Inventory, Energy, Movement, Projectiles, data.Physics,
                 data.Weapons, data.Projectiles, dig, combat, Effects);
-            Abilities = new AbilityService(Gameplay, Characters, Energy, Movement, combat, data.Abilities, Terrain, Loot);
+            Abilities = new AbilityService(Gameplay, Characters, Energy, Movement, combat, data.Abilities, Terrain, Loot, Effects);
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);

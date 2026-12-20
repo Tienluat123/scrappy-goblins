@@ -52,13 +52,17 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(LootKind.GoldChest, decoded.Loot[2].Kind);
             Assert.IsTrue(decoded.Loot[2].Opened);
             Assert.AreEqual(-12.5f, decoded.Loot[2].Tilt, 1e-5f);
-            Assert.AreEqual(2, decoded.Effects.Count);
+            Assert.AreEqual(4, decoded.Effects.Count);
             EffectState mine = decoded.Effects[0];
             Assert.AreEqual((9UL, EffectKind.Mine, "scrap-mine-projectile", 10UL, false, 6u),
-                (mine.EffectId, mine.Kind, mine.ProjectileDefinitionId, mine.OwnerActorId, mine.Armed, mine.ExpiresAfterTurnId));
+                (mine.EffectId, mine.Kind, mine.DefinitionId, mine.OwnerActorId, mine.Armed, mine.ExpiresAfterTurnId));
             Assert.AreEqual(-1.5f, mine.Position.X, 1e-5f);
             Assert.AreEqual(0.2f, mine.Position.Y, 1e-5f);
-            Assert.AreEqual((EffectKind.Glue, true), (decoded.Effects[1].Kind, decoded.Effects[1].Armed));
+            Assert.AreEqual((EffectKind.Glue, true, 0), (decoded.Effects[1].Kind, decoded.Effects[1].Armed, decoded.Effects[1].Health));
+            Assert.AreEqual((EffectKind.Wall, AbilityIds.ShieldWall, 45, 5u),
+                (decoded.Effects[2].Kind, decoded.Effects[2].DefinitionId, decoded.Effects[2].Health, decoded.Effects[2].ExpiresAfterTurnId));
+            Assert.AreEqual((EffectKind.Turret, AbilityIds.ScrapTurret, 12),
+                (decoded.Effects[3].Kind, decoded.Effects[3].DefinitionId, decoded.Effects[3].Health));
         }
 
         [Test]
@@ -94,7 +98,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
             byte[] encoded = StateSyncCodec.EncodeStateDelta(delta);
             Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encoded, out StateDeltaMessage decoded, out string error), error);
-            Assert.AreEqual(2, decoded.Effects.Count, "a delta carries every lasting effect too");
+            Assert.AreEqual(4, decoded.Effects.Count, "a delta carries every lasting effect too");
             Assert.AreEqual(events.Length, decoded.Events.Count);
             for (int i = 0; i < events.Length; i++)
             {
@@ -201,7 +205,9 @@ namespace ScrappyGoblins.Tests.EditMode
                 new[]
                 {
                     new EffectState(9, EffectKind.Mine, "scrap-mine-projectile", 10, new Vector2Data(-1.5f, 0.2f), false, 6),
-                    new EffectState(11, EffectKind.Glue, "glue-bomb-projectile", 3, new Vector2Data(2, 0.1f), true, 7)
+                    new EffectState(11, EffectKind.Glue, "glue-bomb-projectile", 3, new Vector2Data(2, 0.1f), true, 7),
+                    new EffectState(12, EffectKind.Wall, AbilityIds.ShieldWall, 10, new Vector2Data(-0.8f, 1.27f), true, 5, 45),
+                    new EffectState(13, EffectKind.Turret, AbilityIds.ScrapTurret, 3, new Vector2Data(1, 0.32f), true, 6, 12)
                 });
         }
     }

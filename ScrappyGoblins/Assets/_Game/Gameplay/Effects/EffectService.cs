@@ -11,9 +11,10 @@ using UnityEngine;
 namespace ScrappyGoblins.Gameplay.Effects
 {
     /// <summary>
-    /// The lasting effects weapons leave on the map (4.6.5.2, core-gameplay-rules 4.5.1): mines and glue zones,
-    /// seen by both teams and kept after their owner is eliminated. Each lasts its team turns, counting the one it
-    /// was made in, and goes after that turn's Resolve, before Hand Over (<see cref="EndTurn"/>).
+    /// The lasting effects on the map (core-gameplay-rules 4.5.1): the mines and glue zones weapons leave (4.6.5.2),
+    /// kept after their owner is eliminated, and the walls and turrets skills build (4.5.2, 4.5.3), which go with
+    /// their owner. All are seen by both teams. Each lasts its team turns, counting the one it was made in, and goes
+    /// after that turn's Resolve, before Hand Over (<see cref="EndTurn"/>).
     /// <list type="bullet">
     /// <item>A Scrap Mine lies where the aim first meets the ground within its range, as a hit box on the Hazard
     /// layer that goblins pass through. Once armed, the first living goblin whose collider comes within its trigger
@@ -21,6 +22,11 @@ namespace ScrappyGoblins.Gameplay.Effects
     /// projectile would, so the explosion can set off other mines.</item>
     /// <item>A Glue Bomb's impact leaves its zone where it struck. Each step every living goblin whose collider
     /// reaches into a zone walks and steers at the zone's share of its speed; overlapping zones slow no further.</item>
+    /// <item>A Shield Wall or Scrap Turret is a solid box on the Structure layer: goblins stand on it, projectiles stop
+    /// at it (bouncing ones bounce) and it shields from explosions like terrain, but it is not ground to dig. A damaging
+    /// impact or explosion that reaches it takes its Health, measured like a goblin's (4.3.6); at 0 it goes, once.</item>
+    /// <item>During either team's Act, a turret shoots the nearest living enemy within range that no terrain, wall or
+    /// turret hides, with a straight shot of its own, at most so often and so many times a team turn.</item>
     /// </list>
     /// A ready mine does not hold Resolve: it explodes in one step, and Resolve waits for what the explosion moves.
     /// </summary>
@@ -28,6 +34,15 @@ namespace ScrappyGoblins.Gameplay.Effects
     {
         // A projectile's contact sits its own radius off the mine's box; this much more still counts as touching it.
         private const float HitSkin = 0.05f;
+        // A wall or turret rests this far above the higher ground under its corners, so it never starts inside it.
+        private const float FootingSkin = 0.02f;
+        // Ground for a Shield Wall is looked for from this far above the goblin's centre to this far below it.
+        private const float WallFootingAbove = 1f;
+        private const float WallFootingBelow = 2f;
+        // Ground: support whose normal is within 45° of up, as a goblin stands on (4.2.4).
+        private static readonly float GroundMinNormal = Mathf.Cos(45 * Mathf.Deg2Rad);
+        // Skills aim from straight down to straight up on the side the goblin faces.
+        private static readonly FloatRange SkillAim = new FloatRange(-90, 90);
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
@@ -35,6 +50,7 @@ namespace ScrappyGoblins.Gameplay.Effects
         private readonly MovementService _movement;
         private readonly ProjectileService _projectiles;
         private readonly CombatService _combat;
+        private readonly AbilityConfig _abilities;
         private readonly Dictionary<string, ProjectileDefinition> _definitions = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
         private readonly SortedDictionary<ulong, Effect> _effects = new SortedDictionary<ulong, Effect>();
         private readonly Dictionary<ulong, float> _slowed = new Dictionary<ulong, float>();
@@ -44,14 +60,21 @@ namespace ScrappyGoblins.Gameplay.Effects
         private readonly List<Effect> _going = new List<Effect>();
         private readonly ContactFilter2D _goblinFilter;
         private readonly ContactFilter2D _groundFilter;
+        // What hides a target from a turret.
+        private readonly ContactFilter2D _solidFilter;
+        // What a wall or turret may not be placed into, and what stops a turret on its way out.
+        private readonly ContactFilter2D _blockingFilter;
         private readonly int _hazardLayer;
+        private readonly int _structureLayer;
+        private readonly int _terrainLayer;
         private uint _turnId;
         private ulong _lastEffectId;
 
         /// <param name="projectileDefinitions">The match's projectiles: mines and zones follow their profiles.</param>
+        /// <param name="abilities">The skills' numbers walls and turrets follow; null where no skill builds any.</param>
         public EffectService(GameplayContext context, CharacterService characters, EnergyService energy,
             MovementService movement, ProjectileService projectiles, CombatService combat,
-            IEnumerable<ProjectileDefinition> projectileDefinitions)
+            IEnumerable<ProjectileDefinition> projectileDefinitions, AbilityConfig abilities = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -59,19 +82,34 @@ namespace ScrappyGoblins.Gameplay.Effects
             _movement = movement ?? throw new ArgumentNullException(nameof(movement));
             _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+            _abilities = abilities;
             foreach (ProjectileDefinition definition in projectileDefinitions ?? throw new ArgumentNullException(nameof(projectileDefinitions)))
                 _definitions[definition.ProjectileDefinitionId] = definition;
             _goblinFilter = new ContactFilter2D { useTriggers = false };
             _goblinFilter.SetLayerMask(LayerMask.GetMask("Player"));
             _groundFilter = new ContactFilter2D { useTriggers = false };
             _groundFilter.SetLayerMask(LayerMask.GetMask("Terrain"));
+            _solidFilter = new ContactFilter2D { useTriggers = false };
+            _solidFilter.SetLayerMask(LayerMask.GetMask("Terrain", "Structure"));
+            _blockingFilter = new ContactFilter2D { useTriggers = false };
+            _blockingFilter.SetLayerMask(LayerMask.GetMask("Terrain", "Structure", "Player"));
             _hazardLayer = LayerMask.NameToLayer("Hazard");
             if (_hazardLayer < 0) throw new InvalidOperationException("The Hazard layer is missing.");
+            _structureLayer = LayerMask.NameToLayer("Structure");
+            if (_structureLayer < 0) throw new InvalidOperationException("The Structure layer is missing.");
+            _terrainLayer = LayerMask.NameToLayer("Terrain");
             _combat.Struck += OnStruck;
         }
 
-        /// <summary>Trusted, when a team turn starts or resumes: effects made from now on count from this turn.</summary>
-        public void BeginTurn(uint turnId) => _turnId = turnId;
+        /// <summary>
+        /// Trusted, when a team turn starts or resumes: effects made from now on count from this turn, and every turret
+        /// has its shots for the turn again.
+        /// </summary>
+        public void BeginTurn(uint turnId)
+        {
+            _turnId = turnId;
+            foreach (Effect effect in _effects.Values) effect.Shots = 0;
+        }
 
         /// <summary>Every effect by EffectId; what players see and what a checkpoint saves.</summary>
         public IReadOnlyList<EffectState> Read()
@@ -83,18 +121,30 @@ namespace ScrappyGoblins.Gameplay.Effects
 
         /// <summary>
         /// Replaces every effect with a saved checkpoint's, before the match resumes. A mine that was not armed yet
-        /// starts its arming time again; an effect whose projectile this match does not define is dropped.
+        /// starts its arming time again, and a turret has its shots for the turn again. An effect whose projectile or
+        /// skill this match does not define is dropped.
         /// </summary>
         public void Restore(IEnumerable<EffectState> effects)
         {
             Clear();
             foreach (EffectState state in effects ?? throw new ArgumentNullException(nameof(effects)))
             {
-                if (_effects.ContainsKey(state.EffectId) || !_definitions.TryGetValue(state.ProjectileDefinitionId, out ProjectileDefinition definition)
+                if (_effects.ContainsKey(state.EffectId)) continue;
+                var position = new Vector2(state.Position.X, state.Position.Y);
+                if (EffectState.HasHealth(state.Kind))
+                {
+                    int most = state.Kind == EffectKind.Wall ? _abilities?.ShieldWall.Health ?? 0 : _abilities?.ScrapTurret.Health ?? 0;
+                    string skill = state.Kind == EffectKind.Wall ? AbilityIds.ShieldWall : AbilityIds.ScrapTurret;
+                    if (most > 0 && state.DefinitionId == skill)
+                        Add(state.Kind, skill, null, state.OwnerActorId, position, state.ExpiresAfterTurnId, true,
+                            Math.Min(state.Health, most), state.EffectId);
+                    continue;
+                }
+                if (!_definitions.TryGetValue(state.DefinitionId, out ProjectileDefinition definition)
                     || (state.Kind == EffectKind.Mine ? definition.Mine == null : definition.Zone == null))
                     continue;
-                Add(state.Kind, definition, state.OwnerActorId, new Vector2(state.Position.X, state.Position.Y),
-                    state.ExpiresAfterTurnId, state.Armed, state.EffectId);
+                Add(state.Kind, definition.ProjectileDefinitionId, definition, state.OwnerActorId, position,
+                    state.ExpiresAfterTurnId, state.Armed, 0, state.EffectId);
             }
             UpdateSlows();
         }
@@ -131,17 +181,96 @@ namespace ScrappyGoblins.Gameplay.Effects
             if (error.HasValue) return OperationResult<EffectState>.Rejected(error.Value);
 
             _energy.Commit(spend);
-            Effect placed = Add(EffectKind.Mine, definition, actorId, ground.point + ground.normal * definition.CollisionRadius,
-                Expiry(mine.TeamTurns), mine.ArmMs == 0);
+            Effect placed = Add(EffectKind.Mine, definition.ProjectileDefinitionId, definition, actorId,
+                ground.point + ground.normal * definition.CollisionRadius, Expiry(mine.TeamTurns), mine.ArmMs == 0, 0);
             return OperationResult<EffectState>.Success(placed.State());
         }
 
         /// <summary>
-        /// Trusted, once per authority step inside the host's operation, in every phase: arms the mines whose time has
-        /// come, sets off every armed mine with a living goblin in reach, and slows the goblins in glue. True when an
-        /// effect changed without an event, so the host publishes state.
+        /// Where the goblin's Shield Wall would stand (4.6.3.1): its centre its place distance ahead along
+        /// <paramref name="facing"/>, its foot on standable ground under both of its sides, near the goblin's height,
+        /// overlapping no goblin, terrain, wall or turret, with no terrain, wall or turret between. Changes nothing.
         /// </summary>
-        public bool Tick(AuthorityContext authority)
+        internal ActionError? FindWallSpot(ulong actorId, Facing facing, out Vector2 center)
+        {
+            center = default;
+            ShieldWallProfile wall = _abilities?.ShieldWall;
+            if (wall == null) return ActionError.AbilityUnavailable;
+            if (Owned(EffectKind.Wall, actorId) != null || !_movement.TryRead(actorId, out MovementState goblin))
+                return ActionError.ActionNotAllowed;
+            var origin = new Vector2(goblin.Position.X, goblin.Position.Y);
+            float x = origin.x + (facing == Facing.Left ? -1 : 1) * wall.PlaceDistance;
+            if (!TryFindFooting(x, origin.y + WallFootingAbove, wall.Width / 2, WallFootingAbove + WallFootingBelow, out float bottom))
+                return ActionError.InvalidTarget;
+            center = new Vector2(x, bottom + wall.Height / 2);
+            return Blocked(center, new Vector2(wall.Width, wall.Height)) || Hidden(origin, center, null)
+                ? ActionError.InvalidTarget : (ActionError?)null;
+        }
+
+        /// <summary>
+        /// Where the goblin's Scrap Turret would land (4.6.3.2): the first point along the aim, within its deploy range,
+        /// where nothing but standable terrain stops it, with its box resting there overlapping no goblin, terrain, wall
+        /// or turret. Rejected while the goblin's last turret stands. Changes nothing.
+        /// </summary>
+        internal ActionError? FindTurretSpot(ulong actorId, float aimDegrees, Facing facing, out Vector2 center)
+        {
+            center = default;
+            ScrapTurretProfile turret = _abilities?.ScrapTurret;
+            if (turret == null) return ActionError.AbilityUnavailable;
+            if (!Aim.InRange(aimDegrees, SkillAim)) return ActionError.InvalidArgument;
+            if (Owned(EffectKind.Turret, actorId) != null || !_movement.TryRead(actorId, out MovementState goblin))
+                return ActionError.ActionNotAllowed;
+            var origin = new Vector2(goblin.Position.X, goblin.Position.Y);
+            _ground.Clear();
+            Physics2D.Raycast(origin, Aim.Direction(Aim.WorldDegrees(aimDegrees, facing)), _blockingFilter, _ground,
+                turret.DeployRange);
+            RaycastHit2D? first = null;
+            foreach (RaycastHit2D hit in _ground)
+            {
+                GoblinMotor motor = hit.rigidbody != null ? hit.rigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor != null && motor.ActorId == actorId) continue;
+                if (!first.HasValue || hit.distance < first.Value.distance) first = hit;
+            }
+            if (!first.HasValue || first.Value.collider.gameObject.layer != _terrainLayer || first.Value.normal.y < GroundMinNormal)
+                return ActionError.InvalidTarget;
+            Vector2 landing = first.Value.point;
+            float half = turret.Size / 2;
+            if (!TryFindFooting(landing.x, landing.y + turret.Size, half, turret.Size * 2, out float bottom))
+                return ActionError.InvalidTarget;
+            center = new Vector2(landing.x, bottom + half);
+            return Blocked(center, new Vector2(turret.Size, turret.Size)) ? ActionError.InvalidTarget : (ActionError?)null;
+        }
+
+        /// <summary>Trusted, once its spot was found: the goblin's wall or turret stands there, at full Health.</summary>
+        internal EffectState Build(EffectKind kind, ulong actorId, Vector2 center)
+        {
+            Effect built = kind switch
+            {
+                EffectKind.Wall => Add(kind, AbilityIds.ShieldWall, null, actorId, center, Expiry(_abilities.ShieldWall.TeamTurns),
+                    true, _abilities.ShieldWall.Health),
+                EffectKind.Turret => Add(kind, AbilityIds.ScrapTurret, null, actorId, center, Expiry(_abilities.ScrapTurret.TeamTurns),
+                    true, _abilities.ScrapTurret.Health),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind))
+            };
+            return built.State();
+        }
+
+        /// <summary>The goblin's Shield Wall is taken down (4.5.2); false when it has none standing.</summary>
+        internal bool TakeBackWall(ulong actorId)
+        {
+            Effect wall = Owned(EffectKind.Wall, actorId);
+            if (wall == null) return false;
+            Remove(wall.EffectId);
+            return true;
+        }
+
+        /// <summary>
+        /// Trusted, once per authority step inside the host's operation, in every phase: arms the mines whose time has
+        /// come, sets off every armed mine with a living goblin in reach, takes down the walls and turrets of eliminated
+        /// goblins and slows the goblins in glue. While <paramref name="acting"/> (either team's Act, not Resolve),
+        /// turrets shoot. True when an effect changed, so the host publishes state.
+        /// </summary>
+        public bool Tick(AuthorityContext authority, bool acting)
         {
             if (!_context.Owns(authority)) return false;
             bool changed = false;
@@ -162,6 +291,14 @@ namespace ScrappyGoblins.Gameplay.Effects
                 Detonate(authority, new List<Effect>(_going));
                 changed = true;
             }
+            _going.Clear();
+            foreach (Effect effect in _effects.Values)
+                if (EffectState.HasHealth(effect.Kind) && !_characters.IsAlive(effect.OwnerActorId)) _going.Add(effect);
+            foreach (Effect effect in _going) Remove(effect.EffectId);
+            changed |= _going.Count > 0;
+            if (acting)
+                foreach (Effect effect in new List<Effect>(_effects.Values))
+                    if (effect.Kind == EffectKind.Turret && _effects.ContainsKey(effect.EffectId)) changed |= Shoot(effect);
             UpdateSlows();
             return changed;
         }
@@ -182,15 +319,29 @@ namespace ScrappyGoblins.Gameplay.Effects
             Clear();
         }
 
-        /// <summary>A zone projectile leaves its zone; a damaging one sets off every mine it reached.</summary>
+        /// <summary>
+        /// A zone projectile leaves its zone; a damaging one damages every wall and turret it reached and sets off every
+        /// mine it reached.
+        /// </summary>
         private void OnStruck(AuthorityContext authority, ImpactRequest impact, float reach)
         {
             ProjectileDefinition projectile = impact.Projectile;
             var center = new Vector2(impact.Position.X, impact.Position.Y);
             // Only a goblin's shot carries a zone; environment strikes have no source.
             if (projectile.Zone != null && impact.SourceActorId.HasValue)
-                Add(EffectKind.Glue, projectile, impact.SourceActorId.Value, center, Expiry(projectile.Zone.TeamTurns), true);
+                Add(EffectKind.Glue, projectile.ProjectileDefinitionId, projectile, impact.SourceActorId.Value, center,
+                    Expiry(projectile.Zone.TeamTurns), true, 0);
             if (projectile.DamagePerHit <= 0) return;
+            var broken = new List<Effect>();
+            foreach (Effect effect in _effects.Values)
+            {
+                if (!EffectState.HasHealth(effect.Kind)) continue;
+                int damage = DamageTo(effect, impact, center, reach);
+                if (damage <= 0) continue;
+                effect.Health -= damage;
+                if (effect.Health <= 0) broken.Add(effect);
+            }
+            foreach (Effect effect in broken) Remove(effect.EffectId);
             var hit = new List<Effect>();
             foreach (Effect effect in _effects.Values)
             {
@@ -209,6 +360,151 @@ namespace ScrappyGoblins.Gameplay.Effects
         {
             foreach (Effect mine in mines) Remove(mine.EffectId);
             foreach (Effect mine in mines) _projectiles.Explode(authority, mine.OwnerActorId, mine.Definition, mine.Position);
+        }
+
+        /// <summary>
+        /// An explosion's damage falls off to the nearest point of the box, unless terrain lies between (4.3.6); a
+        /// projectile without one damages the box only when it struck the box and not a goblin.
+        /// </summary>
+        private int DamageTo(Effect effect, ImpactRequest impact, Vector2 center, float reach)
+        {
+            ProjectileDefinition projectile = impact.Projectile;
+            Vector2 point = NearestPointOfBox((BoxCollider2D)effect.Body, center);
+            float distance = Vector2.Distance(center, point);
+            switch (projectile.DamageApplication)
+            {
+                case DamageApplication.Explosion:
+                    float falloff = projectile.DamageRadius > 0 ? 1 - distance / projectile.DamageRadius : 0;
+                    if (falloff <= 0 || TerrainBetween(center, point)) return 0;
+                    return CombatService.Damage(projectile.DamagePerHit, falloff, impact.DamageMultiplier);
+                case DamageApplication.Direct:
+                    if (impact.DirectTargetId.HasValue || distance > reach + HitSkin) return 0;
+                    return CombatService.Damage(projectile.DamagePerHit, 1, impact.DamageMultiplier);
+                default:
+                    return 0;
+            }
+        }
+
+        /// <summary>
+        /// The point of the unrotated box nearest <paramref name="to"/>. Not <see cref="Collider2D.ClosestPoint"/>,
+        /// which answers on the box's collider skin, 0.01 u outside it.
+        /// </summary>
+        private static Vector2 NearestPointOfBox(BoxCollider2D box, Vector2 to)
+        {
+            Vector2 middle = (Vector2)box.transform.position + box.offset;
+            Vector2 half = box.size / 2;
+            return new Vector2(Mathf.Clamp(to.x, middle.x - half.x, middle.x + half.x),
+                Mathf.Clamp(to.y, middle.y - half.y, middle.y + half.y));
+        }
+
+        private bool TerrainBetween(Vector2 from, Vector2 to)
+        {
+            float length = Vector2.Distance(from, to);
+            if (length <= HitSkin) return false;
+            _ground.Clear();
+            Physics2D.Linecast(from, to, _groundFilter, _ground);
+            foreach (RaycastHit2D hit in _ground)
+                if (hit.distance < length - HitSkin) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The turret shoots once at the nearest enemy it can see, if its time between shots has passed and it has a
+        /// shot left this team turn. The shot starts just outside its box, so it never strikes the turret itself.
+        /// </summary>
+        private bool Shoot(Effect turret)
+        {
+            ScrapTurretProfile profile = _abilities.ScrapTurret;
+            long now = _context.Clock.NowMs;
+            if (turret.Shots >= profile.ShotsPerTurn || now < turret.NextShotMs
+                || !TryFindTarget(turret, profile.Range, out Vector2 target))
+                return false;
+            Vector2 direction = (target - turret.Position).normalized;
+            ProjectileDefinition shot = profile.Shot;
+            Vector2 muzzle = turret.Position + direction * (profile.Size * 0.7072f + shot.CollisionRadius + HitSkin);
+            _projectiles.Spawn(turret.OwnerActorId, AbilityIds.ScrapTurret, shot, muzzle, direction * shot.Speed.Max);
+            turret.Shots++;
+            turret.NextShotMs = now + profile.ShotIntervalMs;
+            return true;
+        }
+
+        /// <summary>
+        /// The living goblin of another team nearest to the turret, measured to its nearest collider point, within
+        /// range and seen past every terrain, wall and other turret; ties go to the lower ActorId (4.5.3).
+        /// </summary>
+        private bool TryFindTarget(Effect turret, float range, out Vector2 target)
+        {
+            target = default;
+            if (!_combat.TryGetTeam(turret.OwnerActorId, out TeamId own) || own == TeamId.None) return false;
+            float best = float.PositiveInfinity;
+            ulong bestId = ulong.MaxValue;
+            _overlaps.Clear();
+            Physics2D.OverlapCircle(turret.Position, range, _goblinFilter, _overlaps);
+            foreach (Collider2D collider in new List<Collider2D>(_overlaps))
+            {
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor == null || !_characters.IsAlive(motor.ActorId) || !_combat.TryGetTeam(motor.ActorId, out TeamId team)
+                    || team == TeamId.None || team == own)
+                    continue;
+                float distance = Vector2.Distance(turret.Position, collider.ClosestPoint(turret.Position));
+                if (distance > best || distance == best && motor.ActorId >= bestId) continue;
+                Vector2 body = motor.Body.position;
+                if (Hidden(turret.Position, body, turret.Body)) continue;
+                best = distance;
+                bestId = motor.ActorId;
+                target = body;
+            }
+            return bestId != ulong.MaxValue;
+        }
+
+        /// <summary>True when terrain, a wall or a turret other than <paramref name="own"/> lies on the line.</summary>
+        private bool Hidden(Vector2 from, Vector2 to, Collider2D own)
+        {
+            _ground.Clear();
+            Physics2D.Linecast(from, to, _solidFilter, _ground);
+            foreach (RaycastHit2D hit in _ground)
+                if (hit.collider != own) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// True when a box there would overlap a goblin, terrain, a wall or a turret. The box is inset by
+        /// <see cref="FootingSkin"/>, because the physics engine counts shapes that close (its collider skins) as touching:
+        /// resting on the ground or against a wall is not an overlap.
+        /// </summary>
+        private bool Blocked(Vector2 center, Vector2 size)
+        {
+            _overlaps.Clear();
+            Vector2 inset = size - 2 * FootingSkin * Vector2.one;
+            return Physics2D.OverlapBox(center, inset, 0, _blockingFilter, _overlaps) > 0;
+        }
+
+        /// <summary>
+        /// The foot of a box <paramref name="halfWidth"/> to each side of <paramref name="x"/>: just above the higher
+        /// standable terrain found straight down under both of its sides, from <paramref name="top"/> within
+        /// <paramref name="reach"/>. False over a gap or a steep side, or when <paramref name="top"/> is inside terrain.
+        /// </summary>
+        private bool TryFindFooting(float x, float top, float halfWidth, float reach, out float bottom)
+        {
+            bottom = float.NegativeInfinity;
+            foreach (float side in new[] { x - halfWidth, x + halfWidth })
+            {
+                _ground.Clear();
+                Physics2D.Raycast(new Vector2(side, top), Vector2.down, _groundFilter, _ground, reach);
+                RaycastHit2D? nearest = null;
+                foreach (RaycastHit2D hit in _ground)
+                    if (!nearest.HasValue || hit.distance < nearest.Value.distance) nearest = hit;
+                if (!nearest.HasValue || nearest.Value.distance <= 0 || nearest.Value.normal.y < GroundMinNormal) return false;
+                bottom = Math.Max(bottom, nearest.Value.point.y + FootingSkin);
+            }
+            return true;
+        }
+
+        private Effect Owned(EffectKind kind, ulong actorId)
+        {
+            foreach (Effect effect in _effects.Values)
+                if (effect.Kind == kind && effect.OwnerActorId == actorId) return effect;
+            return null;
         }
 
         private bool AnyGoblinWithin(Vector2 center, float radius)
@@ -253,19 +549,38 @@ namespace ScrappyGoblins.Gameplay.Effects
 
         private uint Expiry(int teamTurns) => _turnId + (uint)teamTurns - 1;
 
-        private Effect Add(EffectKind kind, ProjectileDefinition definition, ulong owner, Vector2 position, uint expiresAfterTurnId,
-            bool armed, ulong? effectId = null)
+        /// <param name="definition">A mine's or zone's projectile; null for a wall or turret.</param>
+        private Effect Add(EffectKind kind, string definitionId, ProjectileDefinition definition, ulong owner, Vector2 position,
+            uint expiresAfterTurnId, bool armed, int health, ulong? effectId = null)
         {
             ulong id = effectId ?? _lastEffectId + 1;
             _lastEffectId = Math.Max(_lastEffectId, id);
-            var effect = new Effect(id, kind, definition, owner, position, expiresAfterTurnId)
+            var effect = new Effect(id, kind, definitionId, definition, owner, position, expiresAfterTurnId)
             {
                 Armed = armed,
-                ArmsAtMs = armed || definition.Mine == null ? 0 : _context.Clock.NowMs + definition.Mine.ArmMs
+                ArmsAtMs = armed || definition?.Mine == null ? 0 : _context.Clock.NowMs + definition.Mine.ArmMs,
+                Health = health
             };
-            if (kind == EffectKind.Mine) effect.Body = CreateMineBody(id, position, definition.CollisionRadius);
+            effect.Body = kind switch
+            {
+                EffectKind.Mine => CreateMineBody(id, position, definition.CollisionRadius),
+                EffectKind.Wall => CreateStructureBody(id, kind, position, new Vector2(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height)),
+                EffectKind.Turret => CreateStructureBody(id, kind, position, Vector2.one * _abilities.ScrapTurret.Size),
+                _ => null
+            };
             _effects.Add(id, effect);
             return effect;
+        }
+
+        /// <summary>The solid box of a wall or turret: goblins stand on it and projectiles stop at it.</summary>
+        private Collider2D CreateStructureBody(ulong effectId, EffectKind kind, Vector2 center, Vector2 size)
+        {
+            var go = new GameObject($"{kind} {effectId}") { layer = _structureLayer };
+            go.transform.position = center;
+            go.AddComponent<EffectBody>().EffectId = effectId;
+            var box = go.AddComponent<BoxCollider2D>();
+            box.size = size;
+            return box;
         }
 
         /// <summary>The round trigger projectiles strike; goblins pass through it and cannot stand on it.</summary>
@@ -302,24 +617,31 @@ namespace ScrappyGoblins.Gameplay.Effects
         {
             public readonly ulong EffectId;
             public readonly EffectKind Kind;
+            public readonly string DefinitionId;
+            /// <summary>A mine's or zone's projectile; null for a wall or turret.</summary>
             public readonly ProjectileDefinition Definition;
             public readonly ulong OwnerActorId;
             public readonly Vector2 Position;
             public readonly uint ExpiresAfterTurnId;
             public bool Armed;
             public long ArmsAtMs;
-            /// <summary>A mine's hit box; null for a zone.</summary>
+            /// <summary>A wall's or turret's Health left.</summary>
+            public int Health;
+            /// <summary>A turret's shots this team turn, and when it may shoot again.</summary>
+            public int Shots;
+            public long NextShotMs;
+            /// <summary>A mine's hit box, or a wall's or turret's solid box; null for a zone.</summary>
             public Collider2D Body;
 
-            public Effect(ulong effectId, EffectKind kind, ProjectileDefinition definition, ulong ownerActorId, Vector2 position,
-                uint expiresAfterTurnId)
+            public Effect(ulong effectId, EffectKind kind, string definitionId, ProjectileDefinition definition,
+                ulong ownerActorId, Vector2 position, uint expiresAfterTurnId)
             {
-                EffectId = effectId; Kind = kind; Definition = definition; OwnerActorId = ownerActorId; Position = position;
-                ExpiresAfterTurnId = expiresAfterTurnId;
+                EffectId = effectId; Kind = kind; DefinitionId = definitionId; Definition = definition;
+                OwnerActorId = ownerActorId; Position = position; ExpiresAfterTurnId = expiresAfterTurnId;
             }
 
-            public EffectState State() => new EffectState(EffectId, Kind, Definition.ProjectileDefinitionId, OwnerActorId,
-                new Vector2Data(Position.x, Position.y), Armed, ExpiresAfterTurnId);
+            public EffectState State() => new EffectState(EffectId, Kind, DefinitionId, OwnerActorId,
+                new Vector2Data(Position.x, Position.y), Armed, ExpiresAfterTurnId, Health);
         }
     }
 }

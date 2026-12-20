@@ -337,7 +337,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void OfflineCheckpoint_KeepsMinesAndGlueZones()
+        public void OfflineCheckpoint_KeepsMinesGlueZonesWallsAndTurrets()
         {
             var service = new PersistentDataService(_tempDir);
             var goblin = new GoblinCheckpointData(1, TeamId.TeamA, 1, FirstPlayableIds.Tinkerer, 100, 100,
@@ -349,7 +349,9 @@ namespace ScrappyGoblins.Tests.EditMode
             var effects = new[]
             {
                 new EffectState(4, EffectKind.Mine, "scrap-mine-projectile", 1, new Vector2Data(-1.5f, 0.2f), true, 6),
-                new EffectState(5, EffectKind.Glue, "glue-bomb-projectile", 2, new Vector2Data(3, 0.1f), true, 7)
+                new EffectState(5, EffectKind.Glue, "glue-bomb-projectile", 2, new Vector2Data(3, 0.1f), true, 7),
+                new EffectState(6, EffectKind.Wall, AbilityIds.ShieldWall, 1, new Vector2Data(-0.8f, 1.27f), true, 5, 45),
+                new EffectState(7, EffectKind.Turret, AbilityIds.ScrapTurret, 2, new Vector2Data(1, 0.32f), true, 6, 30)
             };
             service.SaveOfflineCheckpoint(new MatchCheckpointData("cp-effects", "Arena_Desert", MatchFormat.OneVsOne,
                 FirstPlayableIds.Tinkerer, 2, 1, 3, TeamId.TeamA, new WindState(2, new Vector2Data(0.5f, 0f)), "main",
@@ -359,10 +361,10 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(SaveLoadStatus.Loaded, loaded.Status);
             Assert.IsNull(loaded.Value.Loot, "saved without loot");
             CollectionAssert.AreEqual(
-                effects.Select(e => (e.EffectId, e.Kind, e.ProjectileDefinitionId, e.OwnerActorId, e.Position.X, e.Position.Y,
-                    e.Armed, e.ExpiresAfterTurnId)),
-                loaded.Value.Effects.Select(e => (e.EffectId, e.Kind, e.ProjectileDefinitionId, e.OwnerActorId, e.Position.X,
-                    e.Position.Y, e.Armed, e.ExpiresAfterTurnId)));
+                effects.Select(e => (e.EffectId, e.Kind, e.DefinitionId, e.OwnerActorId, e.Position.X, e.Position.Y,
+                    e.Armed, e.ExpiresAfterTurnId, e.Health)),
+                loaded.Value.Effects.Select(e => (e.EffectId, e.Kind, e.DefinitionId, e.OwnerActorId, e.Position.X,
+                    e.Position.Y, e.Armed, e.ExpiresAfterTurnId, e.Health)));
         }
 
         [Test]
