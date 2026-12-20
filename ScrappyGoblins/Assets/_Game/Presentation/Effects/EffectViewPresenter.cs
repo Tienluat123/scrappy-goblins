@@ -9,13 +9,15 @@ namespace ScrappyGoblins.Presentation.Effects
     /// <summary>
     /// Draws the lasting effects of the current state, offline and online alike, for both teams (4.6.5.2, 4.5.2,
     /// 4.5.3): a mine as its weapon's picture, dim until armed, with a faint disc where a goblin would set it off; a
-    /// glue zone as a translucent disc of its radius; a wall or turret as a box of its size that darkens as it loses
-    /// Health. Placeholder looks until final art. Presentation only.
+    /// glue zone as a translucent disc of its radius; a wall or turret as its picture standing on the ground, fitted
+    /// to its height, that darkens as it loses Health (a wall shows its broken picture from half Health). A Decoy, or a
+    /// wall or turret without a picture, is a tinted box of its size. Presentation only.
     /// </summary>
     public sealed class EffectViewPresenter : IDisposable
     {
         private const string SortingLayer = "WorldObjects";
         private const float MineSize = 0.45f;
+        private const float TurretGunHeight = 0.7f; // Of the turret's height, from its bottom.
         private const int DiscPixels = 64;
         private static readonly Color UnarmedTint = new Color(0.55f, 0.55f, 0.55f, 1f);
         private static readonly Color TriggerColor = new Color(1f, 0.25f, 0.15f, 0.12f);
@@ -27,6 +29,7 @@ namespace ScrappyGoblins.Presentation.Effects
 
         private readonly Transform _parent;
         private readonly LootLibrary _library;
+        private readonly EffectLibrary _looks;
         private readonly AbilityConfig _abilities;
         private readonly Dictionary<string, ProjectileDefinition> _projectiles = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _placedBy = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -36,11 +39,12 @@ namespace ScrappyGoblins.Presentation.Effects
         private Sprite _disc;
         private Sprite _box;
 
-        public EffectViewPresenter(Transform parent, LootLibrary library, IEnumerable<WeaponDefinition> weapons,
-            IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities)
+        public EffectViewPresenter(Transform parent, LootLibrary library, EffectLibrary looks,
+            IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities)
         {
             _parent = parent != null ? parent : throw new ArgumentNullException(nameof(parent));
             _library = library != null ? library : throw new ArgumentNullException(nameof(library));
+            _looks = looks != null ? looks : throw new ArgumentNullException(nameof(looks));
             _abilities = abilities ?? throw new ArgumentNullException(nameof(abilities));
             foreach (ProjectileDefinition projectile in projectiles ?? throw new ArgumentNullException(nameof(projectiles)))
                 _projectiles[projectile.ProjectileDefinitionId] = projectile;
@@ -64,13 +68,22 @@ namespace ScrappyGoblins.Presentation.Effects
                         box = CreateBox(effect);
                         _views.Add(effect.EffectId, box);
                     }
-                    (int most, Color whole) = effect.Kind switch
+                    int most = effect.Kind switch
                     {
-                        EffectKind.Wall => (_abilities.ShieldWall.Health, WallColor),
-                        EffectKind.Turret => (_abilities.ScrapTurret.Health, TurretColor),
-                        _ => (_abilities.Vanish.DecoyHealth, DecoyColor)
+                        EffectKind.Wall => _abilities.ShieldWall.Health,
+                        EffectKind.Turret => _abilities.ScrapTurret.Health,
+                        _ => _abilities.Vanish.DecoyHealth
+                    };
+                    if (effect.Kind == EffectKind.Wall && box.Drawn && _looks.ShieldWallBroken != null)
+                        box.Picture.sprite = effect.Health * 2 <= most ? _looks.ShieldWallBroken : _looks.ShieldWall;
+                    Color whole = box.Drawn ? Color.white : effect.Kind switch
+                    {
+                        EffectKind.Wall => WallColor,
+                        EffectKind.Turret => TurretColor,
+                        _ => DecoyColor
                     };
                     box.Picture.color = Color.Lerp(BrokenColor, whole, (float)effect.Health / most);
+                    if (box.Gun != null) box.Gun.color = box.Picture.color;
                     continue;
                 }
                 if (!_projectiles.TryGetValue(effect.DefinitionId, out ProjectileDefinition definition)) continue;
@@ -115,19 +128,48 @@ namespace ScrappyGoblins.Presentation.Effects
             var root = new GameObject($"{effect.Kind} {effect.EffectId}");
             root.transform.SetParent(_parent, false);
             root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
-            var go = new GameObject("Picture");
-            go.transform.SetParent(root.transform, false);
-            go.transform.localScale = effect.Kind switch
+            Vector2 size = effect.Kind switch
             {
-                EffectKind.Wall => new Vector3(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height, 1),
-                EffectKind.Turret => Vector3.one * _abilities.ScrapTurret.Size,
-                _ => new Vector3(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight, 1)
+                EffectKind.Wall => new Vector2(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height),
+                EffectKind.Turret => Vector2.one * _abilities.ScrapTurret.Size,
+                _ => new Vector2(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight)
             };
+            Sprite art = effect.Kind switch
+            {
+                EffectKind.Wall => _looks.ShieldWall,
+                EffectKind.Turret => _looks.ScrapTurret,
+                _ => null // A Decoy must look like its goblin, which has no hero art yet.
+            };
+            if (art == null || art.bounds.max.y <= 0)
+            {
+                SpriteRenderer box = Picture(root.transform, "Picture", _box ??= CreateBox(), 10);
+                box.transform.localScale = new Vector3(size.x, size.y, 1);
+                return new View(root, null, box, null, false);
+            }
+            // The picture's pivot is where it stands; its top reaches the box's top.
+            float scale = size.y / art.bounds.max.y;
+            SpriteRenderer picture = Picture(root.transform, "Picture", art, 10);
+            picture.transform.localPosition = new Vector3(0, -size.y / 2, 0);
+            picture.transform.localScale = Vector3.one * scale;
+            SpriteRenderer gun = null;
+            if (effect.Kind == EffectKind.Turret && _looks.ScrapTurretGun != null)
+            {
+                gun = Picture(root.transform, "Gun", _looks.ScrapTurretGun, 11);
+                gun.transform.localPosition = new Vector3(0, size.y * (TurretGunHeight - 0.5f), 0);
+                gun.transform.localScale = Vector3.one * scale;
+            }
+            return new View(root, null, picture, gun, true);
+        }
+
+        private static SpriteRenderer Picture(Transform parent, string name, Sprite sprite, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
             var picture = go.AddComponent<SpriteRenderer>();
-            picture.sprite = _box ??= CreateBox();
+            picture.sprite = sprite;
             picture.sortingLayerName = SortingLayer;
-            picture.sortingOrder = 10;
-            return new View(root, null, picture);
+            picture.sortingOrder = order;
+            return picture;
         }
 
         /// <summary>A white square one unit across.</summary>
@@ -159,7 +201,7 @@ namespace ScrappyGoblins.Presentation.Effects
                 if (picture.sprite != null && picture.sprite.bounds.size.y > 0)
                     go.transform.localScale = Vector3.one * (MineSize / picture.sprite.bounds.size.y);
             }
-            return new View(root, disc, picture);
+            return new View(root, disc, picture, null, false);
         }
 
         private SpriteRenderer Disc(Transform parent, float radius, Color color, int order)
@@ -204,7 +246,14 @@ namespace ScrappyGoblins.Presentation.Effects
             public readonly GameObject Root;
             public readonly SpriteRenderer Disc;
             public readonly SpriteRenderer Picture;
-            public View(GameObject root, SpriteRenderer disc, SpriteRenderer picture) { Root = root; Disc = disc; Picture = picture; }
+            public readonly SpriteRenderer Gun;
+            /// <summary>The picture is art, not a tinted box.</summary>
+            public readonly bool Drawn;
+
+            public View(GameObject root, SpriteRenderer disc, SpriteRenderer picture, SpriteRenderer gun, bool drawn)
+            {
+                Root = root; Disc = disc; Picture = picture; Gun = gun; Drawn = drawn;
+            }
         }
     }
 }
