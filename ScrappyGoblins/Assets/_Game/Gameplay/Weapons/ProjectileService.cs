@@ -14,7 +14,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
     /// solid contact, or for a bouncing one only when its fuse runs out (4.6.5.2). Acting is an impact through
     /// Combat, or a split into submunitions. The cleanup zone and the simulation bounds remove a projectile without
     /// any effect, and so does the lifetime unless it is a fuse. One that flies through the Power Ring's hole does
-    /// more damage, once, and carries on (4.5.10). Resolution waits until
+    /// more damage, once, and carries on; its submunitions keep that (4.5.10, 4.6.10.6). Resolution waits until
     /// <see cref="ActiveCount"/> is 0.
     /// </summary>
     public sealed class ProjectileService
@@ -200,8 +200,10 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 for (int i = 0; i < split.Count; i++)
                 {
                     Vector2 direction = Rotate(flight, Fan(i, split.Count, split.SpreadDegrees));
-                    Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile, position,
-                        direction * split.Projectile.Speed.Max);
+                    ProjectileState bomblet = Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile,
+                        position, direction * split.Projectile.Speed.Max);
+                    // They keep the parent's ring bonus and can't get it a second time (4.6.10.6).
+                    _live[bomblet.ProjectileId].Boosted = projectile.Boosted;
                 }
                 _context.Events.Commit(forceStateChanged: true);
             }
