@@ -12,6 +12,8 @@ namespace ScrappyGoblins.Online.Networking
     public static class SessionAssignmentCodec
     {
         public const string MessageName = "SG.SessionAssignment";
+        /// <summary>Client → server voluntary forfeit/abandon message (DES-003 §4.1.6, NET-008).</summary>
+        public const string ForfeitMessageName = "SG.MatchForfeit";
         public const byte WireVersion = 2;
 
         public static byte[] Encode(SessionAssignment assignment)

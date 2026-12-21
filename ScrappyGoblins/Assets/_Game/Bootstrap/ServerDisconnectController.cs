@@ -28,6 +28,8 @@ namespace ScrappyGoblins.Bootstrap
         private readonly Action<ulong, string> _releaseActor;
         private readonly Action<ulong, ulong> _advanceControlRevision;
         private readonly Func<ulong, uint> _getLastRequestId;
+        private readonly Func<ulong, ulong> _allocateRevision;
+        private readonly Func<ulong, ulong> _getCurrentControlRevision;
         private readonly Func<ulong, uint, SessionAssignment> _reassignHumanControl;
         private readonly Action<ulong> _markAbandoned;
         private readonly AiProfile _botProfile;
@@ -52,7 +54,9 @@ namespace ScrappyGoblins.Bootstrap
             Func<ulong, uint> getLastRequestId,
             Func<ulong, uint, SessionAssignment> reassignHumanControl = null,
             Action<ulong> markAbandoned = null,
-            AiProfile botProfile = null)
+            AiProfile botProfile = null,
+            Func<ulong, ulong> allocateRevision = null,
+            Func<ulong, ulong> getCurrentControlRevision = null)
         {
             _matchId = !string.IsNullOrWhiteSpace(matchId) ? matchId : throw new ArgumentException("Match ID is required.", nameof(matchId));
             if (roster == null) throw new ArgumentNullException(nameof(roster));
@@ -68,6 +72,8 @@ namespace ScrappyGoblins.Bootstrap
             _releaseActor = releaseActor ?? throw new ArgumentNullException(nameof(releaseActor));
             _advanceControlRevision = advanceControlRevision ?? throw new ArgumentNullException(nameof(advanceControlRevision));
             _getLastRequestId = getLastRequestId ?? throw new ArgumentNullException(nameof(getLastRequestId));
+            _allocateRevision = allocateRevision;
+            _getCurrentControlRevision = getCurrentControlRevision;
             _reassignHumanControl = reassignHumanControl;
             _markAbandoned = markAbandoned;
             _botProfile = botProfile ?? AiConfig.Normal;
@@ -114,7 +120,11 @@ namespace ScrappyGoblins.Bootstrap
                         admission.TryReassignControl(actorId, lastReq, out SessionAssignment updated) ? updated : null)
                     : null,
                 admission != null ? (Action<ulong>)(actorId => admission.MarkSeatAbandoned(actorId)) : null,
-                botProfile)
+                botProfile,
+                admission != null
+                    ? (Func<ulong, ulong>)(actorId => admission.TryBumpSeatRevision(actorId, out ulong rev) ? rev : 0)
+                    : null,
+                actorId => commandRouter != null ? commandRouter.GetCurrentControlRevision(actorId) : 0)
         {
         }
 
@@ -169,17 +179,18 @@ namespace ScrappyGoblins.Bootstrap
         /// Player reconnected. Returns false if the player abandoned the match. If a bot is not active, control
         /// returns immediately; otherwise the bot keeps playing until the start of the team's next turn.
         /// </summary>
-        public bool OnPlayerReconnected(ulong actorId)
+        public bool OnPlayerReconnected(ulong actorId, ulong controlRevision = 0)
         {
             if (_disposed || !_seats.TryGetValue(actorId, out SeatControlState seat)) return false;
             if (seat.Assignment.ConnectionState == SeatConnectionState.Abandoned) return false;
 
+            ulong revision = Math.Max(seat.Assignment.ControlRevision, controlRevision);
             if (seat.Assignment.Controller == SeatControllerKind.Human)
             {
                 seat.DisconnectedAtMs = null;
                 seat.Assignment = new ControlAssignment(
                     SeatControllerKind.Human,
-                    seat.Assignment.ControlRevision,
+                    revision,
                     SeatConnectionState.Connected,
                     resumeAtTeamTurn: false);
                 return true;
@@ -188,7 +199,7 @@ namespace ScrappyGoblins.Bootstrap
             seat.DisconnectedAtMs = null;
             seat.Assignment = new ControlAssignment(
                 SeatControllerKind.Bot,
-                seat.Assignment.ControlRevision,
+                revision,
                 SeatConnectionState.Connected,
                 resumeAtTeamTurn: true);
             return true;
@@ -275,7 +286,10 @@ namespace ScrappyGoblins.Bootstrap
 
         private void ActivateBot(ulong actorId, SeatControlState seat)
         {
-            ulong botRevision = seat.Assignment.ControlRevision + 1;
+            ulong allocated = _allocateRevision?.Invoke(actorId) ?? 0;
+            ulong gatewayRev = _getCurrentControlRevision?.Invoke(actorId) ?? 0;
+            ulong floor = Math.Max(seat.Assignment.ControlRevision, gatewayRev) + 1;
+            ulong botRevision = Math.Max(allocated, floor);
             _releaseActor(actorId, "bot-takeover");
             _advanceControlRevision(actorId, botRevision);
 

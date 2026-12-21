@@ -39,6 +39,8 @@ namespace ScrappyGoblins.Gameplay.Loot
         // A corpse slower than this is at rest; one still moving after MaxHoldMs lets its drops go anyway.
         private const float RestSpeed = 0.1f;
         private const long MaxHoldMs = 3000;
+        // A boss's reward falls from where the boss was at this speed, in units a second, as loot pictures fall.
+        private const float RewardFallSpeed = 9f;
         // A piece this close above or below a cell boundary counts as on it.
         private const float SurfaceProbe = 0.01f;
         // Two goblins or pieces this close in distance are equally near; the lower ID wins.
@@ -208,7 +210,7 @@ namespace ScrappyGoblins.Gameplay.Loot
         public bool Tick(AuthorityContext authority)
         {
             if (!_context.Owns(authority)) return false;
-            bool moved = ReleaseDrops();
+            bool moved = ReleaseDrops() | Fall();
             _taken.Clear();
             foreach (Piece piece in _pieces.Values)
             {
@@ -290,6 +292,32 @@ namespace ScrappyGoblins.Gameplay.Loot
                     Add(LootKind.Weapon, Spill(crate.Position, 1), Array.Empty<MaterialStack>(), _light[_random.Next(_light.Count)]);
             }
             Settle();
+        }
+
+        /// <summary>
+        /// Trusted, inside the operation that defeated a boss (4.5.7, 4.6.7): one material pack at its position with
+        /// Metal Scrap in the boss's range and its draws from the stage of <paramref name="stageRound"/>, the round it
+        /// appeared in. In 2v2 both are doubled, as for the Gold Chest (4.6.7.3). <see cref="Tick"/> lets it fall onto
+        /// the ground below at <see cref="RewardFallSpeed"/>, and it is lost over the abyss; a goblin it falls onto
+        /// catches it. It is for whoever takes it, not for the goblin that dealt the last hit.
+        /// </summary>
+        public void DropReward(AuthorityContext authority, Vector2 position, BossProfile boss, int stageRound)
+        {
+            if (!_context.Owns(authority)) return;
+            if (boss == null) throw new ArgumentNullException(nameof(boss));
+            int copies = _sites.Format == MatchFormat.TwoVsTwo ? 2 : 1;
+            var bonus = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < copies; i++)
+            {
+                Gain(bonus, MaterialIds.MetalScrap, Roll(boss.ScrapMinimum, boss.ScrapMaximum));
+                Draw(bonus, _config.StageOf(Math.Max(1, stageRound)), boss.Draws);
+            }
+            if (bonus.Count == 0) return;
+            Piece reward = Add(LootKind.MaterialPack, position, Stacks(bonus));
+            reward.Settled = true; // Never a scrap point, even if it lands buried.
+            reward.Falling = true;
+            reward.FallFromY = position.y;
+            reward.FallSinceMs = _context.Clock.NowMs;
         }
 
         public void Dispose()
@@ -460,6 +488,32 @@ namespace ScrappyGoblins.Gameplay.Loot
         }
 
         /// <summary>Moves held drops with their corpse; once it rests, lays them beside it and settles them.</summary>
+        /// <summary>Boss rewards still in the air move down; one that reaches its ground rests there.</summary>
+        private bool Fall()
+        {
+            bool moved = false, landed = false;
+            List<ulong> lost = null;
+            foreach (Piece piece in _pieces.Values)
+            {
+                if (!piece.Falling) continue;
+                moved = true;
+                float y = piece.FallFromY - RewardFallSpeed * (_context.Clock.NowMs - piece.FallSinceMs) / 1000f;
+                float ground = 0;
+                bool grounded = _terrain != null && TryFindGround(new Vector2(piece.Position.x, piece.FallFromY), out ground);
+                if (grounded && y <= ground)
+                {
+                    piece.Position.y = ground;
+                    piece.Falling = false;
+                    landed = true;
+                }
+                else if (!grounded && (_terrain == null || y < _terrain.Origin.Y)) (lost ??= new List<ulong>()).Add(piece.LootId);
+                else piece.Position.y = y;
+            }
+            if (lost != null) foreach (ulong id in lost) Remove(id);
+            if (landed) Settle();
+            return moved;
+        }
+
         private bool ReleaseDrops()
         {
             bool moved = false, released = false;
@@ -645,7 +699,7 @@ namespace ScrappyGoblins.Gameplay.Loot
             List<(Vector2 At, int Scrap)> finds = null;
             foreach (Piece piece in _pieces.Values)
             {
-                if (piece.HeldBy != 0) continue;
+                if (piece.HeldBy != 0 || piece.Falling) continue;
                 piece.Buried = IsSolid(piece.Position + Vector2.up * SurfaceProbe);
                 if (!piece.Settled)
                 {
@@ -755,6 +809,10 @@ namespace ScrappyGoblins.Gameplay.Loot
             /// <summary>The corpse this drop rides until it rests; 0 once it lies on the map.</summary>
             public ulong HeldBy;
             public long HeldSinceMs;
+            /// <summary>A boss's reward still falling from <see cref="FallFromY"/> since <see cref="FallSinceMs"/>.</summary>
+            public bool Falling;
+            public float FallFromY;
+            public long FallSinceMs;
             public int DropIndex;
 
             public Piece(ulong lootId, LootKind kind, Vector2 position, IEnumerable<MaterialStack> materials, string weaponId)

@@ -150,6 +150,7 @@ namespace ScrappyGoblins.Bootstrap
                 _boundAdmission = admission;
                 _boundAdmission.PlayerAdmitted += HandleServerPlayerAdmitted;
                 _boundAdmission.PlayerReleased += HandleServerPlayerReleased;
+                _boundAdmission.PlayerForfeited += HandleServerPlayerForfeited;
             }
 
             TryStartDedicatedServerMatch();
@@ -160,7 +161,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_disposed) return;
             if (_disconnectController != null && assignment != null)
             {
-                _disconnectController.OnPlayerReconnected(assignment.ActorId);
+                _disconnectController.OnPlayerReconnected(assignment.ActorId, assignment.ControlRevision);
                 return;
             }
             TryStartDedicatedServerMatch();
@@ -174,6 +175,12 @@ namespace ScrappyGoblins.Bootstrap
                 _disconnectController.OnPlayerDisconnected(released.ActorId);
             }
             TryResetEmptyDedicatedServerMatch();
+        }
+
+        private void HandleServerPlayerForfeited(SessionAssignment forfeited)
+        {
+            if (_disposed || _disconnectController == null || forfeited == null) return;
+            _disconnectController.OnPlayerForfeited(forfeited.ActorId);
         }
 
         private void TryResetEmptyDedicatedServerMatch()
@@ -328,6 +335,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_boundAdmission == null) return;
             _boundAdmission.PlayerAdmitted -= HandleServerPlayerAdmitted;
             _boundAdmission.PlayerReleased -= HandleServerPlayerReleased;
+            _boundAdmission.PlayerForfeited -= HandleServerPlayerForfeited;
             _boundAdmission = null;
         }
 

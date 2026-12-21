@@ -5,7 +5,9 @@ using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Online.Economy;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -253,7 +255,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
             for (int i = 0; i < 200 && authority.LatestResolveSnapshot == null; i++)
             {
-                authority.StepMotors(0.02f);
+                StepMotors();
                 clock.NowMs += 20;
                 Physics2D.Simulate(0.02f);
                 authority.Step();
@@ -266,6 +268,119 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(activeTeam, captured.EndedTeamId);
             Assert.IsNotNull(captured.Snapshot);
             Assert.AreEqual(2, captured.Snapshot.Characters.Count);
+        }
+
+        [Test]
+        public void BotTakeover_AfterMultipleHumanReconnects_AlwaysGetsHigherControlRevisionThanGateway()
+        {
+            var clock = new MutableClock(1000);
+            FirstPlayableGameData data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
+            using DedicatedServerMatchAuthority authority = CreateAuthority(data, clock);
+            Assert.IsTrue(authority.Start().IsSuccess);
+
+            var matchRoster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(matchRoster.TryAdmit(10, out SessionAssignment a1, out _, userId: "alice"));
+            Assert.IsTrue(matchRoster.TryAdmit(11, out _, out _, userId: "bob"));
+            matchRoster.LockSeatsForMatch();
+
+            var gateway = new CommandGateway(MatchId, authority.Dispatcher, () => clock.NowMs / 1000.0);
+            TeamId activeTeam = authority.Match.Turn.ActiveTeam;
+            PlayerState acting = authority.Setup.Roster[0].TeamId == activeTeam ? authority.Setup.Roster[0] : authority.Setup.Roster[1];
+            uint turnId = authority.Match.Turn.TurnId;
+
+            // Human drops and reconnects twice within the window -> seat/gateway reaches rev 3.
+            ulong currentRev = 1;
+            using var disconnect = new ServerDisconnectController(
+                MatchId, authority.Setup.Roster, data, authority.ArenaBounds, clock, 10000,
+                authority.CreateActorReader, authority.IsActorAlive,
+                gateway.Route, gateway.RouteMoveInput, gateway.RouteChargeAim,
+                gateway.ReleaseActor, gateway.AdvanceControlRevision, gateway.LastRequestId,
+                allocateRevision: id => matchRoster.TryBumpSeatRevision(id, out ulong rev) ? rev : 0,
+                getCurrentControlRevision: gateway.CurrentControlRevision);
+
+            // Simulate two quick reconnects raising gateway lane to revision 3.
+            Assert.IsTrue(matchRoster.TryBumpSeatRevision(a1.ActorId, out currentRev));
+            Assert.IsTrue(matchRoster.TryBumpSeatRevision(a1.ActorId, out currentRev));
+            gateway.AdvanceControlRevision(acting.ActorId, 3);
+            Assert.IsTrue(disconnect.OnPlayerReconnected(acting.ActorId, 3));
+
+            disconnect.OnPlayerDisconnected(acting.ActorId);
+            clock.NowMs += 10000;
+            disconnect.Tick();
+
+            ControlAssignment afterTakeover = disconnect.ReadControl(acting.ActorId);
+            Assert.AreEqual(SeatControllerKind.Bot, afterTakeover.Controller);
+            Assert.Greater(afterTakeover.ControlRevision, 3ul, "Bot revision must beat the gateway lane revision.");
+            Assert.AreEqual(afterTakeover.ControlRevision, gateway.CurrentControlRevision(acting.ActorId));
+
+            // Verify a command with the bot's revision is accepted by CommandGateway (not Unauthorized).
+            var botCaller = new CommandContext(MatchId, acting.PlayerId, acting.ActorId, afterTakeover.ControlRevision);
+            OperationResult<CommandResult> botCmd = gateway.Route(botCaller,
+                new SelectWeaponCommand(MatchId, acting.ActorId, turnId, 1, FirstPlayableIds.Slingshot));
+            Assert.IsTrue(botCmd.IsSuccess);
+            Assert.AreEqual(ActionStatus.Accepted, botCmd.Value.Status);
+        }
+
+        [Test]
+        public void ClientInputIdentity_AdvanceLastRequestId_PreventsRequestConflictAfterHandBack()
+        {
+            var identity = new ClientInputIdentity(MatchId, 1, 1, lastRequestId: 2);
+            identity.UpdateControlRevision(5);
+            identity.AdvanceLastRequestId(7);
+            Assert.AreEqual(8u, identity.NextRequestId());
+            // Older server value must not move the counter backward.
+            identity.AdvanceLastRequestId(3);
+            Assert.AreEqual(9u, identity.NextRequestId());
+        }
+
+        [Test]
+        public void TurnRewardCounting_ExcludesMidTurnBotTakeover_AndCountsResumedHumanTurn()
+        {
+            var clock = new MutableClock(1000);
+            FirstPlayableGameData data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
+            using DedicatedServerMatchAuthority authority = CreateAuthority(data, clock);
+            bool botFlag = false;
+            authority.SetBotControlledPredicate(_ => botFlag);
+            MatchResultSubmission submission = null;
+            authority.MatchResultReady += s => submission = s;
+            Assert.IsTrue(authority.Start().IsSuccess);
+
+            TeamId activeTeam = authority.Match.Turn.ActiveTeam;
+            PlayerState actor = authority.Setup.Roster[0].TeamId == activeTeam ? authority.Setup.Roster[0] : authority.Setup.Roster[1];
+
+            // Turn 1 starts as human, then bot takes over mid-turn -> TurnEndedEvent sees botFlag = true -> NOT counted as human turn.
+            botFlag = true;
+            authority.Dispatcher.Dispatch(new CommandContext(MatchId, actor.PlayerId, actor.ActorId, 1),
+                new EndTurnCommand(MatchId, actor.ActorId, authority.Match.Turn.TurnId, 1));
+            for (int i = 0; i < 200 && authority.LatestResolveSnapshot == null; i++)
+            {
+                StepMotors();
+                clock.NowMs += 20;
+                Physics2D.Simulate(0.02f);
+                authority.Step();
+            }
+            Assert.IsNotNull(authority.LatestResolveSnapshot);
+
+            // Turn 2 (other team): finish match so MatchResultReady fires.
+            authority.Match.Finish(new AuthorityContext(MatchId, "test-finish"));
+            Assert.IsNotNull(submission);
+            MatchParticipantRewardInput reward = null;
+            foreach (MatchParticipantRewardInput p in submission.Participants)
+                if (p.UserId == actor.UserId) reward = p;
+            Assert.IsNotNull(reward);
+            Assert.AreEqual(1, reward.AliveTurns);
+            Assert.AreEqual(0, reward.HumanTurns, "Mid-turn bot takeover must exclude that turn from HumanTurns.");
+        }
+
+        private void StepMotors()
+        {
+            var fixedUpdate = typeof(GoblinMotor).GetMethod("FixedUpdate",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            foreach (GameObject go in _objects)
+            {
+                if (go != null && go.TryGetComponent(out GoblinMotor motor))
+                    fixedUpdate?.Invoke(motor, null);
+            }
         }
 
         private DedicatedServerMatchAuthority CreateAuthority(FirstPlayableGameData data, ISimulationClock clock)

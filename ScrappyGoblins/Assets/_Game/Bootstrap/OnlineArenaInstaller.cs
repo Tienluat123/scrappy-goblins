@@ -233,6 +233,7 @@ namespace ScrappyGoblins.Bootstrap
                 && updated.ControlRevision >= _clientIdentity.ControlRevision)
             {
                 _clientIdentity.UpdateControlRevision(updated.ControlRevision);
+                _clientIdentity.AdvanceLastRequestId(updated.LastRequestId);
             }
         }
 

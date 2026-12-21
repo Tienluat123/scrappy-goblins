@@ -99,7 +99,11 @@ namespace ScrappyGoblins.Presentation.VFX
                 case FeedbackKind.Opened: Burst(at, cue.Degrees); break;
                 case FeedbackKind.HiddenHit: ShowLabel(at, cue.Text, LabelColor, HiddenHitSeconds, 0); break;
                 case FeedbackKind.Hazard:
-                    if (cue.Strike == EnvironmentStrikeKind.Meteor) Play(VfxId.ExplosionLarge, at, 0, MeteorScale);
+                    if (cue.Strike == EnvironmentStrikeKind.Meteor || cue.Strike == EnvironmentStrikeKind.BossAttack
+                        || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct)
+                        Play(VfxId.ExplosionLarge, at, 0, MeteorScale);
+                    if (cue.Strike == EnvironmentStrikeKind.BossAttack || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct)
+                        ShowLabel(at + Vector3.up * HazardHeight, cue.Text, WindColor, RewardSeconds, RewardSpeed);
                     else if (cue.Strike == EnvironmentStrikeKind.Wind || cue.Strike == EnvironmentStrikeKind.Water)
                         ShowLabel(at + Vector3.up * HazardHeight, cue.Text,
                             cue.Strike == EnvironmentStrikeKind.Wind ? WindColor : WaterColor, RewardSeconds, RewardSpeed);

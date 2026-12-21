@@ -28,6 +28,12 @@ namespace ScrappyGoblins.Presentation.Input
             ControlRevision = revision;
         }
 
+        /// <summary>Moves the request counter forward so commands after reconnect/hand-back never collide with cached IDs (NET-008).</summary>
+        public void AdvanceLastRequestId(uint lastRequestId)
+        {
+            if (lastRequestId > _request) _request = lastRequestId;
+        }
+
         public uint NextRequestId() { _request = checked(_request + 1); return _request; }
         public uint NextInputSequence() { _input = checked(_input + 1); return _input; }
     }

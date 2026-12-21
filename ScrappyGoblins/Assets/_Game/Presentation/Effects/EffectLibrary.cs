@@ -2,7 +2,10 @@ using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.Effects
 {
-    /// <summary>How placed skills look on the map (4.5.2, 4.5.3); loaded from Resources. A missing picture falls back to a tinted box.</summary>
+    /// <summary>
+    /// How placed skills and bosses look on the map (4.5.2, 4.5.3, 4.5.7, 4.5.8); loaded from Resources. A missing
+    /// picture falls back to a tinted box.
+    /// </summary>
     [CreateAssetMenu(menuName = "Scrappy Goblins/Effect Library")]
     public sealed class EffectLibrary : ScriptableObject
     {
@@ -16,10 +19,16 @@ namespace ScrappyGoblins.Presentation.Effects
         [SerializeField] private Sprite _scrapTurret;
         [Tooltip("Drawn over the turret's top, barrel along +X.")]
         [SerializeField] private Sprite _scrapTurretGun;
+        [Tooltip("The desert's small boss; its sprites stand on their feet.")]
+        [SerializeField] private BossClips _smallBoss = new BossClips();
+        [Tooltip("The volcano's dragon; its sprites are centred on its body.")]
+        [SerializeField] private BossClips _largeBoss = new BossClips();
 
         public Sprite ShieldWall => _shieldWall;
         public Sprite ShieldWallBroken => _shieldWallBroken;
         public Sprite ScrapTurret => _scrapTurret;
         public Sprite ScrapTurretGun => _scrapTurretGun;
+        public BossClips SmallBoss => _smallBoss;
+        public BossClips LargeBoss => _largeBoss;
     }
 }

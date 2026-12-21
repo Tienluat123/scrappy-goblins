@@ -152,6 +152,35 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>True when the locked match has a disconnected, non-abandoned reserved seat this user may reclaim.</summary>
         public bool CanReclaimSeat(string userId) => FindReclaimableSeat(userId) >= 0;
 
+        /// <summary>Bumps the seat's control revision even while disconnected (e.g. bot takeover, NET-008).</summary>
+        public bool TryBumpSeatRevision(ulong actorId, out ulong revision)
+        {
+            for (int i = 0; i < _seatRevisions.Length; i++)
+            {
+                SessionAssignment seat = _seatAssignments[i] ?? _reservedSeats[i];
+                if (seat == null || seat.ActorId != actorId) continue;
+                _seatRevisions[i]++;
+                revision = _seatRevisions[i];
+                if (_seatAssignments[i] != null)
+                {
+                    SessionAssignment cur = _seatAssignments[i];
+                    _seatAssignments[i] = new SessionAssignment(cur.MatchId, cur.Format, cur.PlayerId, cur.Team,
+                        cur.ActorId, revision, cur.SpawnIndex, cur.UserId, cur.CharacterId, cur.LastRequestId);
+                    if (IsMatchLocked) _reservedSeats[i] = _seatAssignments[i];
+                }
+                else if (_reservedSeats[i] != null)
+                {
+                    SessionAssignment res = _reservedSeats[i];
+                    _reservedSeats[i] = new SessionAssignment(res.MatchId, res.Format, res.PlayerId, res.Team,
+                        res.ActorId, revision, res.SpawnIndex, res.UserId, res.CharacterId, res.LastRequestId);
+                }
+                return true;
+            }
+
+            revision = 0;
+            return false;
+        }
+
         /// <summary>Bumps the control revision of a currently connected seat (e.g. returning control from bot to human).</summary>
         public bool TryBumpControlRevision(ulong actorId, out SessionAssignment updated, uint lastRequestId = 0)
         {

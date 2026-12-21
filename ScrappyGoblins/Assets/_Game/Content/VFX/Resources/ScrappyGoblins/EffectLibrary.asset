@@ -16,3 +16,13 @@ MonoBehaviour:
   _shieldWallBroken: {fileID: 21300000, guid: 55489ddfde191444d9fd2b430eb3080e, type: 3}
   _scrapTurret: {fileID: 21300000, guid: 067152f85cd61423d97876445e0e6056, type: 3}
   _scrapTurretGun: {fileID: 21300000, guid: 7f98b5cdb37124457ab57935d827b51e, type: 3}
+  _smallBoss:
+    _idle: {fileID: 7400000, guid: 1f2110b651ccb4a788b24b0084660891, type: 2}
+    _attack: {fileID: 7400000, guid: a87dedd2fb84142beb0188362c21d8eb, type: 2}
+    _hit: {fileID: 7400000, guid: a1bb45db4188e4c04b4a1213fee4a5fe, type: 2}
+    _death: {fileID: 7400000, guid: 51031a41ef02749c3b49f208752d211d, type: 2}
+  _largeBoss:
+    _idle: {fileID: 7400000, guid: 521478425642c43108918efe2f0d11fd, type: 2}
+    _attack: {fileID: 7400000, guid: 8015d485c7d5b45c19d7223a98f42b3c, type: 2}
+    _hit: {fileID: 7400000, guid: 06058480e2d3f422d84b2bd93d09cebf, type: 2}
+    _death: {fileID: 7400000, guid: 9bce0f6dd5abf4f2e8010717e1d587f3, type: 2}

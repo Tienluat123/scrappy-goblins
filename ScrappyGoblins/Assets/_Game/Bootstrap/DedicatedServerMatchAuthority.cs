@@ -68,10 +68,10 @@ namespace ScrappyGoblins.Bootstrap
         private readonly LootService _loot;
         private readonly EffectService _effects;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
-        private readonly List<ResolveMatchSnapshot> _resolveSnapshots = new List<ResolveMatchSnapshot>();
         private readonly CharacterService _characters;
         private readonly Dictionary<ulong, int> _aliveTurns = new Dictionary<ulong, int>();
         private readonly Dictionary<ulong, int> _humanTurns = new Dictionary<ulong, int>();
+        private readonly HashSet<ulong> _aliveAtTurnStart = new HashSet<ulong>();
         private readonly Func<ulong, bool> _isActorConnected;
         private Func<ulong, bool> _isBotControlled;
         private int _currentRoundNumber = 1;
@@ -88,7 +88,6 @@ namespace ScrappyGoblins.Bootstrap
         public Rect ArenaBounds => _arenaBounds;
         public ISimulationClock Clock => _clock;
         public ResolveMatchSnapshot LatestResolveSnapshot { get; private set; }
-        public IReadOnlyList<ResolveMatchSnapshot> ResolveSnapshots => _resolveSnapshots;
         public event Action<MatchResultSubmission> MatchResultReady;
         public event Action<ResolveMatchSnapshot> ResolveSnapshotCaptured;
 
@@ -157,7 +156,8 @@ namespace ScrappyGoblins.Bootstrap
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles, Terrain);
                 _projectiles = projectiles;
-                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles, data.Abilities);
+                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles, data.Abilities,
+                    data.Environment);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics, _loot)
                     : null;
@@ -210,7 +210,7 @@ namespace ScrappyGoblins.Bootstrap
                 WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var environment = new EnvironmentService(gameplay, characters, movement, combat, projectiles, Terrain,
                     environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random,
-                    waterLevel: WaterLevel);
+                    waterLevel: WaterLevel, effects: _effects, loot: _loot, format: setup.Config.Format);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot, environment, _effects);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
@@ -245,17 +245,6 @@ namespace ScrappyGoblins.Bootstrap
             SyncSource.AdvanceTick();
         }
 
-        /// <summary>Steps every goblin's movement once; for EditMode tests where FixedUpdate does not run.</summary>
-        public void StepMotors(float deltaSeconds)
-        {
-            if (_disposed) return;
-            for (int i = 0; i < _spawnedGoblins.Count; i++)
-            {
-                GameObject go = _spawnedGoblins[i];
-                if (go != null && go.TryGetComponent(out GoblinMotor motor)) _movement.Step(motor, deltaSeconds);
-            }
-        }
-
         public void Dispose()
         {
             if (_disposed) return;
@@ -276,27 +265,34 @@ namespace ScrappyGoblins.Bootstrap
             if (evt is TurnStartedEvent turn)
             {
                 _currentRoundNumber = turn.RoundNumber;
+                _aliveAtTurnStart.Clear();
                 foreach (PlayerState player in _setup.Roster)
                 {
                     if (player.TeamId != turn.TeamId) continue;
                     if (_characters.Read(player.ActorId).Status != CharacterStatus.Alive) continue;
                     _aliveTurns[player.ActorId] = _aliveTurns.TryGetValue(player.ActorId, out int alive) ? alive + 1 : 1;
-                    bool botActive = _isBotControlled != null && _isBotControlled(player.ActorId);
-                    if (!botActive && (_isActorConnected == null || _isActorConnected(player.ActorId)))
-                    {
-                        _humanTurns[player.ActorId] = _humanTurns.TryGetValue(player.ActorId, out int human) ? human + 1 : 1;
-                    }
+                    _aliveAtTurnStart.Add(player.ActorId);
                 }
             }
             else if (evt is TurnEndedEvent turnEnded)
             {
+                // Count human turns at TurnEndedEvent so mid-turn bot takeovers are excluded (DES-003 §4.7).
+                foreach (ulong actorId in _aliveAtTurnStart)
+                {
+                    bool botControlled = _isBotControlled != null && _isBotControlled(actorId);
+                    if (!botControlled && (_isActorConnected == null || _isActorConnected(actorId)))
+                    {
+                        _humanTurns[actorId] = _humanTurns.TryGetValue(actorId, out int human) ? human + 1 : 1;
+                    }
+                }
+                _aliveAtTurnStart.Clear();
+
                 OperationResult<GameStateSnapshot> read = _reader.Read();
                 if (read.IsSuccess && read.Value != null)
                 {
                     var captured = new ResolveMatchSnapshot(turnEnded.TurnId, _currentRoundNumber, turnEnded.TeamId,
                         turnEnded.MatchRevision, _clock.NowMs, read.Value);
                     LatestResolveSnapshot = captured;
-                    _resolveSnapshots.Add(captured);
                     ResolveSnapshotCaptured?.Invoke(captured);
                 }
             }

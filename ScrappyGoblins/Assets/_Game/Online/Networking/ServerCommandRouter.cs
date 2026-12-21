@@ -34,6 +34,9 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>Highest RequestId recorded by the gateway for an actor (NET-008).</summary>
         public uint GetLastRequestId(ulong actorId) => _gateway?.LastRequestId(actorId) ?? 0;
 
+        /// <summary>Current minimum accepted control revision for an actor's gateway lane (NET-008).</summary>
+        public ulong GetCurrentControlRevision(ulong actorId) => _gateway?.CurrentControlRevision(actorId) ?? 0;
+
         /// <summary>Optional gate that blocks human commands/input while a bot controls or awaits hand-back (NET-008).</summary>
         public void SetHumanControlGate(Func<ulong, bool> isHumanAllowed) => _isHumanAllowed = isHumanAllowed;
 

@@ -176,6 +176,8 @@ namespace ScrappyGoblins.Core.Match
                     checkpoint.ActiveTeam, _setup.Config.TeamTurnDurationMs, _characters.IsAlive);
                 uint turnId = _turn.TurnId;
                 _effects?.BeginTurn(turnId);
+                _environment?.ResumeTurn(new AuthorityContext(matchId, $"resume-turn-{turnId}"), checkpoint.RoundNumber,
+                    _turn.ActiveActors);
                 _gameplay.Events.Record((id, revision) =>
                     new TurnStartedEvent(matchId, id, revision, turnId, checkpoint.ActiveTeam, checkpoint.RoundNumber));
 
@@ -339,7 +341,7 @@ namespace ScrappyGoblins.Core.Match
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new TurnStartedEvent(matchId, id, revision, turnId, team, roundNumber));
             // What the level announced strikes at the start of the round's first Act, before anyone moves (4.6.10.1).
-            _environment?.BeginTurn(authority, roundNumber, turnInRound);
+            _environment?.BeginTurn(authority, roundNumber, turnInRound, _turn.ActiveActors);
         }
 
         /// <summary>
@@ -363,7 +365,9 @@ namespace ScrappyGoblins.Core.Match
             _resolveDeadlineMs = _gameplay.Clock.NowMs + _setup.Config.ResolutionTimeoutMs;
             ChangePhase(TurnPhase.Resolve);
             // Wind and water hurt the team whose turn ends, once, before Resolve can decide anything (4.6.10.8).
-            _environment?.EndTurn(new AuthorityContext(_gameplay.MatchId, $"turn-end-{_turn.TurnId}"), _turn.ActiveActors);
+            // A small boss whose time is up blows itself up at the close of its round's last Act (4.6.10.2).
+            _environment?.EndTurn(new AuthorityContext(_gameplay.MatchId, $"turn-end-{_turn.TurnId}"), _turn.ActiveActors,
+                _turn.RoundNumber, _turn.TurnInRound >= _setup.Config.TeamTurnsPerRound);
             Resolution = EvaluateResolution();
         }
 

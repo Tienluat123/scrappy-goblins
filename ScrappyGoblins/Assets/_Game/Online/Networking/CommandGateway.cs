@@ -49,6 +49,9 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>Highest RequestId recorded for an actor, so reconnecting clients or takeover bots continue monotonically (NET-008).</summary>
         public uint LastRequestId(ulong actorId) => _lanes.TryGetValue(actorId, out ActorLane lane) ? lane.LastRequestId : 0;
 
+        /// <summary>Current minimum accepted control revision for an actor's lane (NET-008).</summary>
+        public ulong CurrentControlRevision(ulong actorId) => _lanes.TryGetValue(actorId, out ActorLane lane) ? lane.ControlRevision : 0;
+
         /// <summary>
         /// Raises the actor's minimum accepted control revision and clears replaceable input streams, retiring
         /// every older controller immediately (NET-008).

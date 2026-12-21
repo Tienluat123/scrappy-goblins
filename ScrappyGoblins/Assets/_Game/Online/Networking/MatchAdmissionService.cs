@@ -59,6 +59,7 @@ namespace ScrappyGoblins.Online.Networking
         public void LockMatch() => _roster.LockSeatsForMatch();
         public void UnlockMatch() => _roster.UnlockSeats();
         public bool MarkSeatAbandoned(ulong actorId) => _roster.MarkAbandoned(actorId);
+        public bool TryBumpSeatRevision(ulong actorId, out ulong revision) => _roster.TryBumpSeatRevision(actorId, out revision);
 
         /// <summary>
         /// Bumps the control revision of a connected seat and pushes the updated assignment to that client (NET-008).
@@ -79,6 +80,8 @@ namespace ScrappyGoblins.Online.Networking
 
         public event Action<SessionAssignment> PlayerAdmitted;
         public event Action<SessionAssignment> PlayerReleased;
+        /// <summary>Raised when a connected player voluntarily forfeits/abandons the match (DES-003 §4.1.6, NET-008).</summary>
+        public event Action<SessionAssignment> PlayerForfeited;
 
         /// <summary>
         /// Enables reusable server mode (default <c>-matchId local-match</c>): the first verified ticket binds
@@ -182,6 +185,8 @@ namespace ScrappyGoblins.Online.Networking
             _networkManager = networkManager ?? throw new ArgumentNullException(nameof(networkManager));
             _networkManager.OnClientConnectedCallback += HandleClientConnected;
             _networkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            _networkManager.CustomMessagingManager?.RegisterNamedMessageHandler(
+                SessionAssignmentCodec.ForfeitMessageName, HandleForfeitMessage);
         }
 
         public void Unbind()
@@ -189,9 +194,18 @@ namespace ScrappyGoblins.Online.Networking
             _pendingByClientId.Clear();
             RequestedArenaId = string.Empty;
             if (_networkManager == null) return;
+            _networkManager.CustomMessagingManager?.UnregisterNamedMessageHandler(SessionAssignmentCodec.ForfeitMessageName);
             _networkManager.OnClientConnectedCallback -= HandleClientConnected;
             _networkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
             _networkManager = null;
+        }
+
+        private void HandleForfeitMessage(ulong senderClientId, FastBufferReader reader)
+        {
+            if (!_roster.TryGetAssignment(senderClientId, out SessionAssignment seat)) return;
+            _roster.MarkAbandoned(seat.ActorId);
+            Debug.Log($"{MatchSessionManager.LogPrefix}[FORFEIT] clientId={senderClientId} playerId={seat.PlayerId} actorId={seat.ActorId}");
+            PlayerForfeited?.Invoke(seat);
         }
 
         public bool TryGetAssignment(ulong clientId, out SessionAssignment assignment) =>

@@ -289,6 +289,25 @@ namespace ScrappyGoblins.Online.Networking
         }
 
         /// <summary>
+        /// Notifies the dedicated server that the player is voluntarily forfeiting/leaving (DES-003 §4.1.6, NET-008)
+        /// so the server triggers immediate AI takeover and blocks rejoin, then stops the local client session.
+        /// </summary>
+        public bool SendForfeitAndLeave(string reason = "Player forfeited match.")
+        {
+            if (Current.Mode == MatchSessionMode.OnlineClient && Current.State == MatchSessionState.Running
+                && _networkManager != null && _networkManager.CustomMessagingManager != null)
+            {
+                using (var writer = new FastBufferWriter(0, Unity.Collections.Allocator.Temp))
+                {
+                    _networkManager.CustomMessagingManager.SendNamedMessage(
+                        SessionAssignmentCodec.ForfeitMessageName, NetworkManager.ServerClientId, writer,
+                        NetworkDelivery.ReliableSequenced);
+                }
+            }
+            return StopSession(reason);
+        }
+
+        /// <summary>
         /// Stops the active Offline Practice, Tutorial or Online Client session, or clears a Failed one.
         /// Dedicated Server sessions are stopped by DedicatedServerBootstrap instead.
         /// </summary>
