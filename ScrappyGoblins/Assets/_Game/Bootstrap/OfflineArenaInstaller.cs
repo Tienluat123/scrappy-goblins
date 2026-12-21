@@ -8,6 +8,7 @@ using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
 using ScrappyGoblins.Online.Networking;
+using ScrappyGoblins.Presentation.Characters;
 using ScrappyGoblins.Presentation.Terrain;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -166,8 +167,10 @@ namespace ScrappyGoblins.Bootstrap
             Match.Gameplay.Events.EventReceived += OnMatchEvent;
             _eventsBound = true;
             // Install before Start: round 1's TurnStarted is raised inside Match.Start.
+            // The player's own goblin wears what their profile has equipped (§4.7); the other seats are not them.
+            var cosmetics = new Dictionary<ulong, GoblinCosmetics> { [own.ActorId] = GoblinCosmetics.Of(ShopHost.Current?.Profile) };
             Client = new HotseatClient(Match, _camera != null ? _camera : Camera.main, _arenaBounds,
-                _tutorial != null ? ownSeat : null);
+                _tutorial != null ? ownSeat : null, cosmetics);
 
             if (checkpoint != null)
             {
