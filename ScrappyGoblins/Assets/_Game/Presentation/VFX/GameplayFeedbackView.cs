@@ -27,6 +27,9 @@ namespace ScrappyGoblins.Presentation.VFX
         private static readonly Color RewardColor = new Color(1f, 0.84f, 0.3f, 1f);
         // The level's own damage is named over the number, in the colour of what caused it.
         private const float HazardHeight = 0.9f;
+        // About as long as an offer waits for the teammate (4.6.8.2), rising slowly so it stays over their head.
+        private const float TossSeconds = 2.5f;
+        private const float TossSpeed = 0.15f;
         private const float MeteorScale = 1.8f;
         private static readonly Color WindColor = new Color(0.95f, 0.75f, 0.45f, 1f);
         private static readonly Color WaterColor = new Color(0.45f, 0.8f, 1f, 1f);
@@ -100,6 +103,9 @@ namespace ScrappyGoblins.Presentation.VFX
                     else if (cue.Strike == EnvironmentStrikeKind.Wind || cue.Strike == EnvironmentStrikeKind.Water)
                         ShowLabel(at + Vector3.up * HazardHeight, cue.Text,
                             cue.Strike == EnvironmentStrikeKind.Wind ? WindColor : WaterColor, RewardSeconds, RewardSpeed);
+                    break;
+                case FeedbackKind.Toss:
+                    ShowLabel(at + Vector3.up * RewardHeight, cue.Text, RewardColor, TossSeconds, TossSpeed);
                     break;
                 case FeedbackKind.Reward:
                     Play(VfxId.ItemPickup, at + Vector3.up * 0.5f);

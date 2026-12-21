@@ -70,11 +70,15 @@ namespace ScrappyGoblins.Gameplay.Movement
         private const float DashStall = 0.25f;
         // A dash with less than this left to go is over.
         private const float DashEnd = 0.01f;
+        // Room left between the thrower's head and the teammate lifted onto it for a Goblin Toss.
+        private const float LiftGap = 0.05f;
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
         private readonly EnergyService _energy;
         private readonly PhysicsConfig _physics;
+        private readonly GoblinTossConfig _toss;
+        private TossOffer _offer;
         private readonly Dictionary<ulong, Actor> _actors = new Dictionary<ulong, Actor>();
         private float _groundSpeedScale = 1;
         private readonly List<Collider2D> _colliders = new List<Collider2D>();
@@ -89,9 +93,11 @@ namespace ScrappyGoblins.Gameplay.Movement
             internal set => _groundSpeedScale = value > 0 && value <= 1 ? value : throw new ArgumentOutOfRangeException(nameof(value));
         }
 
+        /// <param name="toss">Goblin Toss numbers; the prototype baseline when null.</param>
         public MovementService(GameplayContext context, CharacterService characters, EnergyService energy,
-            PhysicsConfig physics)
+            PhysicsConfig physics, GoblinTossConfig toss = null)
         {
+            _toss = toss ?? GoblinTossConfig.Prototype;
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
             _energy = energy ?? throw new ArgumentNullException(nameof(energy));
@@ -317,6 +323,122 @@ namespace ScrappyGoblins.Gameplay.Movement
         }
 
         /// <summary>
+        /// G (4.2.7). When a teammate's offer waits for this goblin, accepts it: every condition and the thrower's
+        /// Energy are checked again, then the thrower pays and the goblin is lifted onto the thrower's head and thrown
+        /// once, at the configured speed and angle on the side the thrower faces. Otherwise offers to toss the nearest
+        /// teammate in reach; nothing is paid until the throw. Both must be alive, standing, allowed to act and in
+        /// reach, with room above the thrower; one offer at a time. An offer ends without a throw when it runs out or
+        /// a condition fails (see <see cref="Step"/>), costing nothing. The thrown goblin pays nothing for the flight,
+        /// only for air control it adds, and lands with Fall Damage as usual.
+        /// </summary>
+        public OperationResult<GoblinTossStage> Toss(AuthorityContext authority, GoblinTossCommand command)
+        {
+            if (command == null) throw new ArgumentNullException(nameof(command));
+            ActionError? error = CheckCaller(authority, command.MatchId, command.ActorId, out Actor actor);
+            if (error.HasValue) return OperationResult<GoblinTossStage>.Rejected(error.Value);
+            if (!_characters.IsAlive(command.ActorId))
+                return OperationResult<GoblinTossStage>.Rejected(ActionError.ActionNotAllowed);
+            OperationResult<TurnState> allowed = _context.Authorization.Check(authority.Caller.Value, command);
+            if (!allowed.IsSuccess) return Fail<GoblinTossStage, TurnState>(allowed);
+
+            if (_offer != null && _offer.TargetId == actor.ActorId)
+            {
+                Actor thrower = _actors[_offer.ThrowerId];
+                error = CheckToss(thrower, actor, out Vector2 lift);
+                if (!error.HasValue && _context.Clock.NowMs >= _offer.ExpiresAtMs) error = ActionError.ActionNotAllowed;
+                if (error.HasValue) return OperationResult<GoblinTossStage>.Rejected(error.Value);
+                _energy.Commit(EnergyChange.Spend(thrower.ActorId, _toss.EnergyCost));
+                Throw(thrower, actor, lift);
+                EndOffer(GoblinTossStage.Thrown);
+                return OperationResult<GoblinTossStage>.Success(GoblinTossStage.Thrown);
+            }
+            // One offer at a time: G again while one's own offer waits does nothing.
+            if (_offer != null) return OperationResult<GoblinTossStage>.Rejected(ActionError.ActionNotAllowed);
+
+            Actor target = null;
+            error = ActionError.InvalidTarget;
+            float nearest = float.PositiveInfinity;
+            foreach (Actor other in _actors.Values)
+            {
+                if (other == actor) continue;
+                float distance = Vector2.Distance(other.Motor.Body.position, actor.Motor.Body.position);
+                if (distance >= nearest) continue;
+                ActionError? reason = CheckToss(actor, other, out _);
+                // A teammate in reach that cannot be tossed now says why; a goblin out of reach is no target.
+                if (reason == ActionError.InvalidTarget) continue;
+                nearest = distance;
+                target = reason.HasValue ? null : other;
+                error = reason;
+            }
+            if (target == null) return OperationResult<GoblinTossStage>.Rejected(error ?? ActionError.InvalidTarget);
+            _offer = new TossOffer(actor.ActorId, target.ActorId, _context.Clock.NowMs + _toss.AcceptWindowMs);
+            Record(_offer, GoblinTossStage.Offered);
+            return OperationResult<GoblinTossStage>.Success(GoblinTossStage.Offered);
+        }
+
+        /// <summary>
+        /// Null when <paramref name="thrower"/> may toss <paramref name="target"/> now; InvalidTarget when the target
+        /// is no teammate that may act or is out of reach. <paramref name="lift"/> moves the target onto the thrower's head.
+        /// </summary>
+        private ActionError? CheckToss(Actor thrower, Actor target, out Vector2 lift)
+        {
+            lift = default;
+            if (!target.Motor.Body.simulated || !_characters.IsAlive(target.ActorId)
+                || !_context.Authorization.MayAct(target.ActorId)
+                || Vector2.Distance(thrower.Motor.Body.position, target.Motor.Body.position) > _toss.Reach)
+                return ActionError.InvalidTarget;
+            if (!thrower.Motor.Body.simulated || !_characters.IsAlive(thrower.ActorId)
+                || !_context.Authorization.MayAct(thrower.ActorId) || !Standing(thrower) || !Standing(target)
+                || !TryReadBounds(thrower.ActorId, out Bounds below) || !TryReadBounds(target.ActorId, out Bounds lifted))
+                return ActionError.ActionNotAllowed;
+            lift = new Vector2(below.center.x - lifted.center.x, below.max.y + LiftGap - lifted.min.y);
+            if (!target.Motor.FitsAt(lift)) return ActionError.ActionNotAllowed;
+            return _energy.Validate(EnergyChange.Spend(thrower.ActorId, _toss.EnergyCost));
+        }
+
+        private bool Standing(Actor actor) => actor.Dash == null && !actor.LeavingGround
+            && actor.Motor.ProbeGround(actor.Grounded ? GroundSnap : 0, out _, out _);
+
+        private void Throw(Actor thrower, Actor target, Vector2 lift)
+        {
+            Rigidbody2D body = target.Motor.Body;
+            Vector2 position = body.position + lift;
+            body.position = position;
+            target.Motor.transform.position = new Vector3(position.x, position.y, target.Motor.transform.position.z);
+            float radians = _toss.LaunchDegrees * Mathf.Deg2Rad;
+            var velocity = new Vector2(Mathf.Cos(radians) * (thrower.Facing == Facing.Left ? -1 : 1), Mathf.Sin(radians))
+                * _toss.LaunchSpeed;
+            body.linearVelocity = velocity;
+            // The flight is not the goblin's own walking: it keeps its speed in the air like a knockback.
+            target.ControlledVelocity = 0;
+            target.KnockbackVelocity = velocity.x;
+            target.LeavingGround = true;
+            target.Grounded = false;
+        }
+
+        /// <summary>Ends the offer that waits when it ran out or can no longer be accepted; nothing is paid.</summary>
+        private void ExpireOffer(Actor thrower)
+        {
+            if (_offer == null || _offer.ThrowerId != thrower.ActorId) return;
+            if (_context.Clock.NowMs < _offer.ExpiresAtMs && CheckToss(thrower, _actors[_offer.TargetId], out _) == null) return;
+            EndOffer(GoblinTossStage.Cancelled);
+        }
+
+        private void EndOffer(GoblinTossStage stage)
+        {
+            TossOffer offer = _offer;
+            _offer = null;
+            Record(offer, stage);
+        }
+
+        private void Record(TossOffer offer, GoblinTossStage stage)
+        {
+            string matchId = _context.MatchId;
+            _context.Events.Record((id, revision) =>
+                new GoblinTossEvent(matchId, id, revision, offer.ThrowerId, offer.TargetId, stage));
+        }
+
+        /// <summary>
         /// Trusted, for a skill that has authorized and paid for a dash: true when the goblin stands on the ground,
         /// is not rising and is not dashing already, so the dash may start.
         /// </summary>
@@ -345,6 +467,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             _context.Events.BeginOperation();
             try
             {
+                ExpireOffer(actor);
                 StepActor(actor, deltaSeconds);
                 _context.Events.Commit();
             }
@@ -551,6 +674,15 @@ namespace ScrappyGoblins.Gameplay.Movement
                 : OperationResult<T>.Faulted(source.Failure ?? new InternalFailure("authorization-uninitialized"));
 
         private static Vector2Data ToData(Vector2 value) => new Vector2Data(value.x, value.y);
+
+        private sealed class TossOffer
+        {
+            public readonly ulong ThrowerId;
+            public readonly ulong TargetId;
+            public readonly long ExpiresAtMs;
+            public TossOffer(ulong throwerId, ulong targetId, long expiresAtMs)
+            { ThrowerId = throwerId; TargetId = targetId; ExpiresAtMs = expiresAtMs; }
+        }
 
         private sealed class Actor
         {

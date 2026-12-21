@@ -126,22 +126,37 @@ namespace ScrappyGoblins.Presentation.UI
                 if (weapon.WeaponId == weaponId) { _input.SelectWeaponFromUi(weaponId); return; }
         }
 
-        private void OnResult(CommandResult result)
+        private void OnResult(ActionType action, CommandResult result)
         {
             if (_disposed || Result != null || result.MatchId != _identity.MatchId || result.ActorId != _identity.ActorId) return;
             // An accepted action already shows in the world; only a rejection needs words.
-            Feedback = result.Status == ActionStatus.Accepted ? "" : result.Error switch
+            Feedback = result.Status == ActionStatus.Accepted ? "" : Rejection(action, result.Error);
+            Refresh();
+        }
+
+        /// <summary>Why a request was refused, in the words of the action that asked.</summary>
+        private static string Rejection(ActionType action, ActionError? error)
+        {
+            if (action == ActionType.GoblinToss)
+                return error switch
+                {
+                    ActionError.InvalidTarget => "No teammate in reach who can still act. Stand right next to one that has not ended its turn.",
+                    ActionError.ActionNotAllowed => "Both goblins must be on the ground, with room above the thrower.",
+                    ActionError.InsufficientEnergy => "Not enough Energy to toss.",
+                    _ => "Toss refused: " + error
+                };
+            return error switch
             {
                 ActionError.InsufficientEnergy => "Not enough Energy.",
                 ActionError.StaleTurn => "The turn has changed.",
                 ActionError.ActionNotAllowed => "You cannot act right now.",
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
-                ActionError.InvalidTarget => "Nothing there to act on. Aim at the ground to dig.",
+                ActionError.InvalidTarget when action == ActionType.StartCharge => "Nothing there to act on. Aim at the ground to dig.",
+                ActionError.InvalidTarget => "Nothing there to act on.",
                 ActionError.LootUnavailable => "Nothing to open or pick up here. Walk closer.",
                 ActionError.AbilityUnavailable => "Your skill has no uses left.",
-                _ => "Action rejected: " + result.Error
+                _ => "Action rejected: " + error
             };
-            Refresh();
         }
 
         public static string Amount(double? value) => value?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

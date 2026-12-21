@@ -145,6 +145,37 @@ namespace ScrappyGoblins.Tests.EditMode.UI003
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
+        [Test]
+        public void AnExplosionEventAllocatesNothingFromItsArrivalToItsEffect()
+        {
+            var ports = new LootPorts(Array.Empty<MovementState>(), Array.Empty<LootState>());
+            var go = new GameObject("EffectsTest");
+            try
+            {
+                var view = go.AddComponent<GameplayFeedbackView>();
+                view.Bind(Library());
+                using (var feedback = new GameplayFeedbackPresenter(new PresentationContext(ports, ports, ports), "match", 7))
+                {
+                    feedback.CueRaised += view.Play;
+                    // A whole match's explosions, each its own event, made before the measure as gameplay makes them.
+                    var booms = new ProjectileExplodedEvent[600];
+                    for (int i = 0; i < booms.Length; i++)
+                        booms[i] = new ProjectileExplodedEvent("match", (ulong)i + 1, (ulong)i + 1, (ulong)i + 1, 7, new Vector2Data(i % 20, 1));
+                    ports.Raise(booms[0]); // Builds the lookup tables once.
+                    view.Advance(0.1f);
+                    Assert.That(() =>
+                    {
+                        for (int i = 1; i < booms.Length; i++)
+                        {
+                            ports.Raise(booms[i]);
+                            view.Advance(0.01f);
+                        }
+                    }, Is.Not.AllocatingGCMemory());
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+        }
+
         private sealed class LootPorts : IActionRequestSender, IGameStateReader, IGameplayEventSource
         {
             private readonly MovementState[] _movement;

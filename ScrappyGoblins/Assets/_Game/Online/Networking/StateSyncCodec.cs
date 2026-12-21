@@ -25,8 +25,9 @@ namespace ScrappyGoblins.Online.Networking
         // 7: Shield Walls and Scrap Turrets among the effects, each with its Health (GP-008).
         // 8: water level state, WaterLevelChanged events, and terrain delta checksums (NET-007).
         // 9: Vanish and Decoy among the effects, and the hit marker an enemy gets for a vanished goblin (GP-008).
-        // 10: BlastFired events, so a cone item shows its shot (ANIM-001).
-        public const byte WireVersion = 10;
+        // 10: GoblinToss events (GP-011).
+        // 11: BlastFired events, so a cone item shows its shot (ANIM-001).
+        public const byte WireVersion = 11;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -55,7 +56,8 @@ namespace ScrappyGoblins.Online.Networking
             EnvironmentStrike = 17,
             WaterLevelChanged = 18,
             HiddenHit = 19,
-            BlastFired = 20
+            GoblinToss = 20,
+            BlastFired = 21
         }
 
         public static byte[] EncodeStateBaseline(StateBaselineMessage message)
@@ -923,6 +925,12 @@ namespace ScrappyGoblins.Online.Networking
                     writer.Write((byte)EventKind.HiddenHit);
                     WriteVector2(writer, e.ImpactPosition);
                     break;
+                case GoblinTossEvent e:
+                    writer.Write((byte)EventKind.GoblinToss);
+                    writer.Write(e.ThrowerId);
+                    writer.Write(e.TargetId);
+                    writer.Write((byte)e.Stage);
+                    break;
                 case BlastFiredEvent e:
                     writer.Write((byte)EventKind.BlastFired);
                     writer.Write(e.SourceActorId);
@@ -996,6 +1004,9 @@ namespace ScrappyGoblins.Online.Networking
                     return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));
                 case EventKind.HiddenHit:
                     return new HiddenHitEvent(matchId, eventId, matchRevision, ReadVector2(reader));
+                case EventKind.GoblinToss:
+                    return new GoblinTossEvent(matchId, eventId, matchRevision, reader.ReadUInt64(), reader.ReadUInt64(),
+                        (GoblinTossStage)ReadEnum(reader, (byte)GoblinTossStage.Offered, (byte)GoblinTossStage.Cancelled));
                 case EventKind.BlastFired:
                     return new BlastFiredEvent(matchId, eventId, matchRevision, reader.ReadUInt64(), ReadRequiredId(reader),
                         ReadVector2(reader), ReadFinite(reader));

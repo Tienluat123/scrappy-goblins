@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Bootstrap.UI;
 using ScrappyGoblins.Presentation;
 using ScrappyGoblins.Presentation.Audio;
+using ScrappyGoblins.Presentation.Input;
 using ScrappyGoblins.Shared;
 using UnityEngine;
 
@@ -28,6 +30,77 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
 
         [TearDown]
         public void TearDown() => _audio.Dispose();
+
+        [Test]
+        public void CraftSoundWaitsForAcceptanceAndIgnoresRejectionsAndDuplicateReplies()
+        {
+            var sender = new CraftSender();
+            using var input = CraftInput(sender);
+            _audio.BindInput(input);
+            Assert.IsTrue(input.CraftFromUi("bouncy-grenade"));
+            Assert.IsEmpty(_out.Sounds);
+            sender.Answer(ActionError.InsufficientMaterials);
+            Assert.IsEmpty(_out.Sounds);
+            Assert.IsTrue(input.CraftFromUi("bouncy-grenade"));
+            sender.Answer();
+            sender.Answer();
+            CollectionAssert.AreEqual(new[] { SoundId.Crafting }, _out.Sounds);
+        }
+
+        [Test]
+        public void CraftSoundFollowsTheNewHotseatInputAndUnsubscribesWhenDisposed()
+        {
+            var first = new CraftSender();
+            var second = new CraftSender();
+            using var oldInput = CraftInput(first);
+            using var nextInput = CraftInput(second);
+            _audio.BindInput(oldInput);
+            Assert.IsTrue(oldInput.CraftFromUi("bouncy-grenade"));
+            _audio.BindInput(nextInput);
+            first.Answer();
+            Assert.IsEmpty(_out.Sounds);
+            Assert.IsTrue(nextInput.CraftFromUi("bouncy-grenade"));
+            second.Answer();
+            CollectionAssert.AreEqual(new[] { SoundId.Crafting }, _out.Sounds);
+            Assert.IsTrue(nextInput.CraftFromUi("bouncy-grenade"));
+            _audio.Dispose();
+            second.Answer();
+            Assert.AreEqual(1, _out.Sounds.Count);
+        }
+
+        [Test]
+        public void LateCraftAnswerAfterMatchEndDoesNotPlay()
+        {
+            var sender = new CraftSender();
+            using var input = CraftInput(sender);
+            _audio.BindInput(input);
+            Assert.IsTrue(input.CraftFromUi("bouncy-grenade"));
+            _match.Raise(new MatchEndedEvent("match", 1, 1, UI003.Ports.Winner(TeamId.TeamA)));
+            _out.Sounds.Clear();
+            sender.Answer();
+            Assert.IsEmpty(_out.Sounds);
+        }
+
+        private GameplayInputController CraftInput(CraftSender sender) => new GameplayInputController(
+            new PresentationContext(sender, new UI003.Ports(), _match),
+            FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne),
+            new ClientInputIdentity("match", 7, 1), 1);
+
+        private sealed class CraftSender : IActionRequestSender
+        {
+            private GameplayCommand _last;
+            public event Action<CommandResult> ResultReceived;
+            public SubmissionReceipt Submit(GameplayCommand command)
+            {
+                _last = command;
+                return new SubmissionReceipt(command.RequestId, SubmissionStatus.Queued);
+            }
+            public void Answer(ActionError? error = null) => ResultReceived?.Invoke(new CommandResult(
+                _last.MatchId, _last.ActorId, _last.RequestId,
+                error.HasValue ? ActionStatus.Rejected : ActionStatus.Accepted, error, 1));
+            public bool TrySubmitMoveInput(MoveInput input) => false;
+            public bool TrySubmitChargeAim(ChargeAimInput input) => false;
+        }
 
         [Test]
         public void OneEventIsHeardOnceAndOtherMatchesAreIgnored()

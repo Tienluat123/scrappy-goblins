@@ -185,6 +185,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input)
                 => OperationResult<TurnState>.Rejected(ActionError.ActionNotAllowed);
+            public bool MayAct(ulong actorId) => false;
             public OperationResult<MatchState> Start(AuthorityContext authority, MatchSetup setup)
                 => OperationResult<MatchState>.Rejected(ActionError.ActionNotAllowed);
             public OperationResult<MatchResult> Finish(AuthorityContext authority)

@@ -21,8 +21,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI006
         [TestCase(0, 0)]
         [TestCase(1, 1)]
         [TestCase(2, 2)]
-        [TestCase(3, 5)] // No pickup lesson yet (#47): the next one that can be played.
-        [TestCase(4, 5)]
+        [TestCase(3, 3)]
+        [TestCase(4, 4)]
         [TestCase(5, 5)]
         public void ASavedCheckpointContinuesAtTheNextPlayableLesson(int saved, int stage)
         {

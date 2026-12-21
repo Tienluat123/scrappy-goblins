@@ -646,18 +646,15 @@ MOD-01 tổng hợp. `TeamId teamId; long currentHealthSum; long initialMaxHealt
 
 ### GoblinTossState
 
-**Sở hữu:** TBD module điều phối, MOD-06 chuyển động.
+**Sở hữu:** MOD-06 (`MovementService`), chỉ nằm trên authority.
 
 ```text
-OperationId proposalId
 EntityId throwerId
-EntityId teammateId
-TurnId turnId
-SimulationTimeMs consentDeadlineMs
-TBD status
+EntityId targetId
+SimulationTimeMs expiresAtMs
 ```
 
-Một đề nghị/cặp; kiểm tra lại quyền, consent và tài nguyên khi thực sự ném. Bot không tự đồng ý; hủy không mất phí. Trạng thái cụ thể cần review theo 4.2.7.
+Mỗi trận chỉ có một đề nghị chờ, vì chỉ hai goblin của đội đang có lượt được hành động. Đề nghị không vào snapshot hay checkpoint; Client biết qua event `GoblinToss`. Mỗi bước mô phỏng của người ném kiểm tra lại hạn, quyền hành động, việc cả hai đứng trên đất, tầm, chỗ trống trên đầu người ném và Energy của người ném; điều kiện nào hỏng thì hủy, không mất phí. Bot không tự đồng ý.
 
 ### GameStateSnapshot
 
@@ -745,7 +742,7 @@ ActionType type
 | UseAbilityCommand | MOD-13 | AbilityId abilityId; mục tiêu/ngắm và tạo/thu deployment TBD theo kỹ năng |
 | EndTurnCommand | MOD-02 | Không thêm payload; chỉ hoàn tất actor yêu cầu |
 | CollectLootCommand | MOD-14 | EntityId lootId cho E; nguyên liệu nhặt thụ động do mô phỏng phát hiện |
-| GoblinTossCommand | Điều phối TBD | OperationId proposalId, EntityId teammateId, Offer/Accept; người gửi consent phải đúng đồng đội, không đồng ý thay họ |
+| GoblinTossCommand | MOD-06 | Không thêm payload. Nếu đang có đề nghị chờ chính goblin gửi thì là đồng ý; nếu không thì là đề nghị ném đồng đội gần nhất trong tầm. Authority tự chọn đồng đội và hướng ném nên không ai đồng ý thay người khác |
 
 ### MoveInput
 
@@ -840,6 +837,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | TerrainChanged | MOD-10 | TerrainId terrainId, Revision terrainRevision, TerrainCarve carve | Chỉ phát khi có ô bị xóa; bản sao áp dụng carve trên revision liền trước. Không chứng minh collider sẵn sàng |
 | InventoryChanged | MOD-11 | EntityId actorId, Revision revision | State/delta theo revision |
 | WeaponCrafted | MOD-12 | EntityId actorId, WeaponId weaponId | Sau giao dịch nguyên vẹn |
+| GoblinToss | MOD-06 | EntityId throwerId, EntityId targetId, GoblinTossStage stage (Offered, Thrown, Cancelled) | Gửi cho mọi người; chỉ G của target mới đồng ý |
 | AbilityUsed | MOD-13 | EntityId actorId, AbilityId abilityId | Sau các thay đổi liên quan hoàn tất |
 | LootCollected | MOD-14 | EntityId actorId, EntityId lootId | Sau cấp Inventory thành công |
 | WindChanged | MOD-15 | WindState wind (schema Draft) | Sau thay đổi được xác nhận |
