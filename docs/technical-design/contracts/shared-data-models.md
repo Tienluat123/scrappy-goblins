@@ -579,16 +579,16 @@ TeamHealthScore[] teamScores
 
 ### ControlAssignment
 
-**Sở hữu:** MOD-18 xác minh, authority áp dụng.
+**Sở hữu:** MOD-18 xác minh, authority áp dụng (`ServerDisconnectController`, NET-008).
 
 ```text
-Human | Bot controller
-Revision controlRevision
-TBD connectionState
+SeatControllerKind controller   // Human | Bot
+ulong controlRevision
+SeatConnectionState connectionState // Connected | Disconnected | Abandoned
 bool resumeAtTeamTurn
 ```
 
-MOD-18 xác minh phiên, authority chuyển quyền theo 4.1.6. Chỉ một nguồn điều khiển; chuyển quyền không reset state hoặc quyền hành động. Milestone bot online TBD.
+MOD-18 xác minh phiên, authority chuyển quyền theo 4.1.6. Chỉ một nguồn điều khiển; chuyển quyền không reset state hoặc quyền hành động. Khi trả quyền cho người chơi kết nối lại ở đầu lượt kế tiếp của đội mình, bot dừng trước rồi `ControlRevision` tăng thêm 1.
 
 ### ActorActionState
 

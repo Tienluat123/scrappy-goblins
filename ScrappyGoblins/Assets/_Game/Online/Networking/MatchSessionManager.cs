@@ -95,6 +95,9 @@ namespace ScrappyGoblins.Online.Networking
             remove => _stateMachine.Changed -= value;
         }
 
+        /// <summary>Raised when the server pushes an updated seat assignment (e.g. control revision bump on reconnect/hand-back, NET-008).</summary>
+        public event Action<SessionAssignment> LocalAssignmentUpdated;
+
         public static MatchSessionManager EnsureInstance()
         {
             if (Instance != null)
@@ -283,6 +286,25 @@ namespace ScrappyGoblins.Online.Networking
             {
                 FailAndCleanUp($"Connected, but the server sent no seat assignment within {AssignmentTimeoutSeconds:0} s.");
             }
+        }
+
+        /// <summary>
+        /// Notifies the dedicated server that the player is voluntarily forfeiting/leaving (DES-003 §4.1.6, NET-008)
+        /// so the server triggers immediate AI takeover and blocks rejoin, then stops the local client session.
+        /// </summary>
+        public bool SendForfeitAndLeave(string reason = "Player forfeited match.")
+        {
+            if (Current.Mode == MatchSessionMode.OnlineClient && Current.State == MatchSessionState.Running
+                && _networkManager != null && _networkManager.CustomMessagingManager != null)
+            {
+                using (var writer = new FastBufferWriter(0, Unity.Collections.Allocator.Temp))
+                {
+                    _networkManager.CustomMessagingManager.SendNamedMessage(
+                        SessionAssignmentCodec.ForfeitMessageName, NetworkManager.ServerClientId, writer,
+                        NetworkDelivery.ReliableSequenced);
+                }
+            }
+            return StopSession(reason);
         }
 
         /// <summary>
@@ -527,16 +549,34 @@ namespace ScrappyGoblins.Online.Networking
         {
             if (senderClientId != NetworkManager.ServerClientId || Current.Mode != MatchSessionMode.OnlineClient) return;
 
-            if (Current.State != MatchSessionState.Starting)
-            {
-                LogWarning("Ignored a second seat assignment; reassignment mid-session is not supported yet (NET-008).");
-                return;
-            }
-
             reader.ReadValueSafe(out byte[] payload);
             if (!SessionAssignmentCodec.TryDecode(payload, out SessionAssignment assignment, out string error))
             {
-                FailAndCleanUp($"Invalid seat assignment from the server: {error}");
+                if (Current.State == MatchSessionState.Starting)
+                    FailAndCleanUp($"Invalid seat assignment from the server: {error}");
+                else
+                    LogWarning($"Ignored invalid mid-session seat assignment: {error}");
+                return;
+            }
+
+            if (Current.State == MatchSessionState.Running)
+            {
+                if (_localAssignment != null && assignment.MatchId == _localAssignment.MatchId
+                    && assignment.ActorId == _localAssignment.ActorId
+                    && assignment.ControlRevision >= _localAssignment.ControlRevision)
+                {
+                    _localAssignment = assignment;
+                    LocalAssignmentUpdated?.Invoke(assignment);
+                    Debug.Log($"{LogPrefix} Updated seat assignment mid-session: {assignment}", this);
+                    return;
+                }
+
+                LogWarning($"Ignored mismatched mid-session seat assignment: {assignment}");
+                return;
+            }
+
+            if (Current.State != MatchSessionState.Starting)
+            {
                 return;
             }
 

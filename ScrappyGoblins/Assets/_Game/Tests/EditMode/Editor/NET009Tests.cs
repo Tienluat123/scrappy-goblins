@@ -97,9 +97,9 @@ namespace ScrappyGoblins.Tests.EditMode
             var aliceWorn = new EquippedCosmetics("skin-gold", "hat-crown", "grave-stone");
             var bobWorn = new EquippedCosmetics("skin-moss", "hat-goggles", "grave-gold");
             Assert.IsTrue(roster.TryAdmit(101, out SessionAssignment aliceSeat, out _, "alice", TeamId.TeamA,
-                FirstPlayableIds.Bruiser, aliceWorn));
+                FirstPlayableIds.Bruiser, cosmetics: aliceWorn));
             Assert.IsTrue(roster.TryAdmit(102, out SessionAssignment bobSeat, out _, "bob", TeamId.TeamB,
-                FirstPlayableIds.Tinkerer, bobWorn));
+                FirstPlayableIds.Tinkerer, cosmetics: bobWorn));
 
             var setup = roster.CreateSetup(data.Match, "arena-desert",
                 new[] { new Vector2Data(-4, 1), new Vector2Data(4, 1) });

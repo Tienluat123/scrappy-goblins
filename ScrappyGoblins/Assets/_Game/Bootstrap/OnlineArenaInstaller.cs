@@ -47,6 +47,8 @@ namespace ScrappyGoblins.Bootstrap
         private ClientTerrainReplica _boundTerrainReplica;
         private TerrainMask _boundTerrainMask;
         private IGameplayEventSource _clientEvents;
+        private ClientInputIdentity _clientIdentity;
+        private MatchSessionManager _boundSession;
 
         public long NowMs => (long)(Time.timeAsDouble * 1000);
         public OnlineMatchSessionCoordinator Coordinator => _coordinator;
@@ -210,12 +212,30 @@ namespace ScrappyGoblins.Bootstrap
             if (_camera != null)
             {
                 FirstPlayableGameData clientData = FirstPlayableConfig.LoadDefault().CreateSnapshot(assignment.Format);
-                var identity = new ClientInputIdentity(assignment.MatchId, assignment.ActorId, assignment.ControlRevision);
-                _clientRoot = ClientPresentationRoot.Install(composition, clientData, identity, assignment.PlayerId, _camera, _arenaBounds);
+                _clientIdentity = new ClientInputIdentity(assignment.MatchId, assignment.ActorId, assignment.ControlRevision,
+                    lastRequestId: assignment.LastRequestId);
+                _clientRoot = ClientPresentationRoot.Install(composition, clientData, _clientIdentity, assignment.PlayerId, _camera, _arenaBounds);
+            }
+            if (session != null)
+            {
+                if (_boundSession != null) _boundSession.LocalAssignmentUpdated -= HandleLocalAssignmentUpdated;
+                _boundSession = session;
+                _boundSession.LocalAssignmentUpdated += HandleLocalAssignmentUpdated;
             }
             _clientViews?.Dispose();
             _clientViews = new OnlineClientViewSync(replica, _clientRoot, _goblinPrefab, _projectilePrefab, _weaponProjectiles, _characters);
             BindClientEconomyRefresh(replica);
+        }
+
+        private void HandleLocalAssignmentUpdated(SessionAssignment updated)
+        {
+            if (updated == null || _clientIdentity == null) return;
+            if (updated.MatchId == _clientIdentity.MatchId && updated.ActorId == _clientIdentity.ActorId
+                && updated.ControlRevision >= _clientIdentity.ControlRevision)
+            {
+                _clientIdentity.UpdateControlRevision(updated.ControlRevision);
+                _clientIdentity.AdvanceLastRequestId(updated.LastRequestId);
+            }
         }
 
         private void BindClientEconomyRefresh(IGameplayEventSource events)
@@ -278,6 +298,12 @@ namespace ScrappyGoblins.Bootstrap
 
         private void ReleaseClientPresentation()
         {
+            if (_boundSession != null)
+            {
+                _boundSession.LocalAssignmentUpdated -= HandleLocalAssignmentUpdated;
+                _boundSession = null;
+            }
+            _clientIdentity = null;
             if (_clientEvents != null)
             {
                 _clientEvents.EventReceived -= HandleClientGameplayEvent;
