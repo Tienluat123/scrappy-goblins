@@ -56,7 +56,7 @@ Phía Client, phiên Online Client chỉ chuyển `Running` khi nhận được 
 
 Phía server, NET-004 ([Command Routing](command-routing.md)) lấy định danh command bằng `MatchAdmissionService.TryGetCommandContext(clientId)`, truy cập qua `MatchSessionManager.ServerAdmission` hoặc `DedicatedServerBootstrap.Admission`; không dùng `PlayerId` hay `ActorId` do Client gửi. Khi đủ ghế, `CreateSetup(config, arenaId, spawnPoints)` tạo `MatchSetup` cho Match System (`MOD-01`) với roster và spawn theo thứ tự ghế; vị trí spawn là dữ liệu scene nên bên gọi truyền vào.
 
-Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tra credential, nên `UserId` trong roster để trống. Credential do Nakama cấp, `VerifyAdmission` và kênh bảo vệ credential theo [contract kết nối](../contracts/networking-backend-contracts.md#xác-minh-admission) thuộc BE-003. `ActorId` theo ghế là quy ước tạm cho tới khi INT-001 spawn goblin đúng định danh này. Khi một Client mất kết nối giữa trận, ghế được giải phóng ngay; giữ ghế, AI takeover và reconnect thuộc NET-008.
+Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tra credential, nên `UserId` trong roster để trống. Credential do Nakama cấp, `VerifyAdmission` và kênh bảo vệ credential theo [contract kết nối](../contracts/networking-backend-contracts.md#xác-minh-admission) thuộc BE-003. `ActorId` theo ghế là quy ước tạm cho tới khi INT-001 spawn goblin đúng định danh này. Khi trận bắt đầu, `MatchRoster.LockSeatsForMatch()` giữ ghế cho người mất kết nối: `ServerDisconnectController` (NET-008) phát hiện quá `DisconnectDetectionMs`, chuyển quyền cho `BotController` chạy qua `CommandGateway`, chặn người đã chủ động bỏ trận (`Abandon`), và trả quyền cho người kết nối lại ở đầu lượt kế tiếp của đội mình (dừng bot trước rồi tăng `ControlRevision` và đẩy `SessionAssignment` mới qua `SessionAssignmentCodec` v2 kèm `LastRequestId`).
 
 ## Phạm vi chưa làm
 
@@ -64,7 +64,7 @@ Bản First Playable cấp ghế theo thứ tự kết nối và chưa kiểm tr
 | --- | --- |
 | Ghép `MatchComposition` cho Dedicated Server và Online Client khi phiên `Running`; Offline Practice và Tutorial đã có `OfflineArenaInstaller` | NET, theo [#95](https://github.com/Tienluat123/scrappy-goblins/issues/95) |
 | Credential admission do Nakama cấp | BE-003 (#43) |
-| Giữ ghế, AI takeover và reconnect | NET-008 (#41) |
+| Giữ ghế, AI takeover và reconnect | Đã triển khai trong NET-008 (#41) |
 | Nút Offline Practice/Play Online trên Main Menu và chuyển scene | UI-002 (#86), Scene Management `MOD-28` |
 | Đồng bộ trạng thái trận | NET-005 (#84) |
 | Đăng nhập, lobby và cấp phát server qua Nakama | BE-002 (#42), BE-003 (#43) |

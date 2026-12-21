@@ -61,5 +61,5 @@ Trên Online Client, `MatchSessionManager.OnlineActions` có giá trị khi phi�
 | --- | --- | --- |
 | Giới hạn 32 request đang xử lý/actor | Dispatch chạy đồng bộ trên main thread nên chỉ chặn request trùng đang chạy | Xem lại nếu dispatcher chuyển sang bất đồng bộ |
 | Giới hạn tần suất input liên tục | Chưa áp dụng, contract còn TBD | NET-005 hoặc TEST-001 khi đo tải |
-| Cache sau reconnect | Khóa `(ActorId, RequestId)` giữ suốt trận; Client vào lại ghế phải tiếp tục `RequestId`, không bắt đầu lại từ 1 | NET-008 (#41) |
+| Cache sau reconnect | Khóa `(ActorId, RequestId)` giữ suốt trận; `SessionAssignmentCodec` v2 gửi `LastRequestId` để Client vào lại ghế và bot tiếp quản tiếp tục `RequestId`, không bắt đầu lại từ 1 | Đã triển khai trong NET-008 (#41) |
 | Lưu cache khi server khởi động lại | Cache chỉ nằm trong bộ nhớ | Chưa có task |

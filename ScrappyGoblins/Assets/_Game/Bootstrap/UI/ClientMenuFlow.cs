@@ -257,7 +257,10 @@ namespace ScrappyGoblins.Bootstrap.UI
                 => _manager.StartOfflinePractice(format, characterIds, botSeats);
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool StartTutorial() => _manager.StartTutorial();
-            public bool Stop(string reason) => _manager.StopSession(reason);
+            public bool Stop(string reason) =>
+                _manager.Current.Mode == MatchSessionMode.OnlineClient && _manager.Current.State == MatchSessionState.Running
+                    ? _manager.SendForfeitAndLeave(reason)
+                    : _manager.StopSession(reason);
         }
     }
 }

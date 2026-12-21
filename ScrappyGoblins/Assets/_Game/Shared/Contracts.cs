@@ -314,4 +314,37 @@ namespace ScrappyGoblins.Shared
         public WaterLevelChangedEvent(string matchId, ulong eventId, ulong matchRevision, WaterLevelState waterLevel)
             : base(matchId, eventId, matchRevision) { WaterLevel = waterLevel; }
     }
+
+    /// <summary>Who currently controls a match seat (DES-003 §4.1.6, NET-008).</summary>
+    public enum SeatControllerKind
+    {
+        Human,
+        Bot
+    }
+
+    /// <summary>Connection state of a match seat's player (DES-003 §4.1.6, NET-008).</summary>
+    public enum SeatConnectionState
+    {
+        Connected,
+        Disconnected,
+        Abandoned
+    }
+
+    /// <summary>Authoritative seat control assignment for disconnect/AI-takeover/reconnect (NET-008).</summary>
+    public readonly struct ControlAssignment
+    {
+        public SeatControllerKind Controller { get; }
+        public ulong ControlRevision { get; }
+        public SeatConnectionState ConnectionState { get; }
+        public bool ResumeAtTeamTurn { get; }
+
+        public ControlAssignment(SeatControllerKind controller, ulong controlRevision,
+            SeatConnectionState connectionState, bool resumeAtTeamTurn)
+        {
+            Controller = controller;
+            ControlRevision = controlRevision;
+            ConnectionState = connectionState;
+            ResumeAtTeamTurn = resumeAtTeamTurn;
+        }
+    }
 }

@@ -98,7 +98,8 @@ namespace ScrappyGoblins.Gameplay.AI
         public ulong ActorId => _actorId;
 
         public BotController(string matchId, ulong actorId, IActionRequestSender actions, IGameStateReader state,
-            FirstPlayableGameData data, AiProfile profile, ISimulationClock clock, Rect arenaBounds, System.Random random = null)
+            FirstPlayableGameData data, AiProfile profile, ISimulationClock clock, Rect arenaBounds, System.Random random = null,
+            uint initialRequestId = 0)
         {
             _matchId = !string.IsNullOrWhiteSpace(matchId) ? matchId : throw new ArgumentException("Match ID is required.", nameof(matchId));
             _actorId = actorId;
@@ -108,6 +109,7 @@ namespace ScrappyGoblins.Gameplay.AI
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _random = random ?? new System.Random();
+            _request = initialRequestId;
             _planner = new ShotPlanner(data.Physics, data.Projectiles, arenaBounds);
             _terrainMask = LayerMask.GetMask("Terrain");
             var size = new Vector2(data.Physics.ColliderSize.X, data.Physics.ColliderSize.Y);

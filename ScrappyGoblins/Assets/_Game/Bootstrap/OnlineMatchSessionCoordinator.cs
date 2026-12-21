@@ -65,12 +65,14 @@ namespace ScrappyGoblins.Bootstrap
 
         private MatchAdmissionService _boundAdmission;
         private DedicatedServerMatchAuthority _serverAuthority;
+        private ServerDisconnectController _disconnectController;
         private MatchComposition _composition;
         private bool _startFailed;
         private bool _disposed;
 
         public MatchComposition CurrentComposition => _composition;
         public DedicatedServerMatchAuthority ServerAuthority => _serverAuthority;
+        public ServerDisconnectController DisconnectController => _disconnectController;
 
         public event Action<MatchComposition> CompositionCreated;
         public event Action CompositionReleased;
@@ -102,6 +104,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_disposed) return;
             if (!_startFailed && _composition == null && _boundAdmission != null) TryStartDedicatedServerMatch();
             _serverAuthority?.Step();
+            _disconnectController?.Tick();
             TryResetEmptyDedicatedServerMatch();
         }
 
@@ -147,19 +150,37 @@ namespace ScrappyGoblins.Bootstrap
                 _boundAdmission = admission;
                 _boundAdmission.PlayerAdmitted += HandleServerPlayerAdmitted;
                 _boundAdmission.PlayerReleased += HandleServerPlayerReleased;
+                _boundAdmission.PlayerForfeited += HandleServerPlayerForfeited;
             }
 
             TryStartDedicatedServerMatch();
         }
 
-        private void HandleServerPlayerAdmitted(SessionAssignment _)
+        private void HandleServerPlayerAdmitted(SessionAssignment assignment)
         {
-            if (!_disposed) TryStartDedicatedServerMatch();
+            if (_disposed) return;
+            if (_disconnectController != null && assignment != null)
+            {
+                _disconnectController.OnPlayerReconnected(assignment.ActorId, assignment.ControlRevision);
+                return;
+            }
+            TryStartDedicatedServerMatch();
         }
 
-        private void HandleServerPlayerReleased(SessionAssignment _)
+        private void HandleServerPlayerReleased(SessionAssignment released)
         {
-            if (!_disposed) TryResetEmptyDedicatedServerMatch();
+            if (_disposed) return;
+            if (_disconnectController != null && released != null)
+            {
+                _disconnectController.OnPlayerDisconnected(released.ActorId);
+            }
+            TryResetEmptyDedicatedServerMatch();
+        }
+
+        private void HandleServerPlayerForfeited(SessionAssignment forfeited)
+        {
+            if (_disposed || _disconnectController == null || forfeited == null) return;
+            _disconnectController.OnPlayerForfeited(forfeited.ActorId);
         }
 
         private void TryResetEmptyDedicatedServerMatch()
@@ -167,6 +188,8 @@ namespace ScrappyGoblins.Bootstrap
             if (_disposed || _serverAuthority == null || _boundAdmission == null || _boundAdmission.AdmittedCount > 0) return;
             MatchStatus status = _serverAuthority.Match.Status;
 
+            DetachDisconnectController();
+            _boundAdmission.UnlockMatch();
             _session.ServerCommands?.DetachDispatcher();
             _session.ServerStateSync?.DetachSource();
 
@@ -211,6 +234,24 @@ namespace ScrappyGoblins.Bootstrap
 
                 _session.ServerCommands?.AttachDispatcher(authority.Authority.Actions);
                 _session.ServerStateSync?.AttachSource(authority.SyncSource);
+
+                _boundAdmission.LockMatch();
+                _boundAdmission.LastRequestIdProvider = actorId => _session.ServerCommands?.GetLastRequestId(actorId) ?? 0;
+                _disconnectController = new ServerDisconnectController(
+                    setup.MatchId,
+                    setup.Roster,
+                    authority.Data,
+                    authority.ArenaBounds,
+                    authority.Clock,
+                    config.DisconnectDetectionMs,
+                    authority.CreateActorReader,
+                    authority.IsActorAlive,
+                    _session.ServerCommands,
+                    _boundAdmission);
+                authority.SetBotControlledPredicate(_disconnectController.WasBotControlledThisTurn);
+                _session.ServerCommands?.SetHumanControlGate(_disconnectController.IsHumanControlAllowed);
+                authority.Authority.Events.EventReceived += HandleAuthorityEvent;
+
                 UnityEngine.Debug.Log(
                     $"[INT-001] Dedicated server match started (arena='{_arenaId}', format={_boundAdmission.Format}, players={setup.Roster.Count}).");
             }
@@ -249,6 +290,7 @@ namespace ScrappyGoblins.Bootstrap
 
             if (_serverAuthority != null)
             {
+                DetachDisconnectController();
                 _session.ServerCommands?.DetachDispatcher();
                 _session.ServerStateSync?.DetachSource();
             }
@@ -264,11 +306,36 @@ namespace ScrappyGoblins.Bootstrap
             CompositionReleased?.Invoke();
         }
 
+        private void HandleAuthorityEvent(ConfirmedGameplayEvent evt)
+        {
+            if (evt is TurnStartedEvent turn)
+            {
+                _disconnectController?.OnTurnStarted(turn.TeamId);
+            }
+        }
+
+        private void DetachDisconnectController()
+        {
+            if (_serverAuthority?.Authority?.Events != null)
+            {
+                _serverAuthority.Authority.Events.EventReceived -= HandleAuthorityEvent;
+            }
+            _serverAuthority?.SetBotControlledPredicate(null);
+            _session.ServerCommands?.SetHumanControlGate(null);
+            if (_boundAdmission != null)
+            {
+                _boundAdmission.LastRequestIdProvider = null;
+            }
+            _disconnectController?.Dispose();
+            _disconnectController = null;
+        }
+
         private void UnbindAdmission()
         {
             if (_boundAdmission == null) return;
             _boundAdmission.PlayerAdmitted -= HandleServerPlayerAdmitted;
             _boundAdmission.PlayerReleased -= HandleServerPlayerReleased;
+            _boundAdmission.PlayerForfeited -= HandleServerPlayerForfeited;
             _boundAdmission = null;
         }
 
