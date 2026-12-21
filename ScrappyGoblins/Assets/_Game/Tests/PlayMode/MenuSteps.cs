@@ -29,18 +29,20 @@ namespace ScrappyGoblins.Tests.PlayMode
         {
             OfflineSetupScreen setup = OpenOffline();
             Press(setup, format);
-            if (hotseat)
-            {
-                int seats = format == "TwoVsTwoButton" ? 4 : 2;
-                // P1 is picked and a player already; picking it again would switch it.
-                for (int seat = 2; seat <= seats; seat++)
-                {
-                    Button button = Find(setup, "Seat" + seat);
-                    button.onClick.Invoke(); // Picks it.
-                    if (button.GetComponentInChildren<Text>().text.Contains("· AI ·")) button.onClick.Invoke(); // Switches it.
-                }
-            }
+            if (hotseat) MakeHotseat(setup, format == "TwoVsTwoButton" ? 4 : 2);
             Press(setup, "StartButton");
+        }
+
+        /// <summary>Makes P2..P<paramref name="seats"/> players at this screen instead of the AI.</summary>
+        public static void MakeHotseat(OfflineSetupScreen setup, int seats)
+        {
+            // P1 is picked and a player already; picking it again would switch it.
+            for (int seat = 2; seat <= seats; seat++)
+            {
+                Button button = Find(setup, "Seat" + seat);
+                button.onClick.Invoke(); // Picks it.
+                if (button.GetComponentInChildren<Text>().text.Contains("· AI ·")) button.onClick.Invoke(); // Switches it.
+            }
         }
     }
 }
