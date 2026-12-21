@@ -19,9 +19,11 @@ namespace ScrappyGoblins.Online.Networking
         public int SpawnIndex { get; }
         public string UserId { get; }
         public string CharacterId { get; }
+        public EquippedCosmetics Cosmetics { get; }
 
         public SessionAssignment(string matchId, MatchFormat format, int playerId, TeamId team,
-            ulong actorId, ulong controlRevision, int spawnIndex, string userId = null, string characterId = null)
+            ulong actorId, ulong controlRevision, int spawnIndex, string userId = null, string characterId = null,
+            EquippedCosmetics cosmetics = default)
         {
             if (!MatchRoster.IsValidMatchId(matchId)) throw new ArgumentException("Invalid match ID.", nameof(matchId));
             if (!Enum.IsDefined(typeof(MatchFormat), format)) throw new ArgumentOutOfRangeException(nameof(format));
@@ -38,6 +40,7 @@ namespace ScrappyGoblins.Online.Networking
             SpawnIndex = spawnIndex;
             UserId = string.IsNullOrWhiteSpace(userId) ? null : userId;
             CharacterId = string.IsNullOrWhiteSpace(characterId) ? null : characterId;
+            Cosmetics = cosmetics;
         }
 
         public CommandContext ToCommandContext() => new CommandContext(MatchId, PlayerId, ActorId, ControlRevision);
@@ -140,6 +143,20 @@ namespace ScrappyGoblins.Online.Networking
             return result;
         }
 
+        public IReadOnlyDictionary<ulong, EquippedCosmetics> GetCosmeticAssignments()
+        {
+            var result = new Dictionary<ulong, EquippedCosmetics>(AdmittedCount);
+            foreach (SessionAssignment assignment in _seatAssignments)
+            {
+                if (assignment != null && !assignment.Cosmetics.IsEmpty)
+                {
+                    result[assignment.ActorId] = assignment.Cosmetics;
+                }
+            }
+
+            return result;
+        }
+
         public static int SeatCountFor(MatchFormat format)
         {
             switch (format)
@@ -170,7 +187,8 @@ namespace ScrappyGoblins.Online.Networking
             out string reason,
             string userId = null,
             TeamId? preferredTeam = null,
-            string characterId = null)
+            string characterId = null,
+            EquippedCosmetics cosmetics = default)
         {
             assignment = null;
             if (FindSeat(connectionId) >= 0)
@@ -211,7 +229,7 @@ namespace ScrappyGoblins.Online.Networking
 
             _seatRevisions[seat]++;
             assignment = new SessionAssignment(MatchId, Format, seat + 1, TeamForSeat(seat),
-                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId);
+                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId, cosmetics);
             _seatConnections[seat] = connectionId;
             _seatAssignments[seat] = assignment;
             AdmittedCount++;

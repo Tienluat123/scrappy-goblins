@@ -13,6 +13,7 @@ namespace ScrappyGoblins.Online.Networking
     public sealed class ClientStateReplica : IGameStateReader, IGameplayEventSource, IDisposable
     {
         private readonly Dictionary<ulong, ProjectileState> _projectiles = new Dictionary<ulong, ProjectileState>();
+        private readonly Dictionary<ulong, EquippedCosmetics> _actorCosmetics = new Dictionary<ulong, EquippedCosmetics>();
         private readonly HashSet<ulong> _seenEventIds = new HashSet<ulong>();
 
         private bool _disposed;
@@ -44,6 +45,8 @@ namespace ScrappyGoblins.Online.Networking
         public ulong LastServerTick { get; private set; }
         public ClientTerrainReplica Terrain { get; }
         public WaterLevelState WaterLevel => _waterLevel;
+        /// <summary>Equipped cosmetics per actor received in the state baseline (NET-009).</summary>
+        public IReadOnlyDictionary<ulong, EquippedCosmetics> ActorCosmetics => _actorCosmetics;
 
         public event Action StateChanged;
         public event Action<ConfirmedGameplayEvent> EventReceived;
@@ -134,6 +137,16 @@ namespace ScrappyGoblins.Online.Networking
                 message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge, message.Projectiles,
                 message.Terrain, message.Wind, message.Resolution, message.Result, message.Loot,
                 message.Effects, message.OwnAbility, message.WaterLevel);
+
+            _actorCosmetics.Clear();
+            IReadOnlyList<ActorCosmeticsState> cosmetics = message.ActorCosmetics;
+            if (cosmetics != null)
+            {
+                for (int i = 0; i < cosmetics.Count; i++)
+                {
+                    _actorCosmetics[cosmetics[i].ActorId] = cosmetics[i].Cosmetics;
+                }
+            }
 
             HasBaseline = true;
             NotifyStateChanged();

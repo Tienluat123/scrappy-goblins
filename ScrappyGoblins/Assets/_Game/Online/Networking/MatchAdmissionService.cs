@@ -21,12 +21,14 @@ namespace ScrappyGoblins.Online.Networking
             public readonly string UserId;
             public readonly TeamId Team;
             public readonly string CharacterId;
+            public readonly EquippedCosmetics Cosmetics;
 
-            public PendingAdmission(string userId, TeamId team, string characterId)
+            public PendingAdmission(string userId, TeamId team, string characterId, EquippedCosmetics cosmetics)
             {
                 UserId = userId;
                 Team = team;
                 CharacterId = characterId;
+                Cosmetics = cosmetics;
             }
         }
 
@@ -132,11 +134,12 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            _pendingByClientId[clientId] = new PendingAdmission(ticket.UserId, ticket.Team, ticket.CharacterId);
+            _pendingByClientId[clientId] = new PendingAdmission(ticket.UserId, ticket.Team, ticket.CharacterId, ticket.Cosmetics);
             return true;
         }
 
         public IReadOnlyDictionary<ulong, string> GetCharacterAssignments() => _roster.GetCharacterAssignments();
+        public IReadOnlyDictionary<ulong, EquippedCosmetics> GetCosmeticAssignments() => _roster.GetCosmeticAssignments();
         public bool IsActorConnected(ulong actorId) => _roster.IsActorConnected(actorId);
 
         public void Bind(NetworkManager networkManager)
@@ -177,7 +180,7 @@ namespace ScrappyGoblins.Online.Networking
             }
 
             bool admitted = hasPending
-                ? _roster.TryAdmit(clientId, out SessionAssignment assignment, out string reason, pending.UserId, pending.Team, pending.CharacterId)
+                ? _roster.TryAdmit(clientId, out SessionAssignment assignment, out string reason, pending.UserId, pending.Team, pending.CharacterId, pending.Cosmetics)
                 : _roster.TryAdmit(clientId, out assignment, out reason);
 
             if (!admitted)

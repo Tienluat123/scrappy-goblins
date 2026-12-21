@@ -25,10 +25,12 @@ namespace ScrappyGoblins.Bootstrap
         private readonly Transform _projectilesParent;
 
         private readonly Dictionary<ulong, GoblinView> _goblins = new Dictionary<ulong, GoblinView>();
+        private readonly Dictionary<ulong, GoblinCosmetics> _cosmetics = new Dictionary<ulong, GoblinCosmetics>();
         private readonly Dictionary<ulong, MovementState> _movementByActor = new Dictionary<ulong, MovementState>();
         private readonly Dictionary<ulong, ProjectileBody> _projectiles = new Dictionary<ulong, ProjectileBody>();
         private readonly HashSet<ulong> _activeProjectileIds = new HashSet<ulong>();
         private readonly List<ulong> _staleProjectileIds = new List<ulong>();
+        private bool _cosmeticsApplied;
         private bool _disposed;
 
         public IReadOnlyDictionary<ulong, GoblinView> Goblins => _goblins;
@@ -117,10 +119,41 @@ namespace ScrappyGoblins.Bootstrap
                 }
             }
 
-            if (goblinsChanged)
+            bool cosmeticsChanged = SyncCosmetics();
+            if (goblinsChanged || (cosmeticsChanged && _goblins.Count > 0))
             {
-                _clientRoot?.ShowGoblins(_goblins.Values);
+                _clientRoot?.ShowGoblins(_goblins.Values, _cosmetics);
+                _cosmeticsApplied = true;
             }
+        }
+
+        private bool SyncCosmetics()
+        {
+            IReadOnlyDictionary<ulong, EquippedCosmetics> incoming = _replica.ActorCosmetics;
+            bool changed = (!_cosmeticsApplied && incoming.Count > 0) || incoming.Count != _cosmetics.Count;
+            if (!changed)
+            {
+                foreach (KeyValuePair<ulong, EquippedCosmetics> pair in incoming)
+                {
+                    EquippedCosmetics c = pair.Value;
+                    if (!_cosmetics.TryGetValue(pair.Key, out GoblinCosmetics existing)
+                        || existing.SkinId != c.SkinId || existing.HatId != c.HatId || existing.GravestoneId != c.GravestoneId)
+                    {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!changed) return false;
+
+            _cosmetics.Clear();
+            foreach (KeyValuePair<ulong, EquippedCosmetics> pair in incoming)
+            {
+                EquippedCosmetics c = pair.Value;
+                _cosmetics[pair.Key] = c.IsEmpty ? GoblinCosmetics.None : new GoblinCosmetics(c.SkinId, c.HatId, c.GravestoneId);
+            }
+            return true;
         }
 
         private void SyncProjectiles(GameStateSnapshot snapshot)

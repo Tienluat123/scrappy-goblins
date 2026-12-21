@@ -138,7 +138,8 @@ namespace ScrappyGoblins.Bootstrap
                 actorCharacterIds: MatchSessionManager.Instance?.ServerAdmission?.GetCharacterAssignments(),
                 isActorConnected: MatchSessionManager.Instance?.ServerAdmission != null
                     ? (Func<ulong, bool>)MatchSessionManager.Instance.ServerAdmission.IsActorConnected
-                    : null);
+                    : null,
+                actorCosmetics: MatchSessionManager.Instance?.ServerAdmission?.GetCosmeticAssignments());
 
             WireServerMatchResultSubmitter(authority);
             return authority;

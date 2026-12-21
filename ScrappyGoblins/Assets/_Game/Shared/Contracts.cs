@@ -314,4 +314,35 @@ namespace ScrappyGoblins.Shared
         public WaterLevelChangedEvent(string matchId, ulong eventId, ulong matchRevision, WaterLevelState waterLevel)
             : base(matchId, eventId, matchRevision) { WaterLevel = waterLevel; }
     }
+
+    /// <summary>A player's equipped cosmetic item IDs, read authoritatively from their profile (NET-009, §4.7).</summary>
+    public readonly struct EquippedCosmetics
+    {
+        public static readonly EquippedCosmetics None = new EquippedCosmetics(string.Empty, string.Empty, string.Empty);
+
+        public string SkinId { get; }
+        public string HatId { get; }
+        public string GravestoneId { get; }
+        public bool IsEmpty => string.IsNullOrEmpty(SkinId) && string.IsNullOrEmpty(HatId) && string.IsNullOrEmpty(GravestoneId);
+
+        public EquippedCosmetics(string skinId, string hatId, string gravestoneId)
+        {
+            SkinId = string.IsNullOrWhiteSpace(skinId) ? string.Empty : skinId.Trim();
+            HatId = string.IsNullOrWhiteSpace(hatId) ? string.Empty : hatId.Trim();
+            GravestoneId = string.IsNullOrWhiteSpace(gravestoneId) ? string.Empty : gravestoneId.Trim();
+        }
+    }
+
+    /// <summary>Equipped cosmetics bound to one match actor, sent once in the state baseline (NET-009).</summary>
+    public readonly struct ActorCosmeticsState
+    {
+        public ulong ActorId { get; }
+        public EquippedCosmetics Cosmetics { get; }
+
+        public ActorCosmeticsState(ulong actorId, EquippedCosmetics cosmetics)
+        {
+            ActorId = actorId;
+            Cosmetics = cosmetics;
+        }
+    }
 }

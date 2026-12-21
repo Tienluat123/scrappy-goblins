@@ -332,7 +332,8 @@ namespace ScrappyGoblins.Online.Networking
                 snapshot.Loot,
                 snapshot.Effects,
                 hud.OwnAbility,
-                hud.WaterLevel);
+                hud.WaterLevel,
+                _source.ReadActorCosmetics());
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);
             _send(recipient.ClientId, StateSyncCodec.StateBaselineMessageName, payload, StateSyncChannel.ReliableState);
