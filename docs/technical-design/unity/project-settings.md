@@ -132,7 +132,7 @@ Không gọi Enable cho toàn bộ asset hoặc để nhiều controller tự b�
 
 Map UI giữ Navigate, Submit, Cancel, Point, Click, ScrollWheel, MiddleClick, RightClick, TrackedDevicePosition và TrackedDeviceOrientation. Gameplay phải bị chặn khi nhập văn bản hoặc dùng menu, UI/Cancel vẫn hoạt động khi Gameplay tắt. Control Scheme gamepad, touch và XR có sẵn chưa đồng nghĩa với việc gameplay hỗ trợ các thiết bị đó.
 
-**Mapping cần bổ sung theo luật:** G cho Goblin Toss/consent và E cho mở rương/nhặt vũ khí. Hai binding này chưa có trong asset baseline; tên action và quyền ưu tiên với UI còn cần review. Fire vẫn là Button, controller xử lý giữ/thả theo charge lifecycle; không cần đổi interaction thành Hold để suy ra đã có gameplay.
+**Mapping theo luật:** `Toss` (G) cho Goblin Toss và `Interact` (E) cho mở rương/nhặt vũ khí đã có trong asset. Fire vẫn là Button, controller xử lý giữ/thả theo charge lifecycle; không cần đổi interaction thành Hold để suy ra đã có gameplay.
 
 ## Build Profiles
 

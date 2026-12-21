@@ -47,6 +47,11 @@ namespace ScrappyGoblins.Core.Turn
         public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input)
             => Allow(caller, input.MatchId, input.ActorId, input.TurnId);
 
+        public bool MayAct(ulong actorId)
+            => IsRunning && Phase == TurnPhase.ActTogether && _players.TryGetValue(actorId, out PlayerState player)
+                && player.TeamId == ActiveTeam && _status.TryGetValue(actorId, out ActorActionStatus status)
+                && status == ActorActionStatus.Acting && _clock.NowMs < ActionDeadlineMs;
+
         /// <summary>Null before the match starts.</summary>
         public TurnState Read()
         {

@@ -5,7 +5,7 @@ using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Bootstrap.Tutorial
 {
-    public enum TutorialGoal { ReachMarker, HitDummy, DefeatDummy }
+    public enum TutorialGoal { ReachMarker, HitDummy, DefeatDummy, OpenCrate, Craft }
 
     /// <summary>One step of the tutorial. <see cref="Stage"/> is the number saved in <see cref="TutorialProgressData"/>.</summary>
     public sealed class TutorialLesson
@@ -20,9 +20,8 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
     }
 
     /// <summary>
-    /// The order of the tutorial and what each checkpoint stores (UI-006). Stage 3 (pick up, #47) and stage 4
-    /// (craft, #48) have no gameplay yet, so nothing is listed for them and a save that points there goes on to the
-    /// next lesson. Adding them here is enough to play them; the saved numbers do not move.
+    /// The order of the tutorial and what each checkpoint stores (UI-006). A saved stage that is not listed goes on to
+    /// the next lesson, so a lesson can be added without moving the saved numbers.
     /// </summary>
     public static class TutorialLessons
     {
@@ -34,6 +33,10 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
                 "Take the slingshot with {ItemSlot.slingshot} and point with the mouse.\nClick {Use} to charge, click again to fire. Hit the training goblin."),
             new TutorialLesson(2, TutorialGoal.ReachMarker, "DIG",
                 "Take the shovel with {ItemSlot.shovel}, point at the earth wall and hold {Use}.\nDig through to the arrow."),
+            new TutorialLesson(3, TutorialGoal.OpenCrate, "PICK UP",
+                "Walk up to the supply crate and press {Interact} to open it.\nWhat it holds goes into your backpack ({Backpack})."),
+            new TutorialLesson(4, TutorialGoal.Craft, "CRAFT",
+                "Open the crafting book with {Crafting}.\nCraft a Glue Bomb from the Wood and Rubber you found."),
             new TutorialLesson(5, TutorialGoal.DefeatDummy, "FINISH THE TARGET",
                 "Use any item to bring the training goblin down to 0 Health.\nThe bomb on {ItemSlot.scrap-bomb} hits everything close to it."),
         };
