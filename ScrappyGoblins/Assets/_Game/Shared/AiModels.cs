@@ -21,9 +21,8 @@ namespace ScrappyGoblins.Shared
         public float PowerError { get; }
         /// <summary>How much of the wind it allows for when it plans a shot: 0 ignores it, 1 allows for all of it.</summary>
         public float WindCompensation { get; }
-        /// <summary>Most shots it takes in one turn, Energy permitting.</summary>
-        public int ShotsPerTurn { get; }
-        /// <summary>How long it may walk towards an enemy looking for a clear shot; 0 never walks.</summary>
+        /// <summary>How long it may creep looking for a clear shot once in range; the opening advance to the enemy is
+        /// bounded by distance, not by this.</summary>
         public int WalkMs { get; }
         /// <summary>Crafts the best weapon it can afford when its turn opens.</summary>
         public bool Crafts { get; }
@@ -33,9 +32,9 @@ namespace ScrappyGoblins.Shared
         public bool AvoidsFriendlyFire { get; }
 
         public AiProfile(AiDifficulty difficulty, int thinkMs, float aimErrorDegrees, float powerError,
-            float windCompensation, int shotsPerTurn, int walkMs, bool crafts, bool picksBestWeapon, bool avoidsFriendlyFire)
+            float windCompensation, int walkMs, bool crafts, bool picksBestWeapon, bool avoidsFriendlyFire)
         {
-            if (thinkMs < 0 || walkMs < 0 || shotsPerTurn < 1) throw new ArgumentOutOfRangeException(nameof(thinkMs));
+            if (thinkMs < 0 || walkMs < 0) throw new ArgumentOutOfRangeException(nameof(thinkMs));
             if (!(aimErrorDegrees >= 0) || !(powerError >= 0) || !(windCompensation >= 0 && windCompensation <= 1))
                 throw new ArgumentOutOfRangeException(nameof(aimErrorDegrees));
             Difficulty = difficulty;
@@ -43,7 +42,6 @@ namespace ScrappyGoblins.Shared
             AimErrorDegrees = aimErrorDegrees;
             PowerError = powerError;
             WindCompensation = windCompensation;
-            ShotsPerTurn = shotsPerTurn;
             WalkMs = walkMs;
             Crafts = crafts;
             PicksBestWeapon = picksBestWeapon;
@@ -54,11 +52,11 @@ namespace ScrappyGoblins.Shared
     /// <summary>The AI opponents of Offline Practice: level 1/2/3 play Easy/Normal/Hard (scope update on I#53).</summary>
     public static class AiConfig
     {
-        public static AiProfile Easy { get; } = new AiProfile(AiDifficulty.Easy, 1500, 9, 0.12f, 0, 1, 0,
+        public static AiProfile Easy { get; } = new AiProfile(AiDifficulty.Easy, 1500, 9, 0.12f, 0, 1200,
             crafts: false, picksBestWeapon: false, avoidsFriendlyFire: false);
-        public static AiProfile Normal { get; } = new AiProfile(AiDifficulty.Normal, 1000, 3.5f, 0.05f, 0.6f, 1, 2500,
+        public static AiProfile Normal { get; } = new AiProfile(AiDifficulty.Normal, 1000, 3.5f, 0.05f, 0.6f, 2500,
             crafts: true, picksBestWeapon: true, avoidsFriendlyFire: true);
-        public static AiProfile Hard { get; } = new AiProfile(AiDifficulty.Hard, 600, 0.75f, 0.01f, 1, 2, 4000,
+        public static AiProfile Hard { get; } = new AiProfile(AiDifficulty.Hard, 600, 0.75f, 0.01f, 1, 4000,
             crafts: true, picksBestWeapon: true, avoidsFriendlyFire: true);
 
         public static IReadOnlyList<AiProfile> All { get; } = Array.AsReadOnly(new[] { Easy, Normal, Hard });

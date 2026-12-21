@@ -13,21 +13,48 @@ namespace ScrappyGoblins.Gameplay.AI
     /// Call <see cref="Tick"/> once per simulation step, after the authority's.
     /// </summary>
     /// <remarks>
-    /// One turn: wait <see cref="AiProfile.ThinkMs"/>, craft the best affordable weapon, plan a shot with every weapon
-    /// it can aim, walk towards the nearest enemy while no plan hits (stopping at a drop or the water), then charge
-    /// to the planned power and fire, up to <see cref="AiProfile.ShotsPerTurn"/>, and end its part of the turn. It
-    /// uses no skills and never accepts a Goblin Toss (4.2.7).
+    /// One turn: wait <see cref="AiProfile.ThinkMs"/>, craft the best affordable weapon, advance towards the nearest
+    /// enemy until within striking distance (stopping at a drop, the water, or when walking further would eat the
+    /// Energy its cheapest shot needs), plan a shot with every weapon it can
+    /// aim, creep further on what is left of its walking time while no plan from where it stands is worth taking,
+    /// then charge to the planned power and fire, again while it can afford a shot worth taking, and end its part
+    /// of the turn. It uses no skills and never accepts a Goblin Toss (4.2.7).
     /// </remarks>
     public sealed class BotController : IDisposable
     {
         private const float StillSpeed = 0.2f;
         private const long StuckMs = 400;
         private const float LookAhead = 0.6f;
-        private const float DropDepth = 2.5f;
+        /// <summary>Share of the fall that lands at exactly the safe landing speed it is willing to drop.</summary>
+        private const float SafeDropShare = 0.9f;
+        /// <summary>A planned miss this near an enemy is still worth the shot: the aim error may yet connect.</summary>
+        private const float CloseMiss = 1.5f;
+        /// <summary>Stops advancing once it is this near the nearest enemy; tuning knob for playtests.</summary>
+        private const float EngageDistance = 8f;
+        /// <summary>Energy slack, in seconds of walking, kept above the cheapest shot so a walk never eats it.</summary>
+        private const double WalkEnergySlackSeconds = 0.25;
+        /// <summary>How near a waypoint, along the way, counts as reaching it.</summary>
+        private const float Arrive = 0.2f;
+        /// <summary>How far off the route's height, standing, counts as having left it.</summary>
+        private const float OffRoute = 0.75f;
+        /// <summary>Times a turn it plans a new route after being knocked off or held up; then it stops there.</summary>
+        private const int MaxReplans = 3;
+        /// <summary>After a jump it ignores the ground under it this long, until it has left it.</summary>
+        private const long JumpGraceMs = 200;
+        /// <summary>Most landing damage it takes on purpose to get somewhere: a short drop off a ledge.</summary>
+        private const float MaxFallDamage = 10;
+        /// <summary>What a point of its own health is worth in Energy when it weighs routes.</summary>
+        private const float EnergyPerHealth = 2;
         /// <summary>Longest wait for the goblin to stand still, or for its shot to land, before going on anyway.</summary>
         private const long PatienceMs = 4000;
+        /// <summary>
+        /// Time per frame it spends building its map of the level: little while others play, more on its own turn,
+        /// where the think delay covers most of the work.
+        /// </summary>
+        private const double MapIdleMs = 0.75;
+        private const double MapActingMs = 4;
 
-        private enum Step { Idle, Think, Craft, Plan, Walk, Settle, Charge, AfterShot, End }
+        private enum Step { Idle, Think, Craft, Advance, Plan, Walk, Settle, Charge, AfterShot, End }
 
         private readonly IActionRequestSender _actions;
         private readonly IGameStateReader _state;
@@ -35,9 +62,14 @@ namespace ScrappyGoblins.Gameplay.AI
         private readonly ISimulationClock _clock;
         private readonly System.Random _random;
         private readonly ShotPlanner _planner;
+        private readonly BotNavigator _navigator;
+        private readonly List<NavWaypoint> _route = new List<NavWaypoint>();
         private readonly string _matchId;
         private readonly ulong _actorId;
         private readonly int _terrainMask;
+        /// <summary>From the goblin's centre down to the lowest ground it will step off to: feet plus a fall that lands
+        /// without damage (4.6.9.5).</summary>
+        private readonly float _dropDepth;
         private CommandResult _lastResult;
         private uint _request;
         private uint _input;
@@ -50,12 +82,17 @@ namespace ScrappyGoblins.Gameplay.AI
         private long _stillSinceMs;
         private bool _jumped;
         private float _walkAxis;
-        private int _shots;
         private PlannedShot _shot;
         private string _chargeId;
         private long _chargeStartedMs;
         private long _chargeHoldMs;
         private long _lastTickMs;
+        private bool _routed;
+        private int _routeIndex;
+        private Vector2 _routeFrom;
+        private int _replans;
+        private long _jumpSentMs;
+        private ulong _seenTerrain;
 
         public AiProfile Profile { get; }
         public ulong ActorId => _actorId;
@@ -73,6 +110,11 @@ namespace ScrappyGoblins.Gameplay.AI
             _random = random ?? new System.Random();
             _planner = new ShotPlanner(data.Physics, data.Projectiles, arenaBounds);
             _terrainMask = LayerMask.GetMask("Terrain");
+            var size = new Vector2(data.Physics.ColliderSize.X, data.Physics.ColliderSize.Y);
+            _navigator = new BotNavigator(arenaBounds, size, _terrainMask);
+            float gravity = Math.Max(0.01f, Math.Abs(data.Physics.Gravity.Y));
+            float safeFall = data.Physics.SafeLandingSpeed * data.Physics.SafeLandingSpeed / (2 * gravity);
+            _dropDepth = data.Physics.ColliderSize.Y / 2 + safeFall * SafeDropShare;
             _actions.ResultReceived += OnResult;
         }
 
@@ -86,19 +128,22 @@ namespace ScrappyGoblins.Gameplay.AI
             if (!read.IsSuccess || read.Value == null) return;
             GameStateSnapshot state = read.Value;
             TurnState turn = state.Turn;
-            if (state.Match.Status != MatchStatus.Running || turn == null || turn.Phase != TurnPhase.ActTogether
-                || !IsActing(turn))
+            bool acting = state.Match.Status == MatchStatus.Running && turn != null
+                && turn.Phase == TurnPhase.ActTogether && IsActing(turn);
+            if (state.Match.Status == MatchStatus.Running) PrepareMap(state, acting);
+            if (!acting)
             {
-                if (_step == Step.Walk) Move(0, _shot.Facing);
+                if (_step == Step.Walk || _step == Step.Advance) Move(0, FacingFromAxis(_walkAxis));
                 _step = Step.Idle;
                 return;
             }
             if (_turnId != turn.TurnId)
             {
                 _turnId = turn.TurnId;
-                _shots = 0;
                 _jumped = false;
                 _walkStartedMs = 0;
+                _routed = false;
+                _replans = 0;
                 Wait(Step.Think, now);
             }
             if (!TryFind(state, out MovementState self)) return;
@@ -106,11 +151,14 @@ namespace ScrappyGoblins.Gameplay.AI
             switch (_step)
             {
                 case Step.Think:
-                    if (now >= _waitUntilMs) _step = Profile.Crafts ? Step.Craft : Step.Plan;
+                    if (now >= _waitUntilMs) _step = Profile.Crafts ? Step.Craft : Step.Advance;
                     break;
                 case Step.Craft:
                     Craft(state);
-                    Wait(Step.Plan, now);
+                    Wait(Step.Advance, now);
+                    break;
+                case Step.Advance:
+                    Advance(state, self, now);
                     break;
                 case Step.Plan:
                     if (now >= _waitUntilMs) Plan(state, self, now);
@@ -127,7 +175,7 @@ namespace ScrappyGoblins.Gameplay.AI
                     break;
                 case Step.AfterShot:
                     if (now >= _waitUntilMs && (state.Projectiles.Count == 0 && IsStill(self) || now - _waitUntilMs >= PatienceMs))
-                        _step = _shots < Profile.ShotsPerTurn ? Step.Plan : Step.End;
+                        _step = Step.Plan; // It shoots again while it can afford a shot worth taking.
                     break;
                 case Step.End:
                     Send(new EndTurnCommand(_matchId, _actorId, turn.TurnId, NextRequest()));
@@ -155,12 +203,15 @@ namespace ScrappyGoblins.Gameplay.AI
             InventoryState inventory = Inventory(state);
             if (inventory == null) return;
             double energy = Energy(state);
-            double reserve = CheapestShot(inventory);
             RecipeDefinition best = null;
             foreach (RecipeDefinition recipe in _data.Recipes)
             {
                 if (Owns(inventory, recipe.OutputWeaponId) || !HasMaterials(inventory, recipe)) continue;
-                if (!_planner.CanAim(Weapon(recipe.OutputWeaponId))) continue;
+                WeaponDefinition crafted = Weapon(recipe.OutputWeaponId);
+                if (!_planner.CanAim(crafted)) continue;
+                // Crafting must not cost it its own shot: keep enough Energy for the cheapest shot it could make
+                // afterwards, which the crafted weapon itself may be.
+                double reserve = Math.Min(CheapestShot(inventory), crafted.EnergyCost.Value);
                 if (energy - recipe.EnergyCost.Value < reserve) continue;
                 if (best == null || recipe.EnergyCost.Value > best.EnergyCost.Value) best = recipe;
             }
@@ -172,7 +223,11 @@ namespace ScrappyGoblins.Gameplay.AI
             List<ShotTarget> targets = Targets(state);
             if (!targets.Exists(t => t.Enemy)) { _step = Step.End; return; }
             if (!TryBestShot(state, self, targets, out PlannedShot shot)) { _step = Step.End; return; }
-            if (!shot.Hits && Profile.WalkMs > 0 && (_walkStartedMs == 0 || now - _walkStartedMs < Profile.WalkMs))
+            // No shot worth taking from here: close in on the enemy while the turn's walking budget lasts.
+            // A plan the profile turns down (its blast would hurt the own team) counts as not worth taking too.
+            bool turnedDown = Profile.AvoidsFriendlyFire && shot.Score <= 0;
+            if ((!shot.Hits || turnedDown) && Profile.WalkMs > 0
+                && (_walkStartedMs == 0 || now - _walkStartedMs < Profile.WalkMs))
             {
                 if (_walkStartedMs == 0) _walkStartedMs = now;
                 _walkAxis = Nearest(targets, self).x < self.Position.X ? -1 : 1;
@@ -181,6 +236,10 @@ namespace ScrappyGoblins.Gameplay.AI
                 _step = Step.Walk;
                 return;
             }
+            // Out of walking budget. Still take a close miss - the aim error may connect - but never a shot its
+            // profile turns down, and never lob at a target it would miss by a wide margin; ending sooner
+            // keeps the turn from stalling on a shot that cannot land.
+            if (turnedDown || shot.Miss > CloseMiss) { _step = Step.End; return; }
             _shot = shot;
             Move(0, shot.Facing);
             Settle(now);
@@ -193,7 +252,8 @@ namespace ScrappyGoblins.Gameplay.AI
         }
 
         /// <summary>
-        /// The best shot it can afford with the weapons it is willing to use, aimed with the wind it allows for.
+        /// The best shot it can afford with the weapons it is willing to use, aimed with the wind it allows for -
+        /// even one its profile may turn down, so the caller can decide to walk instead of firing it.
         /// Easy shoots a random Basic weapon; the others compare everything they can aim.
         /// </summary>
         private bool TryBestShot(GameStateSnapshot state, MovementState self, List<ShotTarget> targets, out PlannedShot best)
@@ -226,40 +286,175 @@ namespace ScrappyGoblins.Gameplay.AI
                 if (!found || shot.BetterThan(best)) best = shot;
                 found = true;
             }
-            // Never knowingly hurt the own team more than the enemy: an Easy bot may, it does not check.
-            return found && (!Profile.AvoidsFriendlyFire || best.Score >= 0);
+            // Never knowingly hurt the own team more than the enemy - the caller walks away from those instead,
+            // and an Easy bot may still take them, it does not check.
+            return found;
         }
 
-        /// <summary>Walks towards the enemy, re-planning each step; stops at a drop, the water, a wall or the time limit.</summary>
-        private void Walk(GameStateSnapshot state, MovementState self, long now)
+        /// <summary>
+        /// Advances towards the nearest enemy at the start of the turn along the route <see cref="BotNavigator"/>
+        /// finds - walking, dropping and jumping through the level - until it stands within striking distance, runs
+        /// down to the Energy its cheapest shot needs, or cannot go on; then plans its shot. Energy bounds the advance,
+        /// not the clock, so it crosses the arena over a turn or two instead of inching.
+        /// </summary>
+        private void Advance(GameStateSnapshot state, MovementState self, long now)
         {
-            var at = new Vector2(self.Position.X, self.Position.Y);
-            bool timeUp = now - _walkStartedMs >= Profile.WalkMs;
-            bool unsafeAhead = !SafeGroundAhead(state, at, _walkAxis);
-            bool stuck = false;
-            if (Math.Abs(self.Velocity.X) < StillSpeed && self.IsGrounded)
+            if (!_routed)
             {
-                if (_stillSinceMs == 0) _stillSinceMs = now;
-                else if (now - _stillSinceMs >= StuckMs)
+                if (!_navigator.IsReady) return; // Still mapping the level; the think delay usually covers it.
+                _routed = true;
+                if (!Route(state, self)) { StopAdvance(); return; }
+            }
+            if (_routeIndex >= _route.Count || OutOfWalkEnergy(state)) { StopAdvance(); return; }
+            Vector2 feet = Feet(self);
+            NavWaypoint next = _route[_routeIndex];
+            bool grounded = self.IsGrounded && now - _jumpSentMs >= JumpGraceMs;
+            if (grounded)
+            {
+                if (Reached(feet, next))
                 {
-                    if (!_jumped)
-                    {
-                        _jumped = true;
-                        _stillSinceMs = 0;
-                        Send(new JumpCommand(_matchId, _actorId, _turnId.Value, NextRequest()));
-                    }
-                    else stuck = true;
+                    _routeFrom = next.Feet;
+                    _stillSinceMs = 0;
+                    if (++_routeIndex >= _route.Count) { StopAdvance(); return; }
+                    next = _route[_routeIndex];
+                }
+                else if (Math.Min(Math.Abs(feet.y - _routeFrom.y), Math.Abs(feet.y - next.Feet.y)) > OffRoute
+                    || Held(self, now))
+                {
+                    if (!_navigator.IsReady) { Move(0, FacingFromAxis(_walkAxis)); return; } // Terrain changed: remapping.
+                    if (++_replans > MaxReplans || !Route(state, self)) { StopAdvance(); return; }
+                    if (_route.Count == 0) { StopAdvance(); return; }
+                    next = _route[0];
+                }
+                if (next.Link == NavLink.Jump && Math.Abs(feet.x - _routeFrom.x) <= Arrive * 1.5f)
+                {
+                    if (!CanAffordJump(state)) { StopAdvance(); return; }
+                    CommandResult jumped = Send(new JumpCommand(_matchId, _actorId, _turnId.Value, NextRequest()));
+                    if (jumped != null && jumped.Status != ActionStatus.Accepted) { StopAdvance(); return; }
+                    _jumpSentMs = now;
                 }
             }
-            else _stillSinceMs = 0;
+            // Steers in the air on a jump: air control carries it onto a ledge. Off a drop it lets go once airborne and
+            // falls nearly straight, so it lands just past the edge instead of overshooting a narrow ledge below.
+            float dx = next.Feet.x - feet.x;
+            float axis = Math.Abs(dx) <= 0.1f || next.Link == NavLink.Drop && !self.IsGrounded ? 0 : Math.Sign(dx);
+            if (axis != 0) _walkAxis = axis;
+            Move(axis, FacingFromAxis(_walkAxis));
+        }
 
-            if (timeUp || unsafeAhead || stuck)
+        /// <summary>
+        /// Keeps its map of the level current, a slice per frame. A carve bumps the terrain revision before the
+        /// colliders catch up, so it starts on a revision only once it has held for a frame.
+        /// </summary>
+        private void PrepareMap(GameStateSnapshot state, bool acting)
+        {
+            ulong revision = 0;
+            if (state.Terrain != null)
+                foreach (TerrainState terrain in state.Terrain) revision += terrain.Revision;
+            if (revision != _seenTerrain) { _seenTerrain = revision; return; }
+            if (TryMover(state, out NavMover mover)) _navigator.Prepare(mover, revision, acting ? MapActingMs : MapIdleMs);
+        }
+
+        /// <summary>Plans the route from where it stands to the nearest enemy; false when there is none to take.</summary>
+        private bool Route(GameStateSnapshot state, MovementState self)
+        {
+            _route.Clear();
+            _routeIndex = 0;
+            _stillSinceMs = 0;
+            List<ShotTarget> targets = Targets(state);
+            if (!targets.Exists(t => t.Enemy)) return false;
+            _routeFrom = Feet(self);
+            float water = state.WaterLevel.IsActive ? state.WaterLevel.CurrentLevelY : float.NegativeInfinity;
+            bool planned = _navigator.TryPlan(_routeFrom, Nearest(targets, self), EngageDistance, water, _route);
+            ShowRoute(state, planned);
+            return planned;
+        }
+
+        /// <summary>Editor only: logs the route and draws it in the Scene view (Game view with Gizmos on) for a while.</summary>
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        private void ShowRoute(GameStateSnapshot state, bool planned)
+        {
+            string hero = "?";
+            foreach (CharacterState character in state.Characters)
+                if (character.ActorId == _actorId) hero = character.CharacterId;
+            var links = new System.Text.StringBuilder();
+            Vector2 at = _routeFrom;
+            foreach (NavWaypoint waypoint in _route)
             {
-                Move(0, _walkAxis < 0 ? Facing.Left : Facing.Right);
-                _walkStartedMs = now - Profile.WalkMs; // No more walking this turn.
-                _step = Step.Plan;
-                return;
+                Color color = waypoint.Link == NavLink.Jump ? Color.red : waypoint.Link == NavLink.Drop ? Color.blue : Color.green;
+                Debug.DrawLine(at, waypoint.Feet, color, 10f);
+                if (waypoint.Link != NavLink.Walk) links.Append($" {waypoint.Link}@({at.x:0.0},{at.y:0.0})");
+                at = waypoint.Feet;
             }
+            Debug.Log($"[Bot {_actorId} {hero}] route {(planned ? "ok" : "NO START")} from ({_routeFrom.x:0.0},{_routeFrom.y:0.0}) "
+                + $"to ({at.x:0.0},{at.y:0.0}), {_route.Count} steps:{links}");
+        }
+
+        /// <summary>Standing at the waypoint, or past it on the way there from the one before.</summary>
+        private bool Reached(Vector2 feet, NavWaypoint next)
+        {
+            if (Math.Abs(feet.y - next.Feet.y) > OffRoute) return false;
+            float direction = Math.Sign(next.Feet.x - _routeFrom.x);
+            return direction == 0 ? Math.Abs(feet.x - next.Feet.x) <= Arrive : (next.Feet.x - feet.x) * direction <= Arrive;
+        }
+
+        /// <summary>Standing still for a while although it is trying to move: something the route missed holds it.</summary>
+        private bool Held(MovementState self, long now)
+        {
+            if (Math.Abs(self.Velocity.X) >= StillSpeed) { _stillSinceMs = 0; return false; }
+            if (_stillSinceMs == 0) { _stillSinceMs = now; return false; }
+            return now - _stillSinceMs >= StuckMs;
+        }
+
+        private void StopAdvance()
+        {
+            Move(0, FacingFromAxis(_walkAxis));
+            _step = Step.Plan;
+        }
+
+        private Vector2 Feet(MovementState self)
+            => new Vector2(self.Position.X, self.Position.Y - _data.Physics.ColliderSize.Y / 2);
+
+        /// <summary>Its goblin's walk and jump, as the authority moves it.</summary>
+        private bool TryMover(GameStateSnapshot state, out NavMover mover)
+        {
+            mover = default;
+            foreach (CharacterState character in state.Characters)
+            {
+                if (character.ActorId != _actorId) continue;
+                MovementConfig movement;
+                try { movement = _data.GetCharacter(character.CharacterId).Movement; }
+                catch (KeyNotFoundException) { return false; }
+                float gravity = Math.Abs(_data.Physics.Gravity.Y);
+                if (gravity <= 0) return false;
+                PhysicsConfig physics = _data.Physics;
+                float perSpeed = physics.FallDamagePerSpeedUnit;
+                float maxLanding = physics.SafeLandingSpeed + (perSpeed > 0 ? MaxFallDamage / perSpeed : 0);
+                mover = new NavMover(movement.Speed, movement.JumpImpulse / movement.Mass, gravity,
+                    physics.SafeLandingSpeed, maxLanding, perSpeed * EnergyPerHealth,
+                    (float)_data.Energy.MovementCostPerSecond.Value, (float)_data.Energy.JumpCost.Value,
+                    physics.AirControlAcceleration);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether walking on would eat into the Energy its cheapest shot needs; keeps a short step of slack because
+        /// the authority charges every step it walks before the bot sees the new total.
+        /// </summary>
+        private bool OutOfWalkEnergy(GameStateSnapshot state)
+        {
+            InventoryState inventory = Inventory(state);
+            if (inventory == null) return true;
+            double slack = _data.Energy.MovementCostPerSecond.Value * WalkEnergySlackSeconds;
+            return Energy(state) - CheapestShot(inventory) < slack;
+        }
+
+        /// <summary>Creeps towards the enemy looking for a shot it can take; shares the turn's walking budget.</summary>
+        private void Walk(GameStateSnapshot state, MovementState self, long now)
+        {
+            if (WalkBlocked(state, self, now)) { _step = Step.Plan; return; }
             List<ShotTarget> targets = Targets(state);
             if (self.IsGrounded && TryBestShot(state, self, targets, out PlannedShot shot) && shot.Hits)
             {
@@ -268,14 +463,59 @@ namespace ScrappyGoblins.Gameplay.AI
                 Settle(now);
                 return;
             }
-            Move(_walkAxis, _walkAxis < 0 ? Facing.Left : Facing.Right);
+            Move(_walkAxis, FacingFromAxis(_walkAxis));
         }
 
-        /// <summary>Ground within a short drop just ahead, above the water if the level has it.</summary>
+        /// <summary>
+        /// True when the shot-seeking creep must stop: out of the turn's walking budget, down to the
+        /// Energy its cheapest shot needs, an unsafe drop or the water just ahead, or wedged (it tries one jump per
+        /// obstacle first, Energy permitting). Leaves the bot standing and spends what is left of the budget.
+        /// </summary>
+        private bool WalkBlocked(GameStateSnapshot state, MovementState self, long now)
+        {
+            bool blocked = now - _walkStartedMs >= Profile.WalkMs || OutOfWalkEnergy(state)
+                // Judged from the ground only: mid-jump the ground below is still far off.
+                || self.IsGrounded && !SafeGroundAhead(state, new Vector2(self.Position.X, self.Position.Y), _walkAxis);
+            bool stuck = false;
+            if (Math.Abs(self.Velocity.X) < StillSpeed && self.IsGrounded)
+            {
+                if (_stillSinceMs == 0) _stillSinceMs = now;
+                else if (now - _stillSinceMs >= StuckMs)
+                {
+                    if (!_jumped && CanAffordJump(state))
+                    {
+                        _jumped = true;
+                        _stillSinceMs = 0;
+                        Send(new JumpCommand(_matchId, _actorId, _turnId.Value, NextRequest()));
+                    }
+                    else stuck = true;
+                }
+            }
+            else
+            {
+                _stillSinceMs = 0;
+                // Walking on the ground again: it got past the last obstacle, so the next one earns a jump too.
+                if (self.IsGrounded) _jumped = false;
+            }
+            if (!blocked && !stuck) return false;
+            Move(0, FacingFromAxis(_walkAxis));
+            _walkStartedMs = now - Profile.WalkMs; // No more walking this turn.
+            return true;
+        }
+
+        private bool CanAffordJump(GameStateSnapshot state)
+        {
+            InventoryState inventory = Inventory(state);
+            return inventory != null && Energy(state) - CheapestShot(inventory) >= _data.Energy.JumpCost.Value;
+        }
+
+        private static Facing FacingFromAxis(float axis) => axis < 0 ? Facing.Left : Facing.Right;
+
+        /// <summary>Ground just ahead that it can drop onto without fall damage, above the water if the level has it.</summary>
         private bool SafeGroundAhead(GameStateSnapshot state, Vector2 at, float axis)
         {
             Vector2 probe = at + new Vector2(axis * LookAhead, 0);
-            RaycastHit2D ground = Physics2D.Raycast(probe, Vector2.down, DropDepth, _terrainMask);
+            RaycastHit2D ground = Physics2D.Raycast(probe, Vector2.down, _dropDepth, _terrainMask);
             if (ground.collider == null) return false;
             return !state.WaterLevel.IsActive || ground.point.y > state.WaterLevel.CurrentLevelY;
         }
@@ -286,7 +526,6 @@ namespace ScrappyGoblins.Gameplay.AI
             float aim = Clamp(_shot.AimDegrees + Spread(Profile.AimErrorDegrees), weapon.AimRangeDegrees);
             uint turnId = _turnId.Value;
             Send(new SelectWeaponCommand(_matchId, _actorId, turnId, NextRequest(), weapon.WeaponId));
-            _shots++;
             if (weapon.Use == ItemUse.Click)
             {
                 Send(new UseItemCommand(_matchId, _actorId, turnId, NextRequest(), weapon.WeaponId, aim, _shot.Facing));
