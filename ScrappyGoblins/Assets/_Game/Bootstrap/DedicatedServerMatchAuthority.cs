@@ -27,17 +27,54 @@ namespace ScrappyGoblins.Bootstrap
     /// exposing <see cref="AuthorityServices"/> for <see cref="MatchComposition.CreateDedicatedServer"/>
     /// and <see cref="AuthorityStateSyncSource"/> for NET-005 state synchronization.
     /// </summary>
+    /// <summary>Immutable match snapshot captured at the end of a Resolve phase (NET-008).</summary>
+    public sealed class ResolveMatchSnapshot
+    {
+        public uint TurnId { get; }
+        public int RoundNumber { get; }
+        public TeamId EndedTeamId { get; }
+        public ulong MatchRevision { get; }
+        public long CapturedAtMs { get; }
+        public GameStateSnapshot Snapshot { get; }
+
+        public ResolveMatchSnapshot(uint turnId, int roundNumber, TeamId endedTeamId, ulong matchRevision,
+            long capturedAtMs, GameStateSnapshot snapshot)
+        {
+            TurnId = turnId;
+            RoundNumber = roundNumber;
+            EndedTeamId = endedTeamId;
+            MatchRevision = matchRevision;
+            CapturedAtMs = capturedAtMs;
+            Snapshot = snapshot;
+        }
+    }
+
     public sealed class DedicatedServerMatchAuthority : IDisposable
     {
         private readonly MatchSetup _setup;
+        private readonly FirstPlayableGameData _data;
+        private readonly Rect _arenaBounds;
+        private readonly ISimulationClock _clock;
+        private readonly GameplayContext _gameplay;
+        private readonly EnergyService _energy;
+        private readonly MovementService _movement;
+        private readonly InventoryService _inventory;
+        private readonly WeaponService _weapons;
+        private readonly ProjectileService _projectiles;
+        private readonly AbilityService _abilities;
+        private readonly IWaterLevelSource _waterLevelSource;
+        private readonly GameStateReader _reader;
         private readonly TerrainColliderBuilder _colliders;
         private readonly LootService _loot;
         private readonly EffectService _effects;
         private readonly List<GameObject> _spawnedGoblins = new List<GameObject>();
+        private readonly List<ResolveMatchSnapshot> _resolveSnapshots = new List<ResolveMatchSnapshot>();
         private readonly CharacterService _characters;
         private readonly Dictionary<ulong, int> _aliveTurns = new Dictionary<ulong, int>();
         private readonly Dictionary<ulong, int> _humanTurns = new Dictionary<ulong, int>();
         private readonly Func<ulong, bool> _isActorConnected;
+        private Func<ulong, bool> _isBotControlled;
+        private int _currentRoundNumber = 1;
         private bool _disposed;
 
         public AuthorityServices Authority { get; }
@@ -46,7 +83,23 @@ namespace ScrappyGoblins.Bootstrap
         public TerrainService Terrain { get; }
         public WaterLevelService WaterLevel { get; }
         public ActionDispatcher Dispatcher { get; }
+        public MatchSetup Setup => _setup;
+        public FirstPlayableGameData Data => _data;
+        public Rect ArenaBounds => _arenaBounds;
+        public ISimulationClock Clock => _clock;
+        public ResolveMatchSnapshot LatestResolveSnapshot { get; private set; }
+        public IReadOnlyList<ResolveMatchSnapshot> ResolveSnapshots => _resolveSnapshots;
         public event Action<MatchResultSubmission> MatchResultReady;
+        public event Action<ResolveMatchSnapshot> ResolveSnapshotCaptured;
+
+        public void SetBotControlledPredicate(Func<ulong, bool> isBotControlled) => _isBotControlled = isBotControlled;
+
+        public bool IsActorAlive(ulong actorId) => _characters.IsAlive(actorId);
+
+        public GameStateReader CreateActorReader(ulong viewerActorId) =>
+            new GameStateReader(_gameplay, Match, _characters, _energy, _movement, _weapons, _projectiles,
+                viewerActorId: viewerActorId, terrain: Terrain, inventory: _inventory, loot: _loot, effects: _effects,
+                abilities: _abilities, waterLevel: _waterLevelSource ?? WaterLevel);
 
         public DedicatedServerMatchAuthority(
             MatchSetup setup,
@@ -71,19 +124,23 @@ namespace ScrappyGoblins.Bootstrap
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _isActorConnected = isActorConnected;
-            if (data == null) throw new ArgumentNullException(nameof(data));
+            _data = data ?? throw new ArgumentNullException(nameof(data));
+            _arenaBounds = arenaBounds;
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             if (spawnGoblin == null) throw new ArgumentNullException(nameof(spawnGoblin));
             if (projectilePrefab == null) throw new ArgumentNullException(nameof(projectilePrefab));
-            if (clock == null) throw new ArgumentNullException(nameof(clock));
 
             try
             {
                 var turn = new TurnService(setup.MatchId, clock);
                 var gameplay = new GameplayContext(setup.MatchId, turn, clock);
+                _gameplay = gameplay;
                 var characters = new CharacterService(gameplay);
                 _characters = characters;
                 var energy = new EnergyService(gameplay, data.Energy);
+                _energy = energy;
                 var movement = new MovementService(gameplay, characters, energy, data.Physics);
+                _movement = movement;
 
                 Terrain = terrainMask != null ? new TerrainService(gameplay, terrainId, terrainMask, blastScale) : null;
                 if (Terrain != null && colliders != null)
@@ -93,18 +150,22 @@ namespace ScrappyGoblins.Bootstrap
                 }
 
                 var inventory = new InventoryService(gameplay, data.Weapons);
+                _inventory = inventory;
                 random ??= new System.Random();
                 _loot = new LootService(gameplay, characters, movement, inventory, Terrain, data.Loot, data.Weapons, random);
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain, _loot);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles, Terrain);
+                _projectiles = projectiles;
                 _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles, data.Abilities);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics, _loot)
                     : null;
                 var weapons = new WeaponService(gameplay, characters, inventory, energy, movement, projectiles, data.Physics,
                     data.Weapons, data.Projectiles, dig, combat, _effects);
+                _weapons = weapons;
                 var abilities = new AbilityService(gameplay, characters, energy, movement, combat, data.Abilities, Terrain, _loot, _effects);
+                _abilities = abilities;
 
                 var basicWeapons = new List<string>();
                 foreach (WeaponDefinition weapon in data.Weapons)
@@ -155,9 +216,11 @@ namespace ScrappyGoblins.Bootstrap
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
                 Dispatcher = new ActionDispatcher(gameplay, movement, weapons, Match, _loot, crafting, abilities);
 
+                _waterLevelSource = waterLevelSource ?? WaterLevel;
                 var reader = new GameStateReader(gameplay, Match, characters, energy, movement, weapons, projectiles,
                     viewerActorId: 0, terrain: Terrain, inventory: inventory, loot: _loot, effects: _effects,
-                    abilities: abilities, waterLevel: waterLevelSource ?? WaterLevel);
+                    abilities: abilities, waterLevel: _waterLevelSource);
+                _reader = reader;
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
                 SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
                 Authority.Events.EventReceived += HandleGameplayEvent;
@@ -182,6 +245,17 @@ namespace ScrappyGoblins.Bootstrap
             SyncSource.AdvanceTick();
         }
 
+        /// <summary>Steps every goblin's movement once; for EditMode tests where FixedUpdate does not run.</summary>
+        public void StepMotors(float deltaSeconds)
+        {
+            if (_disposed) return;
+            for (int i = 0; i < _spawnedGoblins.Count; i++)
+            {
+                GameObject go = _spawnedGoblins[i];
+                if (go != null && go.TryGetComponent(out GoblinMotor motor)) _movement.Step(motor, deltaSeconds);
+            }
+        }
+
         public void Dispose()
         {
             if (_disposed) return;
@@ -201,15 +275,29 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (evt is TurnStartedEvent turn)
             {
+                _currentRoundNumber = turn.RoundNumber;
                 foreach (PlayerState player in _setup.Roster)
                 {
                     if (player.TeamId != turn.TeamId) continue;
                     if (_characters.Read(player.ActorId).Status != CharacterStatus.Alive) continue;
                     _aliveTurns[player.ActorId] = _aliveTurns.TryGetValue(player.ActorId, out int alive) ? alive + 1 : 1;
-                    if (_isActorConnected == null || _isActorConnected(player.ActorId))
+                    bool botActive = _isBotControlled != null && _isBotControlled(player.ActorId);
+                    if (!botActive && (_isActorConnected == null || _isActorConnected(player.ActorId)))
                     {
                         _humanTurns[player.ActorId] = _humanTurns.TryGetValue(player.ActorId, out int human) ? human + 1 : 1;
                     }
+                }
+            }
+            else if (evt is TurnEndedEvent turnEnded)
+            {
+                OperationResult<GameStateSnapshot> read = _reader.Read();
+                if (read.IsSuccess && read.Value != null)
+                {
+                    var captured = new ResolveMatchSnapshot(turnEnded.TurnId, _currentRoundNumber, turnEnded.TeamId,
+                        turnEnded.MatchRevision, _clock.NowMs, read.Value);
+                    LatestResolveSnapshot = captured;
+                    _resolveSnapshots.Add(captured);
+                    ResolveSnapshotCaptured?.Invoke(captured);
                 }
             }
             else if (evt is MatchEndedEvent ended)

@@ -12,7 +12,7 @@ namespace ScrappyGoblins.Online.Networking
     public static class SessionAssignmentCodec
     {
         public const string MessageName = "SG.SessionAssignment";
-        public const byte WireVersion = 1;
+        public const byte WireVersion = 2;
 
         public static byte[] Encode(SessionAssignment assignment)
         {
@@ -28,6 +28,7 @@ namespace ScrappyGoblins.Online.Networking
                 writer.Write(assignment.ActorId);
                 writer.Write(assignment.ControlRevision);
                 writer.Write(assignment.SpawnIndex);
+                writer.Write(assignment.LastRequestId);
                 writer.Flush();
                 return stream.ToArray();
             }
@@ -60,6 +61,7 @@ namespace ScrappyGoblins.Online.Networking
                     ulong actorId = reader.ReadUInt64();
                     ulong controlRevision = reader.ReadUInt64();
                     int spawnIndex = reader.ReadInt32();
+                    uint lastRequestId = reader.ReadUInt32();
 
                     if (reader.BaseStream.Position != payload.Length)
                     {
@@ -68,7 +70,8 @@ namespace ScrappyGoblins.Online.Networking
                     }
 
                     // The constructor enforces the same invariants the server used to build it.
-                    assignment = new SessionAssignment(matchId, format, playerId, team, actorId, controlRevision, spawnIndex);
+                    assignment = new SessionAssignment(matchId, format, playerId, team, actorId, controlRevision, spawnIndex,
+                        lastRequestId: lastRequestId);
                     error = string.Empty;
                     return true;
                 }

@@ -19,9 +19,12 @@ namespace ScrappyGoblins.Online.Networking
         public int SpawnIndex { get; }
         public string UserId { get; }
         public string CharacterId { get; }
+        /// <summary>Highest RequestId seen for this actor so a reconnecting client continues past cached IDs (NET-008).</summary>
+        public uint LastRequestId { get; }
 
         public SessionAssignment(string matchId, MatchFormat format, int playerId, TeamId team,
-            ulong actorId, ulong controlRevision, int spawnIndex, string userId = null, string characterId = null)
+            ulong actorId, ulong controlRevision, int spawnIndex, string userId = null, string characterId = null,
+            uint lastRequestId = 0)
         {
             if (!MatchRoster.IsValidMatchId(matchId)) throw new ArgumentException("Invalid match ID.", nameof(matchId));
             if (!Enum.IsDefined(typeof(MatchFormat), format)) throw new ArgumentOutOfRangeException(nameof(format));
@@ -38,6 +41,7 @@ namespace ScrappyGoblins.Online.Networking
             SpawnIndex = spawnIndex;
             UserId = string.IsNullOrWhiteSpace(userId) ? null : userId;
             CharacterId = string.IsNullOrWhiteSpace(characterId) ? null : characterId;
+            LastRequestId = lastRequestId;
         }
 
         public CommandContext ToCommandContext() => new CommandContext(MatchId, PlayerId, ActorId, ControlRevision);
@@ -60,12 +64,17 @@ namespace ScrappyGoblins.Online.Networking
         private ulong?[] _seatConnections;
         private ulong[] _seatRevisions;
         private SessionAssignment[] _seatAssignments;
+        private SessionAssignment[] _reservedSeats;
+        private readonly HashSet<ulong> _abandonedActors = new HashSet<ulong>();
+        private readonly HashSet<string> _abandonedUsers = new HashSet<string>(StringComparer.Ordinal);
 
         public string MatchId { get; private set; }
         public MatchFormat Format { get; private set; }
         public int SeatCount => _seatConnections.Length;
         public int AdmittedCount { get; private set; }
         public bool IsFull => AdmittedCount == SeatCount;
+        /// <summary>True while a match is active and disconnected seats remain reserved for reconnect (NET-008).</summary>
+        public bool IsMatchLocked { get; private set; }
 
         public MatchRoster(string matchId, MatchFormat format)
         {
@@ -76,6 +85,7 @@ namespace ScrappyGoblins.Online.Networking
             _seatConnections = new ulong?[seats];
             _seatRevisions = new ulong[seats];
             _seatAssignments = new SessionAssignment[seats];
+            _reservedSeats = new SessionAssignment[seats];
         }
 
         /// <summary>Rebinds an empty roster to a newly allocated match ID and format (reusable dev/demo server mode).</summary>
@@ -92,7 +102,90 @@ namespace ScrappyGoblins.Online.Networking
             _seatConnections = new ulong?[seats];
             _seatRevisions = new ulong[seats];
             _seatAssignments = new SessionAssignment[seats];
+            _reservedSeats = new SessionAssignment[seats];
+            _abandonedActors.Clear();
+            _abandonedUsers.Clear();
+            IsMatchLocked = false;
             return true;
+        }
+
+        /// <summary>Snapshots current seats so disconnecting players stay reserved for reconnect (NET-008).</summary>
+        public void LockSeatsForMatch()
+        {
+            for (int i = 0; i < _seatAssignments.Length; i++)
+            {
+                _reservedSeats[i] = _seatAssignments[i];
+            }
+            IsMatchLocked = true;
+        }
+
+        /// <summary>Clears seat reservations and abandon flags once a match finishes or resets (NET-008).</summary>
+        public void UnlockSeats()
+        {
+            Array.Clear(_reservedSeats, 0, _reservedSeats.Length);
+            _abandonedActors.Clear();
+            _abandonedUsers.Clear();
+            IsMatchLocked = false;
+        }
+
+        /// <summary>Marks a seat abandoned so its player cannot rejoin this match (DES-003 §4.1.6).</summary>
+        public bool MarkAbandoned(ulong actorId)
+        {
+            bool found = false;
+            for (int i = 0; i < _reservedSeats.Length; i++)
+            {
+                SessionAssignment seat = _reservedSeats[i] ?? _seatAssignments[i];
+                if (seat == null || seat.ActorId != actorId) continue;
+                _abandonedActors.Add(actorId);
+                if (!string.IsNullOrWhiteSpace(seat.UserId)) _abandonedUsers.Add(seat.UserId);
+                found = true;
+                break;
+            }
+            return found;
+        }
+
+        public bool IsActorAbandoned(ulong actorId) => _abandonedActors.Contains(actorId);
+
+        public bool IsUserAbandoned(string userId) =>
+            !string.IsNullOrWhiteSpace(userId) && _abandonedUsers.Contains(userId);
+
+        /// <summary>True when the locked match has a disconnected, non-abandoned reserved seat this user may reclaim.</summary>
+        public bool CanReclaimSeat(string userId) => FindReclaimableSeat(userId) >= 0;
+
+        /// <summary>Bumps the control revision of a currently connected seat (e.g. returning control from bot to human).</summary>
+        public bool TryBumpControlRevision(ulong actorId, out SessionAssignment updated, uint lastRequestId = 0)
+        {
+            for (int i = 0; i < _seatAssignments.Length; i++)
+            {
+                SessionAssignment current = _seatAssignments[i];
+                if (current == null || current.ActorId != actorId) continue;
+                _seatRevisions[i]++;
+                updated = new SessionAssignment(current.MatchId, current.Format, current.PlayerId, current.Team,
+                    current.ActorId, _seatRevisions[i], current.SpawnIndex, current.UserId, current.CharacterId,
+                    lastRequestId);
+                _seatAssignments[i] = updated;
+                if (IsMatchLocked) _reservedSeats[i] = updated;
+                return true;
+            }
+
+            updated = null;
+            return false;
+        }
+
+        public bool TryGetConnectedClientId(ulong actorId, out ulong connectionId)
+        {
+            for (int i = 0; i < _seatAssignments.Length; i++)
+            {
+                SessionAssignment current = _seatAssignments[i];
+                if (current != null && current.ActorId == actorId && _seatConnections[i].HasValue)
+                {
+                    connectionId = _seatConnections[i].Value;
+                    return true;
+                }
+            }
+
+            connectionId = 0;
+            return false;
         }
 
         public bool HasAdmittedUser(string userId)
@@ -163,19 +256,26 @@ namespace ScrappyGoblins.Online.Networking
             return true;
         }
 
-        /// <summary>Gives the connection the lowest free seat (preferring <paramref name="preferredTeam"/> when specified). Fails if duplicate connection/user or full.</summary>
+        /// <summary>Gives the connection the lowest free seat (or its reserved seat when the match is locked). Fails if duplicate connection/user, abandoned, or full.</summary>
         public bool TryAdmit(
             ulong connectionId,
             out SessionAssignment assignment,
             out string reason,
             string userId = null,
             TeamId? preferredTeam = null,
-            string characterId = null)
+            string characterId = null,
+            uint lastRequestId = 0)
         {
             assignment = null;
             if (FindSeat(connectionId) >= 0)
             {
                 reason = $"Connection {connectionId} already holds a seat.";
+                return false;
+            }
+
+            if (IsUserAbandoned(userId))
+            {
+                reason = "You abandoned this match and cannot rejoin.";
                 return false;
             }
 
@@ -186,6 +286,28 @@ namespace ScrappyGoblins.Online.Networking
             }
 
             int seat = -1;
+            if (IsMatchLocked)
+            {
+                seat = FindReclaimableSeat(userId);
+                if (seat < 0)
+                {
+                    reason = "Match already in progress; no reserved seat for this player.";
+                    return false;
+                }
+
+                SessionAssignment reserved = _reservedSeats[seat];
+                _seatRevisions[seat]++;
+                assignment = new SessionAssignment(reserved.MatchId, reserved.Format, reserved.PlayerId, reserved.Team,
+                    reserved.ActorId, _seatRevisions[seat], reserved.SpawnIndex, reserved.UserId, reserved.CharacterId,
+                    lastRequestId);
+                _seatConnections[seat] = connectionId;
+                _seatAssignments[seat] = assignment;
+                _reservedSeats[seat] = assignment;
+                AdmittedCount++;
+                reason = string.Empty;
+                return true;
+            }
+
             if (preferredTeam.HasValue)
             {
                 for (int i = 0; i < _seatConnections.Length; i++)
@@ -211,12 +333,34 @@ namespace ScrappyGoblins.Online.Networking
 
             _seatRevisions[seat]++;
             assignment = new SessionAssignment(MatchId, Format, seat + 1, TeamForSeat(seat),
-                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId);
+                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId, lastRequestId);
             _seatConnections[seat] = connectionId;
             _seatAssignments[seat] = assignment;
             AdmittedCount++;
             reason = string.Empty;
             return true;
+        }
+
+        private int FindReclaimableSeat(string userId)
+        {
+            if (!IsMatchLocked) return -1;
+            bool hasUser = !string.IsNullOrWhiteSpace(userId);
+            for (int i = 0; i < _reservedSeats.Length; i++)
+            {
+                SessionAssignment reserved = _reservedSeats[i];
+                if (reserved == null || _seatConnections[i].HasValue || _abandonedActors.Contains(reserved.ActorId))
+                    continue;
+                if (hasUser)
+                {
+                    if (string.Equals(reserved.UserId, userId, StringComparison.Ordinal)) return i;
+                }
+                else
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>Frees the connection's seat. The next admission to it gets a higher control revision.</summary>

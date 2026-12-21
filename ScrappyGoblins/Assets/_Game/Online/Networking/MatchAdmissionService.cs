@@ -50,9 +50,32 @@ namespace ScrappyGoblins.Online.Networking
         public int AdmittedCount => _roster.AdmittedCount;
         public int PendingCount => _pendingByClientId.Count;
         public bool HasOpenSeat => _roster.AdmittedCount + _pendingByClientId.Count < _roster.SeatCount;
+        public bool IsMatchLocked => _roster.IsMatchLocked;
         public string RequestedArenaId { get; private set; } = string.Empty;
+        /// <summary>Optional lookup for the highest RequestId recorded per actor, sent on reconnect (NET-008).</summary>
+        public Func<ulong, uint> LastRequestIdProvider { get; set; }
 
         public void SetRequestedArenaId(string arenaId) => RequestedArenaId = arenaId ?? string.Empty;
+        public void LockMatch() => _roster.LockSeatsForMatch();
+        public void UnlockMatch() => _roster.UnlockSeats();
+        public bool MarkSeatAbandoned(ulong actorId) => _roster.MarkAbandoned(actorId);
+
+        /// <summary>
+        /// Bumps the control revision of a connected seat and pushes the updated assignment to that client (NET-008).
+        /// </summary>
+        public bool TryReassignControl(ulong actorId, uint lastRequestId, out SessionAssignment updated)
+        {
+            if (!_roster.TryBumpControlRevision(actorId, out updated, lastRequestId))
+            {
+                return false;
+            }
+
+            if (_networkManager != null && _roster.TryGetConnectedClientId(actorId, out ulong clientId))
+            {
+                SendAssignment(clientId, updated);
+            }
+            return true;
+        }
 
         public event Action<SessionAssignment> PlayerAdmitted;
         public event Action<SessionAssignment> PlayerReleased;
@@ -126,7 +149,21 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            if (!HasOpenSeat)
+            if (_roster.IsUserAbandoned(ticket.UserId))
+            {
+                error = "You abandoned this match and cannot rejoin.";
+                return false;
+            }
+
+            if (_roster.IsMatchLocked)
+            {
+                if (!_roster.CanReclaimSeat(ticket.UserId))
+                {
+                    error = "Match already in progress; no reserved seat for this player.";
+                    return false;
+                }
+            }
+            else if (!HasOpenSeat)
             {
                 error = $"Match full ({_roster.AdmittedCount}/{_roster.SeatCount} seats for {_roster.Format}).";
                 return false;
@@ -188,6 +225,17 @@ namespace ScrappyGoblins.Online.Networking
                 return;
             }
 
+            if (_roster.IsMatchLocked && LastRequestIdProvider != null)
+            {
+                uint lastRequestId = LastRequestIdProvider(assignment.ActorId);
+                if (lastRequestId > 0)
+                {
+                    assignment = new SessionAssignment(assignment.MatchId, assignment.Format, assignment.PlayerId,
+                        assignment.Team, assignment.ActorId, assignment.ControlRevision, assignment.SpawnIndex,
+                        assignment.UserId, assignment.CharacterId, lastRequestId);
+                }
+            }
+
             SendAssignment(clientId, assignment);
             Debug.Log($"{MatchSessionManager.LogPrefix}[ADMIT] clientId={clientId} {assignment} " +
                 $"({_roster.AdmittedCount}/{_roster.SeatCount}).");
@@ -201,6 +249,7 @@ namespace ScrappyGoblins.Online.Networking
             if (_reusableMatch && _roster.AdmittedCount == 0 && _pendingByClientId.Count == 0)
             {
                 RequestedArenaId = string.Empty;
+                _roster.UnlockSeats();
                 _roster.TryReconfigureWhenEmpty(_defaultMatchId, _defaultFormat);
             }
 

@@ -46,6 +46,26 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>Number of results cached for an actor; exposed for diagnostics and tests.</summary>
         public int CachedResultCount(ulong actorId) => _lanes.TryGetValue(actorId, out ActorLane lane) ? lane.Results.Count : 0;
 
+        /// <summary>Highest RequestId recorded for an actor, so reconnecting clients or takeover bots continue monotonically (NET-008).</summary>
+        public uint LastRequestId(ulong actorId) => _lanes.TryGetValue(actorId, out ActorLane lane) ? lane.LastRequestId : 0;
+
+        /// <summary>
+        /// Raises the actor's minimum accepted control revision and clears replaceable input streams, retiring
+        /// every older controller immediately (NET-008).
+        /// </summary>
+        public void AdvanceControlRevision(ulong actorId, ulong revision)
+        {
+            if (!_lanes.TryGetValue(actorId, out ActorLane lane))
+            {
+                lane = new ActorLane(RequestBurst);
+                _lanes.Add(actorId, lane);
+            }
+
+            if (revision > lane.ControlRevision) lane.ControlRevision = revision;
+            lane.Move.Reset();
+            lane.Aim.Reset();
+        }
+
         public OperationResult<CommandResult> Route(CommandContext caller, GameplayCommand command)
         {
             if (command == null) throw new ArgumentNullException(nameof(command));
@@ -107,6 +127,7 @@ namespace ScrappyGoblins.Online.Networking
             }
 
             lane.Results[command.RequestId] = new CachedResult(fingerprint, result);
+            if (command.RequestId > lane.LastRequestId) lane.LastRequestId = command.RequestId;
             return OperationResult<CommandResult>.Success(result);
         }
 
@@ -199,6 +220,7 @@ namespace ScrappyGoblins.Online.Networking
             public readonly InputStream Move = new InputStream();
             public readonly InputStream Aim = new InputStream();
             public ulong ControlRevision;
+            public uint LastRequestId;
             private double _tokens;
             private double _lastRefill = double.NaN;
 

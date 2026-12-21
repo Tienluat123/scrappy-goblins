@@ -9,7 +9,7 @@ namespace ScrappyGoblins.Tests.EditMode
     public class SessionAssignmentCodecTests
     {
         private static SessionAssignment Sample() =>
-            new SessionAssignment("alloc:42", MatchFormat.TwoVsTwo, 3, TeamId.TeamA, 3, 2, 2);
+            new SessionAssignment("alloc:42", MatchFormat.TwoVsTwo, 3, TeamId.TeamA, 3, 2, 2, lastRequestId: 17);
 
         [Test]
         public void Encode_ThenDecode_RoundTripsEveryField()
@@ -26,6 +26,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(original.ActorId, decoded.ActorId);
             Assert.AreEqual(original.ControlRevision, decoded.ControlRevision);
             Assert.AreEqual(original.SpawnIndex, decoded.SpawnIndex);
+            Assert.AreEqual(original.LastRequestId, decoded.LastRequestId);
         }
 
         [Test]

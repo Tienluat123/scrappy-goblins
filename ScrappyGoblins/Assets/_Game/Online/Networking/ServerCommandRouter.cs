@@ -22,6 +22,7 @@ namespace ScrappyGoblins.Online.Networking
         private readonly MatchAdmissionService _admission;
         private NetworkManager _networkManager;
         private CommandGateway _gateway;
+        private Func<ulong, bool> _isHumanAllowed;
 
         public ServerCommandRouter(MatchAdmissionService admission)
         {
@@ -29,6 +30,28 @@ namespace ScrappyGoblins.Online.Networking
         }
 
         public bool HasDispatcher => _gateway != null;
+
+        /// <summary>Highest RequestId recorded by the gateway for an actor (NET-008).</summary>
+        public uint GetLastRequestId(ulong actorId) => _gateway?.LastRequestId(actorId) ?? 0;
+
+        /// <summary>Optional gate that blocks human commands/input while a bot controls or awaits hand-back (NET-008).</summary>
+        public void SetHumanControlGate(Func<ulong, bool> isHumanAllowed) => _isHumanAllowed = isHumanAllowed;
+
+        /// <summary>Routes a server-side bot command through the same CommandGateway rules as a player (NET-008).</summary>
+        public OperationResult<CommandResult> RouteBotCommand(CommandContext botCaller, GameplayCommand command)
+            => _gateway != null
+                ? _gateway.Route(botCaller, command)
+                : OperationResult<CommandResult>.Faulted(new InternalFailure(AuthorityUnavailableCode));
+
+        public bool RouteBotMoveInput(CommandContext botCaller, MoveInput input)
+            => _gateway != null && _gateway.RouteMoveInput(botCaller, input);
+
+        public bool RouteBotChargeAim(CommandContext botCaller, ChargeAimInput input)
+            => _gateway != null && _gateway.RouteChargeAim(botCaller, input);
+
+        public void ReleaseActor(ulong actorId, string reason) => _gateway?.ReleaseActor(actorId, reason);
+
+        public void AdvanceControlRevision(ulong actorId, ulong revision) => _gateway?.AdvanceControlRevision(actorId, revision);
 
         /// <summary>Attaches the authoritative dispatcher for this match; commands before this get a fault reply.</summary>
         public void AttachDispatcher(IActionDispatcher dispatcher)
@@ -90,6 +113,13 @@ namespace ScrappyGoblins.Online.Networking
                 return;
             }
 
+            if (_isHumanAllowed != null && !_isHumanAllowed(caller.ActorId))
+            {
+                SendResult(senderClientId, new CommandResult(command.MatchId, command.ActorId, command.RequestId,
+                    ActionStatus.Rejected, ActionError.ActionNotAllowed, 0));
+                return;
+            }
+
             OperationResult<CommandResult> outcome = _gateway.Route(caller, command);
             if (outcome.IsSuccess)
             {
@@ -111,6 +141,7 @@ namespace ScrappyGoblins.Online.Networking
         {
             if (_gateway == null) return;
             if (!TryReadPayload(senderClientId, reader, "input", out byte[] payload, out CommandContext caller)) return;
+            if (_isHumanAllowed != null && !_isHumanAllowed(caller.ActorId)) return;
 
             // Replaceable samples: a bad or stale one is dropped without a reply, the next sample supersedes it.
             if (!CommandCodec.TryDecodeInput(payload, out MoveInput? move, out ChargeAimInput? aim, out _)) return;
