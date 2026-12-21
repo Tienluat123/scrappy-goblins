@@ -110,6 +110,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         public OperationResult<TurnState> Check(CommandContext caller, GameplayCommand command) => Allow(command.TurnId);
         public OperationResult<TurnState> CheckMove(CommandContext caller, MoveInput input) => Allow(input.TurnId);
         public OperationResult<TurnState> CheckAim(CommandContext caller, ChargeAimInput input) => Allow(input.TurnId);
+        public bool MayAct(ulong actorId) => IsOpen && actorId == _actorId;
 
         private OperationResult<TurnState> Allow(uint turnId)
         {

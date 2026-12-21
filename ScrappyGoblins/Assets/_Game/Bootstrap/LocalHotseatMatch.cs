@@ -321,13 +321,16 @@ namespace ScrappyGoblins.Bootstrap
     /// <summary>
     /// One client root for a shared screen. When a turn starts, or a teammate ends their part of it, the keyboard
     /// moves to <see cref="LocalHotseatMatch.ActiveSeat"/> on the next frame; the root, camera, banner and feedback
-    /// stay, so nothing raised at the change is lost.
+    /// stay, so nothing raised at the change is lost. A Goblin Toss offer hands it to the teammate asked, so their G
+    /// can accept. After the throw they keep it to steer in the air; an offer that ends without a throw hands it back
+    /// to the thrower while they still act.
     /// </summary>
     public sealed class HotseatClient : IDisposable
     {
         private readonly LocalHotseatMatch _match;
         private readonly bool _fixedSeat;
         private bool _swap;
+        private ulong? _handTo;
         private bool _disposed;
         public ClientPresentationRoot Root { get; private set; }
         public LocalSeat Controlled { get; private set; }
@@ -353,7 +356,13 @@ namespace ScrappyGoblins.Bootstrap
 
         private void OnEvent(ConfirmedGameplayEvent value)
         {
-            if (value is TurnStartedEvent or ActorActionChangedEvent && value.MatchId == _match.MatchId) _swap = true;
+            if (value.MatchId != _match.MatchId) return;
+            if (value is TurnStartedEvent or ActorActionChangedEvent) _swap = true;
+            if (value is GoblinTossEvent toss && toss.Stage != GoblinTossStage.Thrown)
+            {
+                _handTo = toss.Stage == GoblinTossStage.Offered ? toss.TargetId : toss.ThrowerId;
+                _swap = true;
+            }
         }
 
         /// <summary>Call once per frame; the swap waits for the frame after the commit that raised the change.</summary>
@@ -361,10 +370,21 @@ namespace ScrappyGoblins.Bootstrap
         {
             if (_disposed || _fixedSeat || !_swap) return;
             _swap = false;
-            LocalSeat seat = _match.ActiveSeat(Controlled);
+            LocalSeat seat = HandedSeat() ?? _match.ActiveSeat(Controlled);
             if (seat == Controlled || Root == null) return;
             Controlled = seat;
             Root.SwitchSeat(seat.Composition, _match.Data, seat.Identity, seat.Player.PlayerId);
+        }
+
+        /// <summary>The seat a Goblin Toss handed the keyboard to, while it may still act.</summary>
+        private LocalSeat HandedSeat()
+        {
+            ulong? actorId = _handTo;
+            _handTo = null;
+            if (!actorId.HasValue || !_match.Turn.MayAct(actorId.Value)) return null;
+            foreach (LocalSeat seat in _match.Seats)
+                if (seat.Player.ActorId == actorId.Value) return seat;
+            return null;
         }
 
         public void Dispose()

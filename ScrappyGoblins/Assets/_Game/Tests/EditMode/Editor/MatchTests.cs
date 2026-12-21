@@ -138,6 +138,22 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void TwoVsTwoTeammatesStandingTogetherCanGoblinToss()
+        {
+            Build(MatchFormat.TwoVsTwo);
+            Start();
+            ulong[] team = Team(_turn.ActiveTeam);
+            Rigidbody2D thrower = _goblins.Single(g => g.ActorId == team[0]).GetComponent<Rigidbody2D>();
+            _goblins.Single(g => g.ActorId == team[1]).GetComponent<Rigidbody2D>().position = thrower.position + new Vector2(0.85f, 0);
+            Steps(10);
+
+            CommandResult offered = Dispatch(team[0], new GoblinTossCommand(MatchId, team[0], 1, ++_request));
+            Assert.AreEqual(ActionStatus.Accepted, offered.Status, offered.Error?.ToString());
+            Assert.AreEqual(ActionStatus.Accepted, Dispatch(team[1], new GoblinTossCommand(MatchId, team[1], 1, ++_request)).Status);
+            Assert.AreEqual(GoblinTossStage.Thrown, _events.Events.OfType<GoblinTossEvent>().Last().Stage);
+        }
+
+        [Test]
         public void EliminatedTeammateIsNotWaitedFor()
         {
             Build(MatchFormat.TwoVsTwo);

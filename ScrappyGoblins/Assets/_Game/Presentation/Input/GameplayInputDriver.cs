@@ -43,7 +43,7 @@ namespace ScrappyGoblins.Presentation.Input
             _actions = Instantiate(_actionsAsset);
             if (!string.IsNullOrEmpty(bindingOverridesJson)) ApplyBindingOverrides(bindingOverridesJson);
             _map = _actions.FindActionMap("Gameplay", true);
-            foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "ItemSlot", "EndTurn", "Interact", "Pause",
+            foreach (string name in new[] { "Move", "Jump", "Use", "Cancel", "AimLock", "ItemSlot", "EndTurn", "Interact", "Toss", "Pause",
                 "Backpack", "Crafting", "Ability", "CameraPan", "CameraZoom", "CameraReset", "CameraOverview",
                 "PointerPosition", "PointerDelta" }) _map.FindAction(name, true);
             _map.Enable();
@@ -130,6 +130,7 @@ namespace ScrappyGoblins.Presentation.Input
                     }
                     if (Pressed("EndTurn")) Controller.EndTurn();
                     if (Pressed("Interact")) Controller.Interact();
+                    if (Pressed("Toss")) Controller.Toss();
                     if (Pressed("Ability")) Controller.UseAbility();
                 }
                 // Like Pause, these open and close windows, so they also work outside the turn and over a focused button.
