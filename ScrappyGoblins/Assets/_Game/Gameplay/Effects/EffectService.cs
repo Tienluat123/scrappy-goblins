@@ -32,6 +32,9 @@ namespace ScrappyGoblins.Gameplay.Effects
     /// It leaves a Decoy where the goblin stood, a box on the Hazard layer that goblins pass through and that shots,
     /// blasts and turrets treat as a target. Both go at the end of the next enemy team turn's Act, when their owner
     /// is eliminated, and the Decoy when its Health runs out.</item>
+    /// <item>A boss (4.5.7, 4.5.8) is a solid box like a wall, summoned and dismissed by the Environment and owned by
+    /// the level. Only a goblin's hit takes its Health, never the level's own strikes; at 0 it goes, once, and
+    /// <see cref="Defeated"/> is raised so its reward drops.</item>
     /// </list>
     /// A ready mine does not hold Resolve: it explodes in one step, and Resolve waits for what the explosion moves.
     /// </summary>
@@ -56,6 +59,7 @@ namespace ScrappyGoblins.Gameplay.Effects
         private readonly ProjectileService _projectiles;
         private readonly CombatService _combat;
         private readonly AbilityConfig _abilities;
+        private readonly EnvironmentConfig _environment;
         private readonly Dictionary<string, ProjectileDefinition> _definitions = new Dictionary<string, ProjectileDefinition>(StringComparer.Ordinal);
         private readonly SortedDictionary<ulong, Effect> _effects = new SortedDictionary<ulong, Effect>();
         private readonly Dictionary<ulong, float> _slowed = new Dictionary<ulong, float>();
@@ -75,11 +79,19 @@ namespace ScrappyGoblins.Gameplay.Effects
         private uint _turnId;
         private ulong _lastEffectId;
 
+        /// <summary>
+        /// A boss's Health ran out under a goblin's hit, inside that hit's operation; it is already gone. Gives its kind
+        /// and where its box was centred.
+        /// </summary>
+        public event Action<AuthorityContext, EffectKind, Vector2Data> Defeated;
+
         /// <param name="projectileDefinitions">The match's projectiles: mines and zones follow their profiles.</param>
         /// <param name="abilities">The skills' numbers walls and turrets follow; null where no skill builds any.</param>
+        /// <param name="environment">The level's numbers bosses' boxes follow; null where no boss appears.</param>
         public EffectService(GameplayContext context, CharacterService characters, EnergyService energy,
             MovementService movement, ProjectileService projectiles, CombatService combat,
-            IEnumerable<ProjectileDefinition> projectileDefinitions, AbilityConfig abilities = null)
+            IEnumerable<ProjectileDefinition> projectileDefinitions, AbilityConfig abilities = null,
+            EnvironmentConfig environment = null)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -88,6 +100,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _abilities = abilities;
+            _environment = environment;
             foreach (ProjectileDefinition definition in projectileDefinitions ?? throw new ArgumentNullException(nameof(projectileDefinitions)))
                 _definitions[definition.ProjectileDefinitionId] = definition;
             _goblinFilter = new ContactFilter2D { useTriggers = false };
@@ -142,6 +155,14 @@ namespace ScrappyGoblins.Gameplay.Effects
                     if (_abilities != null && state.DefinitionId == skill)
                         Add(state.Kind, skill, null, state.OwnerActorId, position, state.ExpiresAfterTurnId, true,
                             Math.Min(state.Health, _abilities.Vanish.DecoyHealth), state.EffectId);
+                    continue;
+                }
+                if (EffectState.IsBoss(state.Kind))
+                {
+                    BossProfile boss = _environment?.BossOf(state.Kind);
+                    if (boss != null)
+                        Add(state.Kind, state.DefinitionId, null, 0, position, uint.MaxValue, true,
+                            Math.Min(state.Health, Math.Max(boss.Health1v1, boss.Health2v2)), state.EffectId);
                     continue;
                 }
                 if (EffectState.HasHealth(state.Kind))
@@ -297,6 +318,39 @@ namespace ScrappyGoblins.Gameplay.Effects
                 true, _abilities.Vanish.DecoyHealth);
         }
 
+        /// <summary>
+        /// Trusted, by the Environment: a boss appears with its box centred at <paramref name="center"/>. It lasts until
+        /// it is defeated or dismissed.
+        /// </summary>
+        public EffectState Summon(EffectKind kind, Vector2 center, int health)
+        {
+            if (!EffectState.IsBoss(kind) || _environment == null) throw new ArgumentOutOfRangeException(nameof(kind));
+            if (health <= 0) throw new ArgumentOutOfRangeException(nameof(health));
+            string id = kind == EffectKind.SmallBoss ? "small-boss" : "large-boss";
+            return Add(kind, id, null, 0, center, uint.MaxValue, true, health).State();
+        }
+
+        /// <summary>Trusted, by the Environment: the boss goes without a reward (it blew itself up). False if it is gone.</summary>
+        public bool Dismiss(ulong effectId)
+        {
+            if (!_effects.TryGetValue(effectId, out Effect effect) || !EffectState.IsBoss(effect.Kind)) return false;
+            Remove(effectId);
+            return true;
+        }
+
+        /// <summary>The boss of this kind on the map, if any.</summary>
+        public bool TryFindBoss(EffectKind kind, out EffectState boss)
+        {
+            foreach (Effect effect in _effects.Values)
+                if (effect.Kind == kind && EffectState.IsBoss(kind))
+                {
+                    boss = effect.State();
+                    return true;
+                }
+            boss = null;
+            return false;
+        }
+
         /// <summary>Whether the goblin is vanished: enemies must not be shown it, and turrets do not aim at it.</summary>
         public bool IsVanished(ulong actorId) => Owned(EffectKind.Vanish, actorId) != null;
 
@@ -379,12 +433,19 @@ namespace ScrappyGoblins.Gameplay.Effects
             foreach (Effect effect in _effects.Values)
             {
                 if (!EffectState.HasHealth(effect.Kind)) continue;
+                // The level's own strikes (rocks, a boss's attack) never hurt a boss.
+                if (EffectState.IsBoss(effect.Kind) && !impact.SourceActorId.HasValue) continue;
                 int damage = DamageTo(effect, impact, center, reach);
                 if (damage <= 0) continue;
                 effect.Health -= damage;
                 if (effect.Health <= 0) broken.Add(effect);
             }
-            foreach (Effect effect in broken) Remove(effect.EffectId);
+            foreach (Effect effect in broken)
+            {
+                Remove(effect.EffectId);
+                if (EffectState.IsBoss(effect.Kind))
+                    Defeated?.Invoke(authority, effect.Kind, new Vector2Data(effect.Position.x, effect.Position.y));
+            }
             var hit = new List<Effect>();
             foreach (Effect effect in _effects.Values)
             {
@@ -622,6 +683,7 @@ namespace ScrappyGoblins.Gameplay.Effects
                 EffectKind.Mine => CreateMineBody(id, position, definition.CollisionRadius),
                 EffectKind.Wall => CreateStructureBody(id, kind, position, new Vector2(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height)),
                 EffectKind.Turret => CreateStructureBody(id, kind, position, Vector2.one * _abilities.ScrapTurret.Size),
+                EffectKind.SmallBoss or EffectKind.LargeBoss => CreateStructureBody(id, kind, position, BossSize(kind)),
                 EffectKind.Decoy => CreateDecoyBody(id, position, new Vector2(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight)),
                 _ => null
             };
@@ -629,7 +691,13 @@ namespace ScrappyGoblins.Gameplay.Effects
             return effect;
         }
 
-        /// <summary>The solid box of a wall or turret: goblins stand on it and projectiles stop at it.</summary>
+        private Vector2 BossSize(EffectKind kind)
+        {
+            BossProfile boss = _environment.BossOf(kind);
+            return new Vector2(boss.Width, boss.Height);
+        }
+
+        /// <summary>The solid box of a wall, turret or boss: goblins stand on it and projectiles stop at it.</summary>
         private Collider2D CreateStructureBody(ulong effectId, EffectKind kind, Vector2 center, Vector2 size)
         {
             var go = new GameObject($"{kind} {effectId}") { layer = _structureLayer };

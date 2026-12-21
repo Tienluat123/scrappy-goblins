@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Characters;
 using ScrappyGoblins.Gameplay.Combat;
+using ScrappyGoblins.Gameplay.Effects;
+using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
@@ -15,14 +17,20 @@ namespace ScrappyGoblins.Gameplay.Environment
     /// calls it at three moments, each inside the operation that changes the turn:
     /// <list type="bullet">
     /// <item><see cref="StartRound"/>: the round's wind is set and its walking speed follows; the Power Ring appears or
-    /// goes; whatever strikes next round is announced (rock marks, the collapsing zones, the next water height, the
-    /// sandstorm).</item>
+    /// goes; a boss whose first round this is appears; whatever strikes next round is announced (the collapsing zones,
+    /// the next water height, the sandstorm).</item>
     /// <item><see cref="BeginTurn"/>: in the first turn of a round, what was announced strikes before anyone acts: the
-    /// water rises, the marked ground collapses and the rocks land, each goblin hurt at most once per wave.</item>
-    /// <item><see cref="EndTurn"/>: at the start of Resolve, the team whose turn it was loses Health to the sand wind
-    /// unless sheltered, and to the water when its feet are in it.</item>
+    /// water rises, the marked ground collapses and the small boss shoots. In every turn of a round with Meteor Rain
+    /// or the dragon, rocks and dragon strikes are marked around the acting team's goblins, so moving off costs that
+    /// team its turn's Energy and time.</item>
+    /// <item><see cref="EndTurn"/>: at the start of Resolve, the turn's marked rocks and dragon strikes land, each
+    /// goblin hurt at most once per kind; a small boss still alive at the end of its last round blows itself up; the
+    /// team whose turn it was loses Health to the sand wind unless sheltered, and to the water when its feet are in
+    /// it.</item>
     /// </list>
-    /// Everything else here is read-only. Bosses are GP-010.
+    /// Bosses (4.5.7, 4.5.8, 4.6.10.2–3) are effects on the map, so they take hits and are seen like a wall; this
+    /// service decides when they appear, attack and blow up, and drops a defeated one's reward. They attack only when
+    /// a turn opens, never in Resolve (4.5.13). Everything else here is read-only.
     /// </summary>
     public sealed class EnvironmentService
     {
@@ -30,6 +38,10 @@ namespace ScrappyGoblins.Gameplay.Environment
         private const int MarkAttempts = 64;
         // Spacing of the circles that carve a collapsing zone, as a fraction of their radius.
         private const float CollapseSpacing = 0.25f;
+        // A small boss's box stands this far above its point, so it never starts inside the ground.
+        private const float BossFooting = 0.02f;
+        // A rock is marked within this far either side of an acting goblin.
+        private const float RockSpread = 4f;
 
         private readonly GameplayContext _context;
         private readonly CharacterService _characters;
@@ -38,6 +50,9 @@ namespace ScrappyGoblins.Gameplay.Environment
         private readonly ProjectileService _projectiles;
         private readonly TerrainService _terrain;
         private readonly WaterLevelService _waterLevel;
+        private readonly EffectService _effects;
+        private readonly LootService _loot;
+        private readonly MatchFormat _format;
         private readonly EnvironmentPlan _plan;
         private readonly EnvironmentConfig _config;
         private readonly FloatRange _baseWind;
@@ -46,10 +61,13 @@ namespace ScrappyGoblins.Gameplay.Environment
         private readonly bool _sandWind;
         private readonly List<HazardMark> _meteors = new List<HazardMark>();
         private readonly List<HazardArea> _landslides = new List<HazardArea>();
+        private readonly List<HazardMark> _bossMarks = new List<HazardMark>();
+        private readonly List<Collider2D> _overlaps = new List<Collider2D>();
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>();
         private readonly ContactFilter2D _terrainFilter;
         private readonly ContactFilter2D _fallFilter;
         private readonly ContactFilter2D _shelterFilter;
+        private readonly ContactFilter2D _goblinFilter;
         private readonly int _goblinLayer;
         private float _wind;
         private float? _water;
@@ -60,10 +78,14 @@ namespace ScrappyGoblins.Gameplay.Environment
 
         /// <param name="terrain">Null in an arena without terrain: nothing collapses and rocks dig nothing.</param>
         /// <param name="bounds">The arena's simulation area: rocks are marked inside it and fall from its top.</param>
+        /// <param name="effects">Where bosses live; null in an arena without them.</param>
+        /// <param name="loot">Where a defeated boss's reward drops; null drops none.</param>
+        /// <param name="format">Sets the large boss's Health (4.6.10.3).</param>
         public EnvironmentService(GameplayContext context, CharacterService characters, MovementService movement,
             CombatService combat, ProjectileService projectiles, TerrainService terrain, EnvironmentPlan plan,
             EnvironmentConfig config, PhysicsConfig physics, Rect bounds, System.Random random,
-            WaterLevelService waterLevel = null)
+            WaterLevelService waterLevel = null, EffectService effects = null, LootService loot = null,
+            MatchFormat format = MatchFormat.OneVsOne)
         {
             _context = context ?? throw new ArgumentNullException(nameof(context));
             _characters = characters ?? throw new ArgumentNullException(nameof(characters));
@@ -72,6 +94,9 @@ namespace ScrappyGoblins.Gameplay.Environment
             _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
             _terrain = terrain;
             _waterLevel = waterLevel;
+            _effects = effects;
+            _loot = loot;
+            _format = format;
             _plan = plan ?? throw new ArgumentNullException(nameof(plan));
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _baseWind = (physics ?? throw new ArgumentNullException(nameof(physics))).WindAcceleration;
@@ -83,7 +108,9 @@ namespace ScrappyGoblins.Gameplay.Environment
             _terrainFilter = Filter("Terrain");
             _fallFilter = Filter("Terrain", "Player");
             _shelterFilter = Filter("Terrain", "Structure");
+            _goblinFilter = Filter("Player");
             _goblinLayer = LayerMask.NameToLayer("Player");
+            if (_effects != null) _effects.Defeated += OnBossDefeated;
         }
 
         /// <summary>
@@ -99,25 +126,26 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>Trusted, once per round inside the round's opening operation, after the wind is chosen.</summary>
-        public void StartRound(AuthorityContext authority, int round, WindState wind)
+        public void StartRound(AuthorityContext authority, int round, WindState wind) => Open(authority, round, wind, summon: true);
+
+        private void Open(AuthorityContext authority, int round, WindState wind, bool summon)
         {
             if (!_context.Owns(authority) || round < 1) return;
             Prepare(round, wind);
             SyncWaterLevel(authority);
+            if (summon) SummonBosses(round);
             int next = round + 1;
             foreach (PlannedEvent planned in _plan.Events)
-            {
-                if (planned.WarningRound == 0 || round < planned.WarningRound || !planned.IsActive(next)) continue;
-                // A rock wave is marked the round before each of its rounds; the others only before their first.
-                if (planned.Kind == ArenaEventKind.MeteorRain) MarkRocks(next);
-                else if (planned.Kind == ArenaEventKind.Landslide && planned.FirstRound == next) MarkCollapse(next);
-            }
+                if (planned.Kind == ArenaEventKind.Landslide && planned.WarningRound > 0 && round >= planned.WarningRound
+                    && planned.FirstRound == next)
+                    MarkCollapse(next);
         }
 
         /// <summary>
         /// Resuming an Offline Practice match at <paramref name="round"/>: the water, ring, walking speed and warnings
-        /// are what that round set; strikes already taken are in the terrain and Health. Rock marks for next round are
-        /// placed again, since a save does not keep them.
+        /// are what that round set; strikes already taken are in the terrain and Health. Bosses come back with the saved
+        /// effects, so none is summoned again here: one already defeated stays defeated. The resumed turn's marks are
+        /// placed by <see cref="ResumeTurn"/>, since a save does not keep them.
         /// </summary>
         public void Restore(AuthorityContext authority, int round, WindState wind)
         {
@@ -129,16 +157,32 @@ namespace ScrappyGoblins.Gameplay.Environment
                 if (planned.FirstRound <= round) _water = _plan.TideHeights[tide];
                 tide++;
             }
-            StartRound(authority, round, wind);
+            Open(authority, round, wind, summon: false);
         }
 
         /// <summary>
-        /// Trusted, when a team turn opens. In a round's first turn what was announced strikes (4.6.10.1): water first,
-        /// then the collapse, then the rocks onto the ground that is left.
+        /// Trusted, when a team turn opens, after its goblins are known. In a round's first turn what was announced
+        /// strikes (4.6.10.1): water first, then the collapse, then the small boss's shot. Then this turn's rocks and
+        /// dragon strikes are marked around <paramref name="acting"/>, to land when the Act closes.
         /// </summary>
-        public void BeginTurn(AuthorityContext authority, int round, int turnInRound)
+        public void BeginTurn(AuthorityContext authority, int round, int turnInRound, IEnumerable<ulong> acting = null)
         {
-            if (!_context.Owns(authority) || turnInRound != 1) return;
+            if (!_context.Owns(authority)) return;
+            if (turnInRound == 1) OpenRound(authority, round);
+            MarkTurn(round, acting);
+        }
+
+        /// <summary>Trusted, when a resumed match's turn reopens: only its marks are placed again; nothing strikes.</summary>
+        public void ResumeTurn(AuthorityContext authority, int round, IEnumerable<ulong> acting)
+        {
+            if (!_context.Owns(authority)) return;
+            _meteors.Clear();
+            _bossMarks.Clear();
+            MarkTurn(round, acting);
+        }
+
+        private void OpenRound(AuthorityContext authority, int round)
+        {
             int tide = 0;
             foreach (PlannedEvent planned in _plan.Events)
             {
@@ -154,16 +198,21 @@ namespace ScrappyGoblins.Gameplay.Environment
                 tide++;
             }
             Collapse(authority, round);
-            Rocks(authority, round);
+            SmallBossShot(authority, round);
         }
 
         /// <summary>
-        /// Trusted, once at the start of Resolve of a team turn, before the result is decided (4.6.10.8): each living
-        /// goblin of <paramref name="team"/> pays for the wind and the water, so the last turn of round 10 counts too.
+        /// Trusted, once at the start of Resolve of a team turn, before the result is decided (4.6.10.8): when
+        /// <paramref name="roundEnds"/> in the small boss's last round, a small boss still alive blows itself up, once
+        /// and with no reward (4.6.10.2); then each living goblin of <paramref name="team"/> pays for the wind and the
+        /// water, so the last turn of round 10 counts too.
         /// </summary>
-        public void EndTurn(AuthorityContext authority, IEnumerable<ulong> team)
+        public void EndTurn(AuthorityContext authority, IEnumerable<ulong> team, int round = 0, bool roundEnds = false)
         {
             if (!_context.Owns(authority)) return;
+            Rocks(authority);
+            DragonStrikes(authority);
+            if (roundEnds) SelfDestruct(authority, round);
             foreach (ulong actorId in team)
             {
                 if (!_characters.IsAlive(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)) continue;
@@ -189,7 +238,7 @@ namespace ScrappyGoblins.Gameplay.Environment
                 if (_characters.IsAlive(actorId) && _movement.TryReadBounds(actorId, out Bounds body) && WindDamage(actorId, body) > 0)
                     exposed.Add(actorId);
             return new EnvironmentState(_water, _nextWater, _meteors, _landslides, _ring, _sandstormNext,
-                _movement.GroundSpeedScale, exposed);
+                _movement.GroundSpeedScale, exposed, _bossMarks);
         }
 
         /// <summary>The round's lasting state: wind, walking speed, ring, the next water height and the sandstorm warning.</summary>
@@ -229,27 +278,56 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// Places this round's rocks for <paramref name="round"/> (4.6.10.4): each over ground, inside the arena, not
-        /// overlapping another, and the first two on opposite halves so both teams get one.
+        /// This turn's rocks and dragon strikes, around the goblins that may act now and can move out of the way.
         /// </summary>
-        private void MarkRocks(int round)
+        private void MarkTurn(int round, IEnumerable<ulong> acting)
+        {
+            _meteors.Clear();
+            _bossMarks.Clear();
+            if (acting == null) return;
+            var targets = new List<Vector2>();
+            foreach (ulong actorId in acting)
+                if (_characters.IsAlive(actorId) && _movement.TryReadBounds(actorId, out Bounds body)
+                    && (_effects == null || !_effects.IsVanished(actorId)))
+                    targets.Add(body.center);
+            if (targets.Count == 0) return;
+            if (Active(ArenaEventKind.MeteorRain, round)) MarkRocks(round, targets);
+            if (Active(ArenaEventKind.LargeBoss, round) && _effects != null && _effects.TryFindBoss(EffectKind.LargeBoss, out _))
+                foreach (Vector2 target in targets)
+                    _bossMarks.Add(new HazardMark(Data(target), _config.LargeBoss.Attack.DamageRadius, round));
+        }
+
+        /// <summary>
+        /// Places this turn's rocks (4.6.10.4), shared out among the acting goblins. A goblin's rocks fall in a window
+        /// around it, at least <see cref="RockSpread"/> to either side and wide enough to hold them all, moved inside the
+        /// arena; each rock gets its own slot of the window, so they never overlap. A slot with no ground under it, or
+        /// that would overlap another goblin's rock, is left out.
+        /// </summary>
+        private void MarkRocks(int round, List<Vector2> targets)
         {
             int count = (int)EnvironmentConfig.At(_config.MeteorCount, round);
             float radius = _config.Meteor.DamageRadius;
-            float middle = _bounds.center.x;
             var placed = new List<HazardMark>(count);
-            for (int i = 0; i < count; i++)
+            for (int t = 0; t < targets.Count; t++)
             {
-                float min = _bounds.xMin + radius, max = _bounds.xMax - radius;
-                if (i == 0) max = Math.Min(max, middle);
-                else if (i == 1) min = Math.Max(min, middle);
-                for (int attempt = 0; attempt < MarkAttempts && min < max; attempt++)
+                int rocks = count / targets.Count + (t < count % targets.Count ? 1 : 0);
+                if (rocks == 0) continue;
+                float half = Math.Max(RockSpread, rocks * radius * 1.1f); // Some slack in each slot.
+                float min = Math.Max(_bounds.xMin, targets[t].x - half), max = Math.Min(_bounds.xMax, min + 2 * half);
+                min = Math.Max(_bounds.xMin, max - 2 * half);
+                float slot = (max - min) / rocks;
+                if (slot < 2 * radius) continue;
+                for (int i = 0; i < rocks; i++)
                 {
-                    float x = Uniform(min, max);
-                    if (!Overlaps(placed, x, radius) && TryGround(x, _terrainFilter, out RaycastHit2D ground))
+                    float from = min + i * slot + radius, to = min + (i + 1) * slot - radius;
+                    for (int attempt = 0; attempt < MarkAttempts; attempt++)
                     {
-                        placed.Add(new HazardMark(Data(ground.point), radius, round));
-                        break;
+                        float x = Uniform(from, to);
+                        if (!Overlaps(placed, x, radius) && TryGround(x, _terrainFilter, out RaycastHit2D ground))
+                        {
+                            placed.Add(new HazardMark(Data(ground.point), radius, round));
+                            break;
+                        }
                     }
                 }
             }
@@ -308,17 +386,16 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// This round's rocks fall straight down onto whatever is below their mark now, goblin or ground, and explode
+        /// The turn's rocks fall straight down onto whatever is below their mark now, goblin or ground, and explode
         /// there (4.6.10.4). One over the abyss is lost. A goblin is hurt by at most one rock of the wave.
         /// </summary>
-        private void Rocks(AuthorityContext authority, int round)
+        private void Rocks(AuthorityContext authority)
         {
             var spared = new HashSet<ulong>();
-            for (int i = 0; i < _meteors.Count; i++)
+            var marks = new List<HazardMark>(_meteors);
+            _meteors.Clear();
+            foreach (HazardMark mark in marks)
             {
-                HazardMark mark = _meteors[i];
-                if (mark.Round != round) continue;
-                _meteors.RemoveAt(i--);
                 if (!TryGround(mark.Position.X, _fallFilter, out RaycastHit2D landing)) continue;
                 // A rock on a goblin bursts on it at full damage. One on the ground stops its radius off the surface, as
                 // a projectile's centre does, so the ground it landed on is not cover between it and those nearby.
@@ -330,6 +407,119 @@ namespace ScrappyGoblins.Gameplay.Environment
                 if (!result.IsSuccess) throw new InvalidOperationException($"A falling rock was not resolved: {result.Status}.");
             }
         }
+
+        /// <summary>
+        /// A boss whose first round this is appears at its point: the small boss stands on it, the dragon hovers with
+        /// its centre there. One still on the map (resumed from a save) is not summoned twice.
+        /// </summary>
+        private void SummonBosses(int round)
+        {
+            if (_effects == null) return;
+            foreach (PlannedEvent planned in _plan.Events)
+            {
+                BossProfile boss = Boss(planned.Kind);
+                if (boss == null || planned.FirstRound != round || !planned.Point.HasValue
+                    || _effects.TryFindBoss(BossKind(planned.Kind).Value, out _))
+                    continue;
+                var center = new Vector2(planned.Point.Value.X, planned.Point.Value.Y);
+                if (planned.Kind == ArenaEventKind.SmallBoss) center.y += boss.Height / 2 + BossFooting;
+                _effects.Summon(BossKind(planned.Kind).Value, center, boss.HealthFor(_format));
+            }
+        }
+
+        /// <summary>
+        /// In the second round of its window, as that round's first turn opens, the small boss shoots the living,
+        /// visible goblin nearest to it (4.6.10.2). Nothing happens without a boss or a target.
+        /// </summary>
+        private void SmallBossShot(AuthorityContext authority, int round)
+        {
+            if (_effects == null) return;
+            foreach (PlannedEvent planned in _plan.Events)
+                if (planned.Kind == ArenaEventKind.SmallBoss && planned.LastRound == round && planned.FirstRound < round
+                    && _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState small)
+                    && TryFindTarget(Vector(small.Position), out Vector2 target))
+                    Explode(authority, EnvironmentStrikeKind.BossAttack, _config.SmallBoss.Attack, target, null);
+        }
+
+        /// <summary>The dragon's marked strikes land where they were marked; a goblin is hurt by at most one of them.</summary>
+        private void DragonStrikes(AuthorityContext authority)
+        {
+            var marks = new List<HazardMark>(_bossMarks);
+            _bossMarks.Clear();
+            if (_effects == null || !_effects.TryFindBoss(EffectKind.LargeBoss, out _)) return;
+            var spared = new HashSet<ulong>();
+            foreach (HazardMark mark in marks)
+                Explode(authority, EnvironmentStrikeKind.BossAttack, _config.LargeBoss.Attack, Vector(mark.Position), spared);
+        }
+
+        /// <summary>The small boss still alive at the close of its last round's last Act blows up where it stands.</summary>
+        private void SelfDestruct(AuthorityContext authority, int round)
+        {
+            if (_effects == null || _config.SmallBoss.SelfDestruct == null) return;
+            foreach (PlannedEvent planned in _plan.Events)
+            {
+                if (planned.Kind != ArenaEventKind.SmallBoss || planned.LastRound != round
+                    || !_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss))
+                    continue;
+                _effects.Dismiss(boss.EffectId);
+                Explode(authority, EnvironmentStrikeKind.BossSelfDestruct, _config.SmallBoss.SelfDestruct, Vector(boss.Position), null);
+            }
+        }
+
+        /// <summary>
+        /// A goblin's hit defeated a boss (4.6.7): its announced strikes are called off and its reward drops where it
+        /// was, rolled from the stage of the round it appeared in.
+        /// </summary>
+        private void OnBossDefeated(AuthorityContext authority, EffectKind kind, Vector2Data position)
+        {
+            if (kind == EffectKind.LargeBoss) _bossMarks.Clear();
+            Strike(EnvironmentStrikeKind.BossDefeated, position);
+            int appeared = 1;
+            foreach (PlannedEvent planned in _plan.Events)
+                if (BossKind(planned.Kind) == kind) appeared = planned.FirstRound;
+            _loot?.DropReward(authority, Vector(position), _config.BossOf(kind), appeared);
+        }
+
+        private void Explode(AuthorityContext authority, EnvironmentStrikeKind kind, ProjectileDefinition blast, Vector2 at,
+            ISet<ulong> spared)
+        {
+            Vector2Data point = Data(at);
+            Strike(kind, point);
+            OperationResult<ImpactResult> result = _combat.ResolveImpact(authority,
+                new ImpactRequest(null, blast, point, new Vector2Data(0, -1), null), spared);
+            if (!result.IsSuccess) throw new InvalidOperationException($"A boss's blast was not resolved: {result.Status}.");
+        }
+
+        /// <summary>
+        /// The living goblin nearest <paramref name="from"/>, of either team, measured to its collider; a vanished one
+        /// is never chosen (4.6.10.1), and ties go to the lower ActorId. Its centre is returned.
+        /// </summary>
+        private bool TryFindTarget(Vector2 from, out Vector2 target)
+        {
+            target = default;
+            float best = float.PositiveInfinity;
+            ulong bestId = ulong.MaxValue;
+            _overlaps.Clear();
+            Physics2D.OverlapBox(_bounds.center, _bounds.size, 0, _goblinFilter, _overlaps);
+            foreach (Collider2D collider in _overlaps)
+            {
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor == null || !_characters.IsAlive(motor.ActorId) || _effects.IsVanished(motor.ActorId)) continue;
+                float distance = Vector2.Distance(from, collider.ClosestPoint(from));
+                if (distance > best || distance == best && motor.ActorId >= bestId) continue;
+                best = distance;
+                bestId = motor.ActorId;
+                target = motor.Body.position;
+            }
+            return bestId != ulong.MaxValue;
+        }
+
+        private BossProfile Boss(ArenaEventKind kind) => BossKind(kind) is EffectKind boss ? _config.BossOf(boss) : null;
+
+        private static EffectKind? BossKind(ArenaEventKind kind) =>
+            kind == ArenaEventKind.SmallBoss ? EffectKind.SmallBoss : kind == ArenaEventKind.LargeBoss ? EffectKind.LargeBoss : (EffectKind?)null;
+
+        private static Vector2 Vector(Vector2Data value) => new Vector2(value.X, value.Y);
 
         /// <summary>The sand wind's damage to this goblin if its turn ended now: none outside the desert or under cover.</summary>
         private int WindDamage(ulong actorId, Bounds body)

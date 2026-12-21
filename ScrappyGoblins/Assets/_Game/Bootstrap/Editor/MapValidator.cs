@@ -229,7 +229,8 @@ namespace ScrappyGoblins.Bootstrap.Editor
                 string name = $"{planned.Kind} in round {planned.FirstRound}";
                 if (planned.FirstRound < 1 || planned.LastRound < planned.FirstRound || planned.LastRound > Rounds)
                     problems.Add($"{name} does not fit into rounds 1 to {Rounds}.");
-                bool needsWarning = planned.Kind == ArenaEventKind.Landslide || planned.Kind == ArenaEventKind.MeteorRain || planned.Kind == ArenaEventKind.Tide;
+                // Rocks are marked and land within one team turn, so they need no warning round.
+                bool needsWarning = planned.Kind == ArenaEventKind.Landslide || planned.Kind == ArenaEventKind.Tide;
                 if (needsWarning && planned.WarningRound < 1) problems.Add($"{name} needs a warning round.");
                 if (planned.WarningRound > 0 && planned.WarningRound >= planned.FirstRound) problems.Add($"{name} must be announced at least one round before.");
                 bool needsPoint = planned.Kind == ArenaEventKind.PowerRing || planned.Kind == ArenaEventKind.SmallBoss || planned.Kind == ArenaEventKind.LargeBoss;

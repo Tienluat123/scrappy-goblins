@@ -98,7 +98,8 @@ namespace ScrappyGoblins.Bootstrap
                 var combat = new CombatService(gameplay, characters, movement, data.Physics, Terrain, _loot);
                 var projectiles = new ProjectileService(gameplay, combat, data.Physics, projectilePrefab, arenaBounds,
                     weaponProjectiles, Terrain);
-                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles, data.Abilities);
+                _effects = new EffectService(gameplay, characters, energy, movement, projectiles, combat, data.Projectiles, data.Abilities,
+                    data.Environment);
                 var dig = Terrain != null
                     ? new DigService(gameplay, characters, energy, movement, Terrain, data.Physics, _loot)
                     : null;
@@ -149,7 +150,7 @@ namespace ScrappyGoblins.Bootstrap
                 WaterLevel = new WaterLevelService(gameplay, initialWaterLevel);
                 var environment = new EnvironmentService(gameplay, characters, movement, combat, projectiles, Terrain,
                     environmentPlan ?? EnvironmentPlan.None, data.Environment, data.Physics, arenaBounds, random,
-                    waterLevel: WaterLevel);
+                    waterLevel: WaterLevel, effects: _effects, loot: _loot, format: setup.Config.Format);
                 Match = new MatchService(gameplay, turn, GameMode.Online, characters, energy, movement, weapons,
                     projectiles, Terrain, data.Physics, random, _loot, environment, _effects);
                 var crafting = new CraftingService(gameplay, characters, inventory, energy, data.Recipes, data.Weapons);
