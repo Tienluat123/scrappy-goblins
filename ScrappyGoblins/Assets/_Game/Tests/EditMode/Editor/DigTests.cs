@@ -121,6 +121,22 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void ATallHeroDigsATunnelItsHeadFitsInto()
+        {
+            // Sneak's collider: same feet as the shared 0.8 × 1.2 one, 1.46 u tall.
+            var capsule = _motor.GetComponentInChildren<CapsuleCollider2D>();
+            capsule.size = new Vector2(0.8f, 1.46f);
+            capsule.offset = new Vector2(0, 0.13f);
+            Step();
+            float feet = _movement.Read(Actor).Position.Y - 0.6f;
+            StartHold(-30, Facing.Right);
+            Tick();
+            TerrainCarve carve = _events.Events.OfType<TerrainChangedEvent>().Single().Carve;
+            Assert.AreEqual(feet + 0.73f + 0.9f * Mathf.Sin(-30 * Mathf.Deg2Rad), carve.Center.Y, 0.01f, "dug from the middle of the body");
+            Assert.GreaterOrEqual(carve.Radius, 0.73f, "a level tunnel clears the head and reaches the feet");
+        }
+
+        [Test]
         public void TheHoldDigsWhereItsLatestAimSamplePointsAndTurnsTheGoblin()
         {
             float goblinX = _movement.Read(Actor).Position.X;
