@@ -66,13 +66,14 @@ namespace ScrappyGoblins.Bootstrap.Editor
             if (colors.width % mask.Width != 0 || colors.width / mask.Width * mask.Height != colors.height)
                 problems.Add($"The terrain colours ({colors.width}x{colors.height}) are not a whole multiple of the shape ({mask.Width}x{mask.Height}).");
             var map = new Map(mask, new SerializedObject(offline).FindProperty("_arenaBounds").rectValue);
+            Rect hero = HeroBody(FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.TwoVsTwo));
 
             CheckTerrain(map, abyss, cleanup, problems);
-            CheckSpawns(map, offline, problems);
+            CheckSpawns(map, offline, hero, problems);
             CheckLoot(map, layout, problems);
             CheckFair(layout, Spawn(new SerializedObject(offline)), problems);
             CheckEvents(map, layout, problems);
-            CheckTide(map, layout, Spawn(new SerializedObject(offline)), problems);
+            CheckTide(map, layout, Spawn(new SerializedObject(offline)), hero, problems);
             return problems;
         }
 
@@ -136,14 +137,29 @@ namespace ScrappyGoblins.Bootstrap.Editor
             return new Rect((Vector2)zone.transform.TransformPoint(box.offset) - size / 2, size);
         }
 
-        private static void CheckSpawns(Map map, Component offline, List<string> problems)
+        /// <summary>
+        /// Every hero's collider around its spawn point, all in one box: each hero keeps the shared collider's feet
+        /// and only its height differs (<c>GoblinMotor.FitCollider</c>), so the tallest one hits a low ceiling first.
+        /// </summary>
+        private static Rect HeroBody(FirstPlayableGameData data)
+        {
+            float feet = -data.Physics.ColliderSize.Y / 2, width = 0, height = 0;
+            foreach (CharacterGameData character in data.Characters)
+            {
+                width = Mathf.Max(width, character.Movement.ColliderSize.X);
+                height = Mathf.Max(height, character.Movement.ColliderSize.Y);
+            }
+            return new Rect(-width / 2, feet, width, height);
+        }
+
+        private static void CheckSpawns(Map map, Component offline, Rect hero, List<string> problems)
         {
             Transform[] spawns = Spawn(new SerializedObject(offline));
             if (spawns.Length != Spawns) { problems.Add($"The arena needs {Spawns} spawn points (A1, B1, A2, B2), found {spawns.Length}."); return; }
             for (int i = 0; i < Spawns; i++)
             {
                 Vector2 at = spawns[i].position;
-                if (map.Standing(spawns[i].name, at, Goblin, SpawnDrop, problems) && !map.BedrockBelow(at))
+                if (map.Standing(spawns[i].name, at + hero.center, hero.size, SpawnDrop, problems) && !map.BedrockBelow(at))
                     problems.Add($"{spawns[i].name} has no bedrock below it, so a goblin could dig into the abyss from its start.");
                 if (i % 2 == 0 ? at.x >= map.Bounds.center.x : at.x <= map.Bounds.center.x)
                     problems.Add($"{spawns[i].name} is on the wrong half: team A starts left, team B right.");
@@ -238,7 +254,7 @@ namespace ScrappyGoblins.Bootstrap.Editor
         }
 
         /// <summary>Standing in the tide costs Health, so it must rise step by step and leave both halves, and every start, enough dry ground.</summary>
-        private static void CheckTide(Map map, ArenaLayout layout, Transform[] spawns, List<string> problems)
+        private static void CheckTide(Map map, ArenaLayout layout, Transform[] spawns, Rect hero, List<string> problems)
         {
             int tides = layout.Events.Count(planned => planned.Kind == ArenaEventKind.Tide);
             if (tides != layout.TideHeights.Count) problems.Add($"The schedule has {tides} tides but ArenaLayout has {layout.TideHeights.Count} tide heights.");
@@ -249,7 +265,7 @@ namespace ScrappyGoblins.Bootstrap.Editor
             if (map.WalkableWidth(map.Bounds.xMin, middle, highest) < DryWidth || map.WalkableWidth(middle, map.Bounds.xMax, highest) < DryWidth)
                 problems.Add($"The highest tide leaves less than {DryWidth:0.#} units of dry ground in one half.");
             foreach (Transform spawn in spawns)
-                if (spawn.position.y - Goblin.y / 2 - SpawnDrop < highest) problems.Add($"{spawn.name} is flooded by the highest tide.");
+                if (spawn.position.y + hero.yMin - SpawnDrop < highest) problems.Add($"{spawn.name} is flooded by the highest tide.");
         }
 
         /// <summary>World-space questions about the authored mask.</summary>

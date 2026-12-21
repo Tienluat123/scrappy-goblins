@@ -68,6 +68,30 @@ namespace ScrappyGoblins.Tests.EditMode.LVL001
         }
 
         [Test]
+        public void ACeilingTheTallestHeroHitsAboveASpawnIsReported()
+        {
+            // The ceiling is above the shared 1.2 u collider but below Sneak's 1.46 u one, which keeps the same feet.
+            Transform spawn = Find("Spawn_A1");
+            var authoring = Find("[World]").GetComponentInChildren<TerrainAuthoring>();
+            var data = new SerializedObject(authoring);
+            var shape = (Texture2D)data.FindProperty("_shape").objectReferenceValue;
+            float pixelsPerUnit = data.FindProperty("_pixelsPerUnit").floatValue;
+            var lowered = new Texture2D(shape.width, shape.height, TextureFormat.RGBA32, false);
+            lowered.SetPixels32(shape.GetPixels32());
+            Vector2 local = (spawn.position - authoring.transform.position) * pixelsPerUnit;
+            int row = Mathf.FloorToInt(local.y + 0.73f * pixelsPerUnit);
+            for (int x = Mathf.FloorToInt(local.x - 0.3f * pixelsPerUnit); x <= Mathf.CeilToInt(local.x + 0.3f * pixelsPerUnit); x++)
+                lowered.SetPixel(x, row, new Color32(200, 160, 90, 255));
+            lowered.Apply();
+            try
+            {
+                Edit(authoring, change => change.FindProperty("_shape").objectReferenceValue = lowered);
+                Expect("Spawn_A1 is inside the ground");
+            }
+            finally { UnityEngine.Object.DestroyImmediate(lowered); }
+        }
+
+        [Test]
         public void MissingPartsAndReferencesAreReported()
         {
             foreach (GameObject root in _scene.GetRootGameObjects())
