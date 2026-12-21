@@ -413,19 +413,29 @@ OperationResult<EnvironmentState> Advance(
 - Phát `WindChanged`, `HazardStarted`, `HazardEnded` sau xác nhận.
 - Schema lịch và thông số Provisional theo 4.6.10; không bốc lại lịch khi reconnect, không bắt thực thể lâu dài tự giữ Resolve. Chính sách đòn mới trong Resolve vẫn TBD ở 4.5.13.
 
-#### IAIController
+#### BotController
 
-**Provider:** MOD-16 · **Consumers:** host offline hoặc host authority online khi được cấp quyền bot.
+**Provider:** MOD-16 (`Gameplay/AI`, AI-001) · **Consumers:** host offline tạo một bot cho mỗi ghế AI; host authority online có thể tạo cho goblin được bot tiếp quản (NET-008).
 
 ```csharp
-OperationResult<AIIntent> Decide(
-    CommandContext caller,
-    GameStateSnapshot state);
+BotController(
+    string matchId,
+    ulong actorId,
+    IActionRequestSender actions,
+    IGameStateReader state,
+    FirstPlayableGameData data,
+    AiProfile profile,
+    ISimulationClock clock,
+    Rect arenaBounds,
+    Random random = null);
+
+void Tick();
 ```
 
-- Chọn không hành động, command hoặc MoveInput cho actor được điều khiển.
-- Host chuyển qua dispatcher để kiểm tra state mới nhất.
-- AI không sửa gameplay hoặc bỏ qua chi phí; dùng ControlAssignment hiện hành, không điều khiển đồng thời với người chơi. Milestone bot online còn TBD, không mặc định bắt buộc trong First Playable.
+- Bot chỉ đọc state qua `IGameStateReader` của ghế đó, nên không thấy goblin địch đang Vanish, và chỉ gửi command/MoveInput qua `IActionRequestSender` của ghế; authority vẫn kiểm tra lượt, Energy và mọi luật như với người chơi. Host gọi `Tick` mỗi bước mô phỏng, sau bước của authority.
+- Mỗi lượt của mình, bot chờ `ThinkMs`, chế tạo vũ khí tốt nhất đủ tiền, đi về phía địch đến trong tầm giao chiến theo đường `BotNavigator` tìm trên collider địa hình hiện tại (đi bộ, trượt hoặc rơi xuống với sát thương rơi tối đa 10, nhảy, kể cả nhảy lấy đà; tránh nước; ưu tiên chỗ đứng không bị trần che; giữ đủ Energy cho phát bắn rẻ nhất sau khi đi), rồi tìm cú bắn bằng cách giải quỹ đạo theo trọng lực và gió rồi bay thử qua collider của scene; khi chưa có cú trúng có thể đi thêm trong quỹ thời gian đi còn lại của lượt. Sau đó nạp đúng thời gian cho lực đã chọn rồi bắn, bắn tiếp khi còn đủ Energy cho một cú đáng bắn, rồi kết thúc phần lượt của mình. Bot chưa dùng kỹ năng và không chấp nhận Goblin Toss.
+- `AiProfile` (Shared) là dữ liệu độ khó Easy/Normal/Hard: sai số góc/lực, phần gió được bù, thời gian được đi, có chế tạo, chọn vũ khí và tránh bắn trúng đội mình hay không. Level 1/2/3 của Offline Practice dùng Easy/Normal/Hard. Số liệu là placeholder, chưa có trong DES-004.
+- AI không sửa gameplay hoặc bỏ qua chi phí; dùng ControlAssignment hiện hành, không điều khiển đồng thời với người chơi. Milestone bot online còn TBD.
 
 Truy vấn state chi tiết dùng bản đọc Game State khi phù hợp, không cần getter public cho mọi trường. Lỗi nghiệp vụ giữ bộ `ActionError` ở 3.4; lỗi mô phỏng/cấu hình/collider dùng nhánh lỗi nội bộ đề xuất, cách phục hồi còn chờ chốt.
 

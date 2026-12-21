@@ -800,7 +800,7 @@ Các kiểu dưới đây là **schema Draft**, chỉ dùng trong authority qua 
 | InternalFailure | Mã lỗi kỹ thuật, dữ liệu chẩn đoán không chứa credential; kiểu và recovery TBD |
 | OperationResult&lt;T&gt; | Success với T, Rejected với ActionError, hoặc Faulted với InternalFailure; các nhánh loại trừ nhau |
 | GameplayCommand | Metadata chung và một payload thuộc Command registry; không chứa quyền do Client tự khai |
-| AIIntent | Không hành động, một GameplayCommand hoặc một MoveInput; Host gắn control assignment và kiểm tra lại qua dispatcher |
+| AiProfile | Độ khó Easy/Normal/Hard của bot (AI-001): ThinkMs, sai số góc/lực, phần gió được bù, số phát mỗi lượt, thời gian đi, có chế tạo/chọn vũ khí/tránh bắn đội mình; bot gửi GameplayCommand/MoveInput qua sender của ghế, dispatcher kiểm tra như với người chơi |
 | DamageRequest | EntityId targetId, int damage và nguồn đã xác minh; OperationId đi trong AuthorityContext; không nhận trực tiếp từ Client |
 | KnockbackRequest | OperationId, EntityId actorId, lực/hướng và đơn vị TBD; nguồn combat hoặc simulation đã xác minh |
 | EnergyChange | EntityId actorId, EnergyAmount amount, Spend/Reset và TurnId khi cần; OperationId đi trong AuthorityContext; reset một lần theo TurnId, TurnId cũ hơn bị từ chối |
@@ -832,6 +832,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | HiddenHit | MOD-19 lọc từ DamageApplied | Vector2Data impactPosition | Chỉ gửi cho đội gây đòn khi mục tiêu là goblin họ không được thấy (Vanish); cùng EventId với DamageApplied |
 | DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage, Vector2Data impactPosition, EntityId? sourceActorId | Owner Health là MOD-05/13/15 theo loại mục tiêu; sourceActorId là goblin gây đòn (turret dùng chủ), null cho tác động không thuộc goblin |
 | ProjectileSpawned | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Sau thay đổi được xác nhận |
+| BlastFired | MOD-09 | EntityId sourceActorId, WeaponId weaponId, Vector2Data origin, float degrees | Mỗi lần dùng item đẩy hình nón (Air Blaster), dù trúng ai hay không; không tạo projectile. `degrees` là hướng nón trong world |
 | ProjectileExploded | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Chỉ khi nổ thật, một lần/projectile |
 | TerrainChanged | MOD-10 | TerrainId terrainId, Revision terrainRevision, TerrainCarve carve | Chỉ phát khi có ô bị xóa; bản sao áp dụng carve trên revision liền trước. Không chứng minh collider sẵn sàng |
 | InventoryChanged | MOD-11 | EntityId actorId, Revision revision | State/delta theo revision |

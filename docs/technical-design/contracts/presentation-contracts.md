@@ -320,21 +320,32 @@ Sau khi session sẵn sàng, Bootstrap/INT-001 gọi `ClientPresentationRoot.Ins
 
 ## PC-11: Character Animation
 
-MOD-26 do nhóm phụ trách, Luật tích hợp. Nguồn đọc là CharacterState, MovementState, WeaponSelectionState và sự kiện đã xác nhận.
+MOD-26 do nhóm phụ trách, Luật tích hợp. Mỗi hero có một rig (`{Hero}_Rig.prefab`, Animator `{Hero}_Animator.controller`, một state cho mỗi clip ART-002) trong `Resources/ScrappyGoblins/CharacterLookLibrary`. `GoblinView` thay placeholder bằng rig của `CharacterState.CharacterId`, đặt chân rig ở đáy collider. Hero hoặc library thiếu rig thì giữ placeholder.
 
-| State hoặc sự kiện | Phản hồi hình ảnh đề xuất |
+Animation chỉ đọc dữ liệu mọi client đã nhận, nên offline, hotseat và online dùng cùng một đường, không thêm dữ liệu mạng. Clip nền:
+
+| Điều kiện (ưu tiên từ trên xuống) | Clip |
 | --- | --- |
-| Đứng yên | Idle |
-| Di chuyển ngang | Walk |
-| Nhảy / vận tốc lên | Jump |
-| Đang rơi | Fall |
-| Tiếp đất | Land |
-| Ngắm | Aim |
-| Bắn được xác nhận | Fire |
-| Damage được xác nhận | Hit reaction |
-| Goblin bị loại | Death |
+| `CharacterStatus.Eliminated` | Death, cắt mọi clip khác |
+| `MatchResult` có đội thắng | Victory hoặc Defeat theo đội; hòa thì giữ clip thường |
+| Không chạm đất, \|vận tốc dọc\| > 0,5 u/s | Jump khi đi lên, Fall khi rơi |
+| \|vận tốc ngang\| > 0,2 u/s | Walk |
+| Goblin đang điều khiển được hành động | Aim |
+| Còn lại | Idle, chậm lại khi đội đang chờ lượt |
 
-Clip và transition cụ thể chờ asset/gameplay. Animation event không gây damage hoặc quyết định timing authority. Chính sách predicted animation còn TBD.
+Clip một lần chạy hết rồi trả về clip nền:
+
+| Nguồn | Clip |
+| --- | --- |
+| Kết thúc Jump/Fall | Land |
+| Health giảm | Hit, thắng các clip khác cùng snapshot |
+| `ProjectileState` mới cách chủ ≤ 1,5 u | Fire, Throw hoặc Dig theo item (súng Fire; bom, đĩa, mìn Throw; Shovel Dig) |
+| `BlastFiredEvent` | Fire của người bắn; phản hồi bắn (VFX AirBlast, âm thanh) như ProjectileSpawned |
+| `EffectState` mới cách chủ ≤ 1,5 u | Mine/Glue: Throw; Wall, Turret, Vanish, Decoy: Ability |
+| `LootCollectedEvent` | PickUp |
+| `TerrainChangedEvent` không trùng vụ nổ, trong tầm Shovel của goblin đang hành động | Dig |
+
+Chỉ goblin đang điều khiển cầm item, vì lựa chọn vũ khí và aim của người khác là riêng tư (N3). Khi ngắm, `FrontArm` và `WeaponGrip` cùng xoay quanh vai của hero (trừ Throw) tới khi item chỉ theo aim. Item ẩn trong Ability, Craft, PickUp, Victory, Defeat, Death và từ frame 3 của Throw. `Back` ẩn khi Wall hoặc Turret của goblin còn đứng. Decoy dùng rig của chủ ở clip Idle. Animation không gây damage và không quyết định timing authority; chưa có predicted animation.
 
 ## PC-12: Audio và VFX
 
@@ -431,7 +442,7 @@ Khoa/Khôi/Luật cần chọn một driver cho mỗi lần chuyển, tránh NGO
 
 `MainMenuView` là màn hình gốc của client; mọi màn hình khác mở phủ lên và đóng thì quay lại đây, do `MenuScreens` giữ thứ tự. Play Online mở đăng nhập và phòng. Nút CONNECT TO SERVER nối thẳng tới server trong `NetworkEndpointConfig` và chơi màn Desert. Trong Editor và bản development, nút này mở `ConnectScreen` điền sẵn địa chỉ đó để tester đổi sang server local hoặc Azure; bản release không cho gõ IP. Phòng online chỉ cho chọn các màn trong `MenuSessionController.OnlineArenaScenes` (hiện chỉ Desert, vì server dedicated chỉ có màn này); màn lạ từ server bị từ chối, không tự đổi sang Desert.
 
-`OfflineSetupScreen` chọn màn, thể thức và tướng của từng người chơi (P1, P3 đội A; P2, P4 đội B) rồi gọi `MenuSessionController.Practice`. `OfflineArenaInstaller` đăng ký mỗi goblin với tướng của ghế đó; trận chơi tiếp từ checkpoint giữ tướng của từng goblin. Khóa màn theo thứ tự đã có trên giao diện nhưng hiện mở hết, chờ dữ liệu mở khóa của #111; chọn đối thủ AI chờ AI-001. Credits đọc `Content/UI/Credits.txt`; nội dung này phải khớp license register của DOC-001.
+`OfflineSetupScreen` chọn màn, thể thức và tướng của từng người chơi (P1, P3 đội A; P2, P4 đội B) rồi gọi `MenuSessionController.Practice`. `OfflineArenaInstaller` đăng ký mỗi goblin với tướng của ghế đó; trận chơi tiếp từ checkpoint giữ tướng của từng goblin. Khóa màn theo thứ tự đã có trên giao diện nhưng hiện mở hết, chờ dữ liệu mở khóa của #111; mỗi ghế là người chơi hoặc AI (mặc định P1 là người chơi, các ghế còn lại là AI; bấm lại ghế đang chọn để đổi, luôn còn ít nhất một người chơi), ghế AI được chọn cả bốn tướng. Checkpoint lưu ghế nào do AI chơi; thắng một màn chỉ mở màn sau khi đội có người chơi thắng. Credits đọc `Content/UI/Credits.txt`; nội dung này phải khớp license register của DOC-001.
 
 ### Shop và Options
 

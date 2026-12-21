@@ -319,6 +319,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(ActionStatus.Accepted, Fire(charge, "air-blaster", 0).Status);
 
             Assert.AreEqual(0, _projectiles.ActiveCount);
+            BlastFiredEvent blast = _events.Events.OfType<BlastFiredEvent>().Single();
+            Assert.AreEqual((Shooter, "air-blaster"), (blast.SourceActorId, blast.WeaponId), "every client is told of the shot");
             Assert.AreEqual(90, HealthOf(Target), "10 HP");
             Assert.AreEqual(100, HealthOf(Shooter), "the shooter is behind its own cone");
             Assert.Greater(Body(Target).linearVelocity.x, 0, "pushed along the aim");

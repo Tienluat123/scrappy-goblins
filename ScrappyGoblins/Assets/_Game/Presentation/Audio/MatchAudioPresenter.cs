@@ -74,6 +74,10 @@ namespace ScrappyGoblins.Presentation.Audio
                     _output.Play(_library.Weapon(WeaponOf(shot.ProjectileId)).Fire);
                     Speak(SoundId.VoiceAttack, shot.SourceActorId);
                     break;
+                case BlastFiredEvent blast:
+                    _output.Play(_library.Weapon(blast.WeaponId).Fire);
+                    Speak(SoundId.VoiceAttack, blast.SourceActorId);
+                    break;
                 case ProjectileExplodedEvent boom:
                     _exploded.Add(boom.ProjectileId);
                     _lastExplosion = boom.Position;

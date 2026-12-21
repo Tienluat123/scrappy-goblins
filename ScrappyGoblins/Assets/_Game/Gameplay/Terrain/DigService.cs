@@ -4,6 +4,7 @@ using ScrappyGoblins.Gameplay.Energy;
 using ScrappyGoblins.Gameplay.Loot;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Shared;
+using UnityEngine;
 
 namespace ScrappyGoblins.Gameplay.Terrain
 {
@@ -21,6 +22,7 @@ namespace ScrappyGoblins.Gameplay.Terrain
         private readonly TerrainService _terrain;
         private readonly PhysicsConfig _physics;
         private readonly LootService _loot;
+        private const float HeadRoom = 0.04f; // Below the 0.05 u margin of the 0.65 u radius over the shared 1.2 u collider, so that one is unchanged.
 
         /// <param name="loot">Told who digs, for Hidden Treasure; null where the match has no loot.</param>
         public DigService(GameplayContext context, CharacterService characters, EnergyService energy,
@@ -48,8 +50,17 @@ namespace ScrappyGoblins.Gameplay.Terrain
             EnergyChange spend = EnergyChange.Spend(actorId, cost);
             ActionError? error = _energy.Validate(spend);
             if (error.HasValue) return OperationResult<TerrainProgress>.Rejected(error.Value);
-            OperationResult<TerrainCarve> plan = _terrain.PlanDig(goblin.Position,
-                Aim.WorldDegrees(aimDegrees, facing), _physics.DigRange, _physics.DigRadius);
+            // Dug from the middle of the goblin's body, tall enough for that hero to walk into: hero colliders
+            // differ in height and keep the shared collider's feet (ANIM-001).
+            Vector2Data origin = goblin.Position;
+            float radius = _physics.DigRadius;
+            if (_movement.TryReadBounds(actorId, out Bounds body))
+            {
+                origin = new Vector2Data(goblin.Position.X, body.center.y);
+                radius = Math.Max(radius, body.extents.y + HeadRoom);
+            }
+            OperationResult<TerrainCarve> plan = _terrain.PlanDig(origin,
+                Aim.WorldDegrees(aimDegrees, facing), _physics.DigRange, radius);
             if (!plan.IsSuccess) return OperationResult<TerrainProgress>.Rejected(plan.Error.Value);
 
             _energy.Commit(spend);

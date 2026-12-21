@@ -78,6 +78,8 @@ namespace ScrappyGoblins.Presentation.VFX
                 DamageAppliedEvent hit => new FeedbackCue(FeedbackKind.Hit, hit.EventId, hit.ImpactPosition,
                     hit.AppliedDamage, DamageText(hit.AppliedDamage)),
                 ProjectileSpawnedEvent shot => Shot(shot),
+                BlastFiredEvent blast => new FeedbackCue(FeedbackKind.Shot, blast.EventId, blast.Origin, 0, "", blast.WeaponId,
+                    blast.Degrees),
                 ProjectileExplodedEvent boom => Explosion(boom),
                 TerrainChangedEvent terrain => Digging(terrain),
                 EnvironmentStrikeEvent strike => Hazard(strike),
