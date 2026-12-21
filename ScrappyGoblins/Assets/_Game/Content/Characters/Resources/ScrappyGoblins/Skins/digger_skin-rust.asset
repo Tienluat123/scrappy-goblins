@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: digger_skin-rust
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: digger
+  SkinId: skin-rust
+  Back: {fileID: 2800000, guid: 95b019e6d897d33f8472647f021014c3, type: 3}
+  Body: {fileID: 2800000, guid: 5cb2292f097cabb9447a967b21707315, type: 3}
+  TeamAccent: {fileID: 2800000, guid: fd1a25994d1865f0b3e8a8bea4254298, type: 3}
+  Headgear: {fileID: 2800000, guid: 25f429939c33d6f5b3d4d45f98794eb1, type: 3}
+  HeadgearAccent: {fileID: 2800000, guid: e6af4a375dcfc040ab894dadad31bd4e, type: 3}
+  FrontArm: {fileID: 2800000, guid: 51f8b2e20e8ad8ce21e82b1b07c4fea7, type: 3}

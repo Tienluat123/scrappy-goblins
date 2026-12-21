@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: sneak_skin-gold
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: sneak
+  SkinId: skin-gold
+  Back: {fileID: 2800000, guid: 87c5123c7db148ddf165863c6d51f931, type: 3}
+  Body: {fileID: 2800000, guid: 4d695be1bf75b3ad55fd3edd7cfebff2, type: 3}
+  TeamAccent: {fileID: 2800000, guid: 650c55afb46d8344d592df3e56dc3f02, type: 3}
+  Headgear: {fileID: 0}
+  HeadgearAccent: {fileID: 0}
+  FrontArm: {fileID: 2800000, guid: 3e5502e149ed40f3f8133ad921ae6a9a, type: 3}

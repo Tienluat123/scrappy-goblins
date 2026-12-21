@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: tinkerer_skin-rust
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: tinkerer
+  SkinId: skin-rust
+  Back: {fileID: 2800000, guid: 9b00d07da720c982bf062cdd8af89b9f, type: 3}
+  Body: {fileID: 2800000, guid: 30aa4d0061b4542a885242d6ccf928bc, type: 3}
+  TeamAccent: {fileID: 2800000, guid: 670718761b5109718a3f2ab1a45ed095, type: 3}
+  Headgear: {fileID: 2800000, guid: 490da72bd1faa902b4463abf0ebb0d17, type: 3}
+  HeadgearAccent: {fileID: 2800000, guid: aadbfa06e23e228b6f4747e55e1d798c, type: 3}
+  FrontArm: {fileID: 2800000, guid: 562c8c2be06ec878a5deea23143fe7c7, type: 3}

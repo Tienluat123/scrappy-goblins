@@ -322,6 +322,8 @@ Sau khi session sẵn sàng, Bootstrap/INT-001 gọi `ClientPresentationRoot.Ins
 
 MOD-26 do nhóm phụ trách, Luật tích hợp. Mỗi hero có một rig (`{Hero}_Rig.prefab`, Animator `{Hero}_Animator.controller`, một state cho mỗi clip ART-002) trong `Resources/ScrappyGoblins/CharacterLookLibrary`. `GoblinView` thay placeholder bằng rig của `CharacterState.CharacterId`, đặt chân rig ở đáy collider. Hero hoặc library thiếu rig thì giữ placeholder.
 
+Cosmetics gắn trên rig này. `HeroLookView` thay sprite bằng ô tương ứng của skin sau khi Animator đặt frame, gắn mũ vào `HatAnchor` và thay nhân vật bị loại bằng bia mộ ở chân. Đổi đồ giữ nguyên rig và trạng thái animation; cùng các item ID thì dùng lại look hiện tại. Offline chỉ goblin của người chơi dùng đồ từ profile; online giữ look mặc định tới khi match có dữ liệu trang bị được xác nhận.
+
 Animation chỉ đọc dữ liệu mọi client đã nhận, nên offline, hotseat và online dùng cùng một đường, không thêm dữ liệu mạng. Clip nền:
 
 | Điều kiện (ưu tiên từ trên xuống) | Clip |

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: tinkerer_skin-gold
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: tinkerer
+  SkinId: skin-gold
+  Back: {fileID: 2800000, guid: a69f4e03607f60cad70580db2ecdc62d, type: 3}
+  Body: {fileID: 2800000, guid: 9b2b2458fe44f3704ba880383616db40, type: 3}
+  TeamAccent: {fileID: 2800000, guid: a6da568be14a1a1556008eb1aa23b54c, type: 3}
+  Headgear: {fileID: 2800000, guid: e3d616a1e3ed4466b75935a11184ccc8, type: 3}
+  HeadgearAccent: {fileID: 2800000, guid: 53a91b7c6ef68847e4e56b5e708e42b3, type: 3}
+  FrontArm: {fileID: 2800000, guid: bd8606a13f9ff54b23f72094e3bfdb04, type: 3}
