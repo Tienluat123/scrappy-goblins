@@ -47,6 +47,7 @@ namespace ScrappyGoblins.Tests.PlayMode.LVL002
             OfflineSetupScreen setup = MenuSteps.OpenOffline();
             MenuSteps.Press(setup, "DevModeButton"); // Review access, without altering level unlock progress.
             MenuSteps.Press(setup, "TwoVsTwoButton");
+            MenuSteps.MakeHotseat(setup, 4); // A passive hotseat run; the AI would fight and end it early.
             LevelCardView selected = null;
             foreach (var card in setup.GetComponentsInChildren<LevelCardView>())
                 if (card.name == cardName) selected = card;

@@ -89,7 +89,8 @@ namespace ScrappyGoblins.Bootstrap.UI
             setup.Started += () =>
             {
                 _screens.CloseAll();
-                _controller.Practice(_offline.Format, MenuSessionController.ArenaScenes[_offline.Level], _offline.Heroes);
+                _controller.Practice(_offline.Format, MenuSessionController.ArenaScenes[_offline.Level], _offline.Heroes,
+                    _offline.BotSeats);
             };
             setup.ContinueRequested += () =>
             {
@@ -252,7 +253,8 @@ namespace ScrappyGoblins.Bootstrap.UI
             { add => _manager.SessionChanged += value; remove => _manager.SessionChanged -= value; }
             public bool StartOnline() => _manager.StartOnlineClient();
             public bool StartOnline(string address, ushort port) => _manager.StartOnlineClient(address, port);
-            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds) => _manager.StartOfflinePractice(format, characterIds);
+            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds, IReadOnlyList<bool> botSeats)
+                => _manager.StartOfflinePractice(format, characterIds, botSeats);
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool StartTutorial() => _manager.StartTutorial();
             public bool Stop(string reason) => _manager.StopSession(reason);

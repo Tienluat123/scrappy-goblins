@@ -800,7 +800,7 @@ Các kiểu dưới đây là **schema Draft**, chỉ dùng trong authority qua 
 | InternalFailure | Mã lỗi kỹ thuật, dữ liệu chẩn đoán không chứa credential; kiểu và recovery TBD |
 | OperationResult&lt;T&gt; | Success với T, Rejected với ActionError, hoặc Faulted với InternalFailure; các nhánh loại trừ nhau |
 | GameplayCommand | Metadata chung và một payload thuộc Command registry; không chứa quyền do Client tự khai |
-| AIIntent | Không hành động, một GameplayCommand hoặc một MoveInput; Host gắn control assignment và kiểm tra lại qua dispatcher |
+| AiProfile | Độ khó Easy/Normal/Hard của bot (AI-001): ThinkMs, sai số góc/lực, phần gió được bù, số phát mỗi lượt, thời gian đi, có chế tạo/chọn vũ khí/tránh bắn đội mình; bot gửi GameplayCommand/MoveInput qua sender của ghế, dispatcher kiểm tra như với người chơi |
 | DamageRequest | EntityId targetId, int damage và nguồn đã xác minh; OperationId đi trong AuthorityContext; không nhận trực tiếp từ Client |
 | KnockbackRequest | OperationId, EntityId actorId, lực/hướng và đơn vị TBD; nguồn combat hoặc simulation đã xác minh |
 | EnergyChange | EntityId actorId, EnergyAmount amount, Spend/Reset và TurnId khi cần; OperationId đi trong AuthorityContext; reset một lần theo TurnId, TurnId cũ hơn bị từ chối |

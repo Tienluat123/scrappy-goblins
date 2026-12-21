@@ -68,6 +68,28 @@ namespace ScrappyGoblins.Bootstrap
 #endif
         }
 
+        /// <summary>
+        /// The AI plays a resumed goblin it played when saved, and a new seat picked for it; it plays at the
+        /// level's difficulty (level 1/2/3: Easy/Normal/Hard), Normal on an arena that is not a level.
+        /// </summary>
+        private AiProfile SeatBot(int index, ulong actorId, MatchCheckpointData checkpoint)
+        {
+            bool bot = false;
+            if (checkpoint != null)
+            {
+                foreach (GoblinCheckpointData g in checkpoint.Goblins)
+                    if (g.ActorId == actorId) bot = g.Bot;
+            }
+            else
+            {
+                IReadOnlyList<bool> picked = _session.OfflineBotSeats;
+                bot = picked != null && index < picked.Count && picked[index];
+            }
+            if (!bot) return null;
+            int level = MenuSessionController.ArenaIndex(_arenaId);
+            return level >= 0 ? AiConfig.ForLevel(level) : AiConfig.Normal;
+        }
+
         /// <summary>A resumed match keeps each goblin's hero; a new one uses the hero picked for the seat.</summary>
         private string SeatHero(int index, ulong actorId, MatchCheckpointData checkpoint)
         {
@@ -123,7 +145,9 @@ namespace ScrappyGoblins.Bootstrap
                 GoblinMotor goblin = Instantiate(_goblinPrefab, spawnPos, Quaternion.identity, _characters);
                 goblin.name = $"Goblin_{player.TeamId}_{player.ActorId}";
                 heroes[index] = SeatHero(index, player.ActorId, checkpoint);
-                var seat = new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1);
+                // The tutorial is played against its own scripted goblin, never the AI.
+                AiProfile bot = mode == MatchSessionMode.OfflinePractice ? SeatBot(index, player.ActorId, checkpoint) : null;
+                var seat = new LocalSeat(own.MatchId, player, goblin, isOwn ? own.ControlRevision : 1, bot);
                 seats.Add(seat);
                 if (isOwn) ownSeat = seat;
             }
@@ -197,7 +221,8 @@ namespace ScrappyGoblins.Bootstrap
                         if (!technicalFailure)
                         {
                             persistence.ClearOfflineCheckpoint();
-                            if (ended.Result.Outcome == MatchOutcome.Winner)
+                            // Beating the AI counts; the AI winning against the players does not.
+                            if (ended.Result.Outcome == MatchOutcome.Winner && PlayersWon(ended.Result.WinnerTeamId))
                             {
                                 int levelIndex = MenuSessionController.ArenaIndex(_arenaId);
                                 if (levelIndex >= 0)
@@ -217,6 +242,13 @@ namespace ScrappyGoblins.Bootstrap
             {
                 Debug.LogWarning($"[BE-004] Persistence update ignored during match event: {ex.Message}", this);
             }
+        }
+
+        private bool PlayersWon(TeamId? winner)
+        {
+            foreach (LocalSeat seat in Match.PlayerSeats())
+                if (seat.Player.TeamId == winner) return true;
+            return false;
         }
 
         private void OnSession(MatchSessionSnapshot snapshot)

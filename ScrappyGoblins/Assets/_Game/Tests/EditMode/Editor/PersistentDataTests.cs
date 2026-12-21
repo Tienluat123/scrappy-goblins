@@ -559,7 +559,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
             public bool StartOnline() => false;
             public bool StartOnline(string address, ushort port) => false;
-            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds) => false;
+            public bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds, IReadOnlyList<bool> botSeats) => false;
             public bool StartTutorial() => false;
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint)
             {
