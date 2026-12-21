@@ -14,8 +14,8 @@ using Object = UnityEngine.Object;
 
 namespace ScrappyGoblins.Tests.EditMode
 {
-    /// <summary>EditMode coverage for NET-009 (#160): authoritative equipped cosmetics synced once in the state baseline.</summary>
-    public sealed class NET009Tests
+    /// <summary>EditMode coverage for online equipped cosmetics (NET-009 / #160): authoritative sync once in the state baseline.</summary>
+    public sealed class OnlineCosmeticsTests
     {
         private const string MatchId = "net009-match";
         private const string GoblinPrefabPath = "Assets/_Game/Content/Characters/Shared/Goblin_Placeholder.prefab";
@@ -89,6 +89,40 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void MatchRoster_PreservesCosmetics_AcrossRevisionBumpDisconnectAndReconnect()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            var aliceWorn = new EquippedCosmetics("skin-gold", "hat-crown", "grave-stone");
+            Assert.IsTrue(roster.TryAdmit(101, out SessionAssignment aliceSeat, out _, "alice", TeamId.TeamA,
+                FirstPlayableIds.Bruiser, cosmetics: aliceWorn));
+
+            // Revision bump on connected seat preserves cosmetics.
+            Assert.IsTrue(roster.TryBumpControlRevision(aliceSeat.ActorId, out SessionAssignment bumped, lastRequestId: 5));
+            Assert.AreEqual("skin-gold", bumped.Cosmetics.SkinId);
+            Assert.AreEqual("hat-crown", bumped.Cosmetics.HatId);
+            Assert.AreEqual("grave-stone", bumped.Cosmetics.GravestoneId);
+
+            // Lock seats and disconnect: reserved seat still supplies cosmetics and survives revision bump.
+            roster.LockSeatsForMatch();
+            Assert.IsTrue(roster.Release(101, out _));
+            Assert.IsTrue(roster.TryBumpSeatRevision(aliceSeat.ActorId, out _));
+            IReadOnlyDictionary<ulong, EquippedCosmetics> whileDisconnected = roster.GetCosmeticAssignments();
+            Assert.IsTrue(whileDisconnected.TryGetValue(aliceSeat.ActorId, out EquippedCosmetics reservedWorn));
+            Assert.AreEqual("skin-gold", reservedWorn.SkinId);
+            Assert.AreEqual("hat-crown", reservedWorn.HatId);
+            Assert.AreEqual("grave-stone", reservedWorn.GravestoneId);
+
+            // Reclaim seat on reconnect: cosmetics remain intact.
+            Assert.IsTrue(roster.TryAdmit(202, out SessionAssignment reclaimed, out _, "alice", TeamId.TeamA,
+                FirstPlayableIds.Bruiser, lastRequestId: 9));
+            Assert.AreEqual("skin-gold", reclaimed.Cosmetics.SkinId);
+            Assert.AreEqual("hat-crown", reclaimed.Cosmetics.HatId);
+            Assert.AreEqual("grave-stone", reclaimed.Cosmetics.GravestoneId);
+            Assert.IsTrue(roster.GetCosmeticAssignments().TryGetValue(aliceSeat.ActorId, out EquippedCosmetics afterReconnect));
+            Assert.AreEqual("skin-gold", afterReconnect.SkinId);
+        }
+
+        [Test]
         public void TwoOnlineClients_SeeEachOthersSkinHat_AndGravestoneAfterElimination()
         {
             var clock = new FixedClock(1000);
@@ -125,80 +159,96 @@ namespace ScrappyGoblins.Tests.EditMode
                 }
             }, () => 1.0);
 
-            sync.AddRecipient(101, aliceSeat.ActorId);
-            sync.AddRecipient(102, bobSeat.ActorId);
-            sync.Tick(2.0);
-
-            Assert.IsTrue(replicaA.HasBaseline);
-            Assert.IsTrue(replicaB.HasBaseline);
-
             var looks = Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath);
             Assert.IsNotNull(looks);
+            var goblinPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(GoblinPrefabPath).GetComponent<GoblinMotor>();
+            Assert.IsNotNull(goblinPrefab);
 
-            GoblinView aViewForA = SpawnGoblinView(aliceSeat.ActorId);
-            GoblinView bViewForA = SpawnGoblinView(bobSeat.ActorId);
-            GoblinView aViewForB = SpawnGoblinView(aliceSeat.ActorId);
-            GoblinView bViewForB = SpawnGoblinView(bobSeat.ActorId);
+            GoblinViewPresenter presenterA = null;
+            GoblinViewPresenter presenterB = null;
+            int showCallsA = 0;
+            int showCallsB = 0;
 
-            using var presenterA = new GoblinViewPresenter(new[] { aViewForA, bViewForA }, looks, null, MatchId, 2,
-                ToCosmeticMap(replicaA.ActorCosmetics));
-            using var presenterB = new GoblinViewPresenter(new[] { aViewForB, bViewForB }, looks, null, MatchId, 2,
-                ToCosmeticMap(replicaB.ActorCosmetics));
-
-            presenterA.Refresh(replicaA.Read().Value, aliceSeat.ActorId, null);
-            presenterB.Refresh(replicaB.Read().Value, bobSeat.ActorId, null);
-
-            // Client A sees Bob's Moss skin and Goggles hat.
-            Assert.AreEqual("Hat_Goggles", bViewForA.Look.Hat.sprite.name);
-            Assert.AreSame(SkinArt.Load(FirstPlayableIds.Tinkerer, "skin-moss").Body,
-                bViewForA.Look.Layer(HeroLookView.BodyPath).sprite.texture);
-
-            // Client B sees Alice's Gold skin and Crown hat.
-            Assert.AreEqual("Hat_Crown", aViewForB.Look.Hat.sprite.name);
-            Assert.AreSame(SkinArt.Load(FirstPlayableIds.Bruiser, "skin-gold").Body,
-                aViewForB.Look.Layer(HeroLookView.BodyPath).sprite.texture);
-
-            // Eliminate Bob via a StateDeltaMessage and confirm Client A sees Bob's gravestone.
-            GameStateSnapshot snap = authority.SyncSource.ReadSnapshot().Value;
-            var chars = new List<CharacterState>(snap.Characters);
-            for (int i = 0; i < chars.Count; i++)
-            {
-                if (chars[i].ActorId == bobSeat.ActorId)
+            using var viewSyncA = new OnlineClientViewSync(replicaA, null, goblinPrefab, null,
+                showGoblins: (views, cosmetics) =>
                 {
-                    CharacterState c = chars[i];
-                    chars[i] = new CharacterState(c.ActorId, c.CharacterId, 0, c.MaxHealth, c.InitialMaxHealth, CharacterStatus.Eliminated);
-                }
-            }
-            var elimDelta = new StateDeltaMessage(MatchId, snap.Match.MatchId == MatchId ? replicaA.MatchRevision + 1 : 2,
-                replicaA.LastServerTick + 1, true, snap.Match, snap.Turn, snap.Players, chars, snap.Movement,
-                Array.Empty<EnergyState>(), null, null, null, snap.Projectiles, snap.Terrain, snap.Wind,
-                snap.Resolution, snap.Result, Array.Empty<ConfirmedGameplayEvent>(), snap.Loot, snap.Effects);
-            byte[] encodedDelta = StateSyncCodec.EncodeStateDelta(elimDelta);
-            Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encodedDelta, out StateDeltaMessage decodedDelta, out string dErr), dErr);
-            replicaA.ApplyDelta(decodedDelta);
+                    showCallsA++;
+                    presenterA?.Dispose();
+                    presenterA = new GoblinViewPresenter(views, looks, null, MatchId, 2, cosmetics);
+                });
+            using var viewSyncB = new OnlineClientViewSync(replicaB, null, goblinPrefab, null,
+                showGoblins: (views, cosmetics) =>
+                {
+                    showCallsB++;
+                    presenterB?.Dispose();
+                    presenterB = new GoblinViewPresenter(views, looks, null, MatchId, 2, cosmetics);
+                });
 
-            presenterA.Refresh(replicaA.Read().Value, aliceSeat.ActorId, null);
-            Assert.IsFalse(bViewForA.Look.Hero.gameObject.activeSelf);
-            Assert.IsTrue(bViewForA.Look.Gravestone.gameObject.activeSelf);
-            Assert.AreEqual("Grave_Gold", bViewForA.Look.Gravestone.sprite.name);
-
-            // Unknown cosmetic IDs draw as nothing without throwing.
-            GoblinView unknownView = SpawnGoblinView(99);
-            Assert.DoesNotThrow(() => unknownView.SetLook(FirstPlayableIds.Bruiser,
-                new GoblinCosmetics("skin-unknown", "hat-unknown", "grave-unknown")));
-            Assert.IsNull(unknownView.Look.Hat);
-            Assert.IsNull(unknownView.Look.Gravestone);
-        }
-
-        private static Dictionary<ulong, GoblinCosmetics> ToCosmeticMap(IReadOnlyDictionary<ulong, EquippedCosmetics> source)
-        {
-            var map = new Dictionary<ulong, GoblinCosmetics>(source.Count);
-            foreach (KeyValuePair<ulong, EquippedCosmetics> pair in source)
+            try
             {
-                EquippedCosmetics c = pair.Value;
-                map[pair.Key] = c.IsEmpty ? GoblinCosmetics.None : new GoblinCosmetics(c.SkinId, c.HatId, c.GravestoneId);
+                sync.AddRecipient(101, aliceSeat.ActorId);
+                sync.AddRecipient(102, bobSeat.ActorId);
+                sync.Tick(2.0);
+
+                Assert.IsTrue(replicaA.HasBaseline);
+                Assert.IsTrue(replicaB.HasBaseline);
+                Assert.IsNotNull(presenterA);
+                Assert.IsNotNull(presenterB);
+                Assert.GreaterOrEqual(showCallsA, 1);
+                Assert.GreaterOrEqual(showCallsB, 1);
+
+                presenterA.Refresh(replicaA.Read().Value, aliceSeat.ActorId, null);
+                presenterB.Refresh(replicaB.Read().Value, bobSeat.ActorId, null);
+
+                GoblinView bViewForA = viewSyncA.Goblins[bobSeat.ActorId];
+                GoblinView aViewForB = viewSyncB.Goblins[aliceSeat.ActorId];
+
+                // Client A sees Bob's Moss skin and Goggles hat via OnlineClientViewSync.
+                Assert.AreEqual("Hat_Goggles", bViewForA.Look.Hat.sprite.name);
+                Assert.AreSame(SkinArt.Load(FirstPlayableIds.Tinkerer, "skin-moss").Body,
+                    bViewForA.Look.Layer(HeroLookView.BodyPath).sprite.texture);
+
+                // Client B sees Alice's Gold skin and Crown hat via OnlineClientViewSync.
+                Assert.AreEqual("Hat_Crown", aViewForB.Look.Hat.sprite.name);
+                Assert.AreSame(SkinArt.Load(FirstPlayableIds.Bruiser, "skin-gold").Body,
+                    aViewForB.Look.Layer(HeroLookView.BodyPath).sprite.texture);
+
+                // Eliminate Bob via a StateDeltaMessage and confirm Client A sees Bob's gravestone.
+                GameStateSnapshot snap = authority.SyncSource.ReadSnapshot().Value;
+                var chars = new List<CharacterState>(snap.Characters);
+                for (int i = 0; i < chars.Count; i++)
+                {
+                    if (chars[i].ActorId == bobSeat.ActorId)
+                    {
+                        CharacterState c = chars[i];
+                        chars[i] = new CharacterState(c.ActorId, c.CharacterId, 0, c.MaxHealth, c.InitialMaxHealth, CharacterStatus.Eliminated);
+                    }
+                }
+                var elimDelta = new StateDeltaMessage(MatchId, replicaA.MatchRevision + 1,
+                    replicaA.LastServerTick + 1, true, snap.Match, snap.Turn, snap.Players, chars, snap.Movement,
+                    Array.Empty<EnergyState>(), null, null, null, snap.Projectiles, snap.Terrain, snap.Wind,
+                    snap.Resolution, snap.Result, Array.Empty<ConfirmedGameplayEvent>(), snap.Loot, snap.Effects);
+                byte[] encodedDelta = StateSyncCodec.EncodeStateDelta(elimDelta);
+                Assert.IsTrue(StateSyncCodec.TryDecodeStateDelta(encodedDelta, out StateDeltaMessage decodedDelta, out string dErr), dErr);
+                replicaA.ApplyDelta(decodedDelta);
+
+                presenterA.Refresh(replicaA.Read().Value, aliceSeat.ActorId, null);
+                Assert.IsFalse(bViewForA.Look.Hero.gameObject.activeSelf);
+                Assert.IsTrue(bViewForA.Look.Gravestone.gameObject.activeSelf);
+                Assert.AreEqual("Grave_Gold", bViewForA.Look.Gravestone.sprite.name);
+
+                // Unknown cosmetic IDs draw as nothing without throwing.
+                GoblinView unknownView = SpawnGoblinView(99);
+                Assert.DoesNotThrow(() => unknownView.SetLook(FirstPlayableIds.Bruiser,
+                    new GoblinCosmetics("skin-unknown", "hat-unknown", "grave-unknown")));
+                Assert.IsNull(unknownView.Look.Hat);
+                Assert.IsNull(unknownView.Look.Gravestone);
             }
-            return map;
+            finally
+            {
+                presenterA?.Dispose();
+                presenterB?.Dispose();
+            }
         }
 
         private GoblinView SpawnGoblinView(ulong actorId)

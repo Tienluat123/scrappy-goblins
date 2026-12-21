@@ -247,9 +247,7 @@ namespace ScrappyGoblins.Online.Networking
                 uint lastRequestId = LastRequestIdProvider(assignment.ActorId);
                 if (lastRequestId > 0)
                 {
-                    assignment = new SessionAssignment(assignment.MatchId, assignment.Format, assignment.PlayerId,
-                        assignment.Team, assignment.ActorId, assignment.ControlRevision, assignment.SpawnIndex,
-                        assignment.UserId, assignment.CharacterId, lastRequestId, assignment.Cosmetics);
+                    assignment = assignment.WithRevision(assignment.ControlRevision, lastRequestId);
                 }
             }
 

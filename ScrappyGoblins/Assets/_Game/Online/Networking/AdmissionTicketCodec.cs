@@ -18,6 +18,7 @@ namespace ScrappyGoblins.Online.Networking
         public long ExpiresAtUnix { get; }
         public string Nonce { get; }
         public string ArenaId { get; }
+        /// <summary>Equipped cosmetics read authoritatively from Nakama storage. When SG_SERVER_ADMISSION_KEY is unset (dev-only BE-003 mode), unsigned tickets are trusted as-is.</summary>
         public EquippedCosmetics Cosmetics { get; }
 
         public AdmissionTicketPayload(

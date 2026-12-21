@@ -18,6 +18,7 @@ namespace ScrappyGoblins.Bootstrap
     {
         private readonly ClientStateReplica _replica;
         private readonly ClientPresentationRoot _clientRoot;
+        private readonly Action<IEnumerable<GoblinView>, IReadOnlyDictionary<ulong, GoblinCosmetics>> _showGoblins;
         private readonly GoblinMotor _goblinPrefab;
         private readonly ProjectileBody _defaultProjectilePrefab;
         private readonly Dictionary<string, ProjectileBody> _weaponProjectiles = new Dictionary<string, ProjectileBody>(StringComparer.Ordinal);
@@ -34,6 +35,7 @@ namespace ScrappyGoblins.Bootstrap
         private bool _disposed;
 
         public IReadOnlyDictionary<ulong, GoblinView> Goblins => _goblins;
+        public IReadOnlyDictionary<ulong, GoblinCosmetics> Cosmetics => _cosmetics;
         public IReadOnlyDictionary<ulong, ProjectileBody> Projectiles => _projectiles;
 
         public OnlineClientViewSync(
@@ -43,10 +45,14 @@ namespace ScrappyGoblins.Bootstrap
             ProjectileBody defaultProjectilePrefab,
             IReadOnlyList<ProjectileBody> weaponProjectiles = null,
             Transform charactersParent = null,
-            Transform projectilesParent = null)
+            Transform projectilesParent = null,
+            Action<IEnumerable<GoblinView>, IReadOnlyDictionary<ulong, GoblinCosmetics>> showGoblins = null)
         {
             _replica = replica ?? throw new ArgumentNullException(nameof(replica));
             _clientRoot = clientRoot;
+            _showGoblins = showGoblins ?? (_clientRoot != null
+                ? (Action<IEnumerable<GoblinView>, IReadOnlyDictionary<ulong, GoblinCosmetics>>)_clientRoot.ShowGoblins
+                : null);
             _goblinPrefab = goblinPrefab;
             if (_goblinPrefab != null && !_goblinPrefab.TryGetComponent<GoblinView>(out _))
                 throw new ArgumentException($"Goblin prefab '{_goblinPrefab.name}' is missing a GoblinView component.", nameof(goblinPrefab));
@@ -122,7 +128,7 @@ namespace ScrappyGoblins.Bootstrap
             bool cosmeticsChanged = SyncCosmetics();
             if (goblinsChanged || (cosmeticsChanged && _goblins.Count > 0))
             {
-                _clientRoot?.ShowGoblins(_goblins.Values, _cosmetics);
+                _showGoblins?.Invoke(_goblins.Values, _cosmetics);
                 _cosmeticsApplied = true;
             }
         }
