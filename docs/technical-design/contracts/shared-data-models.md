@@ -832,6 +832,7 @@ Event chỉ phát sau commit tại nơi sở hữu; không phải event nào cũ
 | HiddenHit | MOD-19 lọc từ DamageApplied | Vector2Data impactPosition | Chỉ gửi cho đội gây đòn khi mục tiêu là goblin họ không được thấy (Vanish); cùng EventId với DamageApplied |
 | DamageApplied | MOD-08 sau owner Health xác nhận | EntityId targetId, int appliedDamage, Vector2Data impactPosition, EntityId? sourceActorId | Owner Health là MOD-05/13/15 theo loại mục tiêu; sourceActorId là goblin gây đòn (turret dùng chủ), null cho tác động không thuộc goblin |
 | ProjectileSpawned | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Sau thay đổi được xác nhận |
+| BlastFired | MOD-09 | EntityId sourceActorId, WeaponId weaponId, Vector2Data origin, float degrees | Mỗi lần dùng item đẩy hình nón (Air Blaster), dù trúng ai hay không; không tạo projectile. `degrees` là hướng nón trong world |
 | ProjectileExploded | MOD-09 | EntityId projectileId, EntityId sourceActorId, Vector2Data position | Chỉ khi nổ thật, một lần/projectile |
 | TerrainChanged | MOD-10 | TerrainId terrainId, Revision terrainRevision, TerrainCarve carve | Chỉ phát khi có ô bị xóa; bản sao áp dụng carve trên revision liền trước. Không chứng minh collider sẵn sàng |
 | InventoryChanged | MOD-11 | EntityId actorId, Revision revision | State/delta theo revision |

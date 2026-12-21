@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Gameplay.Environment;
+using ScrappyGoblins.Presentation;
 using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Camera;
 using ScrappyGoblins.Presentation.Characters;
@@ -38,6 +39,9 @@ namespace ScrappyGoblins.Bootstrap
         private VfxLibrary _effects;
         private MatchAudioPresenter _audio;
         private GoblinViewPresenter _goblins;
+        private CharacterLookLibrary _looks;
+        private PresentationContext _events;
+        private float _digReach;
         private WeatherView _weather;
         private EnvironmentView _environment;
         private IGameStateReader _state;
@@ -108,6 +112,10 @@ namespace ScrappyGoblins.Bootstrap
                 var feedback = new GameObject("GameplayFeedback");
                 feedback.transform.SetParent(root.transform, false);
                 root.Feedback = feedback.AddComponent<GameplayFeedbackView>();
+                root._looks = Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath);
+                if (root._looks == null) throw new InvalidOperationException("Missing Resources/" + CharacterLookLibrary.ResourcePath + ".asset.");
+                root._events = composition.Presentation;
+                root._digReach = data.Physics.DigRange + data.Physics.DigRadius;
                 root._effects = Resources.Load<VfxLibrary>(VfxLibrary.ResourcePath);
                 if (root._effects == null) throw new InvalidOperationException("Missing Resources/" + VfxLibrary.ResourcePath + ".asset.");
                 root.Feedback.Bind(root._effects);
@@ -126,7 +134,7 @@ namespace ScrappyGoblins.Bootstrap
                 var effectLibrary = Resources.Load<EffectLibrary>(EffectLibrary.ResourcePath);
                 if (effectLibrary == null) throw new InvalidOperationException("Missing Resources/" + EffectLibrary.ResourcePath + ".asset.");
                 root._mapEffects = new EffectViewPresenter(mapEffects.transform, lootLibrary, effectLibrary, data.Weapons,
-                    data.Projectiles, data.Abilities);
+                    data.Projectiles, data.Abilities, root._looks);
                 root._feedback = new GameplayFeedbackPresenter(composition.Presentation, identity.MatchId,
                     sharedScreen ? 0 : identity.ActorId, root.Items.TitleOf); // A shared screen names every team in banners.
                 root._feedback.CueRaised += root.PlayCue;
@@ -168,7 +176,11 @@ namespace ScrappyGoblins.Bootstrap
         }
 
         /// <summary>The goblins this client draws; whoever spawned them has bound each view to its actor.</summary>
-        public void ShowGoblins(IEnumerable<GoblinView> views) => _goblins = new GoblinViewPresenter(views);
+        public void ShowGoblins(IEnumerable<GoblinView> views)
+        {
+            _goblins?.Dispose();
+            _goblins = new GoblinViewPresenter(views, _looks, _events, _matchId, _digReach);
+        }
 
         private void LateUpdate()
         {
@@ -185,7 +197,8 @@ namespace ScrappyGoblins.Bootstrap
             _mapEffects?.Refresh(read.Value);
             _feedback?.Refresh(read.Value);
             if (_goblins == null || controller == null) return;
-            _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null);
+            _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null,
+                controller.View?.OwnWeaponSelection?.SelectedWeaponId);
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);
@@ -276,7 +289,7 @@ namespace ScrappyGoblins.Bootstrap
                 _audio?.Dispose(); _audio = null;
                 _loot?.Dispose(); _loot = null;
                 _mapEffects?.Dispose(); _mapEffects = null;
-                _goblins = null; _state = null;
+                _goblins?.Dispose(); _goblins = null; _state = null; _events = null;
                 if (_weather != null) _weather.Hide();
                 _weather = null;
                 if (_environment != null)

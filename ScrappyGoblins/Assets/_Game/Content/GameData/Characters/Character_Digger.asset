@@ -17,5 +17,6 @@ MonoBehaviour:
   _movementSpeed: 2.8
   _jumpImpulse: 6.5
   _mass: 1.1
+  _colliderHeight: 1.27
   _activeAbilityId: "drill-rush"
   _passiveAbilityId: "hidden-treasure"

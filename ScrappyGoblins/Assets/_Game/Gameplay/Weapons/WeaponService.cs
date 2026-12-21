@@ -363,6 +363,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
             {
                 BlastProfile blast = weapon.Blast;
                 float range = blast.Range.Min + (blast.Range.Max - blast.Range.Min) * power;
+                string matchId = _context.MatchId, weaponId = weapon.WeaponId;
+                var at = new Vector2Data(origin.x, origin.y);
+                float degrees = Aim.WorldDegrees(aim, facing);
+                _context.Events.Record((eventId, revision) =>
+                    new BlastFiredEvent(matchId, eventId, revision, actorId, weaponId, at, degrees));
                 OperationResult<ImpactResult> blasted = _combat.ResolveBlast(authority, new BlastRequest(actorId, blast,
                     new Vector2Data(origin.x, origin.y), new Vector2Data(direction.x, direction.y), range));
                 if (!blasted.IsSuccess)

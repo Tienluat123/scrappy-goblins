@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 056627f2b836d9d7aa2cf60e4e9ea53c, type: 3}
+  m_Name: CharacterLookLibrary
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.CharacterLookLibrary
+  _heroes:
+  - CharacterId: bruiser
+    Rig: {fileID: 6923384941958365070, guid: 36896453470e50188a81afee3cf6b608, type: 3}
+  - CharacterId: tinkerer
+    Rig: {fileID: 7478133113378381453, guid: f0ead95ea0b7521469644fd66331d0ec, type: 3}
+  - CharacterId: sneak
+    Rig: {fileID: 8690972043875545071, guid: 40accdf082cbc5590b0866f55d68c750, type: 3}
+  - CharacterId: digger
+    Rig: {fileID: 3709428052579159151, guid: 8d596c155fc05d7e5a451e806f301c04, type: 3}
+  _items:
+  - WeaponId: air-blaster
+    Picture: {fileID: 21300000, guid: 7f2f82efb18f04ba38c88ff760bd1e36, type: 3}
+    Use: 6
+  - WeaponId: bouncy-grenade
+    Picture: {fileID: 21300000, guid: 4361fba98d8a94d3e8d915db69b13f0a, type: 3}
+    Use: 7
+  - WeaponId: cluster-bomb
+    Picture: {fileID: 21300000, guid: b4ec99c6f712f4507b4c520776205954, type: 3}
+    Use: 7
+  - WeaponId: drill-rocket
+    Picture: {fileID: 21300000, guid: 71e99f0f6ffe24a68af2f544a0b3766a, type: 3}
+    Use: 6
+  - WeaponId: glue-bomb
+    Picture: {fileID: 21300000, guid: be6df638be26f48408e90e9d666593c0, type: 3}
+    Use: 7
+  - WeaponId: magnet-bomb
+    Picture: {fileID: 21300000, guid: 41543b41e903f4c9d903f38fb645c2f5, type: 3}
+    Use: 7
+  - WeaponId: rusty-rocket
+    Picture: {fileID: 21300000, guid: 12d0511368d654e9196d5cfa10296189, type: 3}
+    Use: 6
+  - WeaponId: saw-disc
+    Picture: {fileID: 21300000, guid: eddb22844a2964ad283bcb77b33b49ea, type: 3}
+    Use: 7
+  - WeaponId: scrap-bomb
+    Picture: {fileID: 21300000, guid: f940eba7d8be1473b984da8b7469b360, type: 3}
+    Use: 7
+  - WeaponId: scrap-mine
+    Picture: {fileID: 21300000, guid: 95b2a4e7e0bf240eb8da50a5865a7fd2, type: 3}
+    Use: 7
+  - WeaponId: scrap-shotgun
+    Picture: {fileID: 21300000, guid: 023b0589e372744f28037f91c6a1e0e1, type: 3}
+    Use: 6
+  - WeaponId: shovel
+    Picture: {fileID: 21300000, guid: 2cf915c6003284e859d0f047a7240abd, type: 3}
+    Use: 8
+  - WeaponId: slingshot
+    Picture: {fileID: 21300000, guid: 8d02a1bde57304841a9103631d874b6e, type: 3}
+    Use: 6
