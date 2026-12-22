@@ -162,7 +162,10 @@ local function build_room_dto(match_id, state)
             displayName = m.displayName,
             characterId = m.characterId,
             team = m.team,
-            isReady = m.isReady
+            isReady = m.isReady,
+            skinId = m.skinId or "",
+            hatId = m.hatId or "",
+            gravestoneId = m.gravestoneId or ""
         }
     end
 
@@ -271,6 +274,43 @@ local function fetch_display_name(presence)
     return "Goblin"
 end
 
+local function read_equipped_cosmetics(user_id)
+    local empty = { skinId = "", hatId = "", gravestoneId = "" }
+    local ok, objects = pcall(nk.storage_read, {
+        { collection = "economy", key = "profile", user_id = user_id }
+    })
+    if not ok or not objects or #objects == 0 then
+        return empty
+    end
+
+    local value = objects[1].value
+    if type(value) ~= "table" then
+        return empty
+    end
+
+    local owned = {}
+    if type(value.ownedCosmetics) == "table" then
+        for _, item_id in ipairs(value.ownedCosmetics) do
+            if type(item_id) == "string" and item_id ~= "" then
+                owned[item_id] = true
+            end
+        end
+    end
+
+    local function verified(item_id)
+        if type(item_id) == "string" and item_id ~= "" and owned[item_id] then
+            return item_id
+        end
+        return ""
+    end
+
+    return {
+        skinId = verified(value.equippedSkinId),
+        hatId = verified(value.equippedHatId),
+        gravestoneId = verified(value.equippedGravestoneId)
+    }
+end
+
 local function owns_hero(user_id, hero_id)
     if type(hero_id) ~= "string" or not ALL_HEROES[hero_id] then
         return false
@@ -327,7 +367,7 @@ local function resolve_server_endpoint(context)
 end
 
 local function mint_ticket(match_id, member, format, expires_at_unix, signing_key, arena_id)
-    local payload_json = nk.json_encode({
+    local payload = {
         matchId = match_id,
         userId = member.userId,
         characterId = member.characterId,
@@ -336,7 +376,17 @@ local function mint_ticket(match_id, member, format, expires_at_unix, signing_ke
         expiresAtUnix = expires_at_unix,
         nonce = nk.uuid_v4(),
         arenaId = arena_id
-    })
+    }
+    if type(member.skinId) == "string" and member.skinId ~= "" then
+        payload.skinId = member.skinId
+    end
+    if type(member.hatId) == "string" and member.hatId ~= "" then
+        payload.hatId = member.hatId
+    end
+    if type(member.gravestoneId) == "string" and member.gravestoneId ~= "" then
+        payload.gravestoneId = member.gravestoneId
+    end
+    local payload_json = nk.json_encode(payload)
     local encoded_payload = base64url(payload_json)
     if type(signing_key) == "string" and #signing_key > 0 then
         local sig_hex = to_hex(nk.hmac_sha256_hash(encoded_payload, signing_key))
@@ -403,12 +453,16 @@ function M.match_join(context, dispatcher, tick, state, presences)
         if find_member(state, presence.user_id) == nil then
             local per_team = capacity_of(state.format) / 2
             local team = count_team(state, "TeamA") < per_team and "TeamA" or "TeamB"
+            local cosmetics = read_equipped_cosmetics(presence.user_id)
             state.members[#state.members + 1] = {
                 userId = presence.user_id,
                 displayName = fetch_display_name(presence),
                 characterId = "tinkerer",
                 team = team,
-                isReady = false
+                isReady = false,
+                skinId = cosmetics.skinId,
+                hatId = cosmetics.hatId,
+                gravestoneId = cosmetics.gravestoneId
             }
             if state.leaderUserId == "" then
                 state.leaderUserId = presence.user_id
@@ -617,6 +671,11 @@ function M.match_signal(context, dispatcher, tick, state, data)
         local allocs = {}
 
         for _, member in ipairs(state.members) do
+            -- Re-read authoritative equipped cosmetics from Nakama storage; never trust client input.
+            local cosmetics = read_equipped_cosmetics(member.userId)
+            member.skinId = cosmetics.skinId
+            member.hatId = cosmetics.hatId
+            member.gravestoneId = cosmetics.gravestoneId
             local ticket = mint_ticket(match_id, member, state.format, expires_at_unix, signing_key, state.arenaId)
             local alloc_dto = {
                 matchId = match_id,

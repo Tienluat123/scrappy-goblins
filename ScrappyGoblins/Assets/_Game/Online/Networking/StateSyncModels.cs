@@ -122,6 +122,8 @@ namespace ScrappyGoblins.Online.Networking
         OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId);
         /// <summary>The event as this recipient may receive it, or null to withhold it (e.g. Vanish, 4.5.4).</summary>
         ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value);
+        /// <summary>Equipped cosmetics per actor, sent once in <see cref="StateBaselineMessage"/> (NET-009).</summary>
+        IReadOnlyList<ActorCosmeticsState> ReadActorCosmetics();
         bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline);
         bool TryComputeTerrainChecksum(string terrainId, out ulong revision, out uint checksum);
     }
@@ -151,6 +153,8 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>The recipient's own active skill (MOD-13); never another goblin's.</summary>
         public AbilityState OwnAbility { get; }
         public WaterLevelState WaterLevel { get; }
+        /// <summary>Equipped cosmetics per actor, sent once in the baseline (NET-009).</summary>
+        public IReadOnlyList<ActorCosmeticsState> ActorCosmetics { get; }
 
         public StateBaselineMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
             MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -160,7 +164,8 @@ namespace ScrappyGoblins.Online.Networking
             IEnumerable<ProjectileState> projectiles, IEnumerable<TerrainState> terrain,
             WindState wind, ResolutionState resolution, MatchResult result,
             IEnumerable<LootState> loot = null, IEnumerable<EffectState> effects = null,
-            AbilityState ownAbility = null, WaterLevelState waterLevel = default)
+            AbilityState ownAbility = null, WaterLevelState waterLevel = default,
+            IEnumerable<ActorCosmeticsState> actorCosmetics = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -185,6 +190,7 @@ namespace ScrappyGoblins.Online.Networking
             Effects = Copy(effects);
             OwnAbility = ownAbility;
             WaterLevel = waterLevel;
+            ActorCosmetics = Copy(actorCosmetics);
         }
 
         private static IReadOnlyList<T> Copy<T>(IEnumerable<T> source)

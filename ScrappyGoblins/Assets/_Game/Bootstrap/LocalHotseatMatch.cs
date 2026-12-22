@@ -362,7 +362,9 @@ namespace ScrappyGoblins.Bootstrap
         public LocalSeat Controlled { get; private set; }
 
         /// <param name="onlySeat">When set, the keyboard stays with this seat and the screen speaks to its player.</param>
-        public HotseatClient(LocalHotseatMatch match, Camera output, Rect arenaViewBounds, LocalSeat onlySeat = null)
+        /// <param name="cosmetics">What each goblin wears by ActorId; null when nobody wears anything.</param>
+        public HotseatClient(LocalHotseatMatch match, Camera output, Rect arenaViewBounds, LocalSeat onlySeat = null,
+            IReadOnlyDictionary<ulong, GoblinCosmetics> cosmetics = null)
         {
             _match = match ?? throw new ArgumentNullException(nameof(match));
             // A lone player against the AI keeps the keyboard and the screen speaks to them, as in the tutorial.
@@ -382,7 +384,7 @@ namespace ScrappyGoblins.Bootstrap
                     view.Bind(seat.Player.ActorId);
                     views.Add(view);
                 }
-            Root?.ShowGoblins(views);
+            Root?.ShowGoblins(views, cosmetics);
             match.Gameplay.Events.EventReceived += OnEvent;
         }
 

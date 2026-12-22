@@ -21,10 +21,11 @@ namespace ScrappyGoblins.Online.Networking
         public string CharacterId { get; }
         /// <summary>Highest RequestId seen for this actor so a reconnecting client continues past cached IDs (NET-008).</summary>
         public uint LastRequestId { get; }
+        public EquippedCosmetics Cosmetics { get; }
 
         public SessionAssignment(string matchId, MatchFormat format, int playerId, TeamId team,
             ulong actorId, ulong controlRevision, int spawnIndex, string userId = null, string characterId = null,
-            uint lastRequestId = 0)
+            uint lastRequestId = 0, EquippedCosmetics cosmetics = default)
         {
             if (!MatchRoster.IsValidMatchId(matchId)) throw new ArgumentException("Invalid match ID.", nameof(matchId));
             if (!Enum.IsDefined(typeof(MatchFormat), format)) throw new ArgumentOutOfRangeException(nameof(format));
@@ -42,7 +43,12 @@ namespace ScrappyGoblins.Online.Networking
             UserId = string.IsNullOrWhiteSpace(userId) ? null : userId;
             CharacterId = string.IsNullOrWhiteSpace(characterId) ? null : characterId;
             LastRequestId = lastRequestId;
+            Cosmetics = cosmetics;
         }
+
+        public SessionAssignment WithRevision(ulong controlRevision, uint lastRequestId) =>
+            new SessionAssignment(MatchId, Format, PlayerId, Team, ActorId, controlRevision, SpawnIndex,
+                UserId, CharacterId, lastRequestId, Cosmetics);
 
         public CommandContext ToCommandContext() => new CommandContext(MatchId, PlayerId, ActorId, ControlRevision);
 
@@ -163,16 +169,12 @@ namespace ScrappyGoblins.Online.Networking
                 revision = _seatRevisions[i];
                 if (_seatAssignments[i] != null)
                 {
-                    SessionAssignment cur = _seatAssignments[i];
-                    _seatAssignments[i] = new SessionAssignment(cur.MatchId, cur.Format, cur.PlayerId, cur.Team,
-                        cur.ActorId, revision, cur.SpawnIndex, cur.UserId, cur.CharacterId, cur.LastRequestId);
+                    _seatAssignments[i] = _seatAssignments[i].WithRevision(revision, _seatAssignments[i].LastRequestId);
                     if (IsMatchLocked) _reservedSeats[i] = _seatAssignments[i];
                 }
                 else if (_reservedSeats[i] != null)
                 {
-                    SessionAssignment res = _reservedSeats[i];
-                    _reservedSeats[i] = new SessionAssignment(res.MatchId, res.Format, res.PlayerId, res.Team,
-                        res.ActorId, revision, res.SpawnIndex, res.UserId, res.CharacterId, res.LastRequestId);
+                    _reservedSeats[i] = _reservedSeats[i].WithRevision(revision, _reservedSeats[i].LastRequestId);
                 }
                 return true;
             }
@@ -189,9 +191,7 @@ namespace ScrappyGoblins.Online.Networking
                 SessionAssignment current = _seatAssignments[i];
                 if (current == null || current.ActorId != actorId) continue;
                 _seatRevisions[i]++;
-                updated = new SessionAssignment(current.MatchId, current.Format, current.PlayerId, current.Team,
-                    current.ActorId, _seatRevisions[i], current.SpawnIndex, current.UserId, current.CharacterId,
-                    lastRequestId);
+                updated = current.WithRevision(_seatRevisions[i], lastRequestId);
                 _seatAssignments[i] = updated;
                 if (IsMatchLocked) _reservedSeats[i] = updated;
                 return true;
@@ -262,6 +262,21 @@ namespace ScrappyGoblins.Online.Networking
             return result;
         }
 
+        public IReadOnlyDictionary<ulong, EquippedCosmetics> GetCosmeticAssignments()
+        {
+            var result = new Dictionary<ulong, EquippedCosmetics>(_seatAssignments.Length);
+            for (int i = 0; i < _seatAssignments.Length; i++)
+            {
+                SessionAssignment assignment = _seatAssignments[i] ?? _reservedSeats[i];
+                if (assignment != null && !assignment.Cosmetics.IsEmpty)
+                {
+                    result[assignment.ActorId] = assignment.Cosmetics;
+                }
+            }
+
+            return result;
+        }
+
         public static int SeatCountFor(MatchFormat format)
         {
             switch (format)
@@ -293,7 +308,8 @@ namespace ScrappyGoblins.Online.Networking
             string userId = null,
             TeamId? preferredTeam = null,
             string characterId = null,
-            uint lastRequestId = 0)
+            uint lastRequestId = 0,
+            EquippedCosmetics cosmetics = default)
         {
             assignment = null;
             if (FindSeat(connectionId) >= 0)
@@ -324,11 +340,8 @@ namespace ScrappyGoblins.Online.Networking
                     return false;
                 }
 
-                SessionAssignment reserved = _reservedSeats[seat];
                 _seatRevisions[seat]++;
-                assignment = new SessionAssignment(reserved.MatchId, reserved.Format, reserved.PlayerId, reserved.Team,
-                    reserved.ActorId, _seatRevisions[seat], reserved.SpawnIndex, reserved.UserId, reserved.CharacterId,
-                    lastRequestId);
+                assignment = _reservedSeats[seat].WithRevision(_seatRevisions[seat], lastRequestId);
                 _seatConnections[seat] = connectionId;
                 _seatAssignments[seat] = assignment;
                 _reservedSeats[seat] = assignment;
@@ -362,7 +375,7 @@ namespace ScrappyGoblins.Online.Networking
 
             _seatRevisions[seat]++;
             assignment = new SessionAssignment(MatchId, Format, seat + 1, TeamForSeat(seat),
-                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId, lastRequestId);
+                FirstActorId + (ulong)seat, _seatRevisions[seat], seat, userId, characterId, lastRequestId, cosmetics);
             _seatConnections[seat] = connectionId;
             _seatAssignments[seat] = assignment;
             AdmittedCount++;

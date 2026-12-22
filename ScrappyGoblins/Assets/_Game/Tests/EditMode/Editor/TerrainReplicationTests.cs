@@ -345,6 +345,8 @@ namespace ScrappyGoblins.Tests.EditMode
             public IReadOnlyList<string> TerrainIds => new[] { _terrain.TerrainId };
             public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value) => value;
 
+            public IReadOnlyList<ActorCosmeticsState> ReadActorCosmetics() => Array.Empty<ActorCosmeticsState>();
+
             public TerrainSyncSource(GameplayContext context, TerrainService terrain, WaterLevelService water)
             {
                 _context = context;

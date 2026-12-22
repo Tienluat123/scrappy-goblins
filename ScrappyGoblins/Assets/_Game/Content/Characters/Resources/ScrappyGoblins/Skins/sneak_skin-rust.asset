@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: sneak_skin-rust
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: sneak
+  SkinId: skin-rust
+  Back: {fileID: 2800000, guid: 05428845252b97bbc7b7aa0c121fa01c, type: 3}
+  Body: {fileID: 2800000, guid: 25882e47b581af3c178f227aad9e20c4, type: 3}
+  TeamAccent: {fileID: 2800000, guid: f27bec68cf40b5188c74d4c66262b545, type: 3}
+  Headgear: {fileID: 0}
+  HeadgearAccent: {fileID: 0}
+  FrontArm: {fileID: 2800000, guid: 9bbc7aab28d587beb0571c16a81a995b, type: 3}

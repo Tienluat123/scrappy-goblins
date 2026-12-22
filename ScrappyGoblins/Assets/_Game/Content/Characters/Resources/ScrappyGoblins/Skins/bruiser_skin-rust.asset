@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: bruiser_skin-rust
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: bruiser
+  SkinId: skin-rust
+  Back: {fileID: 2800000, guid: 4badebd32051e2ce87bcf3c4dcca8397, type: 3}
+  Body: {fileID: 2800000, guid: c4b24958d212a55832a2b8a2552eae5b, type: 3}
+  TeamAccent: {fileID: 2800000, guid: de8dd2fe6a5ff1268a5be3e7cb88cc67, type: 3}
+  Headgear: {fileID: 2800000, guid: 5d6aa92c9df47db3da9ccaeadd62b73c, type: 3}
+  HeadgearAccent: {fileID: 2800000, guid: b0cd320ab361cfce43fa7e97f3da55b9, type: 3}
+  FrontArm: {fileID: 2800000, guid: c661fd3c48539b22efc38a46c53fc715, type: 3}

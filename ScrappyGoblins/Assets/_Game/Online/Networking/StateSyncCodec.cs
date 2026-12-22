@@ -28,7 +28,8 @@ namespace ScrappyGoblins.Online.Networking
         // 10: GoblinToss events (GP-011).
         // 11: BlastFired events, so a cone item shows its shot (ANIM-001).
         // 12: small and large bosses among the effects, and boss strikes among EnvironmentStrike events (GP-010).
-        public const byte WireVersion = 12;
+        // 13: equipped cosmetics per actor in StateBaselineMessage (NET-009).
+        public const byte WireVersion = 13;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -67,6 +68,7 @@ namespace ScrappyGoblins.Online.Networking
             return Write(writer =>
             {
                 writer.Write(WireVersion);
+                WriteList(writer, message.ActorCosmetics, WriteActorCosmetics);
                 WriteStateBody(writer, message.MatchId, message.MatchRevision, message.ServerTick, message.IsReady,
                     message.Match, message.Turn, message.Players, message.VisibleCharacters, message.Movement,
                     message.PermittedEnergy, message.OwnInventory, message.OwnWeaponSelection, message.OwnCharge,
@@ -81,6 +83,7 @@ namespace ScrappyGoblins.Online.Networking
             if (!TryOpenReader(payload, MaxStateMessageBytes, out BinaryReader reader, out error)) return false;
             try
             {
+                List<ActorCosmeticsState> actorCosmetics = ReadList(reader, ReadActorCosmetics);
                 if (!ReadStateBody(reader, out string matchId, out ulong matchRevision, out ulong serverTick, out bool isReady,
                     out MatchState match, out TurnState turn, out List<PlayerState> players,
                     out List<CharacterState> visibleCharacters, out List<MovementState> movement,
@@ -96,7 +99,7 @@ namespace ScrappyGoblins.Online.Networking
                 if (reader.BaseStream.Position != payload.Length) { error = "Trailing bytes in state baseline."; return false; }
                 message = new StateBaselineMessage(matchId, matchRevision, serverTick, isReady, match, turn, players,
                     visibleCharacters, movement, permittedEnergy, ownInventory, ownWeaponSelection, ownCharge,
-                    projectiles, terrain, wind, resolution, result, loot, effects, ownAbility, waterLevel);
+                    projectiles, terrain, wind, resolution, result, loot, effects, ownAbility, waterLevel, actorCosmetics);
                 return true;
             }
             catch (Exception ex) when (IsMalformedException(ex))
@@ -1057,6 +1060,23 @@ namespace ScrappyGoblins.Online.Networking
             var list = new List<T>(count);
             for (int i = 0; i < count; i++) list.Add(read(reader));
             return list;
+        }
+
+        private static void WriteActorCosmetics(BinaryWriter writer, ActorCosmeticsState value)
+        {
+            writer.Write(value.ActorId);
+            writer.Write(value.Cosmetics.SkinId ?? string.Empty);
+            writer.Write(value.Cosmetics.HatId ?? string.Empty);
+            writer.Write(value.Cosmetics.GravestoneId ?? string.Empty);
+        }
+
+        private static ActorCosmeticsState ReadActorCosmetics(BinaryReader reader)
+        {
+            ulong actorId = reader.ReadUInt64();
+            string skinId = ReadOptionalString(reader);
+            string hatId = ReadOptionalString(reader);
+            string gravestoneId = ReadOptionalString(reader);
+            return new ActorCosmeticsState(actorId, new EquippedCosmetics(skinId, hatId, gravestoneId));
         }
 
         private static void WriteNullableString(BinaryWriter writer, string value)

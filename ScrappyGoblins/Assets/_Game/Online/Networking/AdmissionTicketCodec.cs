@@ -18,6 +18,8 @@ namespace ScrappyGoblins.Online.Networking
         public long ExpiresAtUnix { get; }
         public string Nonce { get; }
         public string ArenaId { get; }
+        /// <summary>Equipped cosmetics read authoritatively from Nakama storage. When SG_SERVER_ADMISSION_KEY is unset (dev-only BE-003 mode), unsigned tickets are trusted as-is.</summary>
+        public EquippedCosmetics Cosmetics { get; }
 
         public AdmissionTicketPayload(
             string matchId,
@@ -27,7 +29,8 @@ namespace ScrappyGoblins.Online.Networking
             MatchFormat format,
             long expiresAtUnix,
             string nonce,
-            string arenaId = null)
+            string arenaId = null,
+            EquippedCosmetics cosmetics = default)
         {
             MatchId = matchId ?? string.Empty;
             UserId = userId ?? string.Empty;
@@ -37,6 +40,7 @@ namespace ScrappyGoblins.Online.Networking
             ExpiresAtUnix = expiresAtUnix;
             Nonce = nonce ?? string.Empty;
             ArenaId = arenaId ?? string.Empty;
+            Cosmetics = cosmetics;
         }
     }
 
@@ -115,6 +119,18 @@ namespace ScrappyGoblins.Online.Networking
             if (!string.IsNullOrWhiteSpace(payload.ArenaId))
             {
                 fields["arenaId"] = payload.ArenaId;
+            }
+            if (!string.IsNullOrEmpty(payload.Cosmetics.SkinId))
+            {
+                fields["skinId"] = payload.Cosmetics.SkinId;
+            }
+            if (!string.IsNullOrEmpty(payload.Cosmetics.HatId))
+            {
+                fields["hatId"] = payload.Cosmetics.HatId;
+            }
+            if (!string.IsNullOrEmpty(payload.Cosmetics.GravestoneId))
+            {
+                fields["gravestoneId"] = payload.Cosmetics.GravestoneId;
             }
             string json = fields.ToJson();
 
@@ -214,6 +230,10 @@ namespace ScrappyGoblins.Online.Networking
             long expiresAtUnix = GetLong(dict, "expiresAtUnix", 0);
             string nonce = GetString(dict, "nonce");
             string arenaId = GetString(dict, "arenaId");
+            var cosmetics = new EquippedCosmetics(
+                GetString(dict, "skinId"),
+                GetString(dict, "hatId"),
+                GetString(dict, "gravestoneId"));
 
             if (!MatchRoster.IsValidMatchId(matchId))
             {
@@ -265,7 +285,7 @@ namespace ScrappyGoblins.Online.Networking
                 usedNonces.Add(nonce);
             }
 
-            payload = new AdmissionTicketPayload(matchId, userId, characterId, team, format, expiresAtUnix, nonce, arenaId);
+            payload = new AdmissionTicketPayload(matchId, userId, characterId, team, format, expiresAtUnix, nonce, arenaId, cosmetics);
             return true;
         }
 

@@ -119,7 +119,8 @@ namespace ScrappyGoblins.Bootstrap
             IReadOnlyDictionary<ulong, string> actorCharacterIds = null,
             Func<ulong, bool> isActorConnected = null,
             WaterLevelState initialWaterLevel = default,
-            IWaterLevelSource waterLevelSource = null)
+            IWaterLevelSource waterLevelSource = null,
+            IReadOnlyDictionary<ulong, EquippedCosmetics> actorCosmetics = null)
         {
             _setup = setup ?? throw new ArgumentNullException(nameof(setup));
             _isActorConnected = isActorConnected;
@@ -222,7 +223,18 @@ namespace ScrappyGoblins.Bootstrap
                     abilities: abilities, waterLevel: _waterLevelSource);
                 _reader = reader;
                 Authority = new AuthorityServices(setup.MatchId, gameplay, Match, Dispatcher, reader, gameplay.Events, this);
-                SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain);
+                var cosmeticsList = new List<ActorCosmeticsState>();
+                if (actorCosmetics != null)
+                {
+                    foreach (PlayerState player in setup.Roster)
+                    {
+                        if (actorCosmetics.TryGetValue(player.ActorId, out EquippedCosmetics worn) && !worn.IsEmpty)
+                        {
+                            cosmeticsList.Add(new ActorCosmeticsState(player.ActorId, worn));
+                        }
+                    }
+                }
+                SyncSource = new AuthorityStateSyncSource(gameplay, reader, Terrain, cosmeticsList.AsReadOnly());
                 Authority.Events.EventReceived += HandleGameplayEvent;
             }
             catch

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: digger_skin-gold
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: digger
+  SkinId: skin-gold
+  Back: {fileID: 2800000, guid: 67324857f56743b7d7f149f4d126852e, type: 3}
+  Body: {fileID: 2800000, guid: 1c5f9cd236dc4b750913ad224a68dc57, type: 3}
+  TeamAccent: {fileID: 2800000, guid: ce79ed920eb1568ebeb97aee52c01398, type: 3}
+  Headgear: {fileID: 2800000, guid: ecd0d33d89916aeabc12f0f1fdaafdf9, type: 3}
+  HeadgearAccent: {fileID: 2800000, guid: 8df601e26ddea54710bdf7c1faaff8ff, type: 3}
+  FrontArm: {fileID: 2800000, guid: 2783437608cbcf40dad2b7d85f1fe8ab, type: 3}

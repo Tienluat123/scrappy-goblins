@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 63ca0e1ea7ca6478d9ac66fe4dc39f54, type: 3}
+  m_Name: tinkerer_skin-moss
+  m_EditorClassIdentifier: ScrappyGoblins.Presentation::ScrappyGoblins.Presentation.Characters.SkinArt
+  CharacterId: tinkerer
+  SkinId: skin-moss
+  Back: {fileID: 2800000, guid: 454fb654a2b1d74aa6bd4dafa4f1d1eb, type: 3}
+  Body: {fileID: 2800000, guid: bc11c2aef36885ef93fd572e2bdff903, type: 3}
+  TeamAccent: {fileID: 2800000, guid: a6363deb01e6fdf0f197d6608f8da738, type: 3}
+  Headgear: {fileID: 2800000, guid: af2598901d7810979db3d359d11f350e, type: 3}
+  HeadgearAccent: {fileID: 2800000, guid: d45fce754ba38e21063de78cab9af52c, type: 3}
+  FrontArm: {fileID: 2800000, guid: 6b935aa210506b5109301c58b89258c5, type: 3}

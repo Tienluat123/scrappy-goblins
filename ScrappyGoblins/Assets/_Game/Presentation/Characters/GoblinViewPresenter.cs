@@ -27,6 +27,7 @@ namespace ScrappyGoblins.Presentation.Characters
 
         private readonly List<GoblinView> _views = new List<GoblinView>();
         private readonly CharacterLookLibrary _looks;
+        private readonly IReadOnlyDictionary<ulong, GoblinCosmetics> _cosmetics;
         private readonly PresentationContext _context;
         private readonly string _matchId;
         private readonly float _digReach;
@@ -47,16 +48,20 @@ namespace ScrappyGoblins.Presentation.Characters
         /// <summary>Placeholder looks only, without animation.</summary>
         public GoblinViewPresenter(IEnumerable<GoblinView> views) : this(views, null, null, null, 0) { }
 
+        public GoblinViewPresenter(IEnumerable<GoblinView> views, IReadOnlyDictionary<ulong, GoblinCosmetics> cosmetics)
+            : this(views, Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath), null, null, 0, cosmetics) { }
+
         /// <param name="looks">Heroes' rigs and held items; null keeps the placeholder.</param>
         /// <param name="context">Confirmed events for PickUp, blasts and Dig; null leaves those clips out.</param>
         /// <param name="digReach">How far from a goblin its Shovel carves (DigRange + DigRadius).</param>
         public GoblinViewPresenter(IEnumerable<GoblinView> views, CharacterLookLibrary looks, PresentationContext context,
-            string matchId, float digReach)
+            string matchId, float digReach, IReadOnlyDictionary<ulong, GoblinCosmetics> cosmetics = null)
         {
             if (views != null)
                 foreach (GoblinView view in views)
                     if (view != null) _views.Add(view);
             _looks = looks;
+            _cosmetics = cosmetics;
             _context = context;
             _matchId = matchId;
             _digReach = digReach + DigSlack;
@@ -101,6 +106,12 @@ namespace ScrappyGoblins.Presentation.Characters
                         break;
                     }
                 if (_looks != null && view.Rig == null && _heroes.TryGetValue(actor, out string hero)) view.UseRig(_looks.RigOf(hero));
+                if (_looks != null && _heroes.TryGetValue(actor, out string characterId))
+                {
+                    GoblinCosmetics worn = null;
+                    _cosmetics?.TryGetValue(actor, out worn);
+                    view.SetLook(characterId, worn);
+                }
                 Facing facing = movement?.Facing ?? Facing.Right;
                 float? aim = actor == controlledActorId ? aimWorldDegrees : null;
                 view.Show(team, facing, eliminated, aim, visibility);

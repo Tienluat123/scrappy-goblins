@@ -35,8 +35,38 @@ namespace ScrappyGoblins.Presentation.Characters
         public ulong ActorId { get; private set; }
         /// <summary>The hero's look, or null while the placeholder is drawn.</summary>
         public GoblinRig Rig { get; private set; }
+        public HeroLookView Look { get; private set; }
+        private string _characterId;
+        private GoblinCosmetics _cosmetics;
 
         public void Bind(ulong actorId) => ActorId = actorId;
+
+        /// <summary>Applies the equipment to the hero's animated rig; equal item IDs reuse the current look.</summary>
+        public void SetLook(string characterId, GoblinCosmetics cosmetics)
+        {
+            cosmetics ??= GoblinCosmetics.None;
+            if (characterId == _characterId && cosmetics.HasSameItems(_cosmetics)) return;
+            if (_characterId != null && characterId != _characterId && Rig != null)
+            {
+                Rig.gameObject.SetActive(false);
+                if (Application.isPlaying) Destroy(Rig.gameObject); else DestroyImmediate(Rig.gameObject);
+                Rig = null; Look = null;
+            }
+            _characterId = characterId;
+            _cosmetics = cosmetics;
+            if (Rig == null)
+            {
+                var looks = Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath);
+                UseRig(looks != null ? looks.RigOf(characterId) : null);
+            }
+            if (Rig == null) return;
+            if (Look == null) Look = Rig.gameObject.AddComponent<HeroLookView>();
+            var library = Resources.Load<CosmeticLibrary>(CosmeticLibrary.ResourcePath);
+            Look.BindRig(Rig, SkinArt.Load(characterId, cosmetics.SkinId),
+                library != null ? library.Hat(cosmetics.HatId) : null,
+                library != null ? library.Gravestone(cosmetics.GravestoneId) : null,
+                HeroArt.Load(characterId)?.HatScale ?? 1);
+        }
 
         /// <summary>Replaces the placeholder with an instance of <paramref name="prefab"/>, once.</summary>
         public void UseRig(GoblinRig prefab)
@@ -55,13 +85,15 @@ namespace ScrappyGoblins.Presentation.Characters
             bool hidden = visibility == GoblinVisibility.Hidden;
             Color color = team == TeamId.TeamA ? _teamA : team == TeamId.TeamB ? _teamB : _noTeam;
             color = TeamColors.Pick(team, color);
-            _alpha = (eliminated ? _eliminatedAlpha : 1) * (visibility == GoblinVisibility.Faint ? _vanishedAlpha : 1);
+            _alpha = (eliminated && (Look == null || Look.Gravestone == null) ? _eliminatedAlpha : 1)
+                * (visibility == GoblinVisibility.Faint ? _vanishedAlpha : 1);
             _facing = facing;
             if (Rig != null)
             {
-                if (Rig.gameObject.activeSelf == hidden) Rig.gameObject.SetActive(!hidden);
+                if (Look == null && Rig.gameObject.activeSelf == hidden) Rig.gameObject.SetActive(!hidden);
                 Rig.Face(facing);
                 Rig.Paint(color, _alpha);
+                if (Look != null) Look.Show(color, facing, eliminated, _alpha, hidden);
                 return;
             }
             if (_visual != null && _visual.gameObject.activeSelf == hidden) _visual.gameObject.SetActive(!hidden);

@@ -18,6 +18,7 @@ namespace ScrappyGoblins.Bootstrap
         private readonly GameStateReader _reader;
         private readonly TerrainService _terrain;
         private readonly IReadOnlyList<string> _terrainIds;
+        private readonly IReadOnlyList<ActorCosmeticsState> _actorCosmetics;
 
         public string MatchId => _gameplay.MatchId;
         public ulong MatchRevision => _gameplay.Events.Revision;
@@ -25,12 +26,14 @@ namespace ScrappyGoblins.Bootstrap
         public IGameplayEventSource Events => _gameplay.Events;
         public IReadOnlyList<string> TerrainIds => _terrainIds;
 
-        public AuthorityStateSyncSource(GameplayContext gameplay, GameStateReader reader, TerrainService terrain)
+        public AuthorityStateSyncSource(GameplayContext gameplay, GameStateReader reader, TerrainService terrain,
+            IReadOnlyList<ActorCosmeticsState> actorCosmetics = null)
         {
             _gameplay = gameplay ?? throw new ArgumentNullException(nameof(gameplay));
             _reader = reader ?? throw new ArgumentNullException(nameof(reader));
             _terrain = terrain;
             _terrainIds = terrain != null ? new[] { terrain.TerrainId } : Array.Empty<string>();
+            _actorCosmetics = actorCosmetics ?? Array.Empty<ActorCosmeticsState>();
         }
 
         public void AdvanceTick() => ServerTick++;
@@ -41,6 +44,8 @@ namespace ScrappyGoblins.Bootstrap
 
         public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value)
             => _reader.ProjectEventFor(viewerActorId, value);
+
+        public IReadOnlyList<ActorCosmeticsState> ReadActorCosmetics() => _actorCosmetics;
 
         public bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline)
         {

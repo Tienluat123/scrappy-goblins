@@ -587,6 +587,8 @@ namespace ScrappyGoblins.Tests.EditMode
 
             public ConfirmedGameplayEvent ProjectEventFor(ulong viewerActorId, ConfirmedGameplayEvent value) => value;
 
+            public IReadOnlyList<ActorCosmeticsState> ReadActorCosmetics() => Array.Empty<ActorCosmeticsState>();
+
             public bool TryReadTerrainBaseline(string terrainId, out TerrainBaseline baseline)
             {
                 baseline = null;
