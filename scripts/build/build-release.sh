@@ -28,6 +28,25 @@ if [[ -n "$(git -C "${REPO_ROOT}" status --porcelain --untracked-files=all -- Sc
   echo "Commit runtime assets/code first so BUILD_INFO identifies the actual source." >&2; exit 1
 fi
 COMMIT="$(git -C "${REPO_ROOT}" rev-parse HEAD)"
+# Unity serializes derived shader-stripping data and connection settings while building.
+# Preserve these exact pre-build bytes; never reset arbitrary user assets or source files.
+RESTORE_PATHS=(
+  "ScrappyGoblins/Assets/Settings/UniversalRP.asset"
+  "ScrappyGoblins/Assets/Settings/UniversalRenderPipelineGlobalSettings.asset"
+  "ScrappyGoblins/ProjectSettings/GraphicsSettings.asset"
+  "ScrappyGoblins/ProjectSettings/UnityConnectSettings.asset"
+)
+SNAPSHOT_DIR="$(mktemp -d "${TMPDIR:-/tmp}/scrappy-release-settings.XXXXXX")"
+for index in "${!RESTORE_PATHS[@]}"; do
+  cp -p "${REPO_ROOT}/${RESTORE_PATHS[$index]}" "${SNAPSHOT_DIR}/${index}"
+done
+restore_settings() {
+  for index in "${!RESTORE_PATHS[@]}"; do
+    cp -p "${SNAPSHOT_DIR}/${index}" "${REPO_ROOT}/${RESTORE_PATHS[$index]}"
+  done
+  rm -rf "${SNAPSHOT_DIR}"
+}
+trap restore_settings EXIT
 mkdir -p "${OUTPUT_ROOT}/${TARGET}"
 OUTPUT="$(cd "${OUTPUT_ROOT}/${TARGET}" && pwd)"
 "${UNITY_BIN}" -batchmode -nographics -quit -disableDedicatedServerBootstrap \
