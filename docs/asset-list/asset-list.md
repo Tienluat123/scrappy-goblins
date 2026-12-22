@@ -6,7 +6,7 @@ Luật điều phối, cả nhóm đóng góp. **Draft** về kế hoạch sản
 
 ## 4.7.1 Phạm vi và tổng quan
 
-Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệu 4.6](../specifications/game-data-balance.md). [asset-register.csv](asset-register.csv) là nguồn chính cho từng Asset ID, Specification, Priority, Owner, Production/Design Status, File Path, Reuse Plan và Source/License. Markdown giữ art direction, yêu cầu dùng chung và tiêu chuẩn nghiệm thu.
+Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệu 4.6](../specifications/game-data-balance.md). [asset-register.csv](asset-register.csv) là nguồn chính cho từng Asset ID, Specification, Priority, Owner, Production/Design Status, File Path, Reuse Plan và Source/License; tổng hợp bản quyền và công cụ AI nằm tại [third-party-licenses.md](third-party-licenses.md). Markdown giữ art direction, yêu cầu dùng chung và tiêu chuẩn nghiệm thu.
 
 | Nhóm | Phạm vi |
 | --- | --- |
