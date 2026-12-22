@@ -22,6 +22,9 @@ namespace ScrappyGoblins.Presentation.UI
 
         public static bool IsDevModeFromEnvironment()
         {
+#if !UNITY_EDITOR && !DEVELOPMENT_BUILD
+            return false;
+#else
             if (string.Equals(System.Environment.GetEnvironmentVariable("SG_DEV_MODE"), "1", StringComparison.Ordinal))
                 return true;
             foreach (string arg in System.Environment.GetCommandLineArgs())
@@ -30,6 +33,7 @@ namespace ScrappyGoblins.Presentation.UI
                     return true;
             }
             return false;
+#endif
         }
 
         public static int SeatCount(MatchFormat format) => format == MatchFormat.TwoVsTwo ? 4 : 2;

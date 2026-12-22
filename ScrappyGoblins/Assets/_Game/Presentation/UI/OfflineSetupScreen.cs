@@ -50,7 +50,14 @@ namespace ScrappyGoblins.Presentation.UI
             _shopButton.onClick.AddListener(() => ShopRequested?.Invoke());
             _oneVsOne.onClick.AddListener(() => _presenter.Choose(MatchFormat.OneVsOne));
             _twoVsTwo.onClick.AddListener(() => _presenter.Choose(MatchFormat.TwoVsTwo));
-            if (_devMode != null) _devMode.onClick.AddListener(() => _presenter.ToggleDevMode());
+            if (_devMode != null)
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                _devMode.onClick.AddListener(() => _presenter.ToggleDevMode());
+#else
+                _devMode.gameObject.SetActive(false);
+#endif
+            }
             _continue.onClick.AddListener(() => ContinueRequested?.Invoke());
             _start.onClick.AddListener(() => Started?.Invoke());
         }
