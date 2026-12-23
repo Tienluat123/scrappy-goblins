@@ -57,7 +57,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsTrue(menu.gameObject.activeSelf);
 
             MenuSteps.StartOffline();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Desert");
             yield return null;
             Assert.AreEqual("Arena_Desert", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionMode.OfflinePractice, MatchSessionManager.Instance.Current.Mode);
@@ -100,7 +100,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual(0.25f, changed, 1e-4f);
             Assert.AreEqual(timeScale, Time.timeScale, "The menu never pauses authoritative simulation.");
             FindButton(hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
@@ -140,7 +140,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             root = Object.FindFirstObjectByType<ClientPresentationRoot>();
             root.Hud.TogglePause();
             FindButton(root.Hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.IsNull(Object.FindFirstObjectByType<MatchSandbox>());
@@ -189,7 +189,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             MenuSteps.StartOffline();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Desert");
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match);
@@ -234,7 +234,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.AreEqual("TEAM B WINS", root.Hud.ShownResult.Title);
 
             FindButton(root.Hud.gameObject, "ReturnToMenuButton").onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
@@ -327,7 +327,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsTrue(menu.gameObject.activeSelf);
 
             MenuSteps.StartOffline();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Desert");
             yield return null;
             ClientPresentationRoot root = Object.FindFirstObjectByType<OfflineArenaInstaller>().Client.Root;
             Assert.AreEqual("V", root.Input.KeyName("CameraOverview"));
@@ -388,12 +388,12 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             levels[1].GetComponentInChildren<Button>().onClick.Invoke();
             setup.GetComponentsInChildren<HeroPickView>()[1].GetComponentInChildren<Button>().onClick.Invoke();
             MenuSteps.Press(setup, "StartButton");
-            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "Arena_Sea"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Sea");
             yield return null;
             Assert.AreEqual("Arena_Sea", SceneManager.GetActiveScene().name);
             Assert.AreEqual(FirstPlayableIds.Bruiser, Object.FindFirstObjectByType<OfflineArenaInstaller>().Match.DefaultCharacterId);
             Object.FindFirstObjectByType<ClientMenuFlow>().ReturnToMenu();
-            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
             Text[] texts = MenuSteps.OpenOffline().GetComponentsInChildren<LevelCardView>()[1].GetComponentsInChildren<Text>();
             Assert.IsTrue(System.Array.Exists(texts, text => text.text == "SELECTED"));
@@ -414,7 +414,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             setup.GetComponentsInChildren<HeroPickView>()[1].GetComponentInChildren<Button>().onClick.Invoke();
             MenuSteps.Press(setup, "StartButton");
 
-            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Desert");
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match, "Offline Level 1 must start.");
@@ -433,7 +433,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             Assert.IsTrue(progress.IsUnlocked(1), "Winning Level 1 must unlock Level 2.");
 
             Object.FindFirstObjectByType<ClientMenuFlow>().ReturnToMenu();
-            for (int i = 0; i < 600 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
 
             OfflineSetupScreen afterWin = MenuSteps.OpenOffline();

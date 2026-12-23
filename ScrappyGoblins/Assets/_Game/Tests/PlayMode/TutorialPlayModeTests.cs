@@ -70,7 +70,8 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
             Assert.AreEqual(2, Saved().CurrentStage);
 
             yield return DigThrough();
-            Assert.AreEqual(3, _director.Lesson.Stage, "Digging through leads to the pick-up lesson.");
+            Assert.AreEqual(3, _director.Lesson.Stage, $"Digging through leads to the pick-up lesson (x {X(_player)}, "
+                + $"Energy {_match.Energy.Read(_player.Player.ActorId).CurrentEnergy.Value}, turn {_match.ReadTurn().TurnId}).");
             Assert.AreEqual(3, Saved().CurrentStage);
             StringAssert.Contains(">E<", _director.View.Instruction, "The card names the key that opens crates.");
             yield return OpenTheCrate();
@@ -139,7 +140,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
             Button button = TutorialButton();
             Assert.AreEqual(label, button.GetComponentInChildren<Text>().text);
             button.onClick.Invoke();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Tutorial"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Tutorial");
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match, "TUTORIAL must build the local match.");
@@ -154,7 +155,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
         {
             foreach (Button button in _root.Hud.GetComponentsInChildren<Button>(true))
                 if (button.name == "ReturnToMenuButton") { button.onClick.Invoke(); break; }
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
         }
@@ -208,14 +209,18 @@ namespace ScrappyGoblins.Tests.PlayMode.UI006
 
         private IEnumerator DigThrough()
         {
+            // A level swing reaches past the earth right at the feet and head, which can then wedge the goblin in its
+            // own tunnel; like a player, aim down and up as well to clear it.
+            float[] aims = { 0, -25, 25 };
             for (int swing = 0; swing < 40 && _director.Lesson.Stage == 2; swing++)
             {
                 yield return RestWhenTired(10);
                 ulong actor = _player.Player.ActorId;
                 uint turn = _match.ReadTurn().TurnId;
                 string hold = $"dig-{turn}-{swing}";
+                float aim = aims[swing % aims.Length];
                 Submit(id => new SelectWeaponCommand(_match.MatchId, actor, turn, id, FirstPlayableIds.Shovel));
-                Submit(id => new StartChargeCommand(_match.MatchId, actor, turn, id, hold, FirstPlayableIds.Shovel, 0, Facing.Right));
+                Submit(id => new StartChargeCommand(_match.MatchId, actor, turn, id, hold, FirstPlayableIds.Shovel, aim, Facing.Right));
                 for (int i = 0; i < 50 && _director.Lesson.Stage == 2; i++)
                 {
                     Walk(1);

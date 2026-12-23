@@ -151,7 +151,8 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Click(_mouse.leftButton);
             int seen = 0, framed = 0;
-            for (int i = 0; i < 300 && (seen == 0 || _arena.Match.Projectiles.ActiveCount > 0); i++)
+            for (float end = Time.realtimeSinceStartup + 10;
+                Time.realtimeSinceStartup < end && (seen == 0 || _arena.Match.Projectiles.ActiveCount > 0);)
             {
                 yield return null;
                 foreach (ProjectileState projectile in _arena.Match.Projectiles.Read())
@@ -226,7 +227,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 LocalSeat seat = _arena.Client.Controlled;
                 // A seat switch re-reads the real window focus, which an Editor in the background does not have.
                 _root.Input.SendMessage("OnApplicationFocus", true);
-                for (int i = 0; i < 300 && !_root.Input.Controller.CanAct; i++) yield return null;
+                yield return MenuSteps.WaitUntil(() => _root.Input.Controller.CanAct);
                 Assert.IsTrue(_root.Input.Controller.CanAct, "The active seat can act.");
                 _root.Input.Controller.SelectWeapon(weaponId);
                 for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
@@ -235,7 +236,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 yield return Click(_mouse.leftButton);
                 yield return new WaitForSecondsRealtime(0.4f);
                 yield return Click(_mouse.leftButton);
-                for (int i = 0; i < 60 && _arena.Match.Projectiles.ActiveCount == 0; i++) yield return null;
+                yield return MenuSteps.WaitUntil(() => _arena.Match.Projectiles.ActiveCount > 0);
 
                 Assert.AreEqual(1, _arena.Match.Projectiles.ActiveCount, $"{weaponId} fires ({FeedbackText()}).");
                 ProjectileState state = null;
@@ -257,7 +258,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return EnterArena();
             LocalSeat seat = _arena.Client.Controlled;
             _root.Input.SendMessage("OnApplicationFocus", true);
-            for (int i = 0; i < 300 && !_root.Input.Controller.CanAct; i++) yield return null;
+            yield return MenuSteps.WaitUntil(() => _root.Input.Controller.CanAct);
             _root.Input.Controller.SelectWeapon(FirstPlayableIds.ScrapBomb);
             for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
             Rigidbody2D goblin = seat.Goblin.GetComponent<Rigidbody2D>();
@@ -266,7 +267,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             yield return Click(_mouse.leftButton);
             yield return new WaitForSecondsRealtime(0.4f);
             yield return Click(_mouse.leftButton);
-            for (int i = 0; i < 60 && _arena.Match.Projectiles.ActiveCount == 0; i++) yield return null;
+            yield return MenuSteps.WaitUntil(() => _arena.Match.Projectiles.ActiveCount > 0);
             Assert.AreEqual(1, _arena.Match.Projectiles.ActiveCount, FeedbackText());
 
             int trail = 0;
@@ -330,7 +331,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             MenuSteps.StartOffline();
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Desert");
             yield return null;
             _arena = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(_arena?.Match, "START LOCAL must build the local match.");

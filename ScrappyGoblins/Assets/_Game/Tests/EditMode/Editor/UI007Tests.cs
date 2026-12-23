@@ -149,6 +149,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
             GameSettings.Save();
         }
 
+#if !UNITY_SERVER // PersistentDataHost has no store on a dedicated server, which keeps no player settings.
         [Test]
         public void SavedSettingsComeBackAndResetKeepsTheDisplayMode()
         {
@@ -161,6 +162,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
             Assert.AreEqual(0.7f, AudioVolumes.Get(VolumeKind.Music), 1e-4f);
             Assert.AreEqual(1280, GameSettings.Current.ResolutionWidth);
         }
+#endif
 
         [Test]
         public void MuteSilencesEveryChannelWithoutLosingTheVolumes()
