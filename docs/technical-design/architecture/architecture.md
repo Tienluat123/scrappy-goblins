@@ -87,6 +87,6 @@ Các mục trên cần được kiểm chứng bằng prototype, nhóm tiếp t�
 
 ## Tài liệu liên quan
 
-[Responsibilities](module-responsibilities.md) xác định owner/state; [Dependencies](module-dependencies.md) quy định hướng assembly; [Interface Contracts](../contracts/interface-contracts.md) dẫn tới schema và contract chi tiết. Các quyết định review được giữ tại [biên bản 3.8](../reviews/architecture-review.md).
+[Responsibilities](module-responsibilities.md) xác định owner/state; [Dependencies](module-dependencies.md) quy định hướng assembly; [Online Architecture](online-architecture.md) mô tả luồng Client–Nakama–Dedicated Server; [Design Patterns](design-patterns.md) liệt kê các pattern kèm vị trí code; [Interface Contracts](../contracts/interface-contracts.md) dẫn tới schema và contract chi tiết. Các quyết định review được giữ tại [biên bản 3.8](../reviews/architecture-review.md).
 
 Cấu hình nền tảng theo [Project Settings](../unity/project-settings.md), [Project Structure](../unity/project-structure.md) và [Scene Setup](../unity/scene-setup.md). Tích hợp server theo [Nakama session-based multiplayer](https://heroiclabs.com/docs/nakama/concepts/multiplayer/session-based/); cấp phát và hosting vẫn cần thiết kế.

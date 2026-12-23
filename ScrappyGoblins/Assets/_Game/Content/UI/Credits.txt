@@ -6,5 +6,6 @@ Made by the team for this game, with code written together with Claude Code.
 No third-party art or audio is used.
 
 BUILT WITH
-Unity 6, Netcode for GameObjects, Cinemachine and the Unity Input System, by Unity Technologies
-Nakama, by Heroic Labs
+Unity 6 (URP 2D, Netcode for GameObjects, Unity Transport, Dedicated Server, Cinemachine, Input System, uGUI), by Unity Technologies
+Nakama & Nakama Unity SDK, by Heroic Labs (Apache-2.0)
+PostgreSQL, by PostgreSQL Global Development Group (PostgreSQL License)
