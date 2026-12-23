@@ -29,7 +29,6 @@ flowchart LR
     Cmd --> Core
     Cmd --> Online
     Strat --> Online
-    Strat --> GP
     Obs --> GP
     Obs --> Online
     Obs --> Pres
@@ -48,13 +47,13 @@ flowchart LR
 - `TurnService` (`ScrappyGoblins/Assets/_Game/Core/Turn/TurnService.cs`): sở hữu `TurnId`, `RoundNumber`, `ActiveTeam`, `TurnPhase` và trạng thái hành động của từng goblin; mọi service gameplay đều gọi `Check(...)` / `MayAct(...)` trước khi thực thi.
 - `MatchService` (`ScrappyGoblins/Assets/_Game/Core/Match/MatchService.cs`): điều phối chuyển pha `ActTogether` → `Resolve` → kết thúc trận.
 
-**Giải thích nhanh:** Thay vì dùng nhiều cờ boolean rời rạc dễ sai logic, trạng thái trận và phiên mạng nằm trong state machine riêng có bảng chuyển đổi hợp lệ rõ ràng.
+**Giải thích nhanh:** Thay vì dùng nhiều cờ boolean rời rạc dễ sai logic, trạng thái phiên mạng và lượt chơi được gom vào các state machine dựa trên enum (`MatchSessionStateMachine` dùng các hàm `Try...` có điều kiện bảo vệ, không phải GoF State mỗi trạng thái một class).
 
 ## 2. Command
 
 **Vấn đề giải quyết:** Đóng gói mọi hành động người chơi/AI thành đối tượng dữ liệu để kiểm tra quyền, chống gửi trùng (idempotency), giới hạn tốc độ và gửi qua mạng bằng cùng một giao diện.
 
-- `GameplayCommand` và các lớp con (`ScrappyGoblins/Assets/_Game/Shared/Commands.cs`): biểu diễn các yêu cầu như di chuyển, bắn, đào, chế tạo, kích hoạt kỹ năng.
+- `GameplayCommand` và các lớp con (`ScrappyGoblins/Assets/_Game/Shared/Commands.cs`): biểu diễn các hành động rời rạc như nhảy (`JumpCommand`), bắn, đào, chế tạo, kích hoạt kỹ năng. Đi bộ và ngắm dùng struct `MoveInput` và `ChargeAimInput` đi riêng qua `IActionDispatcher`.
 - `IActionDispatcher` (`ScrappyGoblins/Assets/_Game/Shared/Contracts.cs`) và `ActionDispatcher` (`ScrappyGoblins/Assets/_Game/Core/ActionDispatcher.cs`): điểm vào duy nhất thực thi command sau khi kiểm tra luật.
 - `IActionRequestSender` (`ScrappyGoblins/Assets/_Game/Shared/Contracts.cs`) với `LocalActionRequestSender` (`ScrappyGoblins/Assets/_Game/Online/Networking/LocalActionRequestSender.cs`) và `NetworkActionRequestSender` (`ScrappyGoblins/Assets/_Game/Online/Networking/NetworkActionRequestSender.cs`): cùng chữ ký gửi command cho Offline và Online.
 - `CommandGateway` (`ScrappyGoblins/Assets/_Game/Online/Networking/CommandGateway.cs`): kiểm tra `ControlRevision`, chống lặp theo `RequestId` và rate limit trước khi chuyển command vào `IActionDispatcher`.
@@ -63,12 +62,11 @@ flowchart LR
 
 ## 3. Strategy
 
-**Vấn đề giải quyết:** Hoán đổi hành vi vận chuyển command, backend dịch vụ, đầu ra âm thanh và hành vi vũ khí/kỹ năng theo cấu hình dữ liệu mà không sửa caller.
+**Vấn đề giải quyết:** Hoán đổi hành vi vận chuyển command, backend dịch vụ và đầu ra âm thanh qua interface mà không sửa caller.
 
 - Vận chuyển hành động: `IActionRequestSender` chọn giữa `LocalActionRequestSender` (Offline) và `NetworkActionRequestSender` (Online).
 - Dịch vụ ngoài & chế độ demo: `IAuthService` (`NakamaAuthService` vs `DemoAuthService`), `ILobbyService` (`NakamaLobbyService` vs `DemoLobbyService`), `IShopService` (`NakamaShopService` vs `CachedShopService`).
 - Đầu ra âm thanh: `IAudioOutput` (`ScrappyGoblins/Assets/_Game/Presentation/Audio/AudioManager.cs`) cho phép thay thế bằng test double trong EditMode test.
-- Hành vi gameplay hướng dữ liệu: `WeaponService` (`ScrappyGoblins/Assets/_Game/Gameplay/Weapons/WeaponService.cs`), `ProjectileService` (`ScrappyGoblins/Assets/_Game/Gameplay/Weapons/ProjectileService.cs`), `AbilityService` (`ScrappyGoblins/Assets/_Game/Gameplay/Abilities/AbilityService.cs`) và `EnvironmentService` (`ScrappyGoblins/Assets/_Game/Gameplay/Environment/EnvironmentService.cs`) thực thi theo definition nạp từ GameData.
 
 **Giải thích nhanh:** Lập trình theo interface giúp đổi giữa Offline/Online, Demo/Nakama hoặc bản thật/mock khi viết unit test mà không phải sửa code UI hay gameplay.
 
@@ -96,9 +94,9 @@ flowchart LR
 
 **Vấn đề giải quyết:** Lưu và khôi phục trạng thái trận đấu/profile mà không làm lộ cấu trúc nội bộ của các service.
 
-- `MatchCheckpointData` và `GoblinCheckpointData` (`ScrappyGoblins/Assets/_Game/Shared/Persistence/PersistenceModels.cs`): lưu bản chụp trận Offline để save/resume, được đọc/ghi JSON bởi `PersistentDataService` (`ScrappyGoblins/Assets/_Game/Online/Persistence/PersistentDataService.cs`) và `JsonFileStore` (`ScrappyGoblins/Assets/_Game/Online/Persistence/JsonFileStore.cs`).
+- `MatchCheckpointData` và `GoblinCheckpointData` (`ScrappyGoblins/Assets/_Game/Shared/Persistence/PersistenceModels.cs`): ví dụ Memento rõ nhất trong dự án. `LocalHotseatMatch.CaptureCheckpoint()` (`ScrappyGoblins/Assets/_Game/Bootstrap/LocalHotseatMatch.cs`) chụp trạng thái trận Offline để `OfflineArenaInstaller` lưu qua `PersistentDataService` (`ScrappyGoblins/Assets/_Game/Online/Persistence/PersistentDataService.cs`) và `JsonFileStore` (`ScrappyGoblins/Assets/_Game/Online/Persistence/JsonFileStore.cs`), sau đó khôi phục bằng `LocalHotseatMatch.StartFromCheckpoint(...)` và `MatchService.StartFromCheckpoint(...)`.
 - `GameStateSnapshot` (`ScrappyGoblins/Assets/_Game/Shared/MatchModels.cs`): ảnh chụp bất biến dùng để đồng bộ xuống Client và render UI.
-- `ResolveMatchSnapshot` (`ScrappyGoblins/Assets/_Game/Bootstrap/DedicatedServerMatchAuthority.cs`): ảnh chụp bất biến cuối mỗi pha `Resolve` phục vụ kiểm chứng và đồng bộ sau reconnect (NET-008).
+- `ResolveMatchSnapshot` (`ScrappyGoblins/Assets/_Game/Bootstrap/DedicatedServerMatchAuthority.cs`): ảnh chụp bất biến cuối mỗi pha `Resolve` phục vụ kiểm chứng/test (NET-008); không dùng để khôi phục khi reconnect (Client kết nối lại nhận baseline terrain và state chuẩn từ `ServerStateSync`).
 
 **Giải thích nhanh:** Các bản chụp bất biến vừa giúp save/load trận Offline vừa đảm bảo Client và hệ thống mạng chỉ đọc dữ liệu an toàn mà không sửa ngược state của server.
 

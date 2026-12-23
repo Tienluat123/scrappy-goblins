@@ -97,7 +97,7 @@ stateDiagram-v2
     Abandoned --> [*]
 ```
 
-Khi người chơi quay lại, `MatchAdmissionService` khôi phục ghế đã đặt, cập nhật `LastRequestId` để `ClientInputIdentity.AdvanceLastRequestId(...)` không xung đột với bộ đệm chống lặp trên `CommandGateway`, và trả quyền điều khiển ở lượt tiếp theo của đội (hoặc ngay lập tức nếu kịp trước timeout). Cuối mỗi pha `Resolve`, `DedicatedServerMatchAuthority` chụp một `ResolveMatchSnapshot` bất biến. Ngoài ra, `MatchRoster.GetCosmeticAssignments()` tự động fallback về `_reservedSeats` nếu người chơi đang mất kết nối đúng lúc authority được khởi tạo.
+Khi người chơi quay lại, `MatchAdmissionService` khôi phục ghế đã đặt, cập nhật `LastRequestId` để `ClientInputIdentity.AdvanceLastRequestId(...)` không xung đột với bộ đệm chống lặp trên `CommandGateway`, và trả quyền điều khiển ở lượt tiếp theo của đội (hoặc ngay lập tức nếu kịp trước timeout). Client kết nối lại nhận baseline terrain và state chuẩn từ `ServerStateSync` (`ResolveMatchSnapshot` cuối mỗi pha `Resolve` chỉ phục vụ kiểm chứng/test). Khi ghế chuyển sang `Abandoned`, người chơi không thể vào lại nhưng bot vẫn tiếp tục điều khiển goblin đó cho tới hết trận. Ngoài ra, `MatchRoster.GetCosmeticAssignments()` tự động fallback về `_reservedSeats` nếu người chơi đang mất kết nối đúng lúc authority được khởi tạo.
 
 ## Đối xứng Offline và Online
 
