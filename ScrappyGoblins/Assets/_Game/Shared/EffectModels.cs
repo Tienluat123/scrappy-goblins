@@ -27,7 +27,8 @@ namespace ScrappyGoblins.Shared
         SmallBoss = 6,
         /// <summary>The volcano's large boss, a flying robot dragon (4.5.8): a solid box in the air, owned by the level.</summary>
         LargeBoss = 7,
-        /// <summary>The sea's octopus (4.5.8): a solid box sitting in the middle of the level, owned by the level.</summary>
+        /// <summary>The sea's octopus (4.5.8): a giant behind the level, owned by the level. Shots hit its face;
+        /// goblins pass in front of it.</summary>
         Octopus = 8,
         /// <summary>
         /// One arm of the octopus beside the goblin it holds: shots hit it, goblins pass through it, and it is gone when

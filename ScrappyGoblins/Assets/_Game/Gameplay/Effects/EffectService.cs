@@ -783,7 +783,8 @@ namespace ScrappyGoblins.Gameplay.Effects
                 EffectKind.Mine => CreateMineBody(id, position, definition.CollisionRadius),
                 EffectKind.Wall => CreateStructureBody(id, kind, position, new Vector2(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height)),
                 EffectKind.Turret => CreateStructureBody(id, kind, position, Vector2.one * _abilities.ScrapTurret.Size),
-                EffectKind.SmallBoss or EffectKind.LargeBoss or EffectKind.Octopus => CreateStructureBody(id, kind, position, BossSize(kind)),
+                EffectKind.SmallBoss or EffectKind.LargeBoss => CreateStructureBody(id, kind, position, BossSize(kind)),
+                EffectKind.Octopus => CreateDecoyBody(id, position, BossSize(kind)),
                 EffectKind.Tentacle => CreateDecoyBody(id, position, new Vector2(_environment.Tentacle.Width, _environment.Tentacle.Height)),
                 EffectKind.Decoy => CreateDecoyBody(id, position, new Vector2(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight)),
                 _ => null
@@ -809,7 +810,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             return box;
         }
 
-        /// <summary>A Decoy's or tentacle's box: projectiles strike it like a mine's, goblins pass through it.</summary>
+        /// <summary>A Decoy's, tentacle's or the octopus's box: projectiles strike it like a mine's, goblins pass through it.</summary>
         private Collider2D CreateDecoyBody(ulong effectId, Vector2 center, Vector2 size)
         {
             var go = new GameObject($"Decoy {effectId}") { layer = _hazardLayer };

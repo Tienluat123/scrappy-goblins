@@ -16,6 +16,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private const float WalkSpeed = 5f;
         private BossClips _clips;
         private float _foot;
+        private bool _turns;
         private SpriteRenderer _picture;
         private PlayableGraph _graph;
         private AnimationPlayableOutput _output;
@@ -28,8 +29,10 @@ namespace ScrappyGoblins.Presentation.Effects
         public bool Dying => _dying;
 
         /// <summary>Starts idling on <paramref name="picture"/>, which needs an <see cref="Animator"/> beside it.</summary>
-        public void Begin(BossClips clips, SpriteRenderer picture)
+        /// <param name="turns">False for a boss that faces the viewer and is never flipped.</param>
+        public void Begin(BossClips clips, SpriteRenderer picture, bool turns = true)
         {
+            _turns = turns;
             _clips = clips ?? throw new ArgumentNullException(nameof(clips));
             _picture = picture != null ? picture : throw new ArgumentNullException(nameof(picture));
             _foot = picture.transform.localPosition.y;
@@ -42,7 +45,7 @@ namespace ScrappyGoblins.Presentation.Effects
         /// <summary>True to look left, false to look right.</summary>
         public void Face(bool left)
         {
-            if (_picture != null && !_dying) _picture.flipX = left;
+            if (_turns && _picture != null && !_dying) _picture.flipX = left;
         }
 
         /// <summary>
