@@ -52,8 +52,8 @@ namespace ScrappyGoblins.Tests.EditMode
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             var sling = data.GetWeapon(FirstPlayableIds.Slingshot);
             var bomb = data.GetWeapon(FirstPlayableIds.ScrapBomb);
-            Assert.AreEqual(15, sling.EnergyCost.Value);
-            Assert.AreEqual(30, bomb.EnergyCost.Value);
+            Assert.AreEqual(20, sling.EnergyCost.Value);
+            Assert.AreEqual(40, bomb.EnergyCost.Value);
             var slingProjectile = data.GetProjectile(sling.ProjectileDefinitionId);
             var bombProjectile = data.GetProjectile(bomb.ProjectileDefinitionId);
             Assert.AreEqual(DamageApplication.Direct, slingProjectile.DamageApplication);
@@ -72,9 +72,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual((9.0, 8.0), (data.Energy.MovementCostPerSecond.Value, data.Energy.JumpCost.Value));
             CollectionAssert.AreEquivalent(new[]
             {
-                ("slingshot", 15.0), ("scrap-bomb", 30), ("shovel", 10), ("bouncy-grenade", 35), ("scrap-shotgun", 35),
-                ("saw-disc", 30), ("scrap-mine", 35), ("air-blaster", 25), ("glue-bomb", 25), ("rusty-rocket", 50),
-                ("cluster-bomb", 50), ("drill-rocket", 45), ("magnet-bomb", 45)
+                ("slingshot", 20.0), ("scrap-bomb", 40), ("shovel", 10), ("bouncy-grenade", 45), ("scrap-shotgun", 45),
+                ("saw-disc", 40), ("scrap-mine", 45), ("air-blaster", 35), ("glue-bomb", 35), ("rusty-rocket", 65),
+                ("cluster-bomb", 65), ("drill-rocket", 60), ("magnet-bomb", 60)
             }, data.Weapons.Select(w => (w.WeaponId, w.EnergyCost.Value)));
             Assert.AreEqual(10, data.Recipes.Count);
             Assert.IsTrue(data.Recipes.All(r => r.EnergyCost.Value == 10), "10 Energy per craft");
@@ -177,7 +177,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 blaster.Blast.Range.Max, blaster.Blast.ConeDegrees, blaster.Blast.Damage, blaster.Blast.Impulse));
             Assert.AreEqual(60, data.GetProjectile(data.GetWeapon("rusty-rocket").ProjectileDefinitionId).DamagePerHit);
             ProjectileDefinition saw = data.GetProjectile(data.GetWeapon("saw-disc").ProjectileDefinitionId);
-            Assert.AreEqual((DamageApplication.Direct, 20, 5f, 0.65f, 0f),
+            Assert.AreEqual((DamageApplication.Direct, 20, 8f, 0.65f, 0f),
                 (saw.DamageApplication, saw.DamagePerHit, saw.Pierce.Range, saw.TerrainDestructionRadius, saw.GravityScale));
             ProjectileDefinition drill = data.GetProjectile(data.GetWeapon("drill-rocket").ProjectileDefinitionId);
             Assert.AreEqual((45, 1.5f, 0.8f, 6f, 2f, 0.3f), (drill.DamagePerHit, drill.DamageRadius,
@@ -185,17 +185,17 @@ namespace ScrappyGoblins.Tests.EditMode
             ProjectileDefinition magnet = data.GetProjectile(data.GetWeapon("magnet-bomb").ProjectileDefinitionId);
             Assert.AreEqual((20, 1.5f, 0f, 2000, 3f, 6f, 500), (magnet.DamagePerHit, magnet.DamageRadius, magnet.MaxImpulse,
                 magnet.Anchor.WarningMs, magnet.Anchor.PullRadius, magnet.Anchor.PullImpulse, magnet.Anchor.DetonateDelayMs));
-            Assert.AreEqual((30.0, 45.0, 45.0), (data.GetWeapon("saw-disc").EnergyCost.Value,
+            Assert.AreEqual((40.0, 60.0, 60.0), (data.GetWeapon("saw-disc").EnergyCost.Value,
                 data.GetWeapon("drill-rocket").EnergyCost.Value, data.GetWeapon("magnet-bomb").EnergyCost.Value));
             WeaponDefinition mineWeapon = data.GetWeapon("scrap-mine");
-            Assert.AreEqual((ItemUse.Click, ItemEffect.Place, 35.0), (mineWeapon.Use, mineWeapon.Effect, mineWeapon.EnergyCost.Value));
+            Assert.AreEqual((ItemUse.Click, ItemEffect.Place, 45.0), (mineWeapon.Use, mineWeapon.Effect, mineWeapon.EnergyCost.Value));
             ProjectileDefinition mine = data.GetProjectile(mineWeapon.ProjectileDefinitionId);
             Assert.AreEqual((40, DamageApplication.Explosion, 1.5f, 0.6f, 5f), (mine.DamagePerHit, mine.DamageApplication,
                 mine.DamageRadius, mine.TerrainDestructionRadius, mine.MaxImpulse));
             Assert.AreEqual((1.5f, 1000, 1f, 2, 4), (mine.Mine.PlaceRange, mine.Mine.ArmMs, mine.Mine.TriggerRadius,
                 mine.Mine.MaxPerOwner, mine.Mine.TeamTurns));
             WeaponDefinition glueWeapon = data.GetWeapon("glue-bomb");
-            Assert.AreEqual((ItemUse.Charged, 25.0), (glueWeapon.Use, glueWeapon.EnergyCost.Value));
+            Assert.AreEqual((ItemUse.Charged, 35.0), (glueWeapon.Use, glueWeapon.EnergyCost.Value));
             ProjectileDefinition glue = data.GetProjectile(glueWeapon.ProjectileDefinitionId);
             Assert.AreEqual((0, 0f, 0f, 1.5f, 4, 0.6f), (glue.DamagePerHit, glue.MaxImpulse, glue.TerrainDestructionRadius,
                 glue.Zone.Radius, glue.Zone.TeamTurns, glue.Zone.ControlScale));

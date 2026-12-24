@@ -125,7 +125,7 @@ namespace ScrappyGoblins.Tests.EditMode
             LootState point = _loot.Read().Single();
             Assert.AreEqual(0, point.Position.Y, 1e-4, "it falls onto the ground below");
             int rolled = point.Materials.Single().Quantity;
-            Assert.That(rolled, Is.InRange(1, 2));
+            Assert.That(rolled, Is.InRange(2, 3));
 
             Goblin(1, new Vector2(-6, 0.6f));
             Tick();
@@ -159,15 +159,15 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void AMapPointHoldsMetalScrapWoodOrRubber()
+        public void AMapPointHoldsACommonOrAnUncommonMaterial()
         {
             var points = new List<Vector2Data>();
             for (int i = 0; i < 40; i++) points.Add(new Vector2Data(-7 + i * 0.35f, 0));
             Prepare(points.ToArray());
 
             var held = _loot.Read().Select(p => p.Materials.Single().MaterialId).Distinct().ToList();
-            CollectionAssert.AreEquivalent(new[] { MaterialIds.MetalScrap, MaterialIds.Wood, MaterialIds.Rubber }, held,
-                "the commons are not crate-only");
+            CollectionAssert.AreEquivalent(new[] { MaterialIds.MetalScrap, MaterialIds.Wood, MaterialIds.Rubber,
+                MaterialIds.Gunpowder, MaterialIds.MechanicalGear }, held, "crafting does not need a crate");
         }
 
         [Test]
@@ -371,10 +371,10 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             PrepareCrates(MatchFormat.TwoVsTwo);
             StartRound(1);
-            Assert.That(_loot.Read().All(c => c.Materials.Sum(m => m.Quantity) is >= 2 and <= 3), "1–2 scrap and one draw");
+            Assert.That(_loot.Read().All(c => c.Materials.Sum(m => m.Quantity) is >= 3 and <= 4), "1–2 scrap and two draws");
             _loot.Restore(Enumerable.Empty<LootState>());
             StartRound(8);
-            Assert.That(_loot.Read().All(c => c.Materials.Sum(m => m.Quantity) is >= 4 and <= 5), "1–2 scrap and three draws");
+            Assert.That(_loot.Read().All(c => c.Materials.Sum(m => m.Quantity) is >= 5 and <= 6), "1–2 scrap and four draws");
             Assert.That(_loot.Read().All(c => c.Materials.All(m => m.MaterialId != MaterialIds.AncientCore)));
         }
 

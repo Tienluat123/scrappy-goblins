@@ -446,6 +446,36 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
         }
 
         [Test]
+        public void TheEnemyTurnIsFollowedUnlessTheWholeMapIsOpen()
+        {
+            var output = new GameObject("Output", typeof(Camera));
+            ClientPresentationRoot root = null;
+            using (var composition = MatchComposition.CreateOnlineClient(_ports, _ports, _ports))
+            {
+                try
+                {
+                    output.GetComponent<Camera>().aspect = 1;
+                    root = ClientPresentationRoot.Install(composition, _data, new ClientInputIdentity("match", 7, 1),
+                        1, output.GetComponent<Camera>(), new Rect(-30, -20, 60, 40));
+                    _ports.Enemy = true; _ports.Finished = true; _ports.ActiveTeam = TeamId.TeamB; _ports.TurnId = 2;
+                    _ports.Notify(); root.Input.ProcessFrame(0, .02f);
+                    Assert.AreEqual(new Vector2(12, 4), root.CameraRig.FocusPosition);
+
+                    root.CameraRig.ToggleOverview();
+                    _ports.TurnId = 3; _ports.Notify(); root.Input.ProcessFrame(0, .02f);
+                    Assert.IsTrue(root.CameraRig.IsOverview); Assert.AreEqual(Vector2.zero, root.CameraRig.FocusPosition);
+                    root.CameraRig.ToggleOverview();
+                    Assert.AreEqual(new Vector2(12, 4), root.CameraRig.FocusPosition);
+
+                    _ports.Finished = false; _ports.ActiveTeam = TeamId.TeamA; _ports.TurnId = 4;
+                    _ports.Notify(); root.Input.ProcessFrame(0, .02f);
+                    Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition);
+                }
+                finally { if (root != null) Object.DestroyImmediate(root.gameObject); Object.DestroyImmediate(output); }
+            }
+        }
+
+        [Test]
         public void CinemachineFollowPanZoomAndResolveStayInsideTheLocalViewBounds()
         {
             var cameraObject = new GameObject("OutputCamera", typeof(Camera));
@@ -526,6 +556,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             public readonly List<MoveInput> Moves = new List<MoveInput>();
             public readonly List<ProjectileState> Projectiles = new List<ProjectileState>();
             public bool IncludeHiddenActor;
+            /// <summary>Actor 8 plays for the other team.</summary>
+            public bool Enemy;
             public bool Immediate = true;
             public bool NotSent;
             public bool Ready = true;
@@ -550,7 +582,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             public bool TrySubmitChargeAim(ChargeAimInput input) => true;
             public OperationResult<MatchReadModel> ReadHud()
             {
-                var players = new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, TeamId.TeamA, 8) };
+                var players = new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, Enemy ? TeamId.TeamB : TeamId.TeamA, 8) };
                 var chars = new[] { new CharacterState(7, FirstPlayableIds.Bruiser, 120, 120, 120, CharacterStatus.Alive),
                     new CharacterState(8, FirstPlayableIds.Tinkerer, 100, 100, 100, CharacterStatus.Alive) };
                 var turn = new TurnState(TurnId, 1, ActiveTeam, Phase, 1000, 1000,
@@ -566,6 +598,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             {
                 var v = ReadHud().Value;
                 var movement = new List<MovementState> { new MovementState(7, new Vector2Data(2, 3), new Vector2Data(0, 0), true, Facing.Right) };
+                if (Enemy) movement.Add(new MovementState(8, new Vector2Data(12, 4), new Vector2Data(0, 0), true, Facing.Left));
                 if (IncludeHiddenActor) movement.Add(new MovementState(999, new Vector2Data(25, 15), new Vector2Data(0, 0), true, Facing.Right));
                 return OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(v.Match, v.Turn, v.Players,
                     v.VisibleCharacters, movement, v.PermittedEnergy, null, Projectiles, null, v.Wind, null, null));

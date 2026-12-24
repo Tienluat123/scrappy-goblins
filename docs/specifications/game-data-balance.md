@@ -127,12 +127,12 @@ Danh mục và các bảng nguồn/công thức/loot là **baseline prototype**.
 | Metal Scrap | Điểm tài nguyên hữu hạn, phần thưởng nền của rương/boss, gói bổ sung và đồ rơi |
 | Wood | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Rubber | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
-| Gunpowder | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
-| Mechanical Gear | Gói nguyên liệu bổ sung của rương/boss và đồ rơi |
+| Gunpowder | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
+| Mechanical Gear | Điểm tài nguyên hữu hạn, gói nguyên liệu bổ sung của rương/boss và đồ rơi |
 | Energy Crystal | Gói nguyên liệu bổ sung của rương/boss và đồ rơi, giữ tỷ lệ từng giai đoạn |
 | Ancient Core | Không sinh trong trận của bộ 12 vũ khí, chưa có công thức sử dụng |
 
-Bản đầu có 12 điểm Metal Scrap trong 1v1, 24 điểm trong 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm giữ một loại nguyên liệu: Metal Scrap 50%, Wood 25%, Rubber 25% (provisional sau playtest 2026-12-20), có 1 hoặc 2 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; Gunpowder, Mechanical Gear, Energy Crystal và Ancient Core không nằm trong điểm tài nguyên. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
+Mỗi trận có 24 điểm tài nguyên ở cả 1v1 và 2v2, chia đều hai nửa arena. Khoảng cách trung bình từ điểm xuất phát tới đồ của hai đội chênh tối đa 2,5 u, Gold Chest cũng vậy. Mỗi điểm giữ một loại nguyên liệu: Metal Scrap 35%, Wood 20%, Rubber 20%, Gunpowder 15%, Mechanical Gear 10% (provisional sau playtest 2026-12-24), có 2 hoặc 3 đơn vị, xác suất 50%/50%, chọn một lần lúc tạo trận và không tái sinh. Đào/phá đất chỉ làm lộ loot, không trực tiếp cộng nguyên liệu; Energy Crystal và Ancient Core không nằm trong điểm tài nguyên. Arena phải có đủ điểm hợp lệ trước khi bắt đầu, không tự đặt vào đất bất hoại hoặc chồng người/vật rắn.
 
 Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Magnetic Collector chỉ mở rộng tầm Metal Scrap; xác suất/lượng thưởng Hidden Treasure theo baseline đã chọn tại 4.6.3.4.
 
@@ -150,18 +150,18 @@ Damage là Base Damage trước modifier/falloff, không phải lượng bảo �
 
 | Vũ khí | Nhóm | Vai trò | Damage (HP) | Energy/lần | Priority đề xuất |
 | --- | --- | --- | --- | --- | --- |
-| Slingshot | Basic | Quỹ đạo đơn, ít phí | 15 | 15 | P0 |
-| Scrap Bomb | Basic | Nổ và phá đất nhỏ | 30 | 30 | P0 |
-| Bouncy Grenade | Light | Đánh vòng qua vật cản | 40 | 35 | P1 |
-| Scrap Shotgun | Light | Sát thương gần theo hình quạt | 40 tổng | 35 | P1 |
-| Saw Disc | Light | Mở đường xuyên đất | 20 | 30 | P2 |
-| Scrap Mine | Light | Kiểm soát lối đi | 40 | 35 | P2 |
-| Air Blaster | Light | Đẩy mục tiêu, tận dụng vực/Fall Damage | 10 | 25 | P1 |
-| Glue Bomb | Light | Làm chậm, kiểm soát đường | 0 | 25 | P1 đề xuất mới |
-| Rusty Rocket | Heavy | Nổ và phá đất lớn | 60 | 50 | P1 |
-| Cluster Bomb | Heavy | Rải nhiều vùng nổ | 60 tổng | 50 | P2 |
-| Drill Rocket | Heavy | Đánh mục tiêu núp trong hầm | 45 | 45 | P2 |
-| Magnet Bomb | Heavy | Kéo mục tiêu, phối hợp gom | 20 | 45 | P2 đề xuất mới |
+| Slingshot | Basic | Quỹ đạo đơn, ít phí | 15 | 20 | P0 |
+| Scrap Bomb | Basic | Nổ và phá đất nhỏ | 30 | 40 | P0 |
+| Bouncy Grenade | Light | Đánh vòng qua vật cản | 40 | 45 | P1 |
+| Scrap Shotgun | Light | Sát thương gần theo hình quạt | 40 tổng | 45 | P1 |
+| Saw Disc | Light | Mở đường xuyên đất | 20 | 40 | P2 |
+| Scrap Mine | Light | Kiểm soát lối đi | 40 | 45 | P2 |
+| Air Blaster | Light | Đẩy mục tiêu, tận dụng vực/Fall Damage | 10 | 35 | P1 |
+| Glue Bomb | Light | Làm chậm, kiểm soát đường | 0 | 35 | P1 đề xuất mới |
+| Rusty Rocket | Heavy | Nổ và phá đất lớn | 60 | 65 | P1 |
+| Cluster Bomb | Heavy | Rải nhiều vùng nổ | 60 tổng | 65 | P2 |
+| Drill Rocket | Heavy | Đánh mục tiêu núp trong hầm | 45 | 60 | P2 |
+| Magnet Bomb | Heavy | Kéo mục tiêu, phối hợp gom | 20 | 60 | P2 đề xuất mới |
 
 Chi phí craft tra 4.6.6, tách khỏi phí mỗi lần dùng. Mìn chỉ trả phí khi đặt được chấp nhận, không tính thêm khi kích nổ; mìn đặt là thực thể trong trận, không phải bản sao vũ khí trong kho.
 
@@ -175,7 +175,7 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
 | Bouncy Grenade | Nảy khi chạm vật rắn/goblin, giữ 60% vận tốc theo phương pháp tuyến; nổ theo fuse trong Projectile Configuration, không gây damage va chạm trước khi nổ | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×8 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
-| Saw Disc | Bay tối đa 5 u; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
+| Saw Disc | Bay tối đa 8 u; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
 | Scrap Mine | Đặt bằng Fire trên đất trong tầm 1,5 u; sẵn sàng sau 1 giây, kích hoạt khi bất kỳ goblin sống nào vào bán kính 1 u. Tối đa 2 mìn/goblin, từ chối đặt thêm; tồn tại 4 lượt đội tính cả lượt đặt. Hiện cho cả hai đội, 1 HP; bị bắn phá thì nổ một lần, kích hoạt cả ngoài lượt. Mìn sẵn sàng không giữ Resolve, mìn đang nổ phải xử lý xong; trùng request không sinh thêm | Đổi đường khi phát hiện mìn, tránh vùng kích hoạt |
 | Air Blaster | Luồng lực hình nón tổng 30°; tầm theo Projectile Configuration, cần đường không bị vật rắn chắn, mỗi goblin nhận một lần | Tránh mép vực, giữ vị trí thấp; Heavy Body giảm hiệu quả đẩy lùi |
 | Glue Bomb | Chạm vật rắn tạo vùng keo bán kính 1,5 u, tồn tại 4 lượt đội tính cả lượt tạo; điều khiển ngang còn 60% trong vùng, tác động cả hai đội. Chồng vùng không nhân tiếp; giữ trọng lực/knockback, quyền nhảy và các hành động còn lại | Đi vòng hoặc nhảy qua vùng keo |
@@ -256,16 +256,16 @@ Số lần bốc sau **cộng thêm** vào phần Metal Scrap/vũ khí ở 4.6.7
 
 | Nguồn | Số lần bốc thêm | Bảng tỷ lệ dùng |
 | --- | --- | --- |
-| Supply Crate round 1–3 | 1 | Round 1–3 |
-| Supply Crate round 4–7 | 2 | Round 4–7 |
-| Supply Crate round 8–10 | 3 | Round 8–10 |
+| Supply Crate round 1–3 | 2 | Round 1–3 |
+| Supply Crate round 4–7 | 3 | Round 4–7 |
+| Supply Crate round 8–10 | 4 | Round 8–10 |
 | Gold Chest | 3 | Round 1, vì có sẵn đầu trận |
 | Boss nhỏ bị tiêu diệt | 2 | Giai đoạn lúc boss xuất hiện |
 | Boss lớn bị tiêu diệt | 4 | Giai đoạn lúc boss xuất hiện |
 
 Mỗi lần bốc chọn 1 đơn vị từ bảng giai đoạn; cho phép lặp rồi cộng số lượng. Gói dùng giai đoạn khi nguồn xuất hiện, theo luật không bốc lại ở [4.4.4](core-gameplay-rules.md#444-nguyên-liệu-trên-bản-đồ). Điểm tài nguyên và đồ rơi từ goblin có 0 lần bốc bổ sung. Trong 2v2, gói Gold Chest/boss nhân đôi cả số lần bốc và lượng Metal Scrap nền; Supply Crate giữ nguyên phần thưởng mỗi rương vì đã tăng số rương lên hai. Số vũ khí trong mỗi rương không tăng.
 
-Mục tiêu prototype là tạo được vài vũ khí phù hợp mỗi người, không craft đủ cả 10 công thức trong một trận; vũ khí còn nhận từ rương và đồ rơi. Giữ tỷ lệ 1/2/3 lần bốc của Supply Crate theo giai đoạn và kiểm tra lượng nguyên liệu thực nhận khi playtest, chưa coi đây là economy đã cân bằng.
+Mục tiêu prototype là tạo được vài vũ khí phù hợp mỗi người, không craft đủ cả 10 công thức trong một trận; vũ khí còn nhận từ rương và đồ rơi. Giữ tỷ lệ 2/3/4 lần bốc của Supply Crate theo giai đoạn và kiểm tra lượng nguyên liệu thực nhận khi playtest, chưa coi đây là economy đã cân bằng.
 
 ### 4.6.7.4 Chọn vũ khí và phần thưởng trùng
 
@@ -361,18 +361,18 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 
 | Vũ khí | Vận tốc (u/s) | Gravity Scale | Gió | Lifetime | Damage radius (u) | Phá đất (u) | Impulse tối đa (N·s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Slingshot | 4–16 | 1 | Có | 6 | Trúng trực tiếp | 0 | 1 |
-| Scrap Bomb | 3–12 | 1 | Có | 6 | 1,5 | 0,8 | 4 |
-| Bouncy Grenade | 3–10 | 1 | Có | 2,5, nổ theo hẹn | 1,8 | 0,8 | 4 |
-| Scrap Shotgun | 10–18 | 0,3 | Không | 0,6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
-| Saw Disc | 6–10 | 0 | Không | 1 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
+| Slingshot | 4–23 | 1 | Có | 6 | Trúng trực tiếp | 0 | 1 |
+| Scrap Bomb | 3–18 | 1 | Có | 6 | 1,5 | 0,8 | 4 |
+| Bouncy Grenade | 3–16 | 1 | Có | 2,5, nổ theo hẹn | 1,8 | 0,8 | 4 |
+| Scrap Shotgun | 10–24 | 0,3 | Không | 0,6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
+| Saw Disc | 6–15 | 0 | Không | 1 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
 | Scrap Mine | Đặt tại chỗ | Không áp dụng | Không | Theo Special Behavior | 1,5 | 0,6 | 5 |
 | Air Blaster | Không áp dụng | Không áp dụng | Không | Tác động một lần | Nón tầm 4–8 | 0 | 9, đẩy ra theo hướng bắn |
-| Glue Bomb | 3–10 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
-| Rusty Rocket | 6–14 | 0,4 | Có | 12 | 2,2 | 1,4 | 6 |
-| Cluster Bomb | Bom mẹ 3–12; bom con 5 | 1 | Có | Bom mẹ 1; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
-| Drill Rocket | Bay 6–14; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
-| Magnet Bomb | 3–10 | 1 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
+| Glue Bomb | 3–16 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
+| Rusty Rocket | 6–19 | 0,4 | Có | 12 | 2,2 | 1,4 | 6 |
+| Cluster Bomb | Bom mẹ 3–18; bom con 5 | 1 | Có | Bom mẹ 1,5; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
+| Drill Rocket | Bay 6–19; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
+| Magnet Bomb | 3–16 | 1 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
 
 Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm và giảm theo khoảng cách theo cùng cách. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
 

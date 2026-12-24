@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.WeaponSettings
   _weaponId: "slingshot"
   _category: 0
-  _energyCost: 15
+  _energyCost: 20
   _projectilesPerShot: 1
   _projectile: {fileID: 11400000, guid: 9b11b65def034e68813358d168ff3aaf, type: 2}

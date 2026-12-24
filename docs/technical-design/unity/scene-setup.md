@@ -101,7 +101,7 @@ Riêng `Arena_Tutorial` chỉ chơi offline nên không có `OnlineArenaInstalle
 
 `Background_Scenery` vẽ vách hang và phần trang trí phía sau như xương sườn robot, cột buồm, xích. Hình tối màu này không va chạm; chỉ phần trong `Shape` là đất.
 
-`ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở, mực nước sau từng lần thủy triều và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 dùng 12 điểm Scrap đầu. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
+`ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở, mực nước sau từng lần thủy triều và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 và 2v2 đều dùng cả 24 điểm Scrap. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.
 
 Sau khi sửa màn, chạy **Scrappy Goblins > Validate Open Arena**. Công cụ kiểm tra tham chiếu, đất bất hoại, biên, điểm xuất phát, điểm loot, độ công bằng giữa hai đội, thủy triều và lịch sự kiện. Test `LVL001` và `LVL002` chạy cùng kiểm tra đó cho ba màn.
 

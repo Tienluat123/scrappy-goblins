@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Projectile_SawDisc
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "saw-disc-projectile"
-  _speedRange: {x: 6, y: 10}
+  _speedRange: {x: 6, y: 15}
   _gravityScale: 0
   _affectedByWind: 0
   _lifetimeMs: 1000
@@ -28,7 +28,7 @@ MonoBehaviour:
   _submunition: {fileID: 0}
   _submunitionCount: 1
   _submunitionSpreadDegrees: 0
-  _pierceRange: 5
+  _pierceRange: 8
   _drillSpeed: 0
   _drillDepth: 0
   _drillTunnelRadius: 0
