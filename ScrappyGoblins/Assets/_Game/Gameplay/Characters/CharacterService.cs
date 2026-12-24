@@ -39,6 +39,12 @@ namespace ScrappyGoblins.Gameplay.Characters
             _actors.Add(actorId, new Entry(definition));
         }
 
+        /// <summary>
+        /// For the training ground: damage never takes this goblin below 1 Health and the abyss does not eliminate
+        /// it, so whoever asks for this also brings it back from there.
+        /// </summary>
+        public void MakeImmortal(ulong actorId) => _actors[actorId].Immortal = true;
+
         public CharacterState Read(ulong actorId)
         {
             Entry entry = _actors[actorId];
@@ -65,7 +71,7 @@ namespace ScrappyGoblins.Gameplay.Characters
         {
             Entry entry = _actors[actorId];
             int previous = entry.Health;
-            int current = Math.Max(0, previous - damage);
+            int current = Math.Max(entry.Immortal ? 1 : 0, previous - damage);
             entry.Health = current;
             string matchId = _context.MatchId;
             _context.Events.Record((id, revision) => new HealthChangedEvent(matchId, id, revision, actorId, previous, current));
@@ -75,7 +81,7 @@ namespace ScrappyGoblins.Gameplay.Characters
         /// <summary>Falling into the abyss eliminates at once; Health drops to 0 so scoring sees no survivor.</summary>
         internal bool TryEliminateInAbyss(ulong actorId)
         {
-            if (!IsAlive(actorId)) return false;
+            if (!IsAlive(actorId) || _actors[actorId].Immortal) return false;
             CommitDamage(actorId, _actors[actorId].Health, inAbyss: true);
             return true;
         }
@@ -102,6 +108,7 @@ namespace ScrappyGoblins.Gameplay.Characters
         {
             public readonly CharacterDefinition Definition;
             public int Health;
+            public bool Immortal;
             public CharacterStatus Status = CharacterStatus.Alive;
             public Entry(CharacterDefinition definition) { Definition = definition; Health = definition.MaxHealth; }
         }

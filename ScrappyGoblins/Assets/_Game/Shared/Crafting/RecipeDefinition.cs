@@ -39,13 +39,14 @@ namespace ScrappyGoblins.Shared
         }
     }
 
-    /// <summary>The ten prototype recipes of §4.6.6.2. The recipe ID is the ID of the weapon it makes.</summary>
+    /// <summary>The eleven prototype recipes of §4.6.6.2. The recipe ID is the ID of the weapon it makes.</summary>
     public static class RecipeCatalog
     {
         private const double CraftEnergy = 10;
 
         public static IReadOnlyList<RecipeDefinition> Prototype { get; } = Array.AsReadOnly(new[]
         {
+            Recipe("scrap-bomb", (MaterialIds.MetalScrap, 1), (MaterialIds.Gunpowder, 1)),
             Recipe("bouncy-grenade", (MaterialIds.Rubber, 1), (MaterialIds.Gunpowder, 1)),
             Recipe("scrap-shotgun", (MaterialIds.MetalScrap, 2), (MaterialIds.Wood, 1), (MaterialIds.Gunpowder, 1)),
             Recipe("saw-disc", (MaterialIds.MetalScrap, 2), (MaterialIds.MechanicalGear, 1)),

@@ -23,6 +23,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         [SerializeField, Range(0, 0.99f)] private float _restitution;
         [Tooltip("Acts where it is when its lifetime ends, instead of vanishing.")]
         [SerializeField] private bool _detonatesOnExpiry;
+        [Tooltip("Above 0: becomes this many on its first bounce, and explodes on touching an enemy.")]
+        [SerializeField, Min(0)] private int _bounceCopies;
         [Tooltip("Splits into these instead of a damage impact.")]
         [SerializeField] private ProjectileSettings _submunition;
         [SerializeField, Min(1)] private int _submunitionCount = 1;
@@ -65,6 +67,6 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _minePlaceRange > 0
                 ? new MineProfile(_minePlaceRange, _mineArmMs, _mineTriggerRadius, _mineMaxPerOwner, _mineTeamTurns)
                 : null,
-            _zoneRadius > 0 ? new ZoneProfile(_zoneRadius, _zoneTeamTurns, _zoneControlScale) : null);
+            _zoneRadius > 0 ? new ZoneProfile(_zoneRadius, _zoneTeamTurns, _zoneControlScale) : null, bounceCopies: _bounceCopies);
     }
 }

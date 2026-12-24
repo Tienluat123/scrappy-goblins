@@ -79,7 +79,7 @@ namespace ScrappyGoblins.Tests.EditMode
             var prefab = new GameObject("ProjectilePrefab") { layer = LayerMask.NameToLayer("Projectile") };
             _objects.Add(prefab);
             prefab.AddComponent<Rigidbody2D>();
-            WeaponDefinition[] weapons = { SlingshotWeapon(), ScrapBombWeapon(), Pebble() };
+            WeaponDefinition[] weapons = { SlingshotWeapon(), ScrapBombWeapon(), Pebble(), Hook() };
             _inventory = new InventoryService(_context, weapons);
             _loot = new LootService(_context, _characters, _movement, _inventory, _terrain, LootConfig.Prototype,
                 weapons.Append(GlueBomb()), new System.Random(5));
@@ -91,7 +91,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _dispatcher = new ActionDispatcher(_context, _movement, _weapons);
 
             Goblin(Shooter, ShooterSpawn, TeamId.TeamA);
-            _inventory.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble" });
+            _inventory.Register(Shooter, new[] { Slingshot, ScrapBomb, "pebble", FirstPlayableIds.GrappleHook });
             _weapons.Register(Shooter);
             Goblin(Target, new Vector2(6, 0.61f), TeamId.TeamB);
             for (int i = 0; i < 10; i++) Step();
@@ -214,6 +214,37 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(95, EnergyOf(Shooter), 1e-9);
             Assert.AreEqual(ActionError.InvalidArgument, Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request,
                 Slingshot, 0, Facing.Right)).Error, "only the selected item");
+        }
+
+        [Test]
+        public void TheHookPullsItsGoblinToTheWallAndCostsNothingWithoutGroundInReach()
+        {
+            const string hook = FirstPlayableIds.GrappleHook;
+            Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, hook));
+            Assert.AreEqual(ActionError.ActionNotAllowed,
+                Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request, hook, 80, Facing.Right)).Error, "only sky up there");
+            Assert.AreEqual(100, EnergyOf(Shooter), 1e-9);
+            float from = _movement.Read(Shooter).Position.X;
+
+            CommandResult used = Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request, hook, 5, Facing.Right));
+            Assert.AreEqual(ActionStatus.Accepted, used.Status, used.Error?.ToString());
+            Assert.AreEqual(80, EnergyOf(Shooter), 1e-9);
+            Assert.AreEqual(ActionError.ActionNotAllowed,
+                Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request, hook, 5, Facing.Right)).Error, "one pull at a time");
+            for (int i = 0; i < 120 && _movement.IsDashing(Shooter); i++) Step();
+
+            Assert.IsFalse(_movement.IsDashing(Shooter));
+            Assert.That(_movement.Read(Shooter).Position.X, Is.GreaterThan(from + 1).And.InRange(3f, 4f), "against the pillar");
+            Assert.Greater(_movement.Read(Shooter).Velocity.Y, 3, "it hops up to get over an edge");
+        }
+
+        [Test]
+        public void AnImmortalTrainingTargetTakesDamageButNeverDies()
+        {
+            _characters.MakeImmortal(Target);
+            Assert.AreEqual(1, _characters.ApplyDamage(Trusted(), new DamageRequest(Target, 5000, Shooter)).Value.CurrentHealth);
+            Assert.IsFalse(_characters.TryEliminateInAbyss(Target));
+            Assert.IsTrue(_characters.IsAlive(Target));
         }
 
         [Test]
@@ -386,7 +417,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void LeavingTheSimulationBoundsRemovesTheProjectileAndWindBendsItsFlight()
+        public void AShotOverTheTopOfTheArenaComesBackDownAndWindBendsItsFlight()
         {
             _projectiles.SetWind(new WindState(1, new Vector2Data(2, 0)));
             string charge = StartCharge(Slingshot, 85);
@@ -397,7 +428,17 @@ namespace ScrappyGoblins.Tests.EditMode
             for (int i = 0; i < 10; i++) Step();
             Assert.AreEqual(launchX + 2 * 10 * Dt, _projectiles.Read().Single().Velocity.X, 1e-4, "2 u/s² of wind");
 
-            RunUntilLanded(); // 16 u/s almost straight up leaves the 6 u top of the area
+            _projectiles.SetWind(default); // or it would drift out of the side of this small arena
+            // 16 u/s almost straight up passes the 6 u top of the area, and falls back.
+            float highest = 0, last = 0;
+            for (int i = 0; i < 400 && _projectiles.ActiveCount > 0; i++)
+            {
+                last = _projectiles.Read().Single().Position.Y;
+                highest = Mathf.Max(highest, last);
+                Step();
+            }
+            Assert.Greater(highest, 6);
+            Assert.Less(last, 2, "it is gone only once it is down again");
             Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>());
             Assert.AreEqual(0, _terrain.Revision);
         }
@@ -527,6 +568,10 @@ namespace ScrappyGoblins.Tests.EditMode
         private static WeaponDefinition GlueBomb() => new WeaponDefinition("glue-bomb", "slingshot-projectile",
             new EnergyAmount(10), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Light,
             ItemUse.Charged, ItemEffect.Projectile);
+
+        private static WeaponDefinition Hook() => new WeaponDefinition(FirstPlayableIds.GrappleHook, null, new EnergyAmount(20),
+            new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic, ItemUse.Click, ItemEffect.Hook,
+            hook: new HookProfile(12, 16, 6));
 
         private static WeaponDefinition Pebble() => new WeaponDefinition("pebble", "slingshot-projectile",
             new EnergyAmount(5), new FloatRange(-85, 85), new FloatRange(0, 1), 1, WeaponCategory.Basic,

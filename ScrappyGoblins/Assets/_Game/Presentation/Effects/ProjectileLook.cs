@@ -18,7 +18,29 @@ namespace ScrappyGoblins.Presentation.Effects
         [SerializeField] private bool _faceTravel;
         [Tooltip("Degrees per second while moving, clockwise flying right and counter-clockwise flying left; 0 for none.")]
         [SerializeField] private float _spinDegreesPerSecond;
+        [Header("Streak left behind")]
+        [SerializeField] private Color _trailColor = new Color(1f, 0.55f, 0.1f);
+        [SerializeField, Min(0)] private float _trailWidth = 0.75f;
+        [SerializeField, Min(0)] private float _trailSeconds = 0.4f;
         private Vector3 _last;
+
+        private void Awake()
+        {
+            var picture = GetComponentInChildren<SpriteRenderer>();
+            if (picture == null || _trailWidth <= 0 || _trailSeconds <= 0) return;
+            var trail = gameObject.AddComponent<TrailRenderer>();
+            trail.sharedMaterial = picture.sharedMaterial;
+            trail.sortingLayerID = picture.sortingLayerID;
+            trail.sortingOrder = picture.sortingOrder - 1;
+            trail.time = _trailSeconds;
+            trail.minVertexDistance = 0.1f;
+            trail.numCapVertices = 4;
+            trail.widthCurve = AnimationCurve.Linear(0, _trailWidth, 1, 0);
+            trail.startColor = Color.Lerp(_trailColor, Color.white, 0.25f);
+            Color end = _trailColor;
+            end.a = 0;
+            trail.endColor = end;
+        }
 
         private void OnEnable()
         {

@@ -262,17 +262,28 @@ namespace ScrappyGoblins.Bootstrap
             if (Items != null) Items.ShowKeys(Input.KeyName("Backpack"), Input.KeyName("Crafting"));
         }
 
+        private const float LandslideShake = 0.4f;
+
         private void PlayCue(FeedbackCue cue)
         {
             if (cue.Kind == FeedbackKind.TurnStarted) Hud?.ShowBanner(cue.Text);
             else if (cue.Kind == FeedbackKind.Hazard && (cue.Strike == EnvironmentStrikeKind.WaterRise || cue.Strike == EnvironmentStrikeKind.Landslide
                      || cue.Strike == EnvironmentStrikeKind.BossDefeated))
-                Hud?.ShowBanner(Hud.BannerText != null ? Hud.BannerText + "\n" + cue.Text : cue.Text); // Under the turn's banner.
+            {
+                // Under the turn's banner, once even when it happens in two places.
+                string banner = Hud?.BannerText;
+                if (banner == null || !banner.Contains(cue.Text)) Hud?.ShowBanner(banner != null ? banner + "\n" + cue.Text : cue.Text);
+            }
             else if (cue.AsksViewer && Feedback != null)
                 Feedback.Play(new FeedbackCue(cue.Kind, cue.EventId, cue.Position, cue.Amount, $"{_tossKey}: GET TOSSED"));
             else if (Feedback != null) Feedback.Play(cue);
             bool rock = cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.Meteor;
             if (rock && _environment != null) _environment.Fall(cue.Position);
+            if (cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.Landslide)
+            {
+                if (_environment != null) _environment.Crumble(cue.Position);
+                if (CameraRig != null) CameraRig.Shake(LandslideShake);
+            }
             bool boss = cue.Kind == FeedbackKind.Hazard
                 && (cue.Strike == EnvironmentStrikeKind.BossAttack || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct);
             // A boss's attack is drawn as a shot from the boss to where it lands.

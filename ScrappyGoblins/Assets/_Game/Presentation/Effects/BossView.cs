@@ -25,6 +25,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private bool _dying;
         private Vector3? _target;
         private float _step;
+        private float _above, _fallSpeed;
 
         public bool Dying => _dying;
 
@@ -53,9 +54,21 @@ namespace ScrappyGoblins.Presentation.Effects
         /// </summary>
         public void WalkTo(Vector3 target) => _target = target;
 
+        /// <summary>Falls in from this far above where it stands. The match has it on the ground already.</summary>
+        public void Drop(float height) => _above = height;
+
+        private bool Falling()
+        {
+            if (_above <= 0) return false;
+            _fallSpeed += 30 * Time.deltaTime;
+            _above = Mathf.Max(0, _above - _fallSpeed * Time.deltaTime);
+            _picture.transform.localPosition = new Vector3(0, _foot + _above, 0);
+            return _above > 0;
+        }
+
         private void Walk()
         {
-            if (!_target.HasValue || _dying) return;
+            if (Falling() || !_target.HasValue || _dying) return;
             Vector3 at = transform.position, target = _target.Value;
             at.x = Mathf.MoveTowards(at.x, target.x, WalkSpeed * Time.deltaTime);
             if (Mathf.Approximately(at.x, target.x))

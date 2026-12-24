@@ -118,7 +118,7 @@ function ring(l) {
 }
 const shine = `<circle r="92" fill="#8df3ff" opacity=".12"/>${star(-40, -34, 13)}${star(46, 22, 10)}${star(14, -58, 7)}`;
 
-const OBJECTS = {
+export const OBJECTS = {
   wall: drawn(wall, false), wallBroken: drawn(wall, true), turretBody: drawn(turretBody), turretGun: drawn(turretGun),
   bolt: drawn(bolt), decoy: decoy(), meteor: drawn(meteor), ring: drawn(ring) + shine,
 };

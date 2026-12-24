@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Projectile_ClusterBomb
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "cluster-bomb-projectile"
-  _speedRange: {x: 4, y: 22.5}
+  _speedRange: {x: 4, y: 29}
   _gravityScale: 1.5625
   _affectedByWind: 1
-  _lifetimeMs: 1200
+  _lifetimeMs: 1800
   _damagePerHit: 0
   _damageApplication: 0
   _damageRadius: 0

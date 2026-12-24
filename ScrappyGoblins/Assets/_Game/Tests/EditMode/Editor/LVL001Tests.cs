@@ -41,15 +41,14 @@ namespace ScrappyGoblins.Tests.EditMode.LVL001
         public void TheDesertScheduleFollowsTheLevelConcept()
         {
             IReadOnlyList<ArenaEvent> events = Find("[Level]").GetComponent<ArenaLayout>().Events;
-            Assert.AreEqual(ArenaEventKind.SmallBoss, Hazard(events, 4));
-            Assert.AreEqual(ArenaEventKind.SmallBoss, Hazard(events, 5));
+            foreach (int round in new[] { 2, 3, 4, 5, 8, 9 }) Assert.AreEqual(ArenaEventKind.SmallBoss, Hazard(events, round), "three packs of walking bombs");
             Assert.AreEqual(ArenaEventKind.Landslide, Hazard(events, 7));
-            for (int round = 8; round <= 10; round++) Assert.AreEqual(ArenaEventKind.Sandstorm, Hazard(events, round));
+            for (int round = 8; round <= 10; round++) Assert.IsTrue(events.Any(planned => planned.Kind == ArenaEventKind.Sandstorm && planned.IsActive(round)));
             Assert.IsFalse(events.Any(planned => planned.Kind != ArenaEventKind.PowerRing && planned.IsActive(6)), "Round 6 only warns.");
         }
 
         private static ArenaEventKind Hazard(IEnumerable<ArenaEvent> events, int round)
-            => events.Single(planned => planned.Kind != ArenaEventKind.PowerRing && planned.IsActive(round)).Kind;
+            => events.Single(planned => planned.Kind != ArenaEventKind.PowerRing && planned.Kind != ArenaEventKind.Sandstorm && planned.IsActive(round)).Kind;
 
         [TestCase("Spawn_A1", 0f, -3f, "inside the ground")]
         [TestCase("Spawn_A1", 0f, 5f, "no ground within")]

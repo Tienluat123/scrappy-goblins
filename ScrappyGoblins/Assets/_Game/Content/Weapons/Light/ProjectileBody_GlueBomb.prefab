@@ -90,6 +90,9 @@ MonoBehaviour:
   _visual: {fileID: 2400000000000000012}
   _faceTravel: 0
   _spinDegreesPerSecond: 0
+  _trailColor: {r: 0.75, g: 0.95, b: 0.25, a: 1}
+  _trailWidth: 0.9
+  _trailSeconds: 0.4
 --- !u!1 &2400000000000000011
 GameObject:
   m_ObjectHideFlags: 0
@@ -117,7 +120,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
+  m_LocalScale: {x: 2.45, y: 2.45, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 2400000000000000002}

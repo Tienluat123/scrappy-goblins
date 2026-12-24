@@ -392,6 +392,15 @@ namespace ScrappyGoblins.Gameplay.Effects
             return false;
         }
 
+        /// <summary>Every boss of this kind on the map, oldest first; the walking bombs come in packs.</summary>
+        public List<EffectState> Bosses(EffectKind kind)
+        {
+            var found = new List<EffectState>();
+            foreach (Effect effect in _effects.Values)
+                if (effect.Kind == kind && EffectState.IsLevels(kind)) found.Add(effect.State());
+            return found;
+        }
+
         /// <summary>
         /// Trusted, by the Environment: the boss walks along the ground towards <paramref name="targetX"/>, at most
         /// <paramref name="distance"/> to the side. It climbs small ledges, leaps over what it

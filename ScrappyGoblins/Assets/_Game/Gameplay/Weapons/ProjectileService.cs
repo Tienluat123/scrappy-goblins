@@ -44,6 +44,10 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly List<Collider2D> _overlaps = new List<Collider2D>();
         private readonly ContactFilter2D _contactFilter;
         private readonly ContactFilter2D _goblinFilter;
+        // Far above any shot that gravity brings back.
+        private const float SkyHeight = 10000;
+        // How far apart a grenade's copies fly from its first bounce.
+        private const float CopySpeed = 3.5f, CopyLift = 2;
         private Vector2 _wind;
         private PowerRingState? _ring;
         private float _ringMultiplier = 1;
@@ -52,7 +56,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
         public int ActiveCount => _live.Count;
 
         /// <param name="prefab">Body for any projectile definition without its own prefab.</param>
-        /// <param name="bounds">The arena's simulation area; leaving it is backup cleanup (4.3.5).</param>
+        /// <param name="bounds">The arena's simulation area; leaving it by a side or the bottom is backup cleanup (4.3.5).</param>
         /// <param name="definitionPrefabs">Bodies keyed by their <see cref="ProjectileBody.ProjectileDefinitionId"/>.</param>
         /// <param name="terrain">
         /// The arena's destructible terrain, which piercing and drilling projectiles cut through. Without it every
@@ -69,7 +73,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
             _prefab = prefab != null ? prefab : throw new ArgumentNullException(nameof(prefab));
             if (bounds.width <= 0 || bounds.height <= 0) throw new ArgumentOutOfRangeException(nameof(bounds));
-            _bounds = bounds;
+            _bounds = OpenSky(bounds);
             if (definitionPrefabs != null)
                 foreach (ProjectileBody body in definitionPrefabs)
                 {
@@ -86,6 +90,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _goblinFilter = new ContactFilter2D { useTriggers = false };
             _goblinFilter.SetLayerMask(LayerMask.GetMask("Player"));
         }
+
+        /// <summary>The area projectiles live in: a lob may rise over the top of the arena and comes back down.</summary>
+        internal static Rect OpenSky(Rect bounds) => new Rect(bounds.x, bounds.y, bounds.width, bounds.height + SkyHeight);
 
         /// <summary>
         /// Set by the owner of what a thrown projectile builds: given the thrower and where it touched standable ground,
@@ -189,8 +196,13 @@ namespace ScrappyGoblins.Gameplay.Weapons
             {
                 case Contact.Impact when definition.Deploys && goblin == null && TryDeploy(projectile, contact):
                     return;
+                case Contact.Impact when definition.BounceCopies > 0 && Touches(projectile, contact, goblin):
+                    Act(projectile, contact.centroid, goblin);
+                    return;
                 case Contact.Impact when definition.Restitution > 0:
+                    bool first = !projectile.Bounced;
                     Bounce(projectile, contact, dt);
+                    if (first && definition.BounceCopies > 1) Multiply(projectile);
                     return;
                 case Contact.Impact when definition.Anchor != null:
                     AnchorAt(projectile, contact.centroid, dt);
@@ -214,7 +226,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             }
 
             projectile.Position += move;
-            projectile.Age += dt;
+            if (!projectile.FuseWaits) projectile.Age += dt;
             if (!_bounds.Contains(projectile.Position)) RemoveAndNotify(projectile);
             else if (projectile.Age * 1000 >= definition.LifetimeMs) Expire(projectile, projectile.Position);
             else body.MoveTo(projectile.Position);
@@ -253,9 +265,42 @@ namespace ScrappyGoblins.Gameplay.Weapons
             float into = Vector2.Dot(projectile.Velocity, normal);
             if (into < 0) projectile.Velocity -= (1 + projectile.Definition.Restitution) * into * normal;
             projectile.Position = contact.centroid + normal * BounceSkin;
+            projectile.Bounced = true;
             // The whole step counts, so a grenade resting on the ground still burns its fuse.
             projectile.Age += dt;
             projectile.Body.MoveTo(projectile.Position);
+        }
+
+        /// <summary>Something worth exploding on rather than bouncing off: not the ground, nor the one who threw it.</summary>
+        private static bool Touches(Projectile projectile, RaycastHit2D contact, GoblinMotor goblin) =>
+            goblin != null ? goblin.ActorId != projectile.SourceActorId
+                : contact.collider.GetComponent<LootBody>() != null || contact.collider.GetComponent<EffectBody>() != null;
+
+        /// <summary>The first bounce turns one grenade into several, thrown apart to both sides of its way.</summary>
+        private void Multiply(Projectile projectile)
+        {
+            int copies = projectile.Definition.BounceCopies;
+            _context.Events.BeginOperation();
+            try
+            {
+                for (int i = 0; i < copies; i++)
+                {
+                    float side = 2f * i / (copies - 1) - 1;
+                    if (Math.Abs(side) < 0.01f) continue; // The middle one is the grenade itself.
+                    ProjectileState copy = Spawn(projectile.SourceActorId, projectile.WeaponId, projectile.Definition,
+                        projectile.Position, projectile.Velocity + new Vector2(side * CopySpeed, CopyLift));
+                    Projectile live = _live[copy.ProjectileId];
+                    live.Bounced = true;
+                    live.Boosted = projectile.Boosted;
+                    live.ClearOfSource = projectile.ClearOfSource;
+                }
+                _context.Events.Commit(forceStateChanged: true);
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
         }
 
         /// <summary>
@@ -468,8 +513,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
         }
 
         /// <summary>
-        /// Releases the submunitions at <paramref name="position"/>, fanned around the parent's flight at the top of
-        /// their speed range, as one operation. The parent does no damage of its own.
+        /// Releases the submunitions at <paramref name="position"/>, as one operation. The middle one flies on along the
+        /// parent's path and the others spread to its sides, so the shot still lands where it was aimed. The parent does
+        /// no damage of its own.
         /// </summary>
         private void Split(Projectile projectile, Vector2 position)
         {
@@ -483,7 +529,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 {
                     Vector2 direction = Rotate(flight, Fan(i, split.Count, split.SpreadDegrees));
                     ProjectileState bomblet = Spawn(projectile.SourceActorId, projectile.WeaponId, split.Projectile,
-                        position, direction * split.Projectile.Speed.Max);
+                        position, projectile.Velocity + (direction - flight) * split.Projectile.Speed.Max);
                     // They keep the parent's ring bonus and can't get it a second time (4.6.10.6).
                     _live[bomblet.ProjectileId].Boosted = projectile.Boosted;
                 }
@@ -676,6 +722,10 @@ namespace ScrappyGoblins.Gameplay.Weapons
             public Vector2 Heading;
             /// <summary>Went through the Power Ring; a second pass adds nothing (4.6.10.6).</summary>
             public bool Boosted;
+
+            public bool Bounced;
+            /// <summary>A bouncing fuse only burns from the first bounce, so a long lob never goes off in mid-air.</summary>
+            public bool FuseWaits => Definition.Restitution > 0 && Definition.DetonatesOnExpiry && !Bounced;
 
             public Projectile(ulong id, ulong sourceActorId, string weaponId, ProjectileDefinition definition,
                 ProjectileBody body, Vector2 position, Vector2 velocity)

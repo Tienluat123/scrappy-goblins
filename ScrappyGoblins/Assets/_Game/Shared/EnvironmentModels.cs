@@ -85,10 +85,10 @@ namespace ScrappyGoblins.Shared
 
         public int HealthFor(MatchFormat format) => format == MatchFormat.TwoVsTwo ? Health2v2 : Health1v1;
 
-        /// <summary>The desert's walking bomb (4.6.10.2): 40 HP, walks 9 u a turn, a 40 HP blast; 3–5 scrap and 2 draws.</summary>
+        /// <summary>The desert's walking bomb (4.6.10.2): 40 HP, walks 9 u a turn, a 40 HP blast; 2–3 scrap and 1 draw.</summary>
         public static BossProfile SmallPrototype { get; } = new BossProfile(1.4f, 1.6f, 40, 40, null,
             new ProjectileDefinition("small-boss-blast", new FloatRange(0, 0), 0, false, 1, 40, DamageApplication.Explosion, 2.8f, 1.2f, 5, 0.3f),
-            3, 5, 2, walkPerTurn: 9, fuseRange: 1.6f);
+            2, 3, 1, walkPerTurn: 9, fuseRange: 1.6f);
 
         /// <summary>The volcano's dragon (4.6.10.3): 180/260 HP, 30 HP strikes of 2.2 u; 6 scrap and 4 draws.</summary>
         public static BossProfile LargePrototype { get; } = new BossProfile(3f, 2f, 180, 260,
@@ -152,6 +152,8 @@ namespace ScrappyGoblins.Shared
         public float PowerRingDamageMultiplier { get; }
         public BossProfile SmallBoss { get; }
         public BossProfile LargeBoss { get; }
+        /// <summary>Walking bombs that drop in together (4.6.10.2).</summary>
+        public static int BombPack(MatchFormat format) => format == MatchFormat.TwoVsTwo ? 3 : 2;
         public BossProfile Octopus => BossProfile.OctopusPrototype;
         public TentacleProfile Tentacle => TentacleProfile.Prototype;
 
@@ -251,6 +253,30 @@ namespace ScrappyGoblins.Shared
             Min = min;
             Max = max;
             Round = round;
+        }
+    }
+
+    /// <summary>
+    /// The ground a landslide takes: overlapping rounds of uneven size that fill the zone, so its walls come out ragged
+    /// like broken rock. The same for everyone, so the cracks shown before are exactly what falls.
+    /// </summary>
+    public static class LandslideShape
+    {
+        public static List<TerrainCarve> Carves(Vector2Data min, Vector2Data max)
+        {
+            float width = max.X - min.X, height = max.Y - min.Y, radius = Math.Min(width, height) / 3;
+            int columns = (int)Math.Ceiling((width - 2 * radius) / radius - 0.001f) + 1;
+            int rows = (int)Math.Ceiling((height - 2 * radius) / radius - 0.001f) + 1;
+            var carves = new List<TerrainCarve>(columns * rows);
+            for (int row = 0; row < rows; row++)
+            for (int column = 0; column < columns; column++)
+            {
+                float x = min.X + radius + (width - 2 * radius) * column / (columns - 1);
+                float y = min.Y + radius + (height - 2 * radius) * row / (rows - 1);
+                float uneven = (row * 7 + column * 5 + (row * column) % 3) % 4 / 3f; // 0 to 1, fixed.
+                carves.Add(new TerrainCarve(new Vector2Data(x, y), radius * (0.82f + 0.18f * uneven)));
+            }
+            return carves;
         }
     }
 

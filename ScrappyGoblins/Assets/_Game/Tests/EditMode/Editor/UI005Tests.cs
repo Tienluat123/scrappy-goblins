@@ -120,7 +120,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI005
                 if (looks.GetArrayElementAtIndex(i).FindPropertyRelative("Picture").objectReferenceValue != null)
                     pictured.Add(looks.GetArrayElementAtIndex(i).FindPropertyRelative("ItemId").stringValue);
             CollectionAssert.IsSubsetOf(MaterialIds.All.Concat(RecipeCatalog.Prototype.Select(r => r.OutputWeaponId))
-                .Concat(new[] { FirstPlayableIds.Slingshot, FirstPlayableIds.ScrapBomb, FirstPlayableIds.Shovel }), pictured);
+                .Concat(new[] { FirstPlayableIds.Slingshot, FirstPlayableIds.GrappleHook, FirstPlayableIds.Shovel }), pictured);
         }
 
         [Test]

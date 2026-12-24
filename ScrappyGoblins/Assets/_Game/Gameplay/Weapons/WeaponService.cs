@@ -243,7 +243,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <summary>
         /// Uses the selected Click item once: a projectile item fires at the top of its power range, a dig item digs
-        /// once for its cost and a place item lays its mine (4.6.5.2). The goblin turns to the facing the use names.
+        /// once for its cost, a place item lays its mine and a hook item pulls the goblin (4.6.5.2). The goblin turns to the facing the use names.
         /// Returns the selection with its new aim.
         /// </summary>
         public OperationResult<WeaponSelectionState> Use(AuthorityContext authority, UseItemCommand command)
@@ -274,10 +274,38 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 Turn(actor, command.AimDegrees, command.Facing);
                 return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
             }
+            if (weapon.Effect == ItemEffect.Hook) return Pull(authority.Caller.Value, command, actor, weapon);
             OperationResult<IReadOnlyList<ProjectileState>> shot = Shoot(authority, command.ActorId, actor, weapon,
                 command.AimDegrees, command.Facing, weapon.ShotPowerRange.Max, null);
             if (!shot.IsSuccess) return Fail<WeaponSelectionState, IReadOnlyList<ProjectileState>>(shot);
             return OperationResult<WeaponSelectionState>.Success(ReadSelection(command.ActorId));
+        }
+
+        /// <summary>
+        /// The hook bites the first solid ground along the aim and Movement pulls the goblin there. With nothing in
+        /// reach, or during another dash, it is rejected and costs nothing.
+        /// </summary>
+        private OperationResult<WeaponSelectionState> Pull(CommandContext caller, UseItemCommand command, Actor actor,
+            WeaponDefinition weapon)
+        {
+            ulong actorId = command.ActorId;
+            float degrees = Aim.WorldDegrees(command.AimDegrees, command.Facing);
+            Vector2 direction = Aim.Direction(degrees);
+            if (!_movement.TryHook(actorId, direction, weapon.Hook.Range, out float distance))
+                return OperationResult<WeaponSelectionState>.Rejected(ActionError.ActionNotAllowed);
+            EnergyChange cost = EnergyChange.Spend(actorId, weapon.EnergyCost);
+            ActionError? error = _energy.Validate(cost);
+            if (error.HasValue) return OperationResult<WeaponSelectionState>.Rejected(error.Value);
+
+            _energy.Commit(cost);
+            Turn(actor, command.AimDegrees, command.Facing);
+            string matchId = _context.MatchId, weaponId = weapon.WeaponId;
+            Vector2Data at = _movement.Read(actorId).Position;
+            _context.Events.Record((eventId, revision) =>
+                new BlastFiredEvent(matchId, eventId, revision, actorId, weaponId, at, degrees));
+            _movement.BeginDash(actorId, new Dash(direction, weapon.Hook.Speed, distance,
+                () => _context.Authorization.Check(caller, command).IsSuccess, _ => true, weapon.Hook.Hop));
+            return OperationResult<WeaponSelectionState>.Success(ReadSelection(actorId));
         }
 
         /// <summary>
@@ -317,6 +345,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             ItemEffect.Projectile => _projectiles != null,
             ItemEffect.Blast => _combat != null,
             ItemEffect.Place => _effects != null,
+            ItemEffect.Hook => true,
             _ => _dig != null
         };
 

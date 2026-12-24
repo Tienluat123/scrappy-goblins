@@ -91,6 +91,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
             var basic = new List<string>();
             foreach (WeaponDefinition weapon in _data.Weapons)
                 if (weapon.Category == WeaponCategory.Basic) basic.Add(weapon.WeaponId);
+            basic.Add(FirstPlayableIds.ScrapBomb); // The sandbox also tries a blast.
             inventory.Register(ShooterId, basic);
             weapons.Register(ShooterId);
             _turn.Bind(gameplay.Events, characters, energy, movement, weapons, projectiles);

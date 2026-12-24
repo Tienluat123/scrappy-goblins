@@ -58,6 +58,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             _menu.OfflineRequested += OpenOffline;
             _menu.OnlineRequested += _online.Open;
             _menu.TutorialRequested += StartTutorial;
+            _menu.TrainingRequested += OpenTraining;
             _menu.ShopRequested += OpenShop;
             _menu.OptionsRequested += OpenOptions;
             _menu.CreditsRequested += OpenCredits;
@@ -72,6 +73,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         {
             if (menu == null || _menu != menu) return;
             _menu.OfflineRequested -= OpenOffline; _menu.OnlineRequested -= _online.Open;
+            _menu.TrainingRequested -= OpenTraining;
             _menu.TutorialRequested -= StartTutorial; _menu.ShopRequested -= OpenShop;
             _menu.OptionsRequested -= OpenOptions; _menu.CreditsRequested -= OpenCredits;
             _menu.QuitRequested -= Quit; _menu.CancelRequested -= ReturnToMenu;
@@ -79,6 +81,19 @@ namespace ScrappyGoblins.Bootstrap.UI
         }
 
         private void StartTutorial() => _controller.Tutorial();
+
+        private void OpenTraining()
+        {
+            if (_screens.Top != null) return;
+            var screen = _screens.Open<TrainingSetupScreen>(TrainingSetupScreen.ResourcePath);
+            screen.Closed += _screens.Close;
+            screen.Chosen += level =>
+            {
+                _screens.CloseAll();
+                _controller.Training(MenuSessionController.ArenaScenes[level]);
+            };
+            screen.Show(MenuSessionController.ArenaNames);
+        }
 
         private void OpenOffline()
         {
@@ -257,6 +272,7 @@ namespace ScrappyGoblins.Bootstrap.UI
                 => _manager.StartOfflinePractice(format, characterIds, botSeats);
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => _manager.StartOfflinePracticeFromCheckpoint(checkpoint);
             public bool StartTutorial() => _manager.StartTutorial();
+            public bool StartTraining() => _manager.StartTraining();
             public bool Stop(string reason) =>
                 _manager.Current.Mode == MatchSessionMode.OnlineClient && _manager.Current.State == MatchSessionState.Running
                     ? _manager.SendForfeitAndLeave(reason)

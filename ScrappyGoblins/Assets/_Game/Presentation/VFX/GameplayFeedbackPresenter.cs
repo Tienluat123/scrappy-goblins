@@ -168,7 +168,7 @@ namespace ScrappyGoblins.Presentation.VFX
                 EnvironmentStrikeKind.WaterRise => "THE WATER ROSE!",
                 EnvironmentStrikeKind.Landslide => "THE MARKED GROUND COLLAPSED!",
                 EnvironmentStrikeKind.BossAttack => "BOSS ATTACK!",
-                EnvironmentStrikeKind.BossSelfDestruct => "THE BOSS BLEW ITSELF UP!",
+                EnvironmentStrikeKind.BossSelfDestruct => "BOOM!",
                 EnvironmentStrikeKind.TentacleThrow => "THROWN!",
                 EnvironmentStrikeKind.BossDefeated => "BOSS DEFEATED! ITS LOOT DROPPED",
                 _ => ""
@@ -282,7 +282,7 @@ namespace ScrappyGoblins.Presentation.VFX
             if (tentacle) text.Append("\nA TENTACLE GRABS HOLD: SHOOT IT OFF OR GET THROWN");
             else if (bomb)
                 text.Append(environment.BossMarks.Count > 0
-                    ? "\nTHE BOMB IS LIT: DESTROY IT OR RUN" : "\nA WALKING BOMB IS COMING: SHOOT IT");
+                    ? "\nA BOMB IS LIT: DESTROY IT OR RUN" : "\nWALKING BOMBS ARE COMING: SHOOT THEM");
             else if (environment.BossMarks.Count > 0) text.Append("\nTHE DRAGON STRIKES THE MARKS AT TURN END");
             if (environment.NextWaterHeight.HasValue) text.Append("\nTHE WATER RISES NEXT ROUND");
             if (environment.SandstormNext) text.Append("\nSANDSTORM NEXT ROUND");
