@@ -20,11 +20,12 @@ namespace ScrappyGoblins.Gameplay.Environment
     /// goes; a boss whose first round this is appears; whatever strikes next round is announced (the collapsing zones,
     /// the next water height, the sandstorm).</item>
     /// <item><see cref="BeginTurn"/>: in the first turn of a round, what was announced strikes before anyone acts: the
-    /// water rises, the marked ground collapses and the small boss shoots. In every turn of a round with Meteor Rain
+    /// water rises and the marked ground collapses. In every turn of a round with Meteor Rain
     /// or the dragon, rocks and dragon strikes are marked around the acting team's goblins, so moving off costs that
-    /// team its turn's Energy and time.</item>
+    /// team its turn's Energy and time. The desert's walking bomb walks towards the nearest goblin in every turn; close to
+    /// one that acts, its fuse is lit.</item>
     /// <item><see cref="EndTurn"/>: at the start of Resolve, the turn's marked rocks and dragon strikes land, each
-    /// goblin hurt at most once per kind; a small boss still alive at the end of its last round blows itself up; the
+    /// goblin hurt at most once per kind; a small boss blows itself up when its fuse is lit or its last round ends; the
     /// team whose turn it was loses Health to the sand wind unless sheltered, and to the water when its feet are in
     /// it.</item>
     /// </list>
@@ -162,13 +163,14 @@ namespace ScrappyGoblins.Gameplay.Environment
 
         /// <summary>
         /// Trusted, when a team turn opens, after its goblins are known. In a round's first turn what was announced
-        /// strikes (4.6.10.1): water first, then the collapse, then the small boss's shot. Then this turn's rocks and
-        /// dragon strikes are marked around <paramref name="acting"/>, to land when the Act closes.
+        /// strikes (4.6.10.1): water first, then the collapse. Then the walking bomb walks, and this turn's rocks and dragon
+        /// strikes are marked around <paramref name="acting"/>, to land when the Act closes.
         /// </summary>
         public void BeginTurn(AuthorityContext authority, int round, int turnInRound, IEnumerable<ulong> acting = null)
         {
             if (!_context.Owns(authority)) return;
             if (turnInRound == 1) OpenRound(authority, round);
+            WalkSmallBoss();
             MarkTurn(round, acting);
         }
 
@@ -198,21 +200,21 @@ namespace ScrappyGoblins.Gameplay.Environment
                 tide++;
             }
             Collapse(authority, round);
-            SmallBossShot(authority, round);
         }
 
         /// <summary>
-        /// Trusted, once at the start of Resolve of a team turn, before the result is decided (4.6.10.8): when
-        /// <paramref name="roundEnds"/> in the small boss's last round, a small boss still alive blows itself up, once
-        /// and with no reward (4.6.10.2); then each living goblin of <paramref name="team"/> pays for the wind and the
+        /// Trusted, once at the start of Resolve of a team turn, before the result is decided (4.6.10.8): a small
+        /// boss whose fuse is lit, or still alive when <paramref name="roundEnds"/> in its last round, blows itself up,
+        /// once and with no reward (4.6.10.2); then each living goblin of <paramref name="team"/> pays for the wind and the
         /// water, so the last turn of round 10 counts too.
         /// </summary>
         public void EndTurn(AuthorityContext authority, IEnumerable<ulong> team, int round = 0, bool roundEnds = false)
         {
             if (!_context.Owns(authority)) return;
             Rocks(authority);
+            bool lit = _bossMarks.Count > 0;
             DragonStrikes(authority);
-            if (roundEnds) SelfDestruct(authority, round);
+            SelfDestruct(authority, round, lit, roundEnds);
             foreach (ulong actorId in team)
             {
                 if (!_characters.IsAlive(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)) continue;
@@ -284,6 +286,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         {
             _meteors.Clear();
             _bossMarks.Clear();
+            LightFuse(round, acting);
             if (acting == null) return;
             var targets = new List<Vector2>();
             foreach (ulong actorId in acting)
@@ -428,17 +431,34 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// In the second round of its window, as that round's first turn opens, the small boss shoots the living,
-        /// visible goblin nearest to it (4.6.10.2). Nothing happens without a boss or a target.
+        /// The small boss walks towards the living, visible goblin nearest to it, whichever team acts (4.6.10.2), so it
+        /// keeps after one rather than turning back every turn.
         /// </summary>
-        private void SmallBossShot(AuthorityContext authority, int round)
+        private void WalkSmallBoss()
         {
-            if (_effects == null) return;
-            foreach (PlannedEvent planned in _plan.Events)
-                if (planned.Kind == ArenaEventKind.SmallBoss && planned.LastRound == round && planned.FirstRound < round
-                    && _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState small)
-                    && TryFindTarget(Vector(small.Position), out Vector2 target))
-                    Explode(authority, EnvironmentStrikeKind.BossAttack, _config.SmallBoss.Attack, target, null);
+            if (_effects != null && _config.SmallBoss.WalkPerTurn > 0
+                && _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss)
+                && TryFindTarget(Vector(boss.Position), out Vector2 target))
+                _effects.WalkBoss(boss.EffectId, target.x, _config.SmallBoss.WalkPerTurn);
+        }
+
+        /// <summary>
+        /// Beside a visible goblin that acts this turn, the small boss's blast is marked for this Act's close. Beside
+        /// one that has to wait it stays quiet, so its victim always gets a turn to shoot it or run.
+        /// </summary>
+        private void LightFuse(int round, IEnumerable<ulong> acting)
+        {
+            BossProfile profile = _config.SmallBoss;
+            if (_effects == null || acting == null || profile.FuseRange <= 0
+                || !_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss)) return;
+            Vector2 at = Vector(boss.Position);
+            foreach (ulong actorId in acting)
+            {
+                if (!_characters.IsAlive(actorId) || _effects.IsVanished(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)
+                    || Vector2.Distance(at, body.ClosestPoint(at)) > profile.Width / 2 + profile.FuseRange) continue;
+                _bossMarks.Add(new HazardMark(boss.Position, profile.SelfDestruct.DamageRadius, round));
+                return;
+            }
         }
 
         /// <summary>The dragon's marked strikes land where they were marked; a goblin is hurt by at most one of them.</summary>
@@ -452,13 +472,13 @@ namespace ScrappyGoblins.Gameplay.Environment
                 Explode(authority, EnvironmentStrikeKind.BossAttack, _config.LargeBoss.Attack, Vector(mark.Position), spared);
         }
 
-        /// <summary>The small boss still alive at the close of its last round's last Act blows up where it stands.</summary>
-        private void SelfDestruct(AuthorityContext authority, int round)
+        /// <summary>The small boss blows up where it stands when its fuse is lit, or at the close of its last round's last Act.</summary>
+        private void SelfDestruct(AuthorityContext authority, int round, bool lit, bool roundEnds)
         {
             if (_effects == null || _config.SmallBoss.SelfDestruct == null) return;
             foreach (PlannedEvent planned in _plan.Events)
             {
-                if (planned.Kind != ArenaEventKind.SmallBoss || planned.LastRound != round
+                if (planned.Kind != ArenaEventKind.SmallBoss || !lit && !(roundEnds && planned.LastRound == round)
                     || !_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss))
                     continue;
                 _effects.Dismiss(boss.EffectId);
@@ -472,7 +492,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         /// </summary>
         private void OnBossDefeated(AuthorityContext authority, EffectKind kind, Vector2Data position)
         {
-            if (kind == EffectKind.LargeBoss) _bossMarks.Clear();
+            _bossMarks.Clear();
             Strike(EnvironmentStrikeKind.BossDefeated, position);
             int appeared = 1;
             foreach (PlannedEvent planned in _plan.Events)

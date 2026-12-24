@@ -444,7 +444,7 @@ Boss và sự kiện theo round:
 | --- | --- | --- | --- |
 | 3 | Power Ring | Power Ring | Power Ring |
 | 4 | Boss nhỏ xuất hiện | Báo nước dâng | — |
-| 5 | Boss nhỏ tấn công, tự nổ nếu còn sống | Nước dâng | — |
+| 5 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng | — |
 | 6 | Báo vùng sụt cát | Báo nước dâng | — |
 | 7 | Sụt cát; Power Ring đổi chỗ; báo bão cát | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
 | 8 | — | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
@@ -459,11 +459,11 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
-| Số lượng / Health | 1 boss/ô sự kiện, 60 HP |
-| Tấn công | Đánh dấu goblin sống đang hiện gần nhất lúc báo; bằng khoảng cách dùng EntityId ổn định. Không có mục tiêu hợp lệ thì bỏ đòn, không dò vị trí Sneak ẩn. 15 HP, bán kính 1 u, không phá đất |
-| Thời điểm | Bắn ở đầu Act của lượt đầu round thứ hai trong ô; không bắt đầu đòn mới trong Resolve |
-| Tự nổ | Nếu chưa bị diệt, nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô, sau mốc tấn công; Resolve xử lý trước round sau |
-| Vụ tự nổ | 25 HP, bán kính 2 u, phá đất bán kính 0,6 u |
+| Số lượng / Health | 1 thùng nổ biết đi/ô sự kiện, 40 HP |
+| Tấn công | Không bắn. Đầu mỗi lượt đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
+| Thời điểm | Đi xong mà cách goblin đang hiện của đội tới lượt dưới 1,6 u thì cháy ngòi, hiện vòng nổ và nổ khi đóng Act của lượt đó |
+| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô |
+| Vụ tự nổ | 40 HP, bán kính 2,8 u, phá đất bán kính 1,2 u |
 | Phần thưởng | Theo 4.6.7, không thưởng nếu tự nổ |
 
 ### 4.6.10.3 Boss lớn

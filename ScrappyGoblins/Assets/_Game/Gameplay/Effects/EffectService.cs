@@ -44,6 +44,12 @@ namespace ScrappyGoblins.Gameplay.Effects
         private const float HitSkin = 0.05f;
         // A wall or turret rests this far above the higher ground under its corners, so it never starts inside it.
         private const float FootingSkin = 0.02f;
+        // A walking boss moves in steps this long, up ledges this high and down drops this deep.
+        private const float WalkStep = 0.25f;
+        private const float WalkClimb = 1.6f;
+        private const float WalkDrop = 12f;
+        private const float LeapLength = 6f;
+        private const float LeapClimb = 5f;
         // Ground for a Shield Wall is looked for from this far above the goblin's centre to this far below it.
         private const float WallFootingAbove = 1f;
         private const float WallFootingBelow = 2f;
@@ -357,6 +363,63 @@ namespace ScrappyGoblins.Gameplay.Effects
                 }
             boss = null;
             return false;
+        }
+
+        /// <summary>
+        /// Trusted, by the Environment: the boss walks along the ground towards <paramref name="targetX"/>, at most
+        /// <paramref name="distance"/> to the side. It climbs small ledges, leaps over what it
+        /// cannot walk past (a cliff, a gap, a wall), and stops when even a leap finds nowhere to land. First it comes down to the ground, if that was dug away under it.
+        /// </summary>
+        internal EffectState WalkBoss(ulong effectId, float targetX, float distance)
+        {
+            Effect boss = _effects[effectId];
+            Vector2 size = BossSize(boss.Kind);
+            boss.Body.enabled = false; // Its own box is not in its way.
+            Vector2 at = boss.Position;
+            if (TryStep(at.x, at.y - size.y / 2, WalkClimb, size, out Vector2 landed)) at = landed;
+            float direction = Math.Sign(targetX - at.x);
+            for (float left = distance; left >= WalkStep && Math.Abs(targetX - at.x) > WalkStep;)
+            {
+                float foot = at.y - size.y / 2, ahead = WalkStep;
+                bool found = TryStep(at.x + direction * ahead, foot, WalkClimb, size, out Vector2 next);
+                // A leap may take a little more than what is left of the walk, but never past the target.
+                float longest = Math.Min(LeapLength, Math.Abs(targetX - at.x));
+                while (!found && (ahead += WalkStep) <= longest)
+                    found = TryStep(at.x + direction * ahead, foot, LeapClimb, size, out next);
+                if (!found) break;
+                at = next;
+                left -= ahead;
+            }
+            boss.Position = at;
+            boss.Body.transform.position = at;
+            boss.Body.enabled = true;
+            Physics2D.SyncTransforms();
+            return boss.State();
+        }
+
+        /// <summary>
+        /// Where a box of <paramref name="size"/> stands at <paramref name="x"/>, coming from a foot at
+        /// <paramref name="foot"/> and up at most <paramref name="climb"/>: on the highest ground under it. False over an abyss, before a cliff or when blocked.
+        /// </summary>
+        private bool TryStep(float x, float foot, float climb, Vector2 size, out Vector2 center)
+        {
+            float bottom = float.NegativeInfinity;
+            center = default;
+            for (int side = -1; side <= 1; side++)
+            {
+                _ground.Clear();
+                Physics2D.Raycast(new Vector2(x + side * size.x / 2, foot + climb), Vector2.down, _groundFilter, _ground, climb + WalkDrop);
+                float top = float.NegativeInfinity;
+                foreach (RaycastHit2D hit in _ground)
+                {
+                    if (hit.distance <= 0) return false;
+                    top = Math.Max(top, hit.point.y);
+                }
+                bottom = Math.Max(bottom, top);
+            }
+            if (float.IsNegativeInfinity(bottom)) return false;
+            center = new Vector2(x, bottom + FootingSkin + size.y / 2);
+            return !Blocked(center, size);
         }
 
         /// <summary>Whether the goblin is vanished: enemies must not be shown it, and turrets do not aim at it.</summary>
@@ -766,7 +829,8 @@ namespace ScrappyGoblins.Gameplay.Effects
             /// <summary>A mine's or zone's projectile; null for a wall or turret.</summary>
             public readonly ProjectileDefinition Definition;
             public readonly ulong OwnerActorId;
-            public readonly Vector2 Position;
+            /// <summary>Only a walking boss ever moves.</summary>
+            public Vector2 Position;
             public readonly uint ExpiresAfterTurnId;
             public bool Armed;
             public long ArmsAtMs;

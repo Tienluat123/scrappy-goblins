@@ -46,16 +46,21 @@ namespace ScrappyGoblins.Shared
         public float Height { get; }
         public int Health1v1 { get; }
         public int Health2v2 { get; }
-        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited.</summary>
+        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited. Null for one that only blows itself up.</summary>
         public ProjectileDefinition Attack { get; }
         /// <summary>The explosion when its time runs out; null for a boss that never self-destructs.</summary>
         public ProjectileDefinition SelfDestruct { get; }
+        /// <summary>How far it walks along the ground when a team turn opens; 0 for a boss that stays where it is.</summary>
+        public float WalkPerTurn { get; }
+        /// <summary>An acting goblin this close to it after a walk lights its fuse.</summary>
+        public float FuseRange { get; }
         public int ScrapMinimum { get; }
         public int ScrapMaximum { get; }
         public int Draws { get; }
 
         public BossProfile(float width, float height, int health1v1, int health2v2, ProjectileDefinition attack,
-            ProjectileDefinition selfDestruct, int scrapMinimum, int scrapMaximum, int draws)
+            ProjectileDefinition selfDestruct, int scrapMinimum, int scrapMaximum, int draws,
+            float walkPerTurn = 0, float fuseRange = 0)
         {
             Width = DataGuard.Positive(width, nameof(width));
             Height = DataGuard.Positive(height, nameof(height));
@@ -63,8 +68,11 @@ namespace ScrappyGoblins.Shared
             if (health2v2 <= 0) throw new ArgumentOutOfRangeException(nameof(health2v2));
             Health1v1 = health1v1;
             Health2v2 = health2v2;
-            Attack = attack ?? throw new ArgumentNullException(nameof(attack));
-            if (attack.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A boss attack explodes.", nameof(attack));
+            if (attack == null && selfDestruct == null) throw new ArgumentException("A boss needs a way to hurt.", nameof(attack));
+            WalkPerTurn = DataGuard.NonNegative(walkPerTurn, nameof(walkPerTurn));
+            FuseRange = DataGuard.NonNegative(fuseRange, nameof(fuseRange));
+            Attack = attack;
+            if (attack != null && attack.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A boss attack explodes.", nameof(attack));
             if (selfDestruct != null && selfDestruct.DamageApplication != DamageApplication.Explosion)
                 throw new ArgumentException("A self-destruct explodes.", nameof(selfDestruct));
             SelfDestruct = selfDestruct;
@@ -77,11 +85,10 @@ namespace ScrappyGoblins.Shared
 
         public int HealthFor(MatchFormat format) => format == MatchFormat.TwoVsTwo ? Health2v2 : Health1v1;
 
-        /// <summary>The desert's small boss (4.6.10.2): 60 HP, a 15 HP shot, a 25 HP self-destruct; 3–5 scrap and 2 draws.</summary>
-        public static BossProfile SmallPrototype { get; } = new BossProfile(1.4f, 1.6f, 60, 60,
-            new ProjectileDefinition("small-boss-shot", new FloatRange(0, 0), 0, false, 1, 15, DamageApplication.Explosion, 1f, 0, 2, 0.3f),
-            new ProjectileDefinition("small-boss-blast", new FloatRange(0, 0), 0, false, 1, 25, DamageApplication.Explosion, 2f, 0.6f, 3, 0.3f),
-            3, 5, 2);
+        /// <summary>The desert's walking bomb (4.6.10.2): 40 HP, walks 9 u a turn, a 40 HP blast; 3–5 scrap and 2 draws.</summary>
+        public static BossProfile SmallPrototype { get; } = new BossProfile(1.4f, 1.6f, 40, 40, null,
+            new ProjectileDefinition("small-boss-blast", new FloatRange(0, 0), 0, false, 1, 40, DamageApplication.Explosion, 2.8f, 1.2f, 5, 0.3f),
+            3, 5, 2, walkPerTurn: 9, fuseRange: 1.6f);
 
         /// <summary>The volcano's dragon (4.6.10.3): 180/260 HP, 30 HP strikes of 2.2 u; 6 scrap and 4 draws.</summary>
         public static BossProfile LargePrototype { get; } = new BossProfile(3f, 2f, 180, 260,
@@ -145,6 +152,7 @@ namespace ScrappyGoblins.Shared
             PowerRingDamageMultiplier = DataGuard.Positive(powerRingDamageMultiplier, nameof(powerRingDamageMultiplier));
             SmallBoss = smallBoss ?? BossProfile.SmallPrototype;
             LargeBoss = largeBoss ?? BossProfile.LargePrototype;
+            if (LargeBoss.Attack == null) throw new ArgumentException("The dragon strikes from the air.", nameof(largeBoss));
         }
 
         /// <summary>The numbers of this boss kind; null for anything else.</summary>
@@ -246,7 +254,10 @@ namespace ScrappyGoblins.Shared
         /// no harm. The HUD tells players whether they are sheltered.
         /// </summary>
         public IReadOnlyList<ulong> WindExposed { get; }
-        /// <summary>Where the dragon's strikes land when this Act closes (4.6.10.3), fixed when marked.</summary>
+        /// <summary>
+        /// What a boss hits when this Act closes: the dragon's strikes, fixed when marked (4.6.10.3), or the blast of a
+        /// walking bomb whose fuse is lit (4.6.10.2).
+        /// </summary>
         public IReadOnlyList<HazardMark> BossMarks { get; }
 
         public static EnvironmentState Calm { get; } = new EnvironmentState(null, null, null, null, null, false, 1, null);
