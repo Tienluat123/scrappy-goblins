@@ -31,8 +31,8 @@ namespace ScrappyGoblins.Shared
         /// goblins pass in front of it.</summary>
         Octopus = 8,
         /// <summary>
-        /// One arm of the octopus beside the goblin it holds: shots hit it, goblins pass through it, and it is gone when
-        /// the turn it came in ends.
+        /// One giant arm of the octopus, rooted under the sea: shots and goblins pass through it. It strikes when the turn's
+        /// Act closes, and new ones rise when the next turn opens.
         /// </summary>
         Tentacle = 9
     }
@@ -85,7 +85,7 @@ namespace ScrappyGoblins.Shared
 
         /// <summary>Walls, turrets, Decoys and bosses take damage and go when it runs out; mines, zones and Vanish do not.</summary>
         public static bool HasHealth(EffectKind kind) => kind == EffectKind.Wall || kind == EffectKind.Turret
-            || kind == EffectKind.Decoy || IsLevels(kind);
+            || kind == EffectKind.Decoy || IsBoss(kind);
 
         /// <summary>A wall, turret, Vanish or Decoy is a skill's and goes with its owner; mines, zones and bosses stay.</summary>
         public static bool GoesWithOwner(EffectKind kind) => kind != EffectKind.Mine && kind != EffectKind.Glue && !IsLevels(kind);

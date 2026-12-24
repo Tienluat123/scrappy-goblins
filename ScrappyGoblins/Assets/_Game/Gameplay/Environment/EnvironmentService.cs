@@ -24,9 +24,9 @@ namespace ScrappyGoblins.Gameplay.Environment
     /// or the dragon, rocks and dragon strikes are marked around the acting team's goblins, so moving off costs that
     /// team its turn's Energy and time. In the final stage new walking bombs drop in every turn. They rest in the turn they appear, then walk towards the
     /// nearest goblins in every turn but their last; close to one that acts, or in its last turn, a fuse is lit. The sea's
-    /// octopus sends a tentacle after one acting goblin in every turn.</item>
+    /// octopus raises its tentacles at both edges of the arena in every turn.</item>
     /// <item><see cref="EndTurn"/>: at the start of Resolve, the turn's marked rocks and dragon strikes land, each
-    /// goblin hurt at most once per kind; a small boss blows itself up when its fuse is lit or its last round ends; the
+    /// goblin hurt at most once per kind; the octopus's tentacles hit whoever is in their columns; a small boss blows itself up when its fuse is lit or its last round ends; the
     /// team whose turn it was loses Health to the sand wind unless sheltered, and to the water when its feet are in
     /// it.</item>
     /// </list>
@@ -184,7 +184,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             if (_effects != null && SmallBossPlanned(planned => RainsBombs(planned) && planned.IsActive(round)))
                 DropBombs(Math.Min(EnvironmentConfig.BombsPerTurn,
                     EnvironmentConfig.BombLimit - _effects.Bosses(EffectKind.SmallBoss).Count));
-            SendTentacle(acting);
+            RaiseTentacles(round);
             MarkTurn(round, acting, roundEnds);
         }
 
@@ -229,7 +229,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             var lit = new List<HazardMark>(_bossMarks);
             DragonStrikes(authority);
             SelfDestruct(authority, round, lit, roundEnds);
-            ThrowHeld(authority, team);
+            SweepTentacles(authority, team);
             foreach (ulong actorId in team)
             {
                 if (!_characters.IsAlive(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)) continue;
@@ -302,7 +302,6 @@ namespace ScrappyGoblins.Gameplay.Environment
             _meteors.Clear();
             _bossMarks.Clear();
             LightFuses(round, acting, roundEnds);
-            MarkTentacle(round);
             if (acting == null) return;
             var targets = new List<Vector2>();
             foreach (ulong actorId in acting)
@@ -527,44 +526,49 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// The octopus sends a tentacle up beside the acting, visible goblin nearest to it (4.6.10.3). It holds that goblin
-        /// for the whole turn unless it is shot off; last turn's is gone by now.
+        /// The octopus's tentacles rise from the sea to feel for prey (4.6.10.3), side by side from both edges of the arena
+        /// inwards; last turn's sink. More come as the rounds go by, but never one at the centre.
         /// </summary>
-        private void SendTentacle(IEnumerable<ulong> acting)
+        private void RaiseTentacles(int round)
         {
-            if (_effects == null || acting == null || !_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus)) return;
-            Vector2 from = Vector(octopus.Position);
-            if (_effects.TryFindBoss(EffectKind.Tentacle, out EffectState old)) _effects.Dismiss(old.EffectId);
-            Bounds? nearest = null;
-            foreach (ulong actorId in acting)
-                if (_characters.IsAlive(actorId) && !_effects.IsVanished(actorId) && _movement.TryReadBounds(actorId, out Bounds body)
-                    && (!nearest.HasValue || Vector2.Distance(from, body.center) < Vector2.Distance(from, nearest.Value.center)))
-                    nearest = body;
-            if (nearest.HasValue) _effects.RaiseTentacle(new Vector2(nearest.Value.center.x, nearest.Value.min.y), from.x);
+            if (_effects == null) return;
+            _effects.DismissTentacles();
+            if (!_effects.TryFindBoss(EffectKind.Octopus, out _)) return;
+            float spacing = _config.Tentacle.Spacing;
+            int perSide = Math.Min((int)EnvironmentConfig.At(_config.Tentacle.PerSide, round), (int)((_bounds.width / 2 - 1) / spacing));
+            for (int i = 0; i < perSide; i++)
+            {
+                float inwards = (i + 0.5f) * spacing;
+                RaiseTentacle(_bounds.xMin + inwards);
+                RaiseTentacle(_bounds.xMax - inwards);
+            }
         }
 
-        private void MarkTentacle(int round)
+        /// <summary>It bends towards the visible goblin nearest to it, or towards the centre when it finds none.</summary>
+        private void RaiseTentacle(float x)
         {
-            if (_effects != null && _effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle))
-                _bossMarks.Add(new HazardMark(tentacle.Position, _config.Tentacle.Throw.DamageRadius, round));
+            float towards = TryFindTarget(new Vector2(x, _bounds.center.y), new HashSet<ulong>(), out Vector2 prey) ? prey.x : _bounds.center.x;
+            _effects.RaiseTentacle(new Vector2(x, _bounds.yMin), towards < x);
         }
 
-        /// <summary>A tentacle nobody shot off hurts the goblins of <paramref name="team"/> it still holds, throws them towards the octopus and goes.</summary>
-        private void ThrowHeld(AuthorityContext authority, IEnumerable<ulong> team)
+        /// <summary>
+        /// Every tentacle slams down, and each goblin of <paramref name="team"/> in the column of one is hurt once and thrown
+        /// towards the centre of the arena. They feel their way, so a vanished goblin is hit too. They stay up until the next
+        /// turn opens.
+        /// </summary>
+        private void SweepTentacles(AuthorityContext authority, IEnumerable<ulong> team)
         {
-            if (_effects == null || !_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle)) return;
-            _effects.Dismiss(tentacle.EffectId);
-            if (!_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus)) return;
-            ProjectileDefinition thrown = _config.Tentacle.Throw;
-            Vector2 at = Vector(tentacle.Position);
+            if (_effects == null) return;
+            List<EffectState> tentacles = _effects.Tentacles();
+            foreach (EffectState tentacle in tentacles) Strike(EnvironmentStrikeKind.TentacleSweep, tentacle.Position);
+            Vector2Data thrown = _config.Tentacle.Throw;
             foreach (ulong actorId in team)
             {
                 if (!_characters.IsAlive(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)
-                    || Vector2.Distance(at, body.ClosestPoint(at)) > thrown.DamageRadius) continue;
-                Strike(EnvironmentStrikeKind.TentacleThrow, Data(body.center));
-                _combat.ApplyEnvironmentDamage(authority, actorId, thrown.DamagePerHit, Data(body.center));
-                Vector2 push = new Vector2(Math.Sign(octopus.Position.X - body.center.x), 1).normalized * thrown.MaxImpulse;
-                _movement.ApplyKnockback(authority, new KnockbackRequest(actorId, Data(push)));
+                    || !tentacles.Exists(tentacle => TentacleProfile.Hits(tentacle, body.min.x, body.max.x))) continue;
+                _combat.ApplyEnvironmentDamage(authority, actorId, _config.Tentacle.Damage, Data(body.center));
+                float inwards = Math.Sign(_bounds.center.x - body.center.x);
+                _movement.ApplyKnockback(authority, new KnockbackRequest(actorId, new Vector2Data(inwards * thrown.X, thrown.Y)));
             }
         }
 
@@ -603,7 +607,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         {
             if (kind == EffectKind.SmallBoss) _bossMarks.RemoveAll(mark => IsAt(mark, position)); // The rest of its pack stays lit.
             else _bossMarks.Clear();
-            if (_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle)) _effects.Dismiss(tentacle.EffectId);
+            if (kind == EffectKind.Octopus) _effects.DismissTentacles();
             Strike(EnvironmentStrikeKind.BossDefeated, position);
             int appeared = 1;
             foreach (PlannedEvent planned in _plan.Events)

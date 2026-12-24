@@ -29,6 +29,8 @@ namespace ScrappyGoblins.Tests.EditMode
         private const ulong West = 1;
         private const ulong East = 2;
         private static readonly Rect Bounds = new Rect(-8, -6, 16, 12);
+        // Wide enough for one tentacle on each side, whose tips come down 3 to 4 u from the centre.
+        private static readonly Rect Sea = new Rect(-16, -6, 32, 12);
         // A shot of a goblin's that takes 100 Health right where it lands.
         private static readonly ProjectileDefinition Cannon = new ProjectileDefinition("cannon", new FloatRange(0, 0), 0,
             false, 1, 100, DamageApplication.Explosion, 1, 0, 0, 0.2f);
@@ -105,7 +107,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void APackOfWalkingBombsDropsNearTheGoblinsAndEachGoesAfterItsOwn()
         {
-            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 2, 3), MatchFormat.OneVsOne, new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5));
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 2, 3), MatchFormat.OneVsOne, null, new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5));
             Place(West, -6);
             Place(East, 6);
             StartRound(2);
@@ -290,38 +292,62 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void TheOctopusHoldsAnActingGoblinAndThrowsItUnlessItsTentacleIsShotOff()
+        public void TentaclesRiseEveryTurnAndHurtAndThrowWhoeverIsInTheirColumn()
         {
-            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)));
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)), bounds: Sea);
+            Place(West, -3.5f);
             StartRound(6);
             Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus));
             Assert.AreEqual((120, 0f), (octopus.Health, octopus.Position.Y), "its face is on its point");
 
             BeginTurn(6, 1, West);
-            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle));
-            Assert.AreEqual(-2.7f, tentacle.Position.X, 0.05f, "beside the acting goblin, on the octopus's side");
-            Assert.AreEqual(1, Read().BossMarks.Count);
+            CollectionAssert.AreEquivalent(new[] { (-10f, -6f, TentacleProfile.BendsRight), (10f, -6f, TentacleProfile.BendsLeft) },
+                _effects.Tentacles().Select(t => (t.Position.X, t.Position.Y, t.DefinitionId)), "bent towards the goblins");
             _effects.Tick(Trusted("tick"), true);
-            Assert.AreEqual((0.12f, 1f), (_movement.ReadControlScale(West), _movement.ReadControlScale(East)), "it holds that goblin only");
+            Assert.AreEqual(1f, _movement.ReadControlScale(West), "it holds nobody");
+            Shoot(East, SlingshotProjectile(), new Vector2Data(-10, 0.6f));
+            Assert.AreEqual(2, _effects.Tentacles().Count, "shots do not cut them");
 
             EndTurn(6, false, West);
-            Assert.AreEqual((85, 100), (Health(West), Health(East)));
-            Assert.Greater(Speed(West).x, 3, "thrown towards the octopus");
+            Assert.AreEqual((90, 100), (Health(West), Health(East)), "under the tip");
+            Assert.Greater(Speed(West).x, 5, "thrown towards the centre");
             Assert.Greater(Speed(West).y, 3);
-            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _), "it lets go");
-            _effects.Tick(Trusted("tick-2"), false);
-            Assert.AreEqual(1, _movement.ReadControlScale(West));
+            Assert.Less(Speed(East).magnitude, 0.1f, "the waiting team is left alone");
+            Assert.AreEqual(2, Strikes().Count(k => k == EnvironmentStrikeKind.TentacleSweep), "every one strikes");
 
+            Place(West, -6);
+            EndTurn(6, false, West);
+            Assert.AreEqual(80, Health(West), "between the trunk and the tip is no shelter");
+            Place(West, -2);
+            EndTurn(6, false, West);
+            Assert.AreEqual(80, Health(West), "past the tip");
+
+            ulong last = _effects.Tentacles().Max(t => t.EffectId);
             BeginTurn(6, 2, East);
-            _effects.TryFindBoss(EffectKind.Tentacle, out tentacle);
-            Impact(null, tentacle.Position);
-            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Tentacle, out _), "the level never cuts it");
-            int before = Health(East);
-            Shoot(East, SlingshotProjectile(), tentacle.Position);
-            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _), "one slingshot shot is enough");
-            Assert.IsEmpty(Strikes().Where(k => k == EnvironmentStrikeKind.BossDefeated), "the octopus itself is still there");
+            Assert.AreEqual(2, _effects.Tentacles().Count);
+            Assert.Greater(_effects.Tentacles().Min(t => t.EffectId), last, "new ones come up");
+            EndTurn(6, false, East);
+            Assert.AreEqual(90, Health(East));
+            Assert.Less(Speed(East).x, -5, "from the right side it is thrown to the left");
+            Place(East, 2);
             EndTurn(6, true, East);
-            Assert.AreEqual(before, Health(East), "free");
+            Assert.AreEqual(90, Health(East), "just past the tip");
+        }
+
+        [Test]
+        public void MoreTentaclesComeButNeverAtTheCentre()
+        {
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)), bounds: new Rect(-48, -13.5f, 96, 27));
+            StartRound(6);
+            foreach ((int round, float nearest) in new[] { (6, 42f), (7, 30f), (8, 30f), (9, 18f), (10, 18f) })
+            {
+                BeginTurn(round, 1, West);
+                Assert.AreEqual(nearest, _effects.Tentacles().Min(t => Mathf.Abs(t.Position.X)), 1e-3f, $"round {round}");
+            }
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)), bounds: Sea);
+            StartRound(6);
+            BeginTurn(9, 1, West);
+            Assert.AreEqual(2, _effects.Tentacles().Count, "a small arena keeps its centre too");
         }
 
         [Test]
@@ -342,19 +368,19 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void DefeatingTheOctopusFreesTheGoblinAndDropsItsReward()
+        public void DefeatingTheOctopusTakesItsTentaclesAwayAndDropsItsReward()
         {
-            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)));
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)), bounds: Sea);
             StartRound(6);
             BeginTurn(6, 1, West);
             _effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus);
             Impact(West, octopus.Position);
             Impact(West, octopus.Position);
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.Octopus, out _));
-            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _));
+            Assert.IsEmpty(_effects.Tentacles());
             Assert.AreEqual(5 + 3, _loot.Read().Single().Materials.Sum(m => m.Quantity), "5 scrap and 3 draws");
             BeginTurn(6, 2, East);
-            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _), "it sends no more");
+            Assert.IsEmpty(_effects.Tentacles(), "it sends no more");
         }
 
         [Test]
@@ -394,7 +420,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "a defeated boss stays defeated");
         }
 
-        private void Build(PlannedEvent planned, MatchFormat format = MatchFormat.OneVsOne, params PlannedEvent[] later)
+        private void Build(PlannedEvent planned, MatchFormat format = MatchFormat.OneVsOne, Rect? bounds = null,
+            params PlannedEvent[] later)
         {
             TearDown();
             SetUp();
@@ -431,7 +458,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _effects = new EffectService(_context, _characters, energy, _movement, projectiles, _combat,
                 new[] { SlingshotProjectile() }, AbilityConfig.Prototype, EnvironmentConfig.Prototype);
             _environment = new EnvironmentService(_context, _characters, _movement, _combat, projectiles, _terrain,
-                new EnvironmentPlan(new[] { planned }.Concat(later), null, null), EnvironmentConfig.Prototype, Physics(), Bounds, random,
+                new EnvironmentPlan(new[] { planned }.Concat(later), null, null), EnvironmentConfig.Prototype, Physics(), bounds ?? Bounds, random,
                 effects: _effects, loot: _loot, format: format);
 
             Goblin(West, -4, TeamId.TeamA, energy);

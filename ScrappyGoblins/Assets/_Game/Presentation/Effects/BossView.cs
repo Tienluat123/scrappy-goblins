@@ -7,7 +7,7 @@ namespace ScrappyGoblins.Presentation.Effects
 {
     /// <summary>
     /// Plays a boss's clips on its picture (4.5.7, 4.5.8): Idle on a loop, Hit when it loses Health, Attack when it
-    /// strikes, and Death when it leaves the map, after which the view removes itself. The art faces right and is
+    /// strikes, and Death when it leaves the map, after which the view removes itself. One with a Rise clip plays that first. The art faces right and is
     /// flipped towards the goblin it faces. Presentation only.
     /// </summary>
     [DisallowMultipleComponent]
@@ -22,6 +22,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private BossClips _clips;
         private float _foot;
         private bool _turns;
+        private float _pace = 1;
         private SpriteRenderer _picture;
         private PlayableGraph _graph;
         private AnimationPlayableOutput _output;
@@ -39,16 +40,18 @@ namespace ScrappyGoblins.Presentation.Effects
 
         /// <summary>Starts idling on <paramref name="picture"/>, which needs an <see cref="Animator"/> beside it.</summary>
         /// <param name="turns">False for a boss that faces the viewer and is never flipped.</param>
-        public void Begin(BossClips clips, SpriteRenderer picture, bool turns = true)
+        /// <param name="pace">How fast its clips play, so several side by side do not move as one.</param>
+        public void Begin(BossClips clips, SpriteRenderer picture, bool turns = true, float pace = 1)
         {
             _turns = turns;
+            _pace = pace;
             _clips = clips ?? throw new ArgumentNullException(nameof(clips));
             _picture = picture != null ? picture : throw new ArgumentNullException(nameof(picture));
             _foot = picture.transform.localPosition.y;
             _graph = PlayableGraph.Create($"{name} clips");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             _output = AnimationPlayableOutput.Create(_graph, "Boss", picture.GetComponent<Animator>());
-            Play(_clips.Idle);
+            Play(_clips.Rise != null ? _clips.Rise : _clips.Idle);
         }
 
         /// <summary>True to look left, false to look right.</summary>
@@ -184,6 +187,7 @@ namespace ScrappyGoblins.Presentation.Effects
             if (clip == null || !_graph.IsValid()) return;
             if (_playing.IsValid()) _playing.Destroy();
             _playing = AnimationClipPlayable.Create(_graph, clip);
+            _playing.SetSpeed(_pace);
             _output.SetSourcePlayable(_playing);
             _current = clip;
             _graph.Play();
@@ -199,11 +203,14 @@ namespace ScrappyGoblins.Presentation.Effects
     [Serializable]
     public sealed class BossClips
     {
+        [Tooltip("Played once when it appears; may be empty.")]
+        [SerializeField] private AnimationClip _rise;
         [SerializeField] private AnimationClip _idle;
         [SerializeField] private AnimationClip _attack;
         [SerializeField] private AnimationClip _hit;
         [SerializeField] private AnimationClip _death;
 
+        public AnimationClip Rise => _rise;
         public AnimationClip Idle => _idle;
         public AnimationClip Attack => _attack;
         public AnimationClip Hit => _hit;

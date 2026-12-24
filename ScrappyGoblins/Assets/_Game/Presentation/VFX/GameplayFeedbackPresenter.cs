@@ -169,7 +169,6 @@ namespace ScrappyGoblins.Presentation.VFX
                 EnvironmentStrikeKind.Landslide => "THE MARKED GROUND COLLAPSED!",
                 EnvironmentStrikeKind.BossAttack => "BOSS ATTACK!",
                 EnvironmentStrikeKind.BossSelfDestruct => "BOOM!",
-                EnvironmentStrikeKind.TentacleThrow => "THROWN!",
                 EnvironmentStrikeKind.BossDefeated => "BOSS DEFEATED! ITS LOOT DROPPED",
                 _ => ""
             };
@@ -279,7 +278,7 @@ namespace ScrappyGoblins.Presentation.VFX
                 bomb |= effect.Kind == EffectKind.SmallBoss;
                 tentacle |= effect.Kind == EffectKind.Tentacle;
             }
-            if (tentacle) text.Append("\nA TENTACLE GRABS HOLD: SHOOT IT OFF OR GET THROWN");
+            if (tentacle) text.Append("\nTENTACLES SLAM DOWN AT TURN END: KEEP CLEAR OF THEM");
             else if (bomb)
                 text.Append(environment.BossMarks.Count > 0
                     ? "\nA BOMB IS LIT: DESTROY IT OR RUN" : "\nWALKING BOMBS ARE COMING: SHOOT THEM");
