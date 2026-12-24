@@ -22,8 +22,8 @@ namespace ScrappyGoblins.Gameplay.Environment
     /// <item><see cref="BeginTurn"/>: in the first turn of a round, what was announced strikes before anyone acts: the
     /// water rises and the marked ground collapses. In every turn of a round with Meteor Rain
     /// or the dragon, rocks and dragon strikes are marked around the acting team's goblins, so moving off costs that
-    /// team its turn's Energy and time. The desert's walking bomb walks towards the nearest goblin in every turn; close to
-    /// one that acts, its fuse is lit.</item>
+    /// team its turn's Energy and time. The desert's walking bomb rests in the turn it appears, then walks towards the
+    /// nearest goblin in every turn but its last; close to one that acts, or in its last turn, its fuse is lit.</item>
     /// <item><see cref="EndTurn"/>: at the start of Resolve, the turn's marked rocks and dragon strikes land, each
     /// goblin hurt at most once per kind; a small boss blows itself up when its fuse is lit or its last round ends; the
     /// team whose turn it was loses Health to the sand wind unless sheltered, and to the water when its feet are in
@@ -165,22 +165,24 @@ namespace ScrappyGoblins.Gameplay.Environment
         /// Trusted, when a team turn opens, after its goblins are known. In a round's first turn what was announced
         /// strikes (4.6.10.1): water first, then the collapse. Then the walking bomb walks, and this turn's rocks and dragon
         /// strikes are marked around <paramref name="acting"/>, to land when the Act closes.
+        /// <paramref name="roundEnds"/> is true in the round's last turn.
         /// </summary>
-        public void BeginTurn(AuthorityContext authority, int round, int turnInRound, IEnumerable<ulong> acting = null)
+        public void BeginTurn(AuthorityContext authority, int round, int turnInRound, IEnumerable<ulong> acting = null,
+            bool roundEnds = false)
         {
             if (!_context.Owns(authority)) return;
             if (turnInRound == 1) OpenRound(authority, round);
-            WalkSmallBoss();
-            MarkTurn(round, acting);
+            WalkSmallBoss(round, turnInRound, roundEnds);
+            MarkTurn(round, acting, roundEnds);
         }
 
         /// <summary>Trusted, when a resumed match's turn reopens: only its marks are placed again; nothing strikes.</summary>
-        public void ResumeTurn(AuthorityContext authority, int round, IEnumerable<ulong> acting)
+        public void ResumeTurn(AuthorityContext authority, int round, IEnumerable<ulong> acting, bool roundEnds = false)
         {
             if (!_context.Owns(authority)) return;
             _meteors.Clear();
             _bossMarks.Clear();
-            MarkTurn(round, acting);
+            MarkTurn(round, acting, roundEnds);
         }
 
         private void OpenRound(AuthorityContext authority, int round)
@@ -282,11 +284,11 @@ namespace ScrappyGoblins.Gameplay.Environment
         /// <summary>
         /// This turn's rocks and dragon strikes, around the goblins that may act now and can move out of the way.
         /// </summary>
-        private void MarkTurn(int round, IEnumerable<ulong> acting)
+        private void MarkTurn(int round, IEnumerable<ulong> acting, bool roundEnds)
         {
             _meteors.Clear();
             _bossMarks.Clear();
-            LightFuse(round, acting);
+            LightFuse(round, acting, roundEnds);
             if (acting == null) return;
             var targets = new List<Vector2>();
             foreach (ulong actorId in acting)
@@ -432,25 +434,46 @@ namespace ScrappyGoblins.Gameplay.Environment
 
         /// <summary>
         /// The small boss walks towards the living, visible goblin nearest to it, whichever team acts (4.6.10.2), so it
-        /// keeps after one rather than turning back every turn.
+        /// keeps after one rather than turning back every turn. It stays where it is in the turn it appears, so both teams
+        /// see it first, and in its last turn, since a goblin it reached then might have no turn left to get away.
         /// </summary>
-        private void WalkSmallBoss()
+        private void WalkSmallBoss(int round, int turnInRound, bool roundEnds)
         {
-            if (_effects != null && _config.SmallBoss.WalkPerTurn > 0
-                && _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss)
-                && TryFindTarget(Vector(boss.Position), out Vector2 target))
+            if (_effects == null || _config.SmallBoss.WalkPerTurn <= 0
+                || !_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss)) return;
+            bool rests = turnInRound == 1 && SmallBossPlanned(planned => planned.FirstRound == round) || SmallBossTimeIsUp(round, roundEnds);
+            if (rests) _effects.WalkBoss(boss.EffectId, boss.Position.X, 0); // Only down, if its ground was dug away.
+            else if (TryFindTarget(Vector(boss.Position), out Vector2 target))
                 _effects.WalkBoss(boss.EffectId, target.x, _config.SmallBoss.WalkPerTurn);
+        }
+
+        /// <summary>In the last turn of its last round the small boss blows up wherever it stands.</summary>
+        private bool SmallBossTimeIsUp(int round, bool roundEnds) =>
+            roundEnds && SmallBossPlanned(planned => planned.LastRound == round);
+
+        private bool SmallBossPlanned(Predicate<PlannedEvent> when)
+        {
+            foreach (PlannedEvent planned in _plan.Events)
+                if (planned.Kind == ArenaEventKind.SmallBoss && when(planned)) return true;
+            return false;
         }
 
         /// <summary>
         /// Beside a visible goblin that acts this turn, the small boss's blast is marked for this Act's close. Beside
-        /// one that has to wait it stays quiet, so its victim always gets a turn to shoot it or run.
+        /// one that has to wait it stays quiet, so its victim always gets a turn to shoot it or run. In its last turn the
+        /// blast is marked whoever is near, since it comes anyway.
         /// </summary>
-        private void LightFuse(int round, IEnumerable<ulong> acting)
+        private void LightFuse(int round, IEnumerable<ulong> acting, bool roundEnds)
         {
             BossProfile profile = _config.SmallBoss;
-            if (_effects == null || acting == null || profile.FuseRange <= 0
+            if (_effects == null || profile.SelfDestruct == null
                 || !_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss)) return;
+            if (SmallBossTimeIsUp(round, roundEnds))
+            {
+                _bossMarks.Add(new HazardMark(boss.Position, profile.SelfDestruct.DamageRadius, round));
+                return;
+            }
+            if (acting == null || profile.FuseRange <= 0) return;
             Vector2 at = Vector(boss.Position);
             foreach (ulong actorId in acting)
             {

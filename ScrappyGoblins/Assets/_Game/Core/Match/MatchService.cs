@@ -177,7 +177,7 @@ namespace ScrappyGoblins.Core.Match
                 uint turnId = _turn.TurnId;
                 _effects?.BeginTurn(turnId);
                 _environment?.ResumeTurn(new AuthorityContext(matchId, $"resume-turn-{turnId}"), checkpoint.RoundNumber,
-                    _turn.ActiveActors);
+                    _turn.ActiveActors, checkpoint.TurnInRound >= _setup.Config.TeamTurnsPerRound);
                 _gameplay.Events.Record((id, revision) =>
                     new TurnStartedEvent(matchId, id, revision, turnId, checkpoint.ActiveTeam, checkpoint.RoundNumber));
 
@@ -341,7 +341,8 @@ namespace ScrappyGoblins.Core.Match
             string matchId = _gameplay.MatchId;
             _gameplay.Events.Record((id, revision) => new TurnStartedEvent(matchId, id, revision, turnId, team, roundNumber));
             // What the level announced strikes at the start of the round's first Act, before anyone moves (4.6.10.1).
-            _environment?.BeginTurn(authority, roundNumber, turnInRound, _turn.ActiveActors);
+            _environment?.BeginTurn(authority, roundNumber, turnInRound, _turn.ActiveActors,
+                turnInRound >= _setup.Config.TeamTurnsPerRound);
         }
 
         /// <summary>

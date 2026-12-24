@@ -82,7 +82,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(0.82f, boss.Position.Y, 1e-4f, "stands on its point");
 
             BeginTurn(4, 1, East);
-            Assert.IsEmpty(Read().BossMarks, "the goblin beside it could not run in the enemy's turn");
+            _effects.TryFindBoss(EffectKind.SmallBoss, out boss);
+            Assert.AreEqual((0f, 0), (boss.Position.X, Read().BossMarks.Count), "it rests in the turn it appears");
             EndTurn(4, roundEnds: false);
             BeginTurn(4, 2, West);
             _effects.TryFindBoss(EffectKind.SmallBoss, out boss);
@@ -120,6 +121,25 @@ namespace ScrappyGoblins.Tests.EditMode
             EndTurn(5, roundEnds: true);
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
             Assert.AreEqual((100, true), (Health(West), Health(East) < 100), "only the goblin beside it is hurt");
+        }
+
+        [Test]
+        public void TheWalkingBombStaysPutInItsLastTurnAndShowsItsBlast()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(4);
+            Place(East, 7);
+
+            BeginTurn(5, 2, East);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
+            Assert.AreEqual(0f, boss.Position.X, "it does not walk up to a goblin that has no turn left to run");
+            Assert.AreEqual(boss.Position.X, Read().BossMarks.Single().Position.X, "it blows up anyway, so the blast is shown");
+
+            Operation(() => _environment.ResumeTurn(Trusted("resume"), 5, new[] { East }, roundEnds: true));
+            Assert.AreEqual(1, Read().BossMarks.Count, "also after a resume");
+            EndTurn(5, roundEnds: true);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
+            Assert.AreEqual((100, 100), (Health(West), Health(East)));
         }
 
         [Test]
@@ -234,7 +254,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _effects.BeginTurn(1);
             _effects.Vanish(East);
 
-            BeginTurn(4, 1, West, East);
+            BeginTurn(4, 2, West, East);
             _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
             Assert.Less(boss.Position.X, -2, "it walks to the goblin it can see, though the other is nearer");
         }
@@ -346,7 +366,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _environment.StartRound(Trusted("round"), round, new WindState(round, new Vector2Data(0, 0))));
 
         private void BeginTurn(int round, int turnInRound, params ulong[] acting) => Operation(() =>
-            _environment.BeginTurn(Trusted("turn"), round, turnInRound, acting));
+            _environment.BeginTurn(Trusted("turn"), round, turnInRound, acting, roundEnds: turnInRound == 2));
 
         private void EndTurn(int round, bool roundEnds) => Operation(() =>
             _environment.EndTurn(Trusted("turn-end"), Array.Empty<ulong>(), round, roundEnds));
