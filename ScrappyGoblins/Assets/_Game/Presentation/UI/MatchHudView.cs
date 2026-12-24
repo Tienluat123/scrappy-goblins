@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ScrappyGoblins.Shared;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -25,7 +26,11 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Text _itemStats;
         [Tooltip("The part of the Energy bar the next use would take; its anchors follow the bar.")]
         [SerializeField] private Image _energyCost;
-        [SerializeField] private Text _players;
+        [SerializeField] private GameObject _teamPanel;
+        [Tooltip("Team A, on the left of the panel, top to bottom.")]
+        [SerializeField] private HudPlayerView[] _leftTeam;
+        [Tooltip("Team B, mirrored on the right of the panel, top to bottom.")]
+        [SerializeField] private HudPlayerView[] _rightTeam;
         [SerializeField] private Text _feedback;
         [SerializeField] private Slider _healthBar;
         [SerializeField] private Slider _energyBar;
@@ -66,6 +71,7 @@ namespace ScrappyGoblins.Presentation.UI
         private static readonly Color CostColor = new Color(1f, 1f, 1f, 0.6f);
         private static readonly Color TooExpensiveColor = new Color(1f, 0.2f, 0.15f, 0.6f);
         private string _hoveredItem;
+        private bool _playersHidden;
         public event Action<bool> ModalChanged;
         public event Action ExitRequested;
         public event Action OptionsRequested;
@@ -104,7 +110,11 @@ namespace ScrappyGoblins.Presentation.UI
         }
 
         /// <summary>The tutorial puts its card where the list of players is.</summary>
-        public void HidePlayers() => _players.transform.parent.gameObject.SetActive(false);
+        public void HidePlayers()
+        {
+            _playersHidden = true;
+            _teamPanel.SetActive(false);
+        }
 
         /// <summary>Buttons and slots name their key, which the player may have changed.</summary>
         public void ShowKeys(string overview, string follow, string ability, string[] slots)
@@ -148,7 +158,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             _round.text = "WAITING"; _timer.Clear(); _wind.Show(0);
             _health.text = ""; _energy.text = ""; _aim.text = ""; _itemCard.gameObject.SetActive(false);
-            _players.text = ""; _feedback.text = "Session accepted. Waiting for match state…";
+            _teamPanel.SetActive(false); _feedback.text = "Session accepted. Waiting for match state…";
             _endTurn.interactable = false;
             RenderCameraButtons();
             _healthBar.gameObject.SetActive(false); _energyBar.gameObject.SetActive(false);
@@ -172,7 +182,7 @@ namespace ScrappyGoblins.Presentation.UI
             SetBar(_healthBar, p.Health, p.MaxHealth);
             SetBar(_energyBar, p.Energy, p.MaxEnergy);
             _powerBar.gameObject.SetActive(p.Power > 0); _powerBar.value = p.Power;
-            _players.text = p.Players;
+            ShowPlayers(p.Players);
             _feedback.text = p.Feedback;
             _endTurn.interactable = p.CanRequest;
             RenderCameraButtons();
@@ -191,6 +201,21 @@ namespace ScrappyGoblins.Presentation.UI
                 _abilitySlot.Show(Look(p.AbilityId), _abilityKey, false, p.CanRequest && p.AbilityUses > 0, "×" + p.AbilityUses, p.CanPay(p.AbilityId));
             ShowItemCard(p);
             ShowEnergyCost(p);
+        }
+
+        private void ShowPlayers(IReadOnlyList<HudPlayer> players)
+        {
+            _teamPanel.SetActive(!_playersHidden);
+            ShowTeam(_leftTeam, players, TeamId.TeamA);
+            ShowTeam(_rightTeam, players, TeamId.TeamB);
+        }
+
+        private static void ShowTeam(HudPlayerView[] rows, IReadOnlyList<HudPlayer> players, TeamId team)
+        {
+            int used = 0;
+            foreach (HudPlayer player in players)
+                if (player.Player.TeamId == team && used < rows.Length) rows[used++].Show(player);
+            for (int i = 0; i < rows.Length; i++) rows[i].gameObject.SetActive(i < used);
         }
 
         /// <summary>A small card over the slot under the pointer: what the item costs, does and how it is used.</summary>

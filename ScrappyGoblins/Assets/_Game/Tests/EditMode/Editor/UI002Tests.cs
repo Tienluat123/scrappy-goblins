@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using ScrappyGoblins.Bootstrap;
 using ScrappyGoblins.Bootstrap.UI;
@@ -242,6 +243,22 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
         }
 
         [Test]
+        public void TheTeamPanelMarksTheTurnAndHidesWhatTheViewerMayNotKnow()
+        {
+            var ports = new Ports { TeammateAction = ActorActionStatus.Finished };
+            using (var input = Input(ports, 7, 1))
+            using (var hud = new MatchHudPresenter(Context(ports), Data(), new ClientInputIdentity("match", 7, 1), input))
+            {
+                CollectionAssert.AreEqual(new[] { HudTurnMark.Acting, HudTurnMark.Finished, HudTurnMark.Waiting, HudTurnMark.Waiting },
+                    hud.Players.Select(row => row.Mark));
+                Assert.AreEqual("sneak", hud.Players[0].Character.CharacterId);
+                Assert.AreEqual(55.5, hud.Players[0].Energy.Value.CurrentEnergy.Value);
+                Assert.IsNull(hud.Players[2].Character, "An enemy out of sight has no Health to show.");
+                Assert.IsNull(hud.Players[2].Energy);
+            }
+        }
+
+        [Test]
         public void HudEndTurnWorksWithUiFocusAndFinishesOnlyItsOwnPlayer()
         {
             var ports = new Ports();
@@ -303,6 +320,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public uint TurnId = 1;
             public int Health = 90;
             public bool Ready = true;
+            public ActorActionStatus TeammateAction = ActorActionStatus.Acting;
             public List<GameplayCommand> Commands = new List<GameplayCommand>();
             public ActionError? Error;
             public event Action<CommandResult> ResultReceived;
@@ -322,7 +340,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             public OperationResult<MatchReadModel> ReadHud() => OperationResult<MatchReadModel>.Success(new MatchReadModel(Revision, 0, Ready,
                 new MatchState(MatchId, GameMode.OfflinePractice, MatchFormat.TwoVsTwo, "arena", MatchStatus.Running),
                 new TurnState(TurnId, 1, TeamId.TeamA, TurnPhase.ActTogether, 24000, 50000,
-                    new[] { new ActorActionState(7, ActorActionStatus.Acting), new ActorActionState(8, ActorActionStatus.Acting) }),
+                    new[] { new ActorActionState(7, ActorActionStatus.Acting), new ActorActionState(8, TeammateAction) }),
                 new[] { new PlayerState(1, null, TeamId.TeamA, 7), new PlayerState(2, null, TeamId.TeamA, 8),
                     new PlayerState(3, null, TeamId.TeamB, 9), new PlayerState(4, null, TeamId.TeamB, 10) },
                 new[] { new CharacterState(7, "sneak", Health, 90, 90, CharacterStatus.Alive),

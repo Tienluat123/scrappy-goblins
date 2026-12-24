@@ -336,6 +336,10 @@ namespace ScrappyGoblins.Tests.EditMode
                 {
                     for (int i = 0; i < 4; i++) sync.AddRecipient((ulong)(201 + i), seats[i].ActorId);
                     foreach (ClientStateReplica r in replicas.Values) Assert.IsTrue(r.IsReady);
+                    for (int i = 0; i < 4; i++)
+                        CollectionAssert.AreEquivalent(seats.Where(s => s.Team == seats[i].Team).Select(s => s.ActorId),
+                            replicas[(ulong)(201 + i)].ReadHud().Value.PermittedEnergy.Select(e => e.ActorId),
+                            "Teammates see each other's Energy, never the enemy's.");
 
                     TeamId activeTeam = coordinator.ServerAuthority.Match.Turn.Read().ActiveTeam;
                     SessionAssignment[] teammates = seats.Where(s => s.Team == activeTeam).ToArray();
