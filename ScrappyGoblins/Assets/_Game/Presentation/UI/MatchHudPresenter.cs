@@ -45,6 +45,34 @@ namespace ScrappyGoblins.Presentation.UI
         public int AbilityUses { get; private set; }
         public event Action Changed;
 
+        /// <summary>Energy one use of the weapon or skill takes, or one second of a held item; 0 for an unknown one.</summary>
+        public double CostOf(string itemId)
+        {
+            if (_data.Abilities.TryGetActive(itemId, out AbilityDefinition ability)) return ability.EnergyCost.Value;
+            return Weapon(itemId)?.EnergyCost.Value ?? 0;
+        }
+
+        /// <summary>A held item is paid for bit by bit, so any Energy left will do.</summary>
+        public bool CanPay(string itemId)
+            => !Energy.HasValue || (Weapon(itemId)?.Use == ItemUse.Hold ? Energy.Value > 0 : Energy.Value >= CostOf(itemId));
+
+        public string CostText(string itemId)
+            => Amount(CostOf(itemId)) + (Weapon(itemId)?.Use == ItemUse.Hold ? " ENERGY A SECOND" : " ENERGY");
+
+        public string HowToUse(string itemId, string abilityKey) => Weapon(itemId)?.Use switch
+        {
+            ItemUse.Charged => "Click to charge, click again to fire.",
+            ItemUse.Hold => "Hold the mouse button.",
+            ItemUse.Click => "Click to use.",
+            _ => $"Point and press {abilityKey}."
+        };
+
+        private WeaponDefinition Weapon(string itemId)
+        {
+            foreach (WeaponDefinition weapon in _data.Weapons) if (weapon.WeaponId == itemId) return weapon;
+            return null;
+        }
+
         public MatchHudPresenter(PresentationContext context, FirstPlayableGameData data,
             ClientInputIdentity identity, GameplayInputController input, bool sharedScreen = false)
         {
@@ -142,8 +170,17 @@ namespace ScrappyGoblins.Presentation.UI
         {
             if (_disposed || Result != null || result.MatchId != _identity.MatchId || result.ActorId != _identity.ActorId) return;
             // An accepted action already shows in the world; only a rejection needs words.
-            Feedback = result.Status == ActionStatus.Accepted ? "" : Rejection(action, result.Error);
+            Feedback = result.Status == ActionStatus.Accepted ? "" : Rejection(action, result.Error) + EnergyGap(action, result.Error);
             Refresh();
+        }
+
+        /// <summary>After "Not enough Energy.": what the item needs and what is left.</summary>
+        private string EnergyGap(ActionType action, ActionError? error)
+        {
+            if (error != ActionError.InsufficientEnergy || !Energy.HasValue) return "";
+            string item = action == ActionType.UseAbility ? AbilityId
+                : action == ActionType.StartCharge || action == ActionType.Fire || action == ActionType.UseItem ? SelectedWeapon : null;
+            return item == null ? "" : $" This needs {Amount(CostOf(item))}, you have {Amount(Math.Floor(Energy.Value))}.";
         }
 
         /// <summary>Why a request was refused, in the words of the action that asked.</summary>
@@ -161,6 +198,7 @@ namespace ScrappyGoblins.Presentation.UI
             {
                 ActionError.InsufficientEnergy => "Not enough Energy.",
                 ActionError.StaleTurn => "The turn has changed.",
+                ActionError.ActionNotAllowed when action == ActionType.UseAbility => "You cannot use this skill again yet.",
                 ActionError.ActionNotAllowed => "You cannot act right now.",
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
                 ActionError.InvalidTarget when action == ActionType.StartCharge => "Nothing there to act on. Aim at the ground to dig.",

@@ -71,7 +71,7 @@ namespace ScrappyGoblins.Gameplay.Effects
         private readonly ContactFilter2D _groundFilter;
         // What hides a target from a turret.
         private readonly ContactFilter2D _solidFilter;
-        // What a wall or turret may not be placed into, and what stops a turret on its way out.
+        // What a wall or turret may not be placed into.
         private readonly ContactFilter2D _blockingFilter;
         private readonly int _hazardLayer;
         private readonly int _structureLayer;
@@ -117,6 +117,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             if (_structureLayer < 0) throw new InvalidOperationException("The Structure layer is missing.");
             _terrainLayer = LayerMask.NameToLayer("Terrain");
             _combat.Struck += OnStruck;
+            _projectiles.Deploy = DeployTurret;
         }
 
         /// <summary>
@@ -242,37 +243,44 @@ namespace ScrappyGoblins.Gameplay.Effects
         }
 
         /// <summary>
-        /// Where the goblin's Scrap Turret would land (4.6.3.2): the first point along the aim, within its deploy range,
-        /// where nothing but standable terrain stops it, with its box resting there overlapping no goblin, terrain, wall
-        /// or turret. Rejected while the goblin's last turret stands. Changes nothing.
+        /// Whether the goblin may throw its Scrap Turret (4.6.3.2): not while its last one stands or is still in the
+        /// air. Changes nothing.
         /// </summary>
-        internal ActionError? FindTurretSpot(ulong actorId, float aimDegrees, Facing facing, out Vector2 center)
+        internal ActionError? CheckTurret(ulong actorId, float aimDegrees)
         {
-            center = default;
             ScrapTurretProfile turret = _abilities?.ScrapTurret;
             if (turret == null) return ActionError.AbilityUnavailable;
             if (!Aim.InRange(aimDegrees, SkillAim)) return ActionError.InvalidArgument;
-            if (Owned(EffectKind.Turret, actorId) != null || !_movement.TryRead(actorId, out MovementState goblin))
-                return ActionError.ActionNotAllowed;
-            var origin = new Vector2(goblin.Position.X, goblin.Position.Y);
-            _ground.Clear();
-            Physics2D.Raycast(origin, Aim.Direction(Aim.WorldDegrees(aimDegrees, facing)), _blockingFilter, _ground,
-                turret.DeployRange);
-            RaycastHit2D? first = null;
-            foreach (RaycastHit2D hit in _ground)
-            {
-                GoblinMotor motor = hit.rigidbody != null ? hit.rigidbody.GetComponent<GoblinMotor>() : null;
-                if (motor != null && motor.ActorId == actorId) continue;
-                if (!first.HasValue || hit.distance < first.Value.distance) first = hit;
-            }
-            if (!first.HasValue || first.Value.collider.gameObject.layer != _terrainLayer || first.Value.normal.y < GroundMinNormal)
-                return ActionError.InvalidTarget;
-            Vector2 landing = first.Value.point;
+            if (Owned(EffectKind.Turret, actorId) != null || !_movement.TryRead(actorId, out _)) return ActionError.ActionNotAllowed;
+            foreach (ProjectileState flying in _projectiles.Read())
+                if (flying.SourceActorId == actorId && flying.ProjectileDefinitionId == turret.Throw.ProjectileDefinitionId)
+                    return ActionError.ActionNotAllowed;
+            return null;
+        }
+
+        /// <summary>Trusted, once <see cref="CheckTurret"/> passed: the turret flies off; it stands where it lands.</summary>
+        internal void ThrowTurret(ulong actorId, float aimDegrees, Facing facing)
+        {
+            _movement.TryRead(actorId, out MovementState goblin);
+            ProjectileDefinition thrown = _abilities.ScrapTurret.Throw;
+            _projectiles.Spawn(actorId, AbilityIds.ScrapTurret, thrown, new Vector2(goblin.Position.X, goblin.Position.Y),
+                Aim.Direction(Aim.WorldDegrees(aimDegrees, facing)) * thrown.Speed.Max);
+        }
+
+        /// <summary>
+        /// A thrown turret touched standable ground at <paramref name="landing"/>. It stands there if its box rests on
+        /// the ground overlapping no goblin, terrain, wall or turret; otherwise false, and it bounces on.
+        /// </summary>
+        private bool DeployTurret(ulong actorId, Vector2 landing)
+        {
+            ScrapTurretProfile turret = _abilities?.ScrapTurret;
+            if (turret == null || !_characters.IsAlive(actorId) || Owned(EffectKind.Turret, actorId) != null) return false;
             float half = turret.Size / 2;
-            if (!TryFindFooting(landing.x, landing.y + turret.Size, half, turret.Size * 2, out float bottom))
-                return ActionError.InvalidTarget;
-            center = new Vector2(landing.x, bottom + half);
-            return Blocked(center, new Vector2(turret.Size, turret.Size)) ? ActionError.InvalidTarget : (ActionError?)null;
+            if (!TryFindFooting(landing.x, landing.y + turret.Size, half, turret.Size * 2, out float bottom)) return false;
+            var center = new Vector2(landing.x, bottom + half);
+            if (Blocked(center, new Vector2(turret.Size, turret.Size))) return false;
+            Build(EffectKind.Turret, actorId, center);
+            return true;
         }
 
         /// <summary>Trusted, once its spot was found: the goblin's wall or turret stands there, at full Health.</summary>

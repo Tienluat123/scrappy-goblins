@@ -17,8 +17,8 @@ namespace ScrappyGoblins.Presentation.Camera
         [SerializeField, Min(0)] private float _resolvePadding = 1;
         [Tooltip("How far the view may pass the arena edge, so a goblin near it is not hidden under the HUD.")]
         [SerializeField, Min(0)] private float _edgeMargin = 5;
-        [SerializeField, Min(0.01f)] private float _zoomDamping = 0.18f;
-        [SerializeField, Min(0)] private float _impactHoldSeconds = 0.65f;
+        [SerializeField, Min(0.01f)] private float _zoomDamping = 0.14f;
+        [SerializeField, Min(0)] private float _impactHoldSeconds = 0.4f;
         [SerializeField, Min(0.01f)] private float _shakeSeconds = 0.35f;
         private readonly ShakeSignal[] _shakes = { new ShakeSignal(), new ShakeSignal(), new ShakeSignal(), new ShakeSignal() };
         private int _nextShake;
@@ -95,7 +95,7 @@ namespace ScrappyGoblins.Presentation.Camera
             VirtualCamera.Lens.ModeOverride = LensSettings.OverrideModes.Orthographic;
             var composer = _cameraObject.AddComponent<CinemachinePositionComposer>();
             composer.CameraDistance = 10;
-            composer.Damping = new Vector3(0.2f, 0.2f, 0);
+            composer.Damping = new Vector3(0.12f, 0.12f, 0);
             var composition = composer.Composition;
             composition.DeadZone.Enabled = false;
             composition.HardLimits.Enabled = true;

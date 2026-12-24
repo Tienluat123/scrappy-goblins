@@ -26,6 +26,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private const float MinimumMove = 1e-6f;
         // A bounced projectile restarts this far off the surface, so its next sweep does not start inside it.
         private const float BounceSkin = 0.01f;
+        // Ground a goblin can stand on: within 45° of up (4.2.4).
+        private const float StandableNormal = 0.7071f;
         // Float drift of the summed drilling steps; far below a terrain cell.
         private const float DepthTolerance = 1e-4f;
 
@@ -84,6 +86,12 @@ namespace ScrappyGoblins.Gameplay.Weapons
             _goblinFilter = new ContactFilter2D { useTriggers = false };
             _goblinFilter.SetLayerMask(LayerMask.GetMask("Player"));
         }
+
+        /// <summary>
+        /// Set by the owner of what a thrown projectile builds: given the thrower and where it touched standable ground,
+        /// builds it there and returns true, or false when there is no room.
+        /// </summary>
+        internal Func<ulong, Vector2, bool> Deploy { get; set; }
 
         /// <summary>Set by the wind owner once per round (4.5.6); a projectile reads it on every step.</summary>
         public void SetWind(WindState wind) => _wind = new Vector2(wind.Acceleration.X, wind.Acceleration.Y);
@@ -179,6 +187,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
             if (!projectile.Boosted && ThroughRing(projectile.Position, move * travelled)) projectile.Boosted = true;
             switch (contactKind)
             {
+                case Contact.Impact when definition.Deploys && goblin == null && TryDeploy(projectile, contact):
+                    return;
                 case Contact.Impact when definition.Restitution > 0:
                     Bounce(projectile, contact, dt);
                     return;
@@ -210,6 +220,29 @@ namespace ScrappyGoblins.Gameplay.Weapons
             else body.MoveTo(projectile.Position);
         }
 
+        /// <summary>True when it landed on standable terrain with room for what it carries, which now stands there.</summary>
+        private bool TryDeploy(Projectile projectile, RaycastHit2D contact)
+        {
+            if (Deploy == null || contact.collider.gameObject.layer != _terrainLayer || contact.normal.y < StandableNormal) return false;
+            _context.Events.BeginOperation();
+            try
+            {
+                if (!Deploy(projectile.SourceActorId, contact.point))
+                {
+                    _context.Events.Discard();
+                    return false;
+                }
+                Remove(projectile);
+                _context.Events.Commit(forceStateChanged: true);
+                return true;
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
+        }
+
         /// <summary>
         /// A bouncing projectile stops at the contact for this step and keeps its speed along the surface and
         /// <see cref="ProjectileDefinition.Restitution"/> of it along the normal, turned away from the surface.
@@ -227,14 +260,14 @@ namespace ScrappyGoblins.Gameplay.Weapons
 
         /// <summary>
         /// A piercing projectile (Saw Disc) moves on through destructible ground, cutting its path, and through
-        /// goblins and Supply Crates, striking each goblin once. Indestructible ground, any other solid, its range,
-        /// its lifetime or the bounds stop it without effect.
+        /// goblins and Supply Crates, striking each goblin once. Only ground uses up its range, so it always comes down
+        /// again. Indestructible ground, any other solid, its range, its lifetime or the bounds stop it without effect.
         /// </summary>
         private void StepPiercing(Projectile projectile, Vector2 move, float dt)
         {
             ProjectileDefinition definition = projectile.Definition;
             float distance = move.magnitude;
-            float rangeLeft = distance > 0 ? (definition.Pierce.Range - projectile.Travelled) / distance : 1;
+            float rangeLeft = projectile.Buried && distance > 0 ? (definition.Pierce.Range - projectile.Travelled) / distance : 1;
             float reach = Mathf.Clamp01(Math.Min(Math.Min(LifetimeLeft(projectile, dt), BoundsExit(projectile.Position, move)), rangeLeft));
             Vector2 path = move * reach, to = projectile.Position + path;
             bool stopped = _terrain != null && _terrain.Mask.CrossesIndestructible(Data(projectile.Position), Data(to));
@@ -248,6 +281,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             // It never stops at a contact, so the ring counts for its whole step.
             if (!projectile.Boosted && ThroughRing(projectile.Position, path)) projectile.Boosted = true;
             var authority = new AuthorityContext(_context.MatchId, $"cut:{projectile.Id}");
+            bool cutting = false;
             _context.Events.BeginOperation();
             try
             {
@@ -261,6 +295,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
                         stopped = true;
                         break;
                     }
+                    cutting |= kind == Contact.Ground;
                     if (kind == Contact.Ground || goblin != null && !projectile.Struck.Add(goblin.ActorId)) continue;
                     Strike(authority, projectile, hit.centroid, flight, goblin);
                 }
@@ -280,7 +315,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 return;
             }
             projectile.Position = to;
-            projectile.Travelled += distance;
+            projectile.Buried = cutting;
+            if (cutting) projectile.Travelled += distance;
             projectile.Age += dt;
             if (projectile.Age * 1000 >= definition.LifetimeMs) RemoveAndNotify(projectile);
             else projectile.Body.MoveTo(projectile.Position);
@@ -631,7 +667,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             /// <summary>Goblins a piercing projectile already struck; each is struck once.</summary>
             public readonly HashSet<ulong> Struck = new HashSet<ulong>();
             public bool Drilling;
-            /// <summary>A drilling projectile's centre has been inside the ground.</summary>
+            /// <summary>A drilling projectile's centre has been inside the ground; a piercing one cut ground in its last step.</summary>
             public bool Buried;
             /// <summary>Its age when it anchored; null while it flies.</summary>
             public float? AnchoredAtAge;

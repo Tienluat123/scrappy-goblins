@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Characters.CharacterSettings
   _characterId: "tinkerer"
   _maxHealth: 100
-  _movementSpeed: 3
+  _movementSpeed: 3.8
   _jumpImpulse: 6
   _mass: 1
   _colliderHeight: 1.4

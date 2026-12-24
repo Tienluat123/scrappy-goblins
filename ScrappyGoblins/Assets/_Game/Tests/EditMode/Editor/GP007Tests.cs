@@ -391,6 +391,17 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void ASawDiscThrownUpComesBackDownToCut()
+        {
+            var disc = new ProjectileDefinition("saw-disc-projectile", new FloatRange(8, 20), 0.9f, false, 5000, 20,
+                DamageApplication.Direct, 0, 0.65f, 1, 0.65f, pierce: new PierceProfile(5));
+            Launch(disc, new Vector2(-6, 1.5f), new Vector2(2, 7), Shooter);
+            RunUntilLanded();
+
+            Assert.IsNotEmpty(_events.Events.OfType<TerrainChangedEvent>(), "it did not vanish in the air");
+        }
+
+        [Test]
         public void TheSawDiscStopsAtIndestructibleGround()
         {
             Launch(SawDisc(), new Vector2(2, -1.5f), new Vector2(10, 0), Shooter);

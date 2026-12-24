@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: Projectile_ScrapBomb
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "scrap-bomb-projectile"
-  _speedRange: {x: 3, y: 18}
-  _gravityScale: 1
+  _speedRange: {x: 4, y: 22.5}
+  _gravityScale: 1.5625
   _affectedByWind: 1
   _lifetimeMs: 6000
-  _damagePerHit: 30
+  _damagePerHit: 22
   _damageApplication: 2
-  _damageRadius: 1.5
+  _damageRadius: 1.3
   _terrainDestructionRadius: 0.8
   _maxImpulse: 4
   _collisionRadius: 0.15

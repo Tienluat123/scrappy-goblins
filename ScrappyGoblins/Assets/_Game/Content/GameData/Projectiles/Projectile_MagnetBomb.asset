@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Projectile_MagnetBomb
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "magnet-bomb-projectile"
-  _speedRange: {x: 3, y: 16}
-  _gravityScale: 1
+  _speedRange: {x: 4, y: 20}
+  _gravityScale: 1.5625
   _affectedByWind: 1
   _lifetimeMs: 6000
-  _damagePerHit: 20
+  _damagePerHit: 35
   _damageApplication: 2
   _damageRadius: 1.5
   _terrainDestructionRadius: 0
@@ -34,5 +34,5 @@ MonoBehaviour:
   _drillTunnelRadius: 0
   _anchorPullRadius: 3
   _anchorPullImpulse: 6
-  _anchorWarningMs: 2000
-  _anchorDetonateDelayMs: 500
+  _anchorWarningMs: 1400
+  _anchorDetonateDelayMs: 400

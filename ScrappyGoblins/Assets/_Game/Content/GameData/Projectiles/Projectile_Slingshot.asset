@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Projectile_Slingshot
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "slingshot-projectile"
-  _speedRange: {x: 4, y: 23}
-  _gravityScale: 1
+  _speedRange: {x: 5, y: 29}
+  _gravityScale: 1.5625
   _affectedByWind: 1
   _lifetimeMs: 6000
-  _damagePerHit: 15
+  _damagePerHit: 10
   _damageApplication: 1
   _damageRadius: 0
   _terrainDestructionRadius: 0

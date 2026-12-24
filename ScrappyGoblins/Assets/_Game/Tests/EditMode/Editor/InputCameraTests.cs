@@ -80,7 +80,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             {
                 c.Tick(0, 0);
                 c.StartCharge();
-                c.Tick(0.75, 0);
+                c.Tick(0.5, 0);
                 c.ReleaseFire();
                 Assert.AreEqual(1, _ports.Commands.Count);
                 _ports.Reply(_ports.Commands[0]);
@@ -143,7 +143,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
             {
                 c.StartCharge();
                 var start = (StartChargeCommand)_ports.Commands[0];
-                c.Tick(0.75, 0);
+                c.Tick(0.5, 0);
                 c.ReleaseFire();
                 _ports.Immediate = true;
                 c.Tick(1, 0);
@@ -300,7 +300,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                 c.Tick(0, 0);
                 c.PressPrimary();
                 Assert.IsTrue(c.HasCharge);
-                c.Tick(0.75, 0);
+                c.Tick(0.5, 0);
                 c.PressPrimary();
                 var fire = (FireCommand)_ports.Commands[1];
                 Assert.AreEqual(45, fire.AimDegrees, 1e-3);

@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e9768a86950d426ebe80f9ed36fbc876, type: 3}
   m_Name: Physics_FirstPlayable
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Configuration.PrototypePhysicsSettings
-  _chargeUpSeconds: 1.5
-  _chargeDownSeconds: 1.5
+  _chargeUpSeconds: 1
+  _chargeDownSeconds: 1
   _aimRangeDegrees: {x: -85, y: 85}
   _shotPowerRange: {x: 0, y: 1}
   _windAccelerationRange: {x: -2, y: 2}
   _selfDamageMultiplier: 1
   _friendlyFireMultiplier: 1
   _colliderSize: {x: 0.8, y: 1.2}
-  _airControlAcceleration: 12
-  _inputReleaseSeconds: 0.15
+  _airControlAcceleration: 18
+  _inputReleaseSeconds: 0.1
   _digRange: 0.9
   _digRadius: 0.65
   _safeLandingSpeed: 8

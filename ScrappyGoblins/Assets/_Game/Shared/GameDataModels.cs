@@ -173,12 +173,17 @@ namespace ScrappyGoblins.Shared
         public MineProfile Mine { get; }
         /// <summary>When set, its impact leaves a lasting zone instead of doing damage (Glue Bomb).</summary>
         public ZoneProfile Zone { get; }
+        /// <summary>
+        /// It becomes what its thrower's skill builds where it comes to rest on standable ground (Scrap Turret); off
+        /// anything else it bounces by <see cref="Restitution"/>.
+        /// </summary>
+        public bool Deploys { get; }
         public ProjectileDefinition(string projectileDefinitionId, FloatRange speed, float gravityScale,
             bool affectedByWind, int lifetimeMs, int damagePerHit, DamageApplication damageApplication,
             float damageRadius, float terrainDestructionRadius, float maxImpulse, float collisionRadius,
             float restitution = 0, bool detonatesOnExpiry = false, Submunitions submunitions = null,
             PierceProfile pierce = null, DrillProfile drill = null, AnchorProfile anchor = null, MineProfile mine = null,
-            ZoneProfile zone = null)
+            ZoneProfile zone = null, bool deploys = false)
         {
             ProjectileDefinitionId = ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId));
             DataGuard.NonNegative(speed.Min, nameof(speed));
@@ -207,6 +212,7 @@ namespace ScrappyGoblins.Shared
             Anchor = anchor;
             Mine = mine;
             Zone = zone;
+            Deploys = deploys;
             // One way to act on contact: bounce, split, cut through, drill in, anchor, lie as a mine or leave a zone.
             int behaviors = (restitution > 0 ? 1 : 0) + (submunitions != null ? 1 : 0) + (pierce != null ? 1 : 0)
                 + (drill != null ? 1 : 0) + (anchor != null ? 1 : 0) + (mine != null ? 1 : 0) + (zone != null ? 1 : 0);
@@ -220,7 +226,7 @@ namespace ScrappyGoblins.Shared
         }
     }
 
-    /// <summary>How far a piercing projectile travels before it stops (Saw Disc, 4.6.5.2).</summary>
+    /// <summary>How far a piercing projectile cuts through ground before it stops; flying costs none of it (Saw Disc, 4.6.5.2).</summary>
     public sealed class PierceProfile
     {
         public float Range { get; }

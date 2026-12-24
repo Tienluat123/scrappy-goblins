@@ -569,6 +569,7 @@ RectTransform:
   - {fileID: 4106564999175566358}
   - {fileID: 1985370416484235435}
   - {fileID: 182327620555705950}
+  - {fileID: 7298223035483270618}
   - {fileID: 8436976682937597506}
   - {fileID: 6922590646478571430}
   - {fileID: 8059210885944538199}
@@ -666,6 +667,8 @@ MonoBehaviour:
   _health: {fileID: 7088380306991207762}
   _energy: {fileID: 2704953967481303136}
   _aim: {fileID: 5280350917353660838}
+  _itemInfo: {fileID: 5969159959185273766}
+  _energyCost: {fileID: 6499719822509317970}
   _players: {fileID: 7017988375048956961}
   _feedback: {fileID: 6197098084733036578}
   _healthBar: {fileID: 1567778329078952824}
@@ -683,67 +686,67 @@ MonoBehaviour:
   _icons:
   - ItemId: slingshot
     Title: SLINGSHOT
-    Description: 
+    Description: A cheap single shot.
     Picture: {fileID: 21300000, guid: 2ffe70878cc3442f99e0e99d49aea946, type: 3}
   - ItemId: scrap-bomb
     Title: SCRAP BOMB
-    Description: 
+    Description: Explodes and breaks a little ground.
     Picture: {fileID: 21300000, guid: b0abb2076d2c44421b5f4e8fbcfdd9be, type: 3}
   - ItemId: shovel
     Title: SHOVEL
-    Description: 
+    Description: Digs through the ground.
     Picture: {fileID: 21300000, guid: a0695436fd7d1439889f0205778cb52a, type: 3}
   - ItemId: bouncy-grenade
     Title: BOUNCY GRENADE
-    Description: 
+    Description: Bounces around cover before it explodes.
     Picture: {fileID: 21300000, guid: b08c02c8e2dae4193870e065a4800bbc, type: 3}
   - ItemId: scrap-shotgun
     Title: SCRAP SHOTGUN
-    Description: 
+    Description: Five pellets. Best at close range.
     Picture: {fileID: 21300000, guid: 02a80451ea730432baead31cbe87b905, type: 3}
   - ItemId: saw-disc
     Title: SAW DISC
-    Description: 
+    Description: Flies in an arc and saws through ground and goblins.
     Picture: {fileID: 21300000, guid: 6d41a8ecc4dc04aae87a7f54d3d67094, type: 3}
   - ItemId: scrap-mine
     Title: SCRAP MINE
-    Description: 
+    Description: Explodes when a goblin walks near it.
     Picture: {fileID: 21300000, guid: af1818232e0094f7d860b8fa3336f361, type: 3}
   - ItemId: air-blaster
     Title: AIR BLASTER
-    Description: 
+    Description: Pushes goblins away. Use it near an edge.
     Picture: {fileID: 21300000, guid: c24a98196260c4230bf0cab8fa12da9a, type: 3}
   - ItemId: glue-bomb
     Title: GLUE BOMB
-    Description: 
+    Description: Leaves glue that slows every goblin.
     Picture: {fileID: 21300000, guid: b18ad6fba0dbe4e9fa29760d0be49de3, type: 3}
   - ItemId: rusty-rocket
     Title: RUSTY ROCKET
-    Description: 
+    Description: A big explosion that breaks a lot of ground.
     Picture: {fileID: 21300000, guid: 48a2c52dcc205499f81f6dd3530ddb09, type: 3}
   - ItemId: cluster-bomb
     Title: CLUSTER BOMB
-    Description: 
+    Description: Splits into three bombs in the air.
     Picture: {fileID: 21300000, guid: 282d43b1f4cb94be2882bf8f8ab85eae, type: 3}
   - ItemId: drill-rocket
     Title: DRILL ROCKET
-    Description: 
+    Description: Drills into the ground and explodes inside.
     Picture: {fileID: 21300000, guid: d96d2b9ee95664de1a01674a06063662, type: 3}
   - ItemId: magnet-bomb
     Title: MAGNET BOMB
-    Description: 
+    Description: Pulls goblins in, then explodes.
     Picture: {fileID: 21300000, guid: 970f54d068463455e86e891b152ef919, type: 3}
   - ItemId: shield-wall
     Title: SHIELD WALL
-    Description: 
+    Description: Puts up a wall in front of you.
     Picture: {fileID: 21300000, guid: 2d33c4df2e9e84f54affffc2fdf16c02, type: 3}
   - ItemId: scrap-turret
     Title: SCRAP TURRET
-    Description: 
+    Description: Throw it. Where it lands it shoots enemies near it.
     Picture: {fileID: 21300000, guid: 8894d2280e79d47cb8227cbe3b8dad95, type: 3}
   - ItemId: vanish
     Title: VANISH
-    Description: 
+    Description: Hides you until the enemy turn ends and leaves a decoy.
     Picture: {fileID: 21300000, guid: 67acc1efc1531446faa4b844fc2f279b, type: 3}
   - ItemId: decoy
     Title: DECOY
@@ -751,7 +754,7 @@ MonoBehaviour:
     Picture: {fileID: 21300000, guid: 68b820c2e9ae142c3965117ddb94e8ce, type: 3}
   - ItemId: drill-rush
     Title: DRILL RUSH
-    Description: 
+    Description: Dash and drill through the ground.
     Picture: {fileID: 21300000, guid: 458059e99e8494e5e8ab4d13253f3d44, type: 3}
   _uiActionsAsset: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   _zoomIn: {fileID: 3655307662134428008}
@@ -2570,7 +2573,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 98}
+  m_AnchoredPosition: {x: 0, y: 116}
   m_SizeDelta: {x: 760, y: 24}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &6229301371317389802
@@ -6308,6 +6311,81 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &6402676665663092541
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8369985652957000323}
+  - component: {fileID: 8993436227191583778}
+  - component: {fileID: 6499719822509317970}
+  m_Layer: 0
+  m_Name: NextCost
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &8369985652957000323
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6402676665663092541}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7045780082409147727}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: -4}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &8993436227191583778
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6402676665663092541}
+  m_CullTransparentMesh: 1
+--- !u!114 &6499719822509317970
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6402676665663092541}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 0.6}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 0}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &6417180970391336138
 GameObject:
   m_ObjectHideFlags: 0
@@ -6732,6 +6810,101 @@ MonoBehaviour:
   _normal: {fileID: 21300000, guid: a181ec7f28ac74ffb89cb2042c10c684, type: 3}
   _chosen: {fileID: 21300000, guid: 7c3e0662f287347d68c9105d9fed4f73, type: 3}
   _button: {fileID: 0}
+--- !u!1 &6639516544614871452
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7298223035483270618}
+  - component: {fileID: 2251589018649167842}
+  - component: {fileID: 5969159959185273766}
+  - component: {fileID: 4278706866703563680}
+  m_Layer: 0
+  m_Name: ItemInfo
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &7298223035483270618
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6639516544614871452}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 8078663379025046036}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 94}
+  m_SizeDelta: {x: 860, y: 20}
+  m_Pivot: {x: 0.5, y: 0}
+--- !u!222 &2251589018649167842
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6639516544614871452}
+  m_CullTransparentMesh: 1
+--- !u!114 &5969159959185273766
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6639516544614871452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 0.94509804, b: 0.8392157, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_FontData:
+    m_Font: {fileID: 12800000, guid: c1d28513a7a0f4755a5ab33a6cd5ac4c, type: 3}
+    m_FontSize: 14
+    m_FontStyle: 0
+    m_BestFit: 0
+    m_MinSize: 12
+    m_MaxSize: 20
+    m_Alignment: 4
+    m_AlignByGeometry: 0
+    m_RichText: 1
+    m_HorizontalOverflow: 1
+    m_VerticalOverflow: 1
+    m_LineSpacing: 1
+  m_Text: 
+--- !u!114 &4278706866703563680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6639516544614871452}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.18039216, g: 0.11764706, b: 0.17254902, a: 1}
+  m_EffectDistance: {x: 1.2, y: -1.2}
+  m_UseGraphicAlpha: 1
 --- !u!1 &6797561404739493335
 GameObject:
   m_ObjectHideFlags: 0
@@ -8841,6 +9014,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1036034868033641349}
+  - {fileID: 8369985652957000323}
   m_Father: {fileID: 1985370416484235435}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.5}

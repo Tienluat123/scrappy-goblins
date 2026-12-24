@@ -52,11 +52,11 @@ namespace ScrappyGoblins.Shared
     /// <summary>The AI opponents of Offline Practice: level 1/2/3 play Easy/Normal/Hard (scope update on I#53).</summary>
     public static class AiConfig
     {
-        public static AiProfile Easy { get; } = new AiProfile(AiDifficulty.Easy, 1500, 9, 0.12f, 0, 1200,
+        public static AiProfile Easy { get; } = new AiProfile(AiDifficulty.Easy, 900, 9, 0.12f, 0, 1200,
             crafts: false, picksBestWeapon: false, avoidsFriendlyFire: false);
-        public static AiProfile Normal { get; } = new AiProfile(AiDifficulty.Normal, 1000, 3.5f, 0.05f, 0.6f, 2500,
+        public static AiProfile Normal { get; } = new AiProfile(AiDifficulty.Normal, 600, 3.5f, 0.05f, 0.6f, 2500,
             crafts: true, picksBestWeapon: true, avoidsFriendlyFire: true);
-        public static AiProfile Hard { get; } = new AiProfile(AiDifficulty.Hard, 600, 0.75f, 0.01f, 1, 4000,
+        public static AiProfile Hard { get; } = new AiProfile(AiDifficulty.Hard, 400, 0.75f, 0.01f, 1, 4000,
             crafts: true, picksBestWeapon: true, avoidsFriendlyFire: true);
 
         public static IReadOnlyList<AiProfile> All { get; } = Array.AsReadOnly(new[] { Easy, Normal, Hard });

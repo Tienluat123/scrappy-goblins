@@ -447,14 +447,14 @@ Heavy Body giảm lực đẩy/hút từ combat, không giảm Goblin Toss hoặ
 
 | Loại | Kỹ năng | Nội dung |
 | --- | --- | --- |
-| Chủ động | Scrap Turret | Phóng một ụ súng tới vị trí triển khai; ụ súng tự tấn công địch trong tầm, kể cả ngoài lượt của Tinkerer |
+| Chủ động | Scrap Turret | Ném một ụ súng như ném vũ khí, đáp xuống đâu dựng ở đó; ụ súng tự tấn công địch trong tầm, kể cả ngoài lượt của Tinkerer |
 | Bị động | Magnetic Collector | Tăng phạm vi tự nhặt Scrap qua hệ thống Loot/Inventory; không cộng cùng vật phẩm hai lần |
 
 Magnetic Collector tăng tầm nhặt Metal Scrap, không giảm chi phí chế tạo, không hút vật lý hoặc mở rộng sang nhặt vũ khí/mở rương.
 
 | Quy tắc turret | Cách xử lý |
 | --- | --- |
-| Triển khai | Chọn điểm trên đất hợp lệ trong tầm, đường triển khai không bị vật rắn chắn, không chồng người/vật rắn; một turret/goblin, từ chối đặt thêm khi cái cũ còn tồn tại |
+| Triển khai | Ném theo góc ngắm; dựng tại chỗ chạm đất đứng được, không chồng người/vật rắn, không thì nảy tiếp. Không tìm được chỗ đứng thì mất, không hoàn phí; một turret/goblin, từ chối ném thêm khi cái cũ đang bay hoặc còn tồn tại |
 | Chọn mục tiêu | Địch còn sống hoặc Decoy địch gần nhất trong tầm và không bị vật rắn chắn; bằng khoảng cách thì dùng EntityId để phân xử ổn định |
 | Tàng hình | Không tự phát hiện hoặc ngắm Sneak đang Vanish |
 | Tấn công | Bắn trong Act của cả hai đội; không bắt đầu phát mới trong Resolve |

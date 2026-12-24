@@ -40,7 +40,7 @@ Chỉ số dưới đây là **Provisional**, trừ Max Energy đã chốt. Máu
 | Vai trò | — | Chịu đòn/phòng thủ | Chế tạo/kỹ thuật | Cơ động/lén lút | Đào/thay đổi địa hình |
 | Max Health | HP | 120 | 100 | 90 | 110 |
 | Max Energy | Energy | 100 | 100 | 100 | 100 |
-| Movement Speed | u/s | 2,5 | 3,0 | 3,8 | 2,8 |
+| Movement Speed | u/s | 3,2 | 3,8 | 4,7 | 3,5 |
 | Jump Impulse | N·s | 6,5 | 6,0 | 6,5 | 6,5 |
 | Mass | kg | 1,3 | 1,0 | 0,9 | 1,1 |
 
@@ -71,8 +71,8 @@ Chi phí tạo/kích hoạt, số lần dùng, tầm và hệ số dưới đây
 
 | Tham số prototype | Giá trị đề xuất |
 | --- | --- |
-| Triển khai turret | Phóng tới điểm đặt trên đất hợp lệ trong tầm 6 u, có đường triển khai hợp lệ; một turret/goblin, từ chối tạo thêm khi cái trước còn tồn tại |
-| Chỉ số | Health 30, tầm bắn 8 u, 6 HP/phát, cách nhau ít nhất 2 giây, tối đa 3 phát mỗi lượt đội |
+| Triển khai turret | Ném theo góc ngắm với lực cố định 13 u/s, Gravity Scale 1,5625, xa nhất khoảng 11 u; chạm đất đứng được thì dựng tại đó, không thì nảy tiếp. Sau 4 giây chưa có chỗ đứng hoặc rơi khỏi map thì mất. Một turret/goblin, tính cả cái đang bay |
+| Chỉ số | Health 30, tầm bắn 8 u, 6 HP/phát, cách nhau ít nhất 1,3 giây, tối đa 3 phát mỗi lượt đội |
 | Thời hạn turret | 4 lượt đội tính cả lượt tạo; luật chọn mục tiêu/kết thúc theo 4.5.3 |
 | Magnetic Collector | Bán kính theo [Loot Interaction Range](#4675-khoảng-cách-và-mốc-sinh-loot); không hút vật lý hoặc nhặt vũ khí/mở rương từ xa |
 
@@ -150,18 +150,18 @@ Damage là Base Damage trước modifier/falloff, không phải lượng bảo �
 
 | Vũ khí | Nhóm | Vai trò | Damage (HP) | Energy/lần | Priority đề xuất |
 | --- | --- | --- | --- | --- | --- |
-| Slingshot | Basic | Quỹ đạo đơn, ít phí | 15 | 20 | P0 |
-| Scrap Bomb | Basic | Nổ và phá đất nhỏ | 30 | 40 | P0 |
-| Bouncy Grenade | Light | Đánh vòng qua vật cản | 40 | 45 | P1 |
-| Scrap Shotgun | Light | Sát thương gần theo hình quạt | 40 tổng | 45 | P1 |
-| Saw Disc | Light | Mở đường xuyên đất | 20 | 40 | P2 |
-| Scrap Mine | Light | Kiểm soát lối đi | 40 | 45 | P2 |
+| Slingshot | Basic | Quỹ đạo đơn, ít phí | 10 | 20 | P0 |
+| Scrap Bomb | Basic | Nổ và phá đất nhỏ | 22 | 40 | P0 |
+| Bouncy Grenade | Light | Đánh vòng qua vật cản | 45 | 45 | P1 |
+| Scrap Shotgun | Light | Sát thương gần theo hình quạt | 45 tổng | 45 | P1 |
+| Saw Disc | Light | Mở đường xuyên đất | 30 | 40 | P2 |
+| Scrap Mine | Light | Kiểm soát lối đi | 45 | 45 | P2 |
 | Air Blaster | Light | Đẩy mục tiêu, tận dụng vực/Fall Damage | 10 | 35 | P1 |
 | Glue Bomb | Light | Làm chậm, kiểm soát đường | 0 | 35 | P1 đề xuất mới |
-| Rusty Rocket | Heavy | Nổ và phá đất lớn | 60 | 65 | P1 |
-| Cluster Bomb | Heavy | Rải nhiều vùng nổ | 60 tổng | 65 | P2 |
-| Drill Rocket | Heavy | Đánh mục tiêu núp trong hầm | 45 | 60 | P2 |
-| Magnet Bomb | Heavy | Kéo mục tiêu, phối hợp gom | 20 | 60 | P2 đề xuất mới |
+| Rusty Rocket | Heavy | Nổ và phá đất lớn | 70 | 65 | P1 |
+| Cluster Bomb | Heavy | Rải nhiều vùng nổ | 75 tổng | 65 | P2 |
+| Drill Rocket | Heavy | Đánh mục tiêu núp trong hầm | 55 | 60 | P2 |
+| Magnet Bomb | Heavy | Kéo mục tiêu, phối hợp gom | 35 | 60 | P2 đề xuất mới |
 
 Chi phí craft tra 4.6.6, tách khỏi phí mỗi lần dùng. Mìn chỉ trả phí khi đặt được chấp nhận, không tính thêm khi kích nổ; mìn đặt là thực thể trong trận, không phải bản sao vũ khí trong kho.
 
@@ -174,15 +174,15 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Slingshot | Trúng một goblin rồi kết thúc, không xuyên người hoặc phá đất | Dùng địa hình hoặc tường chắn hướng bắn |
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
 | Bouncy Grenade | Nảy khi chạm vật rắn/goblin, giữ 60% vận tốc theo phương pháp tuyến; nổ theo fuse trong Projectile Configuration, không gây damage va chạm trước khi nổ | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
-| Scrap Shotgun | 5 viên ×8 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
-| Saw Disc | Bay tối đa 8 u; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
+| Scrap Shotgun | 5 viên ×9 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
+| Saw Disc | Bay vòng cung như đạn thường, cưa tối đa 8 u trong đất; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
 | Scrap Mine | Đặt bằng Fire trên đất trong tầm 1,5 u; sẵn sàng sau 1 giây, kích hoạt khi bất kỳ goblin sống nào vào bán kính 1 u. Tối đa 2 mìn/goblin, từ chối đặt thêm; tồn tại 4 lượt đội tính cả lượt đặt. Hiện cho cả hai đội, 1 HP; bị bắn phá thì nổ một lần, kích hoạt cả ngoài lượt. Mìn sẵn sàng không giữ Resolve, mìn đang nổ phải xử lý xong; trùng request không sinh thêm | Đổi đường khi phát hiện mìn, tránh vùng kích hoạt |
 | Air Blaster | Luồng lực hình nón tổng 30°; tầm theo Projectile Configuration, cần đường không bị vật rắn chắn, mỗi goblin nhận một lần | Tránh mép vực, giữ vị trí thấp; Heavy Body giảm hiệu quả đẩy lùi |
 | Glue Bomb | Chạm vật rắn tạo vùng keo bán kính 1,5 u, tồn tại 4 lượt đội tính cả lượt tạo; điều khiển ngang còn 60% trong vùng, tác động cả hai đội. Chồng vùng không nhân tiếp; giữ trọng lực/knockback, quyền nhảy và các hành động còn lại | Đi vòng hoặc nhảy qua vùng keo |
 | Rusty Rocket | Nổ khi chạm vật rắn, damage và vùng phá đất theo bảng vật lý | Tách đội hình, tránh cụm mục tiêu gần điểm nổ |
-| Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×20 HP, hướng rải −30°/0°/+30° so với hướng bay; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
+| Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×25 HP, hướng rải −30°/0°/+30° so với hướng bay; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
 | Drill Rocket | Khoan tối đa 2 u đất có thể phá, nổ khi ra khỏi đất hoặc hết độ sâu; chạm goblin, tường Bruiser hoặc đất không thể phá thì nổ tại điểm chạm | Đổi vị trí; độ sâu khoan có giới hạn |
-| Magnet Bomb | Chạm vật rắn thì neo lại, cảnh báo 2 giây, kéo goblin của cả hai đội một lần trong bán kính 3 u rồi nổ sau 0,5 giây; vật rắn có thể chặn lực hút | Có cảnh báo; chủ động dùng đất/tường che hướng hút trong lượt của mình |
+| Magnet Bomb | Chạm vật rắn thì neo lại, cảnh báo 1,4 giây, kéo goblin của cả hai đội một lần trong bán kính 3 u rồi nổ sau 0,4 giây; vật rắn có thể chặn lực hút | Có cảnh báo; chủ động dùng đất/tường che hướng hút trong lượt của mình |
 
 Mìn và vùng keo giữ đến hết hạn khi chủ bị loại; khác turret ở profile 4.6.3.2. Đội ngoài lượt không được chủ động di chuyển chỉ vì thấy cảnh báo: cách đối phó dựa vào vị trí/chỗ chắn chuẩn bị trước. Người đang có lượt vẫn có thể né nguy cơ do mình/đồng đội tạo ra.
 
@@ -294,8 +294,8 @@ Phím và quyền tương tác theo 4.4.4–4.4.7. Vị trí vật lý cụ th�
 
 | Hành động | Chi phí | Trạng thái |
 | --- | --- | --- |
-| Movement | 9 Energy/giây di chuyển chủ động hợp lệ, đủ Energy đi khoảng 33 u, một phần ba màn Sa mạc rộng 96 u | Đề xuất |
-| Air Control | 9 Energy/giây chủ động chỉnh hướng | Đề xuất, không tính thêm một khoản Movement cho cùng phần điều khiển |
+| Movement | 11 Energy/giây di chuyển chủ động hợp lệ, đủ Energy đi khoảng 35 u, một phần ba màn Sa mạc rộng 96 u | Đề xuất |
+| Air Control | 11 Energy/giây chủ động chỉnh hướng | Đề xuất, không tính thêm một khoản Movement cho cùng phần điều khiển |
 | Jump | 8 Energy/lần | Đề xuất |
 | Shovel (Dig) | 10 Energy/giây giữ, trừ theo nhịp đào 0,2 giây | Đề xuất |
 | Craft | Theo từng [Recipe](#466-crafting-recipes) | Baseline prototype; không có phí craft cộng thêm |
@@ -345,7 +345,7 @@ Hai Scrap Bomb có tổng Base Damage lý thuyết 60 nếu đều trúng, chưa
 | Gravity | (0; −9,81) u/s² | Baseline Physics2DSettings |
 | Fixed Timestep | Xấp xỉ 0,02 giây | Baseline TimeManager |
 | Shot Power | 0–100% trên UI, 0–1 trong yêu cầu bắn | Miền đã chốt |
-| Charge Up / Down | 1,5 giây mỗi chiều; chu kỳ 3 giây | Đề xuất, giữ dao động lên/xuống |
+| Charge Up / Down | 1 giây mỗi chiều; chu kỳ 2 giây | Đề xuất, giữ dao động lên/xuống |
 | Aim Angle | −85° đến +85° so với hướng ngang đang quay mặt | Đề xuất |
 | Wind Acceleration | Chọn đều một số trong −2 đến +2 u/s² khi bắt đầu round; Sa mạc tăng dần theo 4.6.10.1 | Miền/cách chọn đề xuất; tần suất một lần/round đã chốt |
 | Self Damage / Friendly Fire | Hệ số 1,0 cho cả hai | Hệ số đề xuất; có hai loại damage này đã chốt |
@@ -361,18 +361,18 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 
 | Vũ khí | Vận tốc (u/s) | Gravity Scale | Gió | Lifetime | Damage radius (u) | Phá đất (u) | Impulse tối đa (N·s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Slingshot | 4–23 | 1 | Có | 6 | Trúng trực tiếp | 0 | 1 |
-| Scrap Bomb | 3–18 | 1 | Có | 6 | 1,5 | 0,8 | 4 |
-| Bouncy Grenade | 3–16 | 1 | Có | 2,5, nổ theo hẹn | 1,8 | 0,8 | 4 |
-| Scrap Shotgun | 10–24 | 0,3 | Không | 0,6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
-| Saw Disc | 6–15 | 0 | Không | 1 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
+| Slingshot | 5–29 | 1,5625 | Có | 6 | Trúng trực tiếp | 0 | 1 |
+| Scrap Bomb | 4–22,5 | 1,5625 | Có | 6 | 1,3 | 0,8 | 4 |
+| Bouncy Grenade | 4–20 | 1,5625 | Có | 2, nổ theo hẹn | 1,8 | 0,8 | 4 |
+| Scrap Shotgun | 12,5–30 | 0,47 | Không | 0,48 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
+| Saw Disc | 8–20 | 0,9 | Không | 5 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
 | Scrap Mine | Đặt tại chỗ | Không áp dụng | Không | Theo Special Behavior | 1,5 | 0,6 | 5 |
 | Air Blaster | Không áp dụng | Không áp dụng | Không | Tác động một lần | Nón tầm 4–8 | 0 | 9, đẩy ra theo hướng bắn |
-| Glue Bomb | 3–16 | 1 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
-| Rusty Rocket | 6–19 | 0,4 | Có | 12 | 2,2 | 1,4 | 6 |
-| Cluster Bomb | Bom mẹ 3–18; bom con 5 | 1 | Có | Bom mẹ 1,5; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
-| Drill Rocket | Bay 6–19; khoan 6 | 0,4 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
-| Magnet Bomb | 3–16 | 1 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
+| Glue Bomb | 4–20 | 1,5625 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
+| Rusty Rocket | 7,5–24 | 0,625 | Có | 12 | 2,2 | 1,4 | 6 |
+| Cluster Bomb | Bom mẹ 4–22,5; bom con 6,25 | 1,5625 | Có | Bom mẹ 1,2; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
+| Drill Rocket | Bay 7,5–24; khoan 8 | 0,625 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
+| Magnet Bomb | 4–20 | 1,5625 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
 
 Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm và giảm theo khoảng cách theo cùng cách. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
 
@@ -415,8 +415,8 @@ Rơi xuống vực ngoài arena vẫn bị loại ngay theo luật đã chốt. 
 | Dig Range / Radius | Tâm vùng đào cách tâm goblin 0,9 u theo góc ngắm, bán kính 0,65 u, nên hố chạm thân goblin: đào thẳng xuống không còn lớp đất dưới chân; không vượt vật chắn bất hoại/tường |
 | Goblin Collider | Capsule đứng, rộng 0,8 u; cao từ chân tới đỉnh đầu của art từng hero: Bruiser 1,31 u, Tinkerer 1,4 u, Sneak 1,46 u, Digger 1,27 u. Chân giữ ở 0,6 u dưới tâm goblin như capsule 1,2 u chung trước đây |
 | Trúng đất không thể phá | Không xóa đất; đào hoàn toàn không hợp lệ không trừ Energy |
-| Chỉnh hướng trên không | Gia tốc ngang tối đa 12 u/s², giới hạn theo Movement Speed; không xóa vận tốc do lực ngoài |
-| Thả phím | Giảm phần vận tốc điều khiển về 0 trong 0,15 giây, giữ trọng lực và lực ngoài |
+| Chỉnh hướng trên không | Gia tốc ngang tối đa 18 u/s², giới hạn theo Movement Speed; không xóa vận tốc do lực ngoài |
+| Thả phím | Giảm phần vận tốc điều khiển về 0 trong 0,1 giây, giữ trọng lực và lực ngoài |
 | Đẩy goblin khác | Giữ va chạm vật lý hiện có, không thêm động tác đẩy riêng |
 | Va chạm Sneak | Tàng hình không đổi collider, layer hoặc bộ lọc Player–Player; server giữ va chạm với mọi đội theo 4.5.4 |
 | Chạm đất để nhảy | Theo 4.2.4: bề mặt rắn đỡ phía dưới, gồm Terrain/Player/Shield Wall/turret; bỏ qua trigger và tiếp xúc bên hông |
