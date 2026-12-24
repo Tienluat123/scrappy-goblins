@@ -1,3 +1,4 @@
+#if UNITY_EDITOR && !UNITY_SERVER
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -235,3 +236,4 @@ namespace ScrappyGoblins.Tests.EditMode.UI004
         }
     }
 }
+#endif

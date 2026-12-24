@@ -64,6 +64,27 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreNotEqual(sling.ProjectileDefinitionId, bomb.ProjectileDefinitionId);
         }
 
+        /// <summary>The shipped numbers of game-data-balance 4.6.3, 4.6.5, 4.6.6.2 and 4.6.8; a balance change edits both.</summary>
+        [Test]
+        public void EveryActionCostsTheEnergyOfTheBalanceTables()
+        {
+            var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
+            Assert.AreEqual((9.0, 8.0), (data.Energy.MovementCostPerSecond.Value, data.Energy.JumpCost.Value));
+            CollectionAssert.AreEquivalent(new[]
+            {
+                ("slingshot", 15.0), ("scrap-bomb", 30), ("shovel", 10), ("bouncy-grenade", 35), ("scrap-shotgun", 35),
+                ("saw-disc", 30), ("scrap-mine", 35), ("air-blaster", 25), ("glue-bomb", 25), ("rusty-rocket", 50),
+                ("cluster-bomb", 50), ("drill-rocket", 45), ("magnet-bomb", 45)
+            }, data.Weapons.Select(w => (w.WeaponId, w.EnergyCost.Value)));
+            Assert.AreEqual(10, data.Recipes.Count);
+            Assert.IsTrue(data.Recipes.All(r => r.EnergyCost.Value == 10), "10 Energy per craft");
+            CollectionAssert.AreEquivalent(new[]
+            {
+                (AbilityIds.ShieldWall, 25.0), (AbilityIds.ScrapTurret, 40), (AbilityIds.Vanish, 30), (AbilityIds.DrillRush, 25)
+            }, data.Abilities.Actives.Select(a => (a.AbilityId, a.EnergyCost.Value)));
+            Assert.AreEqual(20, GoblinTossConfig.Prototype.EnergyCost.Value);
+        }
+
         [Test]
         public void EditingAnAssetCloneCannotChangeAnAlreadyCreatedMatchSnapshot()
         {

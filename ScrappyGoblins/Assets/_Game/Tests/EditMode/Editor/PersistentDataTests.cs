@@ -224,6 +224,10 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.IsTrue(rig.Characters.ApplyDamage(new AuthorityContext("offline-cp-1", "dmg"), new DamageRequest(otherActor, 35, activeActor)).IsSuccess);
                 Assert.IsTrue(rig.Weapons.Select(new AuthorityContext("offline-cp-1", "sel", caller),
                     new SelectWeaponCommand("offline-cp-1", activeActor, rig.Turn.TurnId, 1, FirstPlayableIds.ScrapBomb)).IsSuccess);
+                Assert.IsTrue(rig.Energy.Apply(new AuthorityContext("offline-cp-1", "spend"),
+                    EnergyChange.Spend(activeActor, new EnergyAmount(12.5))).IsSuccess);
+                Assert.IsTrue(rig.Inventory.Apply(new AuthorityContext("offline-cp-1", "loot"), new InventoryChange(activeActor,
+                    new[] { new MaterialDelta(MaterialIds.MetalScrap, 3), new MaterialDelta(MaterialIds.Rubber, 1) })).IsSuccess);
                 rig.Context.Events.Commit();
 
                 rig.Movement.Restore(activeActor, new Vector2Data(-2.5f, 3.0f), Facing.Left, simulated: true);
@@ -238,7 +242,7 @@ namespace ScrappyGoblins.Tests.EditMode
                     goblins.Add(new GoblinCheckpointData(
                         p.PlayerId, p.TeamId, p.ActorId, ch.CharacterId, ch.CurrentHealth, ch.InitialMaxHealth, ch.Status,
                         mv.Position, mv.Facing, true, en.CurrentEnergy.Value, en.LastResetTurnId,
-                        rig.Inventory.ReadWeapons(p.ActorId), sel.SelectedWeaponId, Array.Empty<MaterialStack>()));
+                        rig.Inventory.ReadWeapons(p.ActorId), sel.SelectedWeaponId, rig.Inventory.Read(p.ActorId).Materials));
                 }
 
                 saved = new MatchCheckpointData(
@@ -301,6 +305,15 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(g.Position.Y, mv.Position.Y, 0.001f);
                 Assert.AreEqual(g.Facing, mv.Facing);
                 Assert.AreEqual(g.SelectedWeaponId, restored.Weapons.ReadSelection(g.ActorId).SelectedWeaponId);
+                EnergyState energy = restored.Energy.Read(g.ActorId);
+                Assert.AreEqual(g.ActorId == saved.Goblins.Single(s => s.TeamId == saved.ActiveTeam).ActorId ? 87.5 : 100,
+                    energy.CurrentEnergy.Value, 1e-9, "spent Energy, fraction included, is not refilled by resuming");
+                Assert.AreEqual(saved.Goblins.Single(s => s.ActorId == g.ActorId).LastResetTurnId, energy.LastResetTurnId);
+                CollectionAssert.AreEquivalent(
+                    saved.Goblins.Single(s => s.ActorId == g.ActorId).Materials.Where(m => m.Quantity > 0).Select(m => (m.MaterialId, m.Quantity)),
+                    restored.Inventory.Read(g.ActorId).Materials.Where(m => m.Quantity > 0).Select(m => (m.MaterialId, m.Quantity)));
+                CollectionAssert.AreEqual(saved.Goblins.Single(s => s.ActorId == g.ActorId).OwnedWeapons,
+                    restored.Inventory.ReadWeapons(g.ActorId));
             }
         }
 

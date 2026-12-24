@@ -36,7 +36,7 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 new LoadSceneParameters(LoadSceneMode.Single));
             yield return null;
             MenuSteps.StartOffline("TwoVsTwoButton");
-            for (int i = 0; i < 180 && SceneManager.GetActiveScene().name != "Arena_Desert"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("Arena_Desert");
             yield return null;
             var installer = Object.FindFirstObjectByType<OfflineArenaInstaller>();
             Assert.IsNotNull(installer?.Match, "Offline 2v2 must build the local match.");
