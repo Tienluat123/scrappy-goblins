@@ -66,7 +66,7 @@ sequenceDiagram
     S->>S: MatchAdmissionService verifies ticket & MatchRoster assigns seat + actorCosmetics
     S->>S: DedicatedServerMatchAuthority.Start()
     S-->>C: SG.TerrainBaseline (chunked, FNV-1a checksum)
-    S-->>C: SG.StateBaseline (WireVersion 14, includes ActorCosmetics)
+    S-->>C: SG.StateBaseline (WireVersion 15, includes ActorCosmetics)
     C->>C: OnlineClientViewSync calls ShowGoblins(views, cosmetics)
 
     loop Act / Resolve Turns
@@ -79,7 +79,7 @@ sequenceDiagram
     S->>N: ServerMatchResultSubmitter posts match result (economy.lua)
 ```
 
-`ActorCosmetics` chỉ được gửi một lần trong `StateBaselineMessage` (layout `StateSyncCodec.WireVersion = 14`) để tránh lặp dữ liệu trong từng `StateDeltaMessage`. Phía Client, `OnlineClientViewSync` dựng bản đồ `GoblinCosmetics` theo `ActorId` và chuyển vào `ClientPresentationRoot.ShowGoblins(views, cosmetics)`. Các ID không hợp lệ hoặc không sở hữu sẽ được vẽ trống thay vì chặn vào trận.
+`ActorCosmetics` chỉ được gửi một lần trong `StateBaselineMessage` (layout `StateSyncCodec.WireVersion = 15`) để tránh lặp dữ liệu trong từng `StateDeltaMessage`. Phía Client, `OnlineClientViewSync` dựng bản đồ `GoblinCosmetics` theo `ActorId` và chuyển vào `ClientPresentationRoot.ShowGoblins(views, cosmetics)`. Các ID không hợp lệ hoặc không sở hữu sẽ được vẽ trống thay vì chặn vào trận.
 
 ## Ngắt kết nối, Bot tiếp quản và Kết nối lại
 

@@ -42,7 +42,6 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [TestCase("SmallBoss", 128, 0f, 6, 10)]
-        [TestCase("Tentacle", 128, 0f, 6, 10)]
         [TestCase("LargeBoss", 256, 0.5f, 48, 20, Description = "flies, so it is placed by its centre")]
         public void BossClipsHaveEveryFrame(string boss, int size, float pivotY, int idleFrames, int idleFps)
         {
@@ -64,6 +63,22 @@ namespace ScrappyGoblins.Tests.EditMode
                     Assert.AreEqual(new Vector2(48, 27), (Vector2)frame.bounds.size, frame.name);
                     Assert.AreEqual(17.5f, frame.pivot.y / frame.pixelsPerUnit, 0.01f, frame.name);
                 }
+            }
+        }
+
+        /// <summary>A tentacle is as tall as the Sea's arena nearly is, and rooted at the bottom of its picture.</summary>
+        [TestCase("Rise", 6, 10)]
+        [TestCase("Idle", 12, 8)]
+        [TestCase("Attack", 6, 10)]
+        [TestCase("Death", 4, 10)]
+        public void TheTentacleIsAGiantInEveryFrame(string name, int frames, int fps)
+        {
+            AnimationClip clip = Load($"Environment/Boss/Tentacle_{name}", fps);
+            Assert.AreEqual(name == "Idle", clip.isLooping);
+            foreach (Sprite frame in Frames(clip, "", $"Tentacle_{name}", frames))
+            {
+                Assert.AreEqual(new Vector2(16, 26), (Vector2)frame.bounds.size, frame.name);
+                Assert.AreEqual(new Vector2(256, 0), frame.pivot, frame.name);
             }
         }
 

@@ -168,8 +168,7 @@ namespace ScrappyGoblins.Gameplay.Effects
                 if (state.Kind == EffectKind.Tentacle)
                 {
                     if (_environment != null)
-                        Add(state.Kind, state.DefinitionId, null, 0, position, uint.MaxValue, true,
-                            Math.Min(state.Health, _environment.Tentacle.Health), state.EffectId);
+                        Add(state.Kind, state.DefinitionId, null, 0, position, uint.MaxValue, true, 0, state.EffectId);
                     continue;
                 }
                 if (EffectState.IsBoss(state.Kind))
@@ -353,37 +352,40 @@ namespace ScrappyGoblins.Gameplay.Effects
         }
 
         /// <summary>
-        /// Trusted, by the Environment: the octopus's tentacle comes up beside a goblin with its feet at
-        /// <paramref name="feet"/>, towards <paramref name="towardsX"/> if there is ground, else behind it, else at its spot.
+        /// Trusted, by the Environment: one of the octopus's tentacles rises from <paramref name="root"/>. It has no body, so
+        /// shots and goblins pass through it.
         /// </summary>
-        internal EffectState RaiseTentacle(Vector2 feet, float towardsX)
+        internal void RaiseTentacle(Vector2 root, bool bendsLeft) =>
+            Add(EffectKind.Tentacle, bendsLeft ? TentacleProfile.BendsLeft : TentacleProfile.BendsRight, null, 0, root, uint.MaxValue, true, 0);
+
+        /// <summary>Trusted, by the Environment: every tentacle goes back under water.</summary>
+        internal void DismissTentacles()
         {
-            TentacleProfile tentacle = _environment.Tentacle;
-            var size = new Vector2(tentacle.Width, tentacle.Height);
-            var center = new Vector2(feet.x, feet.y + size.y / 2);
-            float side = towardsX < feet.x ? -tentacle.Offset : tentacle.Offset;
-            foreach (float offset in new[] { side, -side })
-                if (TryStep(feet.x + offset, feet.y, WalkClimb, size, out Vector2 beside) && Math.Abs(beside.y - center.y) <= WalkClimb)
-                {
-                    center = beside;
-                    break;
-                }
-            return Add(EffectKind.Tentacle, "tentacle", null, 0, center, uint.MaxValue, true, tentacle.Health).State();
+            foreach (EffectState tentacle in Tentacles()) Remove(tentacle.EffectId);
+        }
+
+        /// <summary>The tentacles that are out of the water now.</summary>
+        internal List<EffectState> Tentacles()
+        {
+            var tentacles = new List<EffectState>();
+            foreach (Effect effect in _effects.Values)
+                if (effect.Kind == EffectKind.Tentacle) tentacles.Add(effect.State());
+            return tentacles;
         }
 
         /// <summary>Trusted, by the Environment: the boss goes without a reward (it blew itself up). False if it is gone.</summary>
         public bool Dismiss(ulong effectId)
         {
-            if (!_effects.TryGetValue(effectId, out Effect effect) || !EffectState.IsLevels(effect.Kind)) return false;
+            if (!_effects.TryGetValue(effectId, out Effect effect) || !EffectState.IsBoss(effect.Kind)) return false;
             Remove(effectId);
             return true;
         }
 
-        /// <summary>The boss, or the tentacle, of this kind on the map, if any.</summary>
+        /// <summary>The boss of this kind on the map, if any.</summary>
         public bool TryFindBoss(EffectKind kind, out EffectState boss)
         {
             foreach (Effect effect in _effects.Values)
-                if (effect.Kind == kind && EffectState.IsLevels(kind))
+                if (effect.Kind == kind && EffectState.IsBoss(kind))
                 {
                     boss = effect.State();
                     return true;
@@ -532,7 +534,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             {
                 if (!EffectState.HasHealth(effect.Kind)) continue;
                 // The level's own strikes (rocks, a boss's attack) never hurt a boss.
-                if (EffectState.IsLevels(effect.Kind) && !impact.SourceActorId.HasValue) continue;
+                if (EffectState.IsBoss(effect.Kind) && !impact.SourceActorId.HasValue) continue;
                 int damage = DamageTo(effect, impact, center, reach);
                 if (damage <= 0) continue;
                 effect.Health -= damage;
@@ -740,18 +742,16 @@ namespace ScrappyGoblins.Gameplay.Effects
             _slowing.Clear();
             foreach (Effect effect in _effects.Values)
             {
-                if (effect.Kind != EffectKind.Glue && effect.Kind != EffectKind.Tentacle) continue;
-                bool glue = effect.Kind == EffectKind.Glue;
-                float radius = glue ? effect.Definition.Zone.Radius : _environment.Tentacle.Throw.DamageRadius;
-                float hold = glue ? effect.Definition.Zone.ControlScale : _environment.Tentacle.HoldScale;
+                if (effect.Kind != EffectKind.Glue) continue;
+                ZoneProfile zone = effect.Definition.Zone;
                 _overlaps.Clear();
-                Physics2D.OverlapCircle(effect.Position, radius, _goblinFilter, _overlaps);
+                Physics2D.OverlapCircle(effect.Position, zone.Radius, _goblinFilter, _overlaps);
                 foreach (Collider2D collider in _overlaps)
                 {
                     GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
                     if (motor == null) continue;
                     _slowing[motor.ActorId] = _slowing.TryGetValue(motor.ActorId, out float scale)
-                        ? Math.Min(scale, hold) : hold;
+                        ? Math.Min(scale, zone.ControlScale) : zone.ControlScale;
                 }
             }
             foreach (KeyValuePair<ulong, float> left in _slowed)
@@ -785,7 +785,6 @@ namespace ScrappyGoblins.Gameplay.Effects
                 EffectKind.Turret => CreateStructureBody(id, kind, position, Vector2.one * _abilities.ScrapTurret.Size),
                 EffectKind.SmallBoss or EffectKind.LargeBoss => CreateStructureBody(id, kind, position, BossSize(kind)),
                 EffectKind.Octopus => CreateDecoyBody(id, position, BossSize(kind)),
-                EffectKind.Tentacle => CreateDecoyBody(id, position, new Vector2(_environment.Tentacle.Width, _environment.Tentacle.Height)),
                 EffectKind.Decoy => CreateDecoyBody(id, position, new Vector2(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight)),
                 _ => null
             };
@@ -810,7 +809,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             return box;
         }
 
-        /// <summary>A Decoy's, tentacle's or the octopus's box: projectiles strike it like a mine's, goblins pass through it.</summary>
+        /// <summary>A Decoy's or the octopus's box: projectiles strike it like a mine's, goblins pass through it.</summary>
         private Collider2D CreateDecoyBody(ulong effectId, Vector2 center, Vector2 size)
         {
             var go = new GameObject($"Decoy {effectId}") { layer = _hazardLayer };

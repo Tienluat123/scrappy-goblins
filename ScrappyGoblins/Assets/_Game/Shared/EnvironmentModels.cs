@@ -46,7 +46,7 @@ namespace ScrappyGoblins.Shared
         public float Height { get; }
         public int Health1v1 { get; }
         public int Health2v2 { get; }
-        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited. Null for one that only blows itself up.</summary>
+        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited. Null for one that blows itself up, or hurts through its tentacles.</summary>
         public ProjectileDefinition Attack { get; }
         /// <summary>The explosion when its time runs out; null for a boss that never self-destructs.</summary>
         public ProjectileDefinition SelfDestruct { get; }
@@ -68,7 +68,6 @@ namespace ScrappyGoblins.Shared
             if (health2v2 <= 0) throw new ArgumentOutOfRangeException(nameof(health2v2));
             Health1v1 = health1v1;
             Health2v2 = health2v2;
-            if (attack == null && selfDestruct == null) throw new ArgumentException("A boss needs a way to hurt.", nameof(attack));
             WalkPerTurn = DataGuard.NonNegative(walkPerTurn, nameof(walkPerTurn));
             FuseRange = DataGuard.NonNegative(fuseRange, nameof(fuseRange));
             Attack = attack;
@@ -95,36 +94,55 @@ namespace ScrappyGoblins.Shared
             new ProjectileDefinition("large-boss-strike", new FloatRange(0, 0), 0, false, 1, 30, DamageApplication.Explosion, 2.2f, 0.8f, 4, 0.3f),
             null, 6, 6, 4);
 
-        /// <summary>The sea's octopus (4.6.10.3): its box is the face shots hit; 120/180 HP; it hurts through its tentacle; 5 scrap and 3 draws.</summary>
-        public static BossProfile OctopusPrototype { get; } = new BossProfile(8f, 3.8f, 120, 180, TentacleProfile.Prototype.Throw,
-            null, 5, 5, 3);
+        /// <summary>The sea's octopus (4.6.10.3): its box is the face shots hit; 120/180 HP; it hurts through its tentacles; 5 scrap and 3 draws.</summary>
+        public static BossProfile OctopusPrototype { get; } = new BossProfile(8f, 3.8f, 120, 180, null, null, 5, 5, 3);
     }
 
-    /// <summary>The arm the octopus sends after one acting goblin each turn (4.6.10.3, all Provisional).</summary>
+    /// <summary>
+    /// The giant arms the octopus raises from the sea every turn (4.6.10.3, all Provisional). They stand side by side from
+    /// both edges of the arena inwards; each hits a column as wide as itself.
+    /// </summary>
     public sealed class TentacleProfile
     {
-        public float Width { get; }
-        public float Height { get; }
-        public int Health { get; }
-        /// <summary>How far beside its goblin it comes up, on the octopus's side.</summary>
-        public float Offset { get; }
-        /// <summary>Goblins within its Throw's damage radius walk at this part of their speed.</summary>
-        public float HoldScale { get; }
-        /// <summary>What a goblin it still holds at the end of the Act gets: damage, and a push towards the octopus.</summary>
-        public ProjectileDefinition Throw { get; }
+        /// <summary>The definition a tentacle names tells which way it bends.</summary>
+        public const string BendsLeft = "tentacle-left";
+        public const string BendsRight = "tentacle-right";
 
-        public TentacleProfile(float width, float height, int health, float offset, float holdScale, ProjectileDefinition thrown)
+        // How far one slamming down reaches from its root, against and along its bend: the width of its picture then
+        // (Tentacle_Attack_04, scripts/art/bosses.mjs), with which they must change.
+        private const float Behind = 2.8f;
+        private const float Ahead = 7.4f;
+
+        /// <summary>Distance between two neighbours, the outermost being half of it from the arena's edge.</summary>
+        public float Spacing { get; }
+        /// <summary>Health a goblin loses when its own team's Act closes with it in a tentacle's column.</summary>
+        public int Damage { get; }
+        /// <summary>The throw a goblin it hits gets, in N·s: X towards the centre of the arena, Y up.</summary>
+        public Vector2Data Throw { get; }
+        /// <summary>Tentacles on each side by round.</summary>
+        public IReadOnlyList<RoundStep> PerSide { get; }
+
+        public TentacleProfile(float spacing, int damage, Vector2Data thrown, IEnumerable<RoundStep> perSide)
         {
-            Width = DataGuard.Positive(width, nameof(width));
-            Height = DataGuard.Positive(height, nameof(height));
-            Health = health > 0 ? health : throw new ArgumentOutOfRangeException(nameof(health));
-            Offset = DataGuard.NonNegative(offset, nameof(offset));
-            HoldScale = holdScale > 0 && holdScale <= 1 ? holdScale : throw new ArgumentOutOfRangeException(nameof(holdScale));
-            Throw = thrown ?? throw new ArgumentNullException(nameof(thrown));
+            Spacing = DataGuard.Positive(spacing, nameof(spacing));
+            Damage = damage > 0 ? damage : throw new ArgumentOutOfRangeException(nameof(damage));
+            Throw = thrown;
+            PerSide = ContractGuard.Copy(perSide);
         }
 
-        public static TentacleProfile Prototype { get; } = new TentacleProfile(0.8f, 1.7f, 10, 1.3f, 0.12f,
-            new ProjectileDefinition("tentacle-throw", new FloatRange(0, 0), 0, false, 1, 15, DamageApplication.Explosion, 1.9f, 0, 9, 0.3f));
+        /// <summary>
+        /// Whether the slam of <paramref name="tentacle"/> hits something between <paramref name="left"/> and
+        /// <paramref name="right"/>: it hits its whole width, from the bottom of the arena to its top.
+        /// </summary>
+        public static bool Hits(EffectState tentacle, float left, float right)
+        {
+            bool bendsLeft = tentacle.DefinitionId == BendsLeft;
+            float x = tentacle.Position.X;
+            return left < x + (bendsLeft ? Behind : Ahead) && right > x - (bendsLeft ? Ahead : Behind);
+        }
+
+        public static TentacleProfile Prototype { get; } = new TentacleProfile(12, 10, new Vector2Data(11, 7),
+            new[] { new RoundStep(6, 1), new RoundStep(7, 2), new RoundStep(9, 3) });
     }
 
     /// <summary>Numbers of the level weather and events (4.6.10, all Provisional), kept as data so playtests can tune them.</summary>
@@ -290,7 +308,7 @@ namespace ScrappyGoblins.Shared
         public IReadOnlyList<ulong> WindExposed { get; }
         /// <summary>
         /// What a boss hits when this Act closes: the dragon's strikes, fixed when marked (4.6.10.3), or the blast of a
-        /// walking bomb whose fuse is lit (4.6.10.2), or the reach of the octopus's tentacle.
+        /// walking bomb whose fuse is lit (4.6.10.2).
         /// </summary>
         public IReadOnlyList<HazardMark> BossMarks { get; }
 
@@ -322,8 +340,8 @@ namespace ScrappyGoblins.Shared
         BossSelfDestruct = 6,
         /// <summary>A boss was defeated; its reward lies where it fell.</summary>
         BossDefeated = 7,
-        /// <summary>The octopus's tentacle hurt and threw a goblin it still held.</summary>
-        TentacleThrow = 8
+        /// <summary>One of the octopus's tentacles slammed down as the Act closed.</summary>
+        TentacleSweep = 8
     }
 
     /// <summary>
@@ -336,7 +354,7 @@ namespace ScrappyGoblins.Shared
         public EnvironmentStrikeKind Kind { get; }
         /// <summary>
         /// Where a rock landed, the centre of a collapse, (0, water height) for a rise, the centre of the goblin that
-        /// the wind or the water hurt, where a boss's attack exploded, or the centre of a boss that blew up or fell.
+        /// the wind or the water hurt, where a boss's attack exploded, the root of a tentacle that struck, or the centre of a boss that blew up or fell.
         /// </summary>
         public Vector2Data Position { get; }
         public EnvironmentStrikeEvent(string matchId, ulong eventId, ulong matchRevision, EnvironmentStrikeKind kind,

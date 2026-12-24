@@ -25,6 +25,9 @@ namespace ScrappyGoblins.Presentation.Effects
         // The octopus is part of the view behind the level: in front of the Sea's waves (4), behind its scenery (10).
         private const string BackgroundLayer = "Background";
         private const int BackgroundOrder = 8;
+        // A tentacle rises in front of the reefs, but behind everything a player needs to see; the sea in the foreground covers its root.
+        private const int TentacleOrder = -1;
+        private static readonly Vector2 TentacleBox = new Vector2(3, 20);
         private const float MineSize = 0.45f;
         private const float TurretGunHeight = 0.7f; // Of the turret's height, from its bottom.
         private const int DiscPixels = 64;
@@ -98,8 +101,11 @@ namespace ScrappyGoblins.Presentation.Effects
                     if (!_views.TryGetValue(effect.EffectId, out View boss))
                     {
                         boss = CreateBoss(effect);
+                        if (effect.Kind == EffectKind.Tentacle && boss.Boss != null)
+                            boss.Boss.Face(effect.DefinitionId == TentacleProfile.BendsLeft);
                         _views.Add(effect.EffectId, boss);
                     }
+                    if (effect.Kind == EffectKind.Tentacle) continue; // Rooted, and it keeps bending the way it rose.
                     if (_bossHealth.TryGetValue(effect.EffectId, out int before) && effect.Health < before && boss.Boss != null)
                         boss.Boss.Hit();
                     _bossHealth[effect.EffectId] = effect.Health;
@@ -172,7 +178,7 @@ namespace ScrappyGoblins.Presentation.Effects
                 from = view.Root.transform.position;
             }
             if (nearest == null) return false;
-            nearest.Face(at.X < from.x);
+            if (at.X != from.x) nearest.Face(at.X < from.x); // A tentacle strikes from its own root and keeps its side.
             nearest.Attack();
             return true;
         }
@@ -233,8 +239,8 @@ namespace ScrappyGoblins.Presentation.Effects
         }
 
         /// <summary>
-        /// A boss's picture at its native size, standing at the bottom of its box, or centred on it
-        /// (dragon; the octopus's face, behind the level), playing its clips; a tinted box of its size when its clips are missing.
+        /// A boss's picture at its native size, standing at the bottom of its box, or placed by its pivot
+        /// (dragon; the octopus's face, behind the level; a tentacle's root under the sea), playing its clips; a tinted box of its size when its clips are missing.
         /// </summary>
         private View CreateBoss(EffectState effect)
         {
@@ -243,7 +249,7 @@ namespace ScrappyGoblins.Presentation.Effects
             root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
             BossProfile profile = _environment.BossOf(effect.Kind);
             Vector2 size = profile != null ? new Vector2(profile.Width, profile.Height)
-                : new Vector2(_environment.Tentacle.Width, _environment.Tentacle.Height);
+                : TentacleBox;
             BossClips clips = effect.Kind switch
             {
                 EffectKind.SmallBoss => _looks.SmallBoss,
@@ -267,11 +273,17 @@ namespace ScrappyGoblins.Presentation.Effects
                 picture.sortingLayerName = BackgroundLayer;
                 picture.sortingOrder = BackgroundOrder;
             }
-            boss.Begin(clips, picture, turns: effect.Kind != EffectKind.Octopus);
+            float pace = 1;
+            if (effect.Kind == EffectKind.Tentacle)
+            {
+                picture.sortingOrder = TentacleOrder;
+                pace = UnityEngine.Random.Range(0.8f, 1.1f);
+            }
+            boss.Begin(clips, picture, turns: effect.Kind != EffectKind.Octopus, pace);
             return new View(root, null, picture, null, true, boss);
         }
 
-        private static bool Stands(EffectKind kind) => kind == EffectKind.SmallBoss || kind == EffectKind.Tentacle;
+        private static bool Stands(EffectKind kind) => kind == EffectKind.SmallBoss;
 
         /// <summary>The art faces right; it turns to the goblin nearest to it.</summary>
         private static void FaceNearestGoblin(View view, EffectState effect, GameStateSnapshot snapshot)

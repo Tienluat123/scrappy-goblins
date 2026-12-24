@@ -30,7 +30,8 @@ namespace ScrappyGoblins.Online.Networking
         // 12: small and large bosses among the effects, and boss strikes among EnvironmentStrike events (GP-010).
         // 13: equipped cosmetics per actor in StateBaselineMessage (NET-009).
         // 14: the octopus and its tentacle among the effects, and tentacle throws among EnvironmentStrike events (GP-016).
-        public const byte WireVersion = 14;
+        // 15: giant tentacles without Health, and tentacle sweeps in place of throws (GP-016).
+        public const byte WireVersion = 15;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -1003,7 +1004,7 @@ namespace ScrappyGoblins.Online.Networking
                 }
                 case EventKind.EnvironmentStrike:
                     return new EnvironmentStrikeEvent(matchId, eventId, matchRevision,
-                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.TentacleThrow),
+                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.TentacleSweep),
                         ReadVector2(reader));
                 case EventKind.WaterLevelChanged:
                     return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));

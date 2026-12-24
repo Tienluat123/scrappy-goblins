@@ -17,22 +17,26 @@ MonoBehaviour:
   _scrapTurret: {fileID: 21300000, guid: 067152f85cd61423d97876445e0e6056, type: 3}
   _scrapTurretGun: {fileID: 21300000, guid: 7f98b5cdb37124457ab57935d827b51e, type: 3}
   _smallBoss:
+    _rise: {fileID: 0}
     _idle: {fileID: 7400000, guid: 1f2110b651ccb4a788b24b0084660891, type: 2}
     _attack: {fileID: 7400000, guid: a87dedd2fb84142beb0188362c21d8eb, type: 2}
     _hit: {fileID: 7400000, guid: a1bb45db4188e4c04b4a1213fee4a5fe, type: 2}
     _death: {fileID: 7400000, guid: 51031a41ef02749c3b49f208752d211d, type: 2}
   _largeBoss:
+    _rise: {fileID: 0}
     _idle: {fileID: 7400000, guid: 521478425642c43108918efe2f0d11fd, type: 2}
     _attack: {fileID: 7400000, guid: 8015d485c7d5b45c19d7223a98f42b3c, type: 2}
     _hit: {fileID: 7400000, guid: 06058480e2d3f422d84b2bd93d09cebf, type: 2}
     _death: {fileID: 7400000, guid: 9bce0f6dd5abf4f2e8010717e1d587f3, type: 2}
   _octopus:
+    _rise: {fileID: 0}
     _idle: {fileID: 7400000, guid: 49734bb1287c040e3b281188a576dc9a, type: 2}
     _attack: {fileID: 7400000, guid: 8f5df17c650924749b838e9e8e30e6a6, type: 2}
     _hit: {fileID: 7400000, guid: 087b4a9ba71fd49ff8746199dfcd1890, type: 2}
     _death: {fileID: 7400000, guid: c6d4dc8d7df7e4b61a6349095c6410b1, type: 2}
   _tentacle:
+    _rise: {fileID: 7400000, guid: 83ef8a10ae67408b598c51ca347defd1, type: 2}
     _idle: {fileID: 7400000, guid: 71f212d01d320463d959b34d1610bef7, type: 2}
     _attack: {fileID: 7400000, guid: aa04b6e7b32994a1aa8fbee5ea95df5b, type: 2}
-    _hit: {fileID: 7400000, guid: e4a73ef437c7545ed9c545532b9609da, type: 2}
+    _hit: {fileID: 0}
     _death: {fileID: 7400000, guid: 2738a67ed723748759858b2b05ba00fd, type: 2}

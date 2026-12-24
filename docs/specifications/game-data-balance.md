@@ -485,10 +485,11 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 | --- | --- |
 | Số lượng / Health | 1 boss, 120 HP trong 1v1; 180 HP trong 2v2; khổng lồ, ở nền phía sau rạn giữa, rộng 48 u (nửa màn); không cản goblin và không chặn rương vàng |
 | Chỗ trúng đòn | Khuôn mặt, 8 × 3,8 u, phía trên rạn giữa; đạn bay qua phần còn lại |
-| Xúc tu | Đầu mỗi lượt trồi lên cạnh goblin đang hiện, gần boss nhất của đội tới lượt; 10 HP, đạn trúng được, goblin đi xuyên qua |
-| Giữ chân | Goblin cách xúc tu dưới 1,9 u chỉ còn 12% tốc độ đi |
-| Hết lượt chưa cắt | Goblin của đội đó còn bị giữ mất 15 HP và bị ném về phía boss, xung lực 9 N·s |
-| Bị tiêu diệt | Xúc tu buông ngay; thưởng 5 Metal Scrap và 3 lần bốc |
+| Xúc tu | Đầu mỗi lượt trồi lên từ biển, cao khoảng 22 u, cách nhau 12 u tính từ hai mép màn vào giữa, uốn về phía goblin đang hiện gần nó nhất. Đạn và goblin đi xuyên qua, không bắn rụng được |
+| Số xúc tu mỗi bên | Round 6: 1; round 7–8: 2; round 9–10: 3; gốc cách tâm màn 42 u, 30 u và 18 u |
+| Vùng trúng | Mỗi xúc tu một hình chữ nhật cao suốt màn, rộng 10,2 u bằng bề ngang xúc tu lúc quật xuống: từ gốc 7,4 u về phía uốn và 2,8 u về phía sau; không tô vùng cảnh báo |
+| Hết lượt còn trong vùng trúng | Goblin của đội vừa đi mất 10 HP, tối đa một lần mỗi lượt, kể cả Sneak đang Vanish, và bị ném về phía giữa màn: xung lực 11 N·s ngang, 7 N·s lên; không bị làm chậm |
+| Bị tiêu diệt | Mọi xúc tu rút xuống ngay; thưởng 5 Metal Scrap và 3 lần bốc |
 
 ### 4.6.10.4 Meteor Rain
 

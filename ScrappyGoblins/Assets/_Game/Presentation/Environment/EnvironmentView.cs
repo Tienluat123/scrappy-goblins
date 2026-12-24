@@ -77,9 +77,7 @@ namespace ScrappyGoblins.Presentation.Environment
             if (environment != null)
             {
                 foreach (HazardMark mark in environment.Meteors) Danger(mark);
-                foreach (HazardMark mark in environment.BossMarks)
-                    // A tentacle that was shot off holds nobody any more.
-                    if (!Has(snapshot, EffectKind.Octopus) || Has(snapshot, EffectKind.Tentacle)) Danger(mark);
+                foreach (HazardMark mark in environment.BossMarks) Danger(mark);
                 foreach (HazardArea zone in environment.Landslides) Collapse(zone);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
                 foreach (ulong actorId in environment.WindExposed)
@@ -90,12 +88,6 @@ namespace ScrappyGoblins.Presentation.Environment
             for (int i = _shapesUsed; i < _shapes.Count; i++) _shapes[i].enabled = false;
             for (int i = _labelsUsed; i < _labels.Count; i++) _labels[i].gameObject.SetActive(false);
             Advance(seconds);
-        }
-
-        private static bool Has(GameStateSnapshot snapshot, EffectKind kind)
-        {
-            foreach (EffectState effect in snapshot.Effects) if (effect.Kind == kind) return true;
-            return false;
         }
 
         /// <summary>A rock came down at <paramref name="at"/>: a streak from the sky that fades.</summary>

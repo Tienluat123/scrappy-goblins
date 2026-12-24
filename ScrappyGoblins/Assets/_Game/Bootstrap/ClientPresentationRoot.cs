@@ -279,8 +279,9 @@ namespace ScrappyGoblins.Bootstrap
             if (boss && cue.Strike == EnvironmentStrikeKind.BossAttack && _mapEffects != null
                 && _mapEffects.PlayBossAttack(cue.Position, out Vector3 muzzle) && _environment != null)
                 _environment.Shot(muzzle, cue.Position);
-            if (cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.TentacleThrow) _mapEffects?.PlayBossAttack(cue.Position, out _);
-            rock |= boss; // Shakes like a falling rock.
+            bool sweep = cue.Kind == FeedbackKind.Hazard && cue.Strike == EnvironmentStrikeKind.TentacleSweep;
+            if (sweep) _mapEffects?.PlayBossAttack(cue.Position, out _);
+            rock |= boss || sweep; // Shakes like a falling rock.
             if ((cue.Kind == FeedbackKind.Explosion || rock) && CameraRig != null)
                 CameraRig.Shake(_effects.Weapon(rock ? null : cue.WeaponId).Shake);
         }

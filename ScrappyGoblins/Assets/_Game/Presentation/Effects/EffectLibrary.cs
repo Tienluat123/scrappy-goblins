@@ -23,7 +23,7 @@ namespace ScrappyGoblins.Presentation.Effects
         [SerializeField] private BossClips _smallBoss = new BossClips();
         [Tooltip("The volcano's dragon; its sprites are centred on its body.")]
         [SerializeField] private BossClips _largeBoss = new BossClips();
-        [Tooltip("The sea's octopus, placed by its face, and its tentacle, which stands on the ground.")]
+        [Tooltip("The sea's octopus, placed by its face, and its tentacles, placed by their root under the sea.")]
         [SerializeField] private BossClips _octopus = new BossClips();
         [SerializeField] private BossClips _tentacle = new BossClips();
 
