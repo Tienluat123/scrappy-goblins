@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Projectile_RustyRocket
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "rusty-rocket-projectile"
-  _speedRange: {x: 6, y: 19}
-  _gravityScale: 0.4
+  _speedRange: {x: 7.5, y: 24}
+  _gravityScale: 0.625
   _affectedByWind: 1
   _lifetimeMs: 12000
-  _damagePerHit: 60
+  _damagePerHit: 70
   _damageApplication: 2
   _damageRadius: 2.2
   _terrainDestructionRadius: 1.4

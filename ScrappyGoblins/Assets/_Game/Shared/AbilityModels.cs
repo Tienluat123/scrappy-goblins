@@ -76,7 +76,7 @@ namespace ScrappyGoblins.Shared
     }
 
     /// <summary>
-    /// Scrap Turret (4.6.3.2): a square turret launched along the aim onto the ground, which shoots the nearest enemy in
+    /// Scrap Turret (4.6.3.2): a square turret thrown like a bomb, which stands where it lands and shoots the nearest enemy in
     /// range during either team's Act.
     /// </summary>
     public sealed class ScrapTurretProfile
@@ -84,8 +84,8 @@ namespace ScrappyGoblins.Shared
         public int Health { get; }
         /// <summary>Side of its square body.</summary>
         public float Size { get; }
-        /// <summary>Furthest from the goblin's centre that it can land.</summary>
-        public float DeployRange { get; }
+        /// <summary>The turret in flight: its speed, bounce and how long it may look for ground to stand on.</summary>
+        public ProjectileDefinition Throw { get; }
         /// <summary>Reach of its shots, from its centre to the nearest point of a target's collider.</summary>
         public float Range { get; }
         public int ShotIntervalMs { get; }
@@ -95,12 +95,12 @@ namespace ScrappyGoblins.Shared
         /// <summary>What it shoots: its damage is the damage of one shot.</summary>
         public ProjectileDefinition Shot { get; }
 
-        public ScrapTurretProfile(int health, float size, float deployRange, float range, int shotIntervalMs,
+        public ScrapTurretProfile(int health, float size, ProjectileDefinition thrown, float range, int shotIntervalMs,
             int shotsPerTurn, int teamTurns, ProjectileDefinition shot)
         {
             Health = health > 0 ? health : throw new ArgumentOutOfRangeException(nameof(health));
             Size = DataGuard.Positive(size, nameof(size));
-            DeployRange = DataGuard.Positive(deployRange, nameof(deployRange));
+            Throw = thrown != null && thrown.Deploys ? thrown : throw new ArgumentException("A thrown turret deploys.", nameof(thrown));
             Range = DataGuard.Positive(range, nameof(range));
             ShotIntervalMs = shotIntervalMs >= 0 ? shotIntervalMs : throw new ArgumentOutOfRangeException(nameof(shotIntervalMs));
             ShotsPerTurn = shotsPerTurn > 0 ? shotsPerTurn : throw new ArgumentOutOfRangeException(nameof(shotsPerTurn));
@@ -164,7 +164,10 @@ namespace ScrappyGoblins.Shared
             },
             new DrillRushProfile(5f, 8f, 0.65f), 0.75f, 1.5f, 0.2f, 1,
             new ShieldWallProfile(60, 0.4f, 2.5f, 1.2f, 4),
-            new ScrapTurretProfile(30, 0.6f, 6f, 8f, 2000, 3, 4,
+            new ScrapTurretProfile(30, 0.6f,
+                new ProjectileDefinition("scrap-turret-throw", new FloatRange(13, 13), 1.5625f, false, 4000, 0,
+                    DamageApplication.None, 0, 0, 0, 0.3f, restitution: 0.35f, deploys: true),
+                8f, 1300, 3, 4,
                 // Straight and quick, so the line of sight it was aimed along is the path it takes.
                 new ProjectileDefinition("scrap-turret-shot", new FloatRange(18, 18), 0, false, 700, 6,
                     DamageApplication.Direct, 0, 0, 1, 0.08f)),

@@ -17,7 +17,7 @@ MonoBehaviour:
   _gravityScale: 0
   _affectedByWind: 0
   _lifetimeMs: 1000
-  _damagePerHit: 40
+  _damagePerHit: 45
   _damageApplication: 2
   _damageRadius: 1.5
   _terrainDestructionRadius: 0.6

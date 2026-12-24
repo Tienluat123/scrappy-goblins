@@ -17,6 +17,14 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Text _health;
         [SerializeField] private Text _energy;
         [SerializeField] private Text _aim;
+        [Tooltip("Shown over the slot under the pointer.")]
+        [SerializeField] private RectTransform _itemCard;
+        [SerializeField] private Text _itemTitle;
+        [SerializeField] private Text _itemCost;
+        [SerializeField] private Text _itemText;
+        [SerializeField] private Text _itemStats;
+        [Tooltip("The part of the Energy bar the next use would take; its anchors follow the bar.")]
+        [SerializeField] private Image _energyCost;
         [SerializeField] private Text _players;
         [SerializeField] private Text _feedback;
         [SerializeField] private Slider _healthBar;
@@ -54,7 +62,10 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Text _banner;
         private MatchResultSummary _shownResult;
         private float _bannerShownAt = float.NegativeInfinity;
-        private const float BannerSeconds = 1.8f;
+        private const float BannerSeconds = 1.3f;
+        private static readonly Color CostColor = new Color(1f, 1f, 1f, 0.6f);
+        private static readonly Color TooExpensiveColor = new Color(1f, 0.2f, 0.15f, 0.6f);
+        private string _hoveredItem;
         public event Action<bool> ModalChanged;
         public event Action ExitRequested;
         public event Action OptionsRequested;
@@ -117,6 +128,7 @@ namespace ScrappyGoblins.Presentation.UI
             _overview?.onClick.AddListener(Overview);
             _follow?.onClick.AddListener(Follow);
             _slotTemplate.gameObject.SetActive(false);
+            _abilitySlot.Hovered += Hover;
             _resultReturn.onClick.AddListener(ReturnFromResult);
             _resultPanel.SetActive(false);
             _banner.gameObject.SetActive(false);
@@ -135,7 +147,7 @@ namespace ScrappyGoblins.Presentation.UI
         public void ShowWaiting()
         {
             _round.text = "WAITING"; _timer.Clear(); _wind.Show(0);
-            _health.text = ""; _energy.text = ""; _aim.text = "";
+            _health.text = ""; _energy.text = ""; _aim.text = ""; _itemCard.gameObject.SetActive(false);
             _players.text = ""; _feedback.text = "Session accepted. Waiting for match state…";
             _endTurn.interactable = false;
             RenderCameraButtons();
@@ -171,11 +183,55 @@ namespace ScrappyGoblins.Presentation.UI
             for (int i = 0; i < _weaponSlots.Count; i++)
             {
                 _weaponSlots[i].gameObject.SetActive(true);
-                _weaponSlots[i].Show(Look(ids[i]), i < _slotKeys.Length ? _slotKeys[i] : "", ids[i] == p.SelectedWeapon, p.CanRequest);
+                _weaponSlots[i].Show(Look(ids[i]), i < _slotKeys.Length ? _slotKeys[i] : "", ids[i] == p.SelectedWeapon,
+                    p.CanRequest, MatchHudPresenter.Amount(p.Weapons[i].EnergyCost.Value), p.CanPay(ids[i]));
             }
             _abilitySlot.gameObject.SetActive(p.AbilityId != null);
             if (p.AbilityId != null)
-                _abilitySlot.Show(Look(p.AbilityId), _abilityKey, false, p.CanRequest && p.AbilityUses > 0, "×" + p.AbilityUses);
+                _abilitySlot.Show(Look(p.AbilityId), _abilityKey, false, p.CanRequest && p.AbilityUses > 0, "×" + p.AbilityUses, p.CanPay(p.AbilityId));
+            ShowItemCard(p);
+            ShowEnergyCost(p);
+        }
+
+        /// <summary>A small card over the slot under the pointer: what the item costs, does and how it is used.</summary>
+        private void ShowItemCard(MatchHudPresenter p)
+        {
+            HudSlotView slot = null;
+            if (_hoveredItem != null)
+            {
+                if (_hoveredItem == p.AbilityId) slot = _abilitySlot;
+                for (int i = 0; i < _weaponSlots.Count; i++)
+                    if (p.Weapons[i].WeaponId == _hoveredItem) slot = _weaponSlots[i];
+            }
+            _itemCard.gameObject.SetActive(slot != null);
+            if (slot == null) return;
+            ItemsScreen.ItemLook look = Look(_hoveredItem);
+            _itemTitle.text = look.Title;
+            _itemCost.text = p.CostText(_hoveredItem);
+            _itemCost.color = p.CanPay(_hoveredItem) ? HudSlotView.Affordable : HudSlotView.TooExpensive;
+            _itemText.text = look.Description + "\n" + p.HowToUse(_hoveredItem, _abilityKey);
+            _itemStats.text = p.StatsOf(_hoveredItem);
+            _itemCard.position = new Vector3(slot.transform.position.x, _itemCard.position.y, _itemCard.position.z);
+        }
+
+        /// <summary>Marks on the Energy bar what the item under the pointer, or the picked weapon, would take.</summary>
+        private void ShowEnergyCost(MatchHudPresenter p)
+        {
+            string id = _hoveredItem ?? p.SelectedWeapon;
+            double cost = id == null ? 0 : p.CostOf(id);
+            bool shown = p.CanRequest && cost > 0 && p.Energy > 0 && p.MaxEnergy > 0;
+            _energyCost.gameObject.SetActive(shown);
+            if (!shown) return;
+            var bar = (RectTransform)_energyCost.transform;
+            bar.anchorMin = new Vector2((float)(Math.Max(0, p.Energy.Value - cost) / p.MaxEnergy.Value), 0);
+            bar.anchorMax = new Vector2((float)(p.Energy.Value / p.MaxEnergy.Value), 1);
+            _energyCost.color = p.CanPay(id) ? CostColor : TooExpensiveColor;
+        }
+
+        private void Hover(string itemId)
+        {
+            _hoveredItem = itemId;
+            Render();
         }
 
         private ItemsScreen.ItemLook Look(string itemId)
@@ -206,12 +262,13 @@ namespace ScrappyGoblins.Presentation.UI
                 slot.gameObject.SetActive(false);
                 DestroyOwned(slot.gameObject);
             }
-            _weaponSlots.Clear(); _weaponKey = key;
+            _weaponSlots.Clear(); _weaponKey = key; _hoveredItem = null;
             foreach (string id in ids)
             {
                 HudSlotView slot = Instantiate(_slotTemplate, _slots);
                 slot.name = "Slot_" + id;
                 slot.gameObject.SetActive(true);
+                slot.Hovered += Hover;
                 slot.Pressed += weaponId =>
                 {
                     _presenter?.SelectWeapon(weaponId);

@@ -77,6 +77,6 @@ MonoBehaviour:
   _zoomSensitivity: 0.01
   _resolvePadding: 1
   _edgeMargin: 5
-  _zoomDamping: 0.18
-  _impactHoldSeconds: 0.65
+  _zoomDamping: 0.14
+  _impactHoldSeconds: 0.4
   _shakeSeconds: 0.35

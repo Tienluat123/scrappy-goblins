@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Projectile_ClusterBomblet
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "cluster-bomblet-projectile"
-  _speedRange: {x: 5, y: 5}
-  _gravityScale: 1
+  _speedRange: {x: 6.25, y: 6.25}
+  _gravityScale: 1.5625
   _affectedByWind: 1
   _lifetimeMs: 2000
-  _damagePerHit: 20
+  _damagePerHit: 25
   _damageApplication: 2
   _damageRadius: 1.2
   _terrainDestructionRadius: 0.5

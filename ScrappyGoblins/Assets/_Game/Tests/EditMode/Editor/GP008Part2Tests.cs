@@ -252,20 +252,19 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void ScrapTurretLandsWhereTheAimMeetsTheGroundOneAtATime()
+        public void AThrownTurretStandsWhereItLandsOneAtATime()
         {
             Goblin(Tinkerer, TinkererHero, new Vector2(-4, 0.61f), TeamId.TeamA);
             Settle();
 
-            Assert.AreEqual(ActionStatus.Accepted, Use(Tinkerer, AbilityIds.ScrapTurret, -30).Status);
+            ThrowTurret(-30);
 
             Assert.AreEqual(60, EnergyOf(Tinkerer), 1e-6, "40 Energy");
             Assert.AreEqual(1, _abilities.Read(Tinkerer).RemainingUses);
             EffectState turret = _effects.Read().Single();
             Assert.AreEqual((EffectKind.Turret, Tinkerer, 30, 4u),
                 (turret.Kind, turret.OwnerActorId, turret.Health, turret.ExpiresAfterTurnId));
-            float landing = Body(Tinkerer).position.x + Body(Tinkerer).position.y / Mathf.Tan(30 * Mathf.Deg2Rad);
-            Assert.AreEqual(landing, turret.Position.X, 0.05f);
+            Assert.That(turret.Position.X, Is.InRange(-3.3f, 1f), "too close to its thrower at first, it bounces on and stands clear of them");
             Assert.AreEqual(0.3f, turret.Position.Y, 0.05f, "it rests on the ground");
 
             Assert.AreEqual(ActionError.ActionNotAllowed, Use(Tinkerer, AbilityIds.ScrapTurret, -60).Error, "one at a time");
@@ -274,28 +273,29 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void TheTurretIsRefusedWithoutGroundInRangeOrAClearPathAtNoCost()
+        public void ATurretThrownUpFliesFarAndOnlyOneIsInTheAir()
         {
-            Goblin(Tinkerer, TinkererHero, new Vector2(-4, 0.61f), TeamId.TeamA);
-            Goblin(Enemy, TinkererHero, new Vector2(-2, 0.61f), TeamId.TeamB);
+            Goblin(Tinkerer, TinkererHero, new Vector2(-7, 0.61f), TeamId.TeamA);
             Settle();
 
-            Assert.AreEqual(ActionError.InvalidTarget, Use(Tinkerer, AbilityIds.ScrapTurret, 45).Error, "only sky within 6 u");
-            Assert.AreEqual(ActionError.InvalidTarget, Use(Tinkerer, AbilityIds.ScrapTurret, 0).Error, "a goblin in the way");
             Assert.AreEqual(ActionError.InvalidArgument, Use(Tinkerer, AbilityIds.ScrapTurret, 120).Error, "aimed behind");
-            Assert.AreEqual(100, EnergyOf(Tinkerer), 1e-6);
-            Assert.AreEqual(2, _abilities.Read(Tinkerer).RemainingUses);
-            Assert.IsEmpty(_effects.Read());
+            Assert.AreEqual(ActionStatus.Accepted, Use(Tinkerer, AbilityIds.ScrapTurret, 20).Status);
+            Assert.IsEmpty(_effects.Read(), "still flying");
+            Assert.AreEqual(ActionError.ActionNotAllowed, Use(Tinkerer, AbilityIds.ScrapTurret, 20).Error);
+            RunUntilLanded();
+
+            Assert.Greater(_effects.Read().Single().Position.X, -2f);
+            Assert.AreEqual(60, EnergyOf(Tinkerer), 1e-6, "paid once");
         }
 
         [Test]
-        public void TheTurretShootsAnEnemyInActAtMostThreeTimesATeamTurnTwoSecondsApart()
+        public void TheTurretShootsAnEnemyInActAtMostThreeTimesATeamTurnWithAPauseBetween()
         {
             Goblin(Tinkerer, TinkererHero, new Vector2(-4, 0.61f), TeamId.TeamA);
             Goblin(Bruiser, BruiserHero, new Vector2(-6, 0.61f), TeamId.TeamA);
             Goblin(Enemy, TinkererHero, new Vector2(2, 0.61f), TeamId.TeamB);
             Settle();
-            Assert.AreEqual(ActionStatus.Accepted, Use(Tinkerer, AbilityIds.ScrapTurret, -30).Status);
+            ThrowTurret(-30);
 
             Tick(false);
             Assert.AreEqual(0, _projectiles.ActiveCount, "no new shot in Resolve");
@@ -308,7 +308,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(120, HealthOf(Bruiser), "never at its own team, though nearer");
 
             Tick(true);
-            Assert.AreEqual(0, _projectiles.ActiveCount, "2 s between shots");
+            Assert.AreEqual(0, _projectiles.ActiveCount, "a pause between shots");
             for (int i = 0; i < 3; i++)
             {
                 _clock.NowMs += 2000;
@@ -328,7 +328,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Goblin(Tinkerer, TinkererHero, new Vector2(-4, 0.61f), TeamId.TeamA);
             Goblin(Enemy, TinkererHero, new Vector2(5, 0.61f), TeamId.TeamB);
             Settle();
-            Assert.AreEqual(ActionStatus.Accepted, Use(Tinkerer, AbilityIds.ScrapTurret, -30).Status);
+            ThrowTurret(-30);
 
             Tick(true);
             Assert.AreEqual(0, _projectiles.ActiveCount, "within 8 u, but behind the bedrock");
@@ -346,7 +346,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             Goblin(Tinkerer, TinkererHero, new Vector2(-4, 0.61f), TeamId.TeamA);
             Settle();
-            Assert.AreEqual(ActionStatus.Accepted, Use(Tinkerer, AbilityIds.ScrapTurret, -30).Status);
+            ThrowTurret(-30);
             EffectState turret = _effects.Read().Single();
 
             Blast(new Vector2(turret.Position.X, turret.Position.Y));
@@ -388,6 +388,12 @@ namespace ScrappyGoblins.Tests.EditMode
                 new UseAbilityCommand(MatchId, actorId, 1, ++_request, abilityId, aimDegrees, facing));
             Assert.IsTrue(result.IsSuccess);
             return result.Value;
+        }
+
+        private void ThrowTurret(float aimDegrees)
+        {
+            Assert.AreEqual(ActionStatus.Accepted, Use(Tinkerer, AbilityIds.ScrapTurret, aimDegrees).Status);
+            RunUntilLanded();
         }
 
         private Vector2 WallCenter()

@@ -23,6 +23,7 @@ namespace ScrappyGoblins.Presentation.UI
         private bool _waiting;
         private bool _disposed;
 
+        public string StatsOf(string itemId) => ItemStats.Of(_data, itemId);
         public IReadOnlyList<RecipeDefinition> Recipes => _data.Recipes;
         public IReadOnlyList<WeaponDefinition> Weapons => GameplayInputController.OwnedItems(_data, _view, _identity.ActorId);
         public string SelectedWeapon => _view?.OwnWeaponSelection?.ActorId == _identity.ActorId

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Characters.CharacterSettings
   _characterId: "sneak"
   _maxHealth: 90
-  _movementSpeed: 3.8
+  _movementSpeed: 4.7
   _jumpImpulse: 6.5
   _mass: 0.9
   _colliderHeight: 1.46

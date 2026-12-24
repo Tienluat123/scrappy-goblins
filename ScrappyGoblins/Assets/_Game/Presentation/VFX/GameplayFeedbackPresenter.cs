@@ -48,6 +48,9 @@ namespace ScrappyGoblins.Presentation.VFX
         private readonly HashSet<ulong> _played = new HashSet<ulong>(PlayedCapacity);
         private readonly Dictionary<ulong, LootState> _loot = new Dictionary<ulong, LootState>(); // As last drawn: a crate is gone from the state once opened.
         private readonly Dictionary<ulong, Flight> _flights = new Dictionary<ulong, Flight>(); // Kept all match: an explosion may be announced after its projectile left the state.
+        private readonly Dictionary<ulong, Vector2Data> _flying = new Dictionary<ulong, Vector2Data>(); // Where each projectile was drawn last.
+        private readonly HashSet<ulong> _drawn = new HashSet<ulong>();
+        private readonly List<ulong> _landed = new List<ulong>();
         private Vector2Data? _lastExplosion;
         private bool _ended;
         private bool _disposed;
@@ -100,9 +103,12 @@ namespace ScrappyGoblins.Presentation.VFX
             if (_disposed || _ended || snapshot == null || snapshot.Match.MatchId != _matchId) return;
             _loot.Clear();
             foreach (LootState piece in snapshot.Loot) _loot[piece.LootId] = piece;
+            _drawn.Clear();
             for (int i = 0; i < snapshot.Projectiles.Count; i++)
             {
                 ProjectileState now = snapshot.Projectiles[i];
+                _drawn.Add(now.ProjectileId);
+                _flying[now.ProjectileId] = now.Position;
                 if (!_flights.TryGetValue(now.ProjectileId, out Flight flight))
                 {
                     _flights[now.ProjectileId] = new Flight(now.WeaponId, now.Position);
@@ -112,6 +118,15 @@ namespace ScrappyGoblins.Presentation.VFX
                 _flights[now.ProjectileId] = new Flight(now.WeaponId, now.Position);
                 // Drawn where the projectile was, so the trail stays behind it.
                 CueRaised?.Invoke(new FeedbackCue(FeedbackKind.Trail, 0, flight.LastTrail, 0, "", now.WeaponId));
+            }
+            // A projectile that ends without an explosion kicks up dust, so no shot just disappears.
+            _landed.Clear();
+            foreach (ulong id in _flying.Keys) if (!_drawn.Contains(id)) _landed.Add(id);
+            foreach (ulong id in _landed)
+            {
+                Vector2Data at = _flying[id];
+                _flying.Remove(id);
+                CueRaised?.Invoke(new FeedbackCue(FeedbackKind.Digging, 0, at, 0, ""));
             }
         }
 
@@ -132,6 +147,7 @@ namespace ScrappyGoblins.Presentation.VFX
         private FeedbackCue? Explosion(ProjectileExplodedEvent boom)
         {
             _lastExplosion = boom.Position;
+            _flying.Remove(boom.ProjectileId);
             string weapon = _flights.TryGetValue(boom.ProjectileId, out Flight flight) ? flight.WeaponId : null;
             return new FeedbackCue(FeedbackKind.Explosion, boom.EventId, boom.Position, 0, "", weapon);
         }

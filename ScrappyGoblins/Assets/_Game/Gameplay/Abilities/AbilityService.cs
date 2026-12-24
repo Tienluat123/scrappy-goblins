@@ -147,7 +147,7 @@ namespace ScrappyGoblins.Gameplay.Abilities
             return OperationResult<AbilityState>.Success(Read(command.ActorId));
         }
 
-        /// <param name="spot">Where a wall or turret would stand; unused by other skills.</param>
+        /// <param name="spot">Where a wall would stand; unused by other skills.</param>
         private ActionError? CheckEffect(UseAbilityCommand command, out Vector2 spot)
         {
             spot = default;
@@ -160,7 +160,7 @@ namespace ScrappyGoblins.Gameplay.Abilities
                 case AbilityIds.ShieldWall when _effects != null:
                     return _effects.FindWallSpot(command.ActorId, command.Facing, out spot);
                 case AbilityIds.ScrapTurret when _effects != null:
-                    return _effects.FindTurretSpot(command.ActorId, command.AimDegrees, command.Facing, out spot);
+                    return _effects.CheckTurret(command.ActorId, command.AimDegrees);
                 case AbilityIds.Vanish when _effects != null:
                     return _effects.CheckVanish(command.ActorId);
                 default:
@@ -179,7 +179,7 @@ namespace ScrappyGoblins.Gameplay.Abilities
                     _effects.Build(EffectKind.Wall, command.ActorId, spot);
                     break;
                 case AbilityIds.ScrapTurret:
-                    _effects.Build(EffectKind.Turret, command.ActorId, spot);
+                    _effects.ThrowTurret(command.ActorId, command.AimDegrees, command.Facing);
                     break;
                 case AbilityIds.Vanish:
                     _effects.Vanish(command.ActorId);
