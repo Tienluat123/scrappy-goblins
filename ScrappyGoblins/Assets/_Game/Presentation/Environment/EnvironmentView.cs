@@ -20,7 +20,7 @@ namespace ScrappyGoblins.Presentation.Environment
         private const float StreakSeconds = 0.5f;
         private const float WaterSpeed = 1.5f;
         private const float WaterLabelSpacing = 24;
-        private static readonly Color DangerColor = new Color(1f, 0.25f, 0.2f, 0.9f);
+        private static readonly Color DangerColor = new Color(1f, 0.25f, 0.2f, 0.45f);
         private static readonly Color CollapseColor = new Color(1f, 0.55f, 0.15f, 0.9f);
         private static readonly Color RingColor = new Color(1f, 0.85f, 0.2f, 0.95f);
         private static readonly Color WaterColor = new Color(0.35f, 0.75f, 1f, 0.9f);
