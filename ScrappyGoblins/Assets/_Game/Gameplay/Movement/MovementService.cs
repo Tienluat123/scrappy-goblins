@@ -74,8 +74,6 @@ namespace ScrappyGoblins.Gameplay.Movement
         private const float DashStall = 0.25f;
         // A dash with less than this left to go is over.
         private const float DashEnd = 0.01f;
-        // Ground nearer than this is where the goblin already stands.
-        private const float HookMinimum = 1.2f;
         // Room left between the thrower's head and the teammate lifted onto it for a Goblin Toss.
         private const float LiftGap = 0.05f;
 
@@ -456,16 +454,23 @@ namespace ScrappyGoblins.Gameplay.Movement
         }
 
         /// <summary>
-        /// Solid ground along the direction that a hook can pull the goblin to, on foot or in the air; false when
-        /// there is none in reach, it is too close to go anywhere, or the goblin already dashes.
+        /// Solid ground along the aim, or the nearest angle to it (<see cref="HookProfile.Assist"/>), that a hook can pull
+        /// the goblin to, on foot or in the air; false when there is none in reach, it is too close to go anywhere, or
+        /// the goblin already dashes.
         /// </summary>
-        internal bool TryHook(ulong actorId, Vector2 direction, float range, out float distance)
+        internal bool TryHook(ulong actorId, float degrees, float range, out float bite, out float distance)
         {
+            bite = degrees;
             distance = 0;
             if (!_actors.TryGetValue(actorId, out Actor actor) || !actor.Motor.Body.simulated || actor.Dash != null) return false;
-            RaycastHit2D hit = Physics2D.Raycast(actor.Motor.Body.position, direction, range, LayerMask.GetMask("Terrain", "Structure"));
-            distance = hit.distance;
-            return hit.collider != null && distance >= HookMinimum;
+            foreach (float turn in HookProfile.Assist)
+            {
+                bite = degrees + turn;
+                RaycastHit2D hit = Physics2D.Raycast(actor.Motor.Body.position, Aim.Direction(bite), range, LayerMask.GetMask("Terrain", "Structure"));
+                distance = hit.distance;
+                if (hit.collider != null && distance >= HookProfile.Minimum) return true;
+            }
+            return false;
         }
 
         /// <summary>Trusted: starts the dash, which the following steps carry out (<see cref="CanDash"/> first).</summary>

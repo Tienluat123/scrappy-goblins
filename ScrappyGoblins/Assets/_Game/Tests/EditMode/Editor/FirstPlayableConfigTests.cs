@@ -57,7 +57,7 @@ namespace ScrappyGoblins.Tests.EditMode
             var slingProjectile = data.GetProjectile(sling.ProjectileDefinitionId);
             var bombProjectile = data.GetProjectile(bomb.ProjectileDefinitionId);
             Assert.AreEqual(DamageApplication.Direct, slingProjectile.DamageApplication);
-            Assert.AreEqual(0, slingProjectile.TerrainDestructionRadius);
+            Assert.AreEqual(0.4f, slingProjectile.TerrainDestructionRadius, "it only chips the ground");
             Assert.AreEqual(DamageApplication.Explosion, bombProjectile.DamageApplication);
             Assert.Greater(bombProjectile.DamageRadius, 0);
             Assert.Greater(bombProjectile.TerrainDestructionRadius, 0);

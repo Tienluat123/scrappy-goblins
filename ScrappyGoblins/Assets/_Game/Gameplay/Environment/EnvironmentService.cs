@@ -22,7 +22,7 @@ namespace ScrappyGoblins.Gameplay.Environment
     /// <item><see cref="BeginTurn"/>: in the first turn of a round, what was announced strikes before anyone acts: the
     /// water rises and the marked ground collapses. In every turn of a round with Meteor Rain
     /// or the dragon, rocks and dragon strikes are marked around the acting team's goblins, so moving off costs that
-    /// team its turn's Energy and time. The desert's walking bombs rest in the turn they appear, then walk towards the
+    /// team its turn's Energy and time. In the final stage new walking bombs drop in every turn. They rest in the turn they appear, then walk towards the
     /// nearest goblins in every turn but their last; close to one that acts, or in its last turn, a fuse is lit. The sea's
     /// octopus sends a tentacle after one acting goblin in every turn.</item>
     /// <item><see cref="EndTurn"/>: at the start of Resolve, the turn's marked rocks and dragon strikes land, each
@@ -38,9 +38,13 @@ namespace ScrappyGoblins.Gameplay.Environment
     {
         // How many places a rock mark may try before that rock is left out.
         private const int MarkAttempts = 64;
-        // A walking bomb lands at least this far from everyone; the farthest of so many tries if nowhere is.
-        private const float DropDistance = 7;
-        private const int DropAttempts = 48;
+        // A walking bomb lands this far to the side of a goblin, never within its blast of one or on another bomb. Each
+        // failed try looks a little further out.
+        private const float DropNear = 4f, DropFar = 8f, DropWiden = 0.25f;
+        private const float DropClear = 3.6f, DropApart = 2f;
+        // At first only about level with that goblin, so it can walk up to it instead of passing below.
+        private const float DropLevel = 4f;
+        private const int DropAttempts = 64;
         // A small boss's box stands this far above its point, so it never starts inside the ground.
         private const float BossFooting = 0.02f;
         // A rock is marked within this far either side of an acting goblin.
@@ -177,6 +181,9 @@ namespace ScrappyGoblins.Gameplay.Environment
             if (!_context.Owns(authority)) return;
             if (turnInRound == 1) OpenRound(authority, round);
             WalkBombs(round, turnInRound, roundEnds);
+            if (_effects != null && SmallBossPlanned(planned => RainsBombs(planned) && planned.IsActive(round)))
+                DropBombs(Math.Min(EnvironmentConfig.BombsPerTurn,
+                    EnvironmentConfig.BombLimit - _effects.Bosses(EffectKind.SmallBoss).Count));
             SendTentacle(acting);
             MarkTurn(round, acting, roundEnds);
         }
@@ -414,7 +421,7 @@ namespace ScrappyGoblins.Gameplay.Environment
                 if (boss == null || planned.FirstRound != round || _effects.TryFindBoss(BossKind(planned.Kind).Value, out _)) continue;
                 if (!planned.Point.HasValue)
                 {
-                    if (planned.Kind == ArenaEventKind.SmallBoss) DropBombs(boss);
+                    if (planned.Kind == ArenaEventKind.SmallBoss && !RainsBombs(planned)) DropBombs(EnvironmentConfig.BombPack(_format));
                     continue;
                 }
                 var center = new Vector2(planned.Point.Value.X, planned.Point.Value.Y);
@@ -423,35 +430,47 @@ namespace ScrappyGoblins.Gameplay.Environment
             }
         }
 
+        /// <summary>In the final stage bombs without a place of their own drop in every turn instead of once.</summary>
+        private static bool RainsBombs(PlannedEvent planned) => planned.Kind == ArenaEventKind.SmallBoss
+            && !planned.Point.HasValue && planned.FirstRound >= EnvironmentConfig.BombRainRound;
+
         /// <summary>
-        /// Without a place of its own a pack of walking bombs comes down anywhere on the map (4.6.10.2): on ground, away from
-        /// every goblin and from each other, as far as the map allows.
+        /// Walking bombs come down at random near the goblins (4.6.10.2), shared out among the visible ones from a random
+        /// start: close enough to matter, but never so close that the blast would reach anyone where they land.
         /// </summary>
-        private void DropBombs(BossProfile bomb)
+        private void DropBombs(int count)
         {
-            var taken = new List<Vector2>();
+            if (count <= 0) return;
+            BossProfile bomb = _config.SmallBoss;
+            var goblins = new List<Vector2>();
+            var visible = new List<Vector2>();
             _overlaps.Clear();
             Physics2D.OverlapBox(_bounds.center, _bounds.size, 0, _goblinFilter, _overlaps);
-            foreach (Collider2D goblin in _overlaps) taken.Add(goblin.bounds.center);
-            for (int i = 0; i < EnvironmentConfig.BombPack(_format); i++)
+            foreach (Collider2D collider in _overlaps)
             {
-                Vector2? spot = null;
-                float room = -1;
-                for (int attempt = 0; attempt < DropAttempts && room < DropDistance; attempt++)
+                GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
+                if (motor == null || !_characters.IsAlive(motor.ActorId)) continue;
+                goblins.Add(collider.bounds.center);
+                if (!_effects.IsVanished(motor.ActorId)) visible.Add(collider.bounds.center);
+            }
+            if (visible.Count == 0) visible.Add(_bounds.center);
+            int first = _random.Next(visible.Count);
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 near = visible[(first + i) % visible.Count];
+                for (int attempt = 0; attempt < DropAttempts; attempt++)
                 {
-                    float x = Uniform(_bounds.xMin + bomb.Width, _bounds.xMax - bomb.Width);
-                    if (!TryGround(x, _terrainFilter, out RaycastHit2D ground) || ground.normal.y < 0.8f) continue;
+                    float x = near.x + (_random.Next(2) == 0 ? -1 : 1) * Uniform(DropNear, DropFar + attempt * DropWiden);
+                    if (x < _bounds.xMin + bomb.Width || x > _bounds.xMax - bomb.Width
+                        || !TryGround(x, _terrainFilter, out RaycastHit2D ground) || ground.normal.y < 0.8f) continue;
                     Vector2 center = ground.point + Vector2.up * (bomb.Height / 2 + BossFooting);
-                    float nearest = float.MaxValue;
-                    foreach (Vector2 other in taken) nearest = Math.Min(nearest, Vector2.Distance(other, center));
-                    if (nearest <= room) continue;
-                    room = nearest;
-                    spot = center;
+                    if (attempt < DropAttempts / 2 && Math.Abs(center.y - near.y) > DropLevel) continue;
+                    if (goblins.Exists(goblin => Vector2.Distance(goblin, center) < DropClear)
+                        || _effects.Bosses(EffectKind.SmallBoss).Exists(other => Vector2.Distance(Vector(other.Position), center) < DropApart)) continue;
+                    EffectState dropped = _effects.Summon(EffectKind.SmallBoss, center, bomb.HealthFor(_format));
+                    _effects.WalkBoss(dropped.EffectId, dropped.Position.X, 0); // Settles on uneven ground.
+                    break;
                 }
-                if (!spot.HasValue) continue;
-                taken.Add(spot.Value);
-                EffectState dropped = _effects.Summon(EffectKind.SmallBoss, spot.Value, bomb.HealthFor(_format));
-                _effects.WalkBoss(dropped.EffectId, dropped.Position.X, 0); // Settles on uneven ground.
             }
         }
 

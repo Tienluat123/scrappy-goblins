@@ -282,17 +282,17 @@ namespace ScrappyGoblins.Gameplay.Weapons
         }
 
         /// <summary>
-        /// The hook bites the first solid ground along the aim and Movement pulls the goblin there. With nothing in
+        /// The hook bites the first solid ground along the aim, or close beside it, and Movement pulls the goblin there. With nothing in
         /// reach, or during another dash, it is rejected and costs nothing.
         /// </summary>
         private OperationResult<WeaponSelectionState> Pull(CommandContext caller, UseItemCommand command, Actor actor,
             WeaponDefinition weapon)
         {
             ulong actorId = command.ActorId;
-            float degrees = Aim.WorldDegrees(command.AimDegrees, command.Facing);
-            Vector2 direction = Aim.Direction(degrees);
-            if (!_movement.TryHook(actorId, direction, weapon.Hook.Range, out float distance))
-                return OperationResult<WeaponSelectionState>.Rejected(ActionError.ActionNotAllowed);
+            if (_movement.IsDashing(actorId)) return OperationResult<WeaponSelectionState>.Rejected(ActionError.ActionNotAllowed);
+            if (!_movement.TryHook(actorId, Aim.WorldDegrees(command.AimDegrees, command.Facing), weapon.Hook.Range,
+                out float degrees, out float distance))
+                return OperationResult<WeaponSelectionState>.Rejected(ActionError.InvalidTarget);
             EnergyChange cost = EnergyChange.Spend(actorId, weapon.EnergyCost);
             ActionError? error = _energy.Validate(cost);
             if (error.HasValue) return OperationResult<WeaponSelectionState>.Rejected(error.Value);
@@ -303,7 +303,7 @@ namespace ScrappyGoblins.Gameplay.Weapons
             Vector2Data at = _movement.Read(actorId).Position;
             _context.Events.Record((eventId, revision) =>
                 new BlastFiredEvent(matchId, eventId, revision, actorId, weaponId, at, degrees));
-            _movement.BeginDash(actorId, new Dash(direction, weapon.Hook.Speed, distance,
+            _movement.BeginDash(actorId, new Dash(Aim.Direction(degrees), weapon.Hook.Speed, distance,
                 () => _context.Authorization.Check(caller, command).IsSuccess, _ => true, weapon.Hook.Hop));
             return OperationResult<WeaponSelectionState>.Success(ReadSelection(actorId));
         }

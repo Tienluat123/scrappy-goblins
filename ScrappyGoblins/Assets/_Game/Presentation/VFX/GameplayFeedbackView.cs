@@ -17,9 +17,10 @@ namespace ScrappyGoblins.Presentation.VFX
         private const int LabelSlots = 12;
         private const int BurstSlots = 4;
         // Longer than any hook, which only fires at ground in its own reach; as fast as it pulls.
-        private const float RopeReach = 20, RopeSpeed = 16;
+        private const float RopeReach = 20, RopeSpeed = 20;
         private static readonly Color RopeColor = new Color(0.85f, 0.68f, 0.42f);
-        private LineRenderer _rope;
+        private static readonly Color AimColor = new Color(1f, 0.9f, 0.55f, 0.75f), NoAimColor = new Color(1f, 0.35f, 0.3f, 0.35f);
+        private LineRenderer _rope, _aim, _bite;
         private Vector3 _ropeFrom;
         private const float LabelSeconds = 0.9f;
         private const float LabelSpeed = 1.2f;
@@ -165,21 +166,58 @@ namespace ScrappyGoblins.Presentation.VFX
         }
 
         /// <summary>A rope to the ground the hook bit; its near end follows the goblin that it pulls there.</summary>
+        /// <summary>
+        /// While the hook is selected: a line to the ground it would bite, with a ring there, or a faint red one as far
+        /// as the rope goes when nothing is in reach. Null hides it.
+        /// </summary>
+        public void AimHook(HookProfile hook, Vector3 from, float degrees)
+        {
+            if (_aim == null)
+            {
+                if (hook == null) return;
+                _aim = Line("Hook Aim", 0.07f, AimColor);
+                _bite = Line("Hook Bite", 0.09f, AimColor);
+                _bite.positionCount = 17;
+                _bite.useWorldSpace = false;
+                for (int i = 0; i < 17; i++) _bite.SetPosition(i, Quaternion.Euler(0, 0, i * 22.5f) * Vector3.right * 0.3f);
+            }
+            _aim.enabled = hook != null;
+            _bite.enabled = false;
+            if (hook == null) return;
+            Vector3 end = from + Quaternion.Euler(0, 0, degrees) * Vector3.right * hook.Range;
+            foreach (float turn in HookProfile.Assist)
+            {
+                RaycastHit2D hit = Physics2D.Raycast(from, Quaternion.Euler(0, 0, degrees + turn) * Vector3.right, hook.Range,
+                    LayerMask.GetMask("Terrain", "Structure"));
+                if (hit.collider == null || hit.distance < HookProfile.Minimum) continue;
+                end = hit.point;
+                _bite.enabled = true;
+                _bite.transform.position = end;
+                break;
+            }
+            _aim.startColor = _aim.endColor = _bite.enabled ? AimColor : NoAimColor;
+            _aim.SetPosition(0, from);
+            _aim.SetPosition(1, end);
+        }
+
+        private LineRenderer Line(string name, float width, Color color)
+        {
+            var line = new GameObject(name).AddComponent<LineRenderer>();
+            line.transform.SetParent(transform, false);
+            line.sharedMaterial = _effects[0].Material;
+            line.startColor = line.endColor = color;
+            line.widthMultiplier = width;
+            line.numCapVertices = 3;
+            line.sortingLayerName = SortingLayer;
+            return line;
+        }
+
         private void ThrowRope(Vector3 at, float degrees)
         {
             Vector2 direction = Quaternion.Euler(0, 0, degrees) * Vector3.right;
             RaycastHit2D hit = Physics2D.Raycast(at, direction, RopeReach, LayerMask.GetMask("Terrain", "Structure"));
             if (hit.collider == null) return;
-            if (_rope == null)
-            {
-                _rope = new GameObject("Rope").AddComponent<LineRenderer>();
-                _rope.transform.SetParent(transform, false);
-                _rope.sharedMaterial = _effects[0].Material;
-                _rope.startColor = _rope.endColor = RopeColor;
-                _rope.widthMultiplier = 0.2f;
-                _rope.numCapVertices = 3;
-                _rope.sortingLayerName = SortingLayer;
-            }
+            if (_rope == null) _rope = Line("Rope", 0.2f, RopeColor);
             _ropeFrom = at;
             _rope.enabled = true;
             _rope.SetPosition(0, at);

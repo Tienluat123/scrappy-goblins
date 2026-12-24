@@ -24,6 +24,6 @@ MonoBehaviour:
   _blastConeDegrees: 0
   _blastDamage: 0
   _blastImpulse: 0
-  _hookRange: 9
-  _hookSpeed: 16
-  _hookHop: 6
+  _hookRange: 16
+  _hookSpeed: 20
+  _hookHop: 8

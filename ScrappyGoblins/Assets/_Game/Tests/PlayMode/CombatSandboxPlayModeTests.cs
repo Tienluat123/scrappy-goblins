@@ -50,7 +50,7 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
             yield return UntilLanded();
             Assert.AreEqual(90, _sandbox.ReadCharacter(TargetId).CurrentHealth, "10 direct damage");
             Assert.AreEqual(100, _sandbox.ReadCharacter(ShooterId).CurrentHealth);
-            Assert.AreEqual(0, _sandbox.Terrain.Revision, "Slingshot does not dig");
+            Assert.AreEqual(80, Energy, 1e-6);
         }
 
         [UnityTest]

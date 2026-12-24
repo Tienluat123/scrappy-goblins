@@ -42,6 +42,7 @@ namespace ScrappyGoblins.Bootstrap
         private CharacterLookLibrary _looks;
         private PresentationContext _events;
         private float _digReach;
+        private HookProfile _hook;
         private WeatherView _weather;
         private EnvironmentView _environment;
         private IGameStateReader _state;
@@ -115,6 +116,7 @@ namespace ScrappyGoblins.Bootstrap
                 root._looks = Resources.Load<CharacterLookLibrary>(CharacterLookLibrary.ResourcePath);
                 if (root._looks == null) throw new InvalidOperationException("Missing Resources/" + CharacterLookLibrary.ResourcePath + ".asset.");
                 root._events = composition.Presentation;
+                root._hook = data.GetWeapon(FirstPlayableIds.GrappleHook).Hook;
                 root._digReach = data.Physics.DigRange + data.Physics.DigRadius;
                 root._effects = Resources.Load<VfxLibrary>(VfxLibrary.ResourcePath);
                 if (root._effects == null) throw new InvalidOperationException("Missing Resources/" + VfxLibrary.ResourcePath + ".asset.");
@@ -196,9 +198,24 @@ namespace ScrappyGoblins.Bootstrap
                 controller != null && controller.CanAct ? _interactKey : null);
             _mapEffects?.Refresh(read.Value);
             _feedback?.Refresh(read.Value);
+            AimHook(read.Value, controller);
             if (_goblins == null || controller == null) return;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null,
                 controller.View?.OwnWeaponSelection?.SelectedWeaponId);
+        }
+
+        private void AimHook(GameStateSnapshot snapshot, GameplayInputController controller)
+        {
+            if (Feedback == null) return;
+            if (controller != null && controller.CanAct
+                && controller.View?.OwnWeaponSelection?.SelectedWeaponId == FirstPlayableIds.GrappleHook)
+                foreach (MovementState goblin in snapshot.Movement)
+                    if (goblin.ActorId == _actorId)
+                    {
+                        Feedback.AimHook(_hook, new Vector3(goblin.Position.X, goblin.Position.Y), controller.AimWorldDegrees);
+                        return;
+                    }
+            Feedback.AimHook(null, default, 0);
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);

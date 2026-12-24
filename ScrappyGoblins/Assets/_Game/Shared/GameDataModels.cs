@@ -371,6 +371,20 @@ namespace ScrappyGoblins.Shared
     /// <summary>A rope to the first solid ground along the aim that pulls the goblin there (Grapple Hook, 4.6.5.2).</summary>
     public sealed class HookProfile
     {
+        /// <summary>Ground nearer than this is where the goblin already stands.</summary>
+        public const float Minimum = 1.2f;
+        private const int AssistDegrees = 30, AssistStep = 3;
+        /// <summary>
+        /// Turns off the aim to try in order, in degrees: the hook takes the first with ground in reach, so a near miss
+        /// still bites. The authority and the aim line both follow it.
+        /// </summary>
+        public static readonly IReadOnlyList<float> Assist = CreateAssist();
+        private static float[] CreateAssist()
+        {
+            var turns = new float[1 + 2 * (AssistDegrees / AssistStep)];
+            for (int i = 1; i < turns.Length; i++) turns[i] = (i % 2 == 1 ? 1 : -1) * ((i + 1) / 2) * AssistStep;
+            return turns;
+        }
         public float Range { get; }
         public float Speed { get; }
         /// <summary>Upward speed when the pull ends, so the goblin gets over the edge it hooked.</summary>

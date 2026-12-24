@@ -221,7 +221,7 @@ namespace ScrappyGoblins.Tests.EditMode
         {
             const string hook = FirstPlayableIds.GrappleHook;
             Dispatch(new SelectWeaponCommand(MatchId, Shooter, 1, ++_request, hook));
-            Assert.AreEqual(ActionError.ActionNotAllowed,
+            Assert.AreEqual(ActionError.InvalidTarget,
                 Dispatch(new UseItemCommand(MatchId, Shooter, 1, ++_request, hook, 80, Facing.Right)).Error, "only sky up there");
             Assert.AreEqual(100, EnergyOf(Shooter), 1e-9);
             float from = _movement.Read(Shooter).Position.X;

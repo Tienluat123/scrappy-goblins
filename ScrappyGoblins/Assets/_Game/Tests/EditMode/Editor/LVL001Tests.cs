@@ -41,7 +41,7 @@ namespace ScrappyGoblins.Tests.EditMode.LVL001
         public void TheDesertScheduleFollowsTheLevelConcept()
         {
             IReadOnlyList<ArenaEvent> events = Find("[Level]").GetComponent<ArenaLayout>().Events;
-            foreach (int round in new[] { 2, 3, 4, 5, 8, 9 }) Assert.AreEqual(ArenaEventKind.SmallBoss, Hazard(events, round), "three packs of walking bombs");
+            foreach (int round in new[] { 2, 3, 4, 5, 8, 9, 10 }) Assert.AreEqual(ArenaEventKind.SmallBoss, Hazard(events, round), "two packs of walking bombs, then a rain of them");
             Assert.AreEqual(ArenaEventKind.Landslide, Hazard(events, 7));
             for (int round = 8; round <= 10; round++) Assert.IsTrue(events.Any(planned => planned.Kind == ArenaEventKind.Sandstorm && planned.IsActive(round)));
             Assert.IsFalse(events.Any(planned => planned.Kind != ArenaEventKind.PowerRing && planned.IsActive(6)), "Round 6 only warns.");

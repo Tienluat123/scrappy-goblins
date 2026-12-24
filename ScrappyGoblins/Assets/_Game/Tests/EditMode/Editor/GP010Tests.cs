@@ -103,7 +103,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void APackOfWalkingBombsDropsInAwayFromTheGoblinsAndEachGoesAfterItsOwn()
+        public void APackOfWalkingBombsDropsNearTheGoblinsAndEachGoesAfterItsOwn()
         {
             Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 2, 3), MatchFormat.OneVsOne, new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5));
             Place(West, -6);
@@ -112,7 +112,7 @@ namespace ScrappyGoblins.Tests.EditMode
             var pack = _effects.Bosses(EffectKind.SmallBoss);
             Assert.AreEqual(2, pack.Count);
             foreach (EffectState bomb in pack)
-                Assert.IsTrue(Mathf.Abs(bomb.Position.X + 6) > 1 && Mathf.Abs(bomb.Position.X - 6) > 1, "not onto a goblin");
+                Assert.That(Mathf.Min(Mathf.Abs(bomb.Position.X + 6), Mathf.Abs(bomb.Position.X - 6)), Is.InRange(3.4f, 8f), "near a goblin, not onto it");
             BeginTurn(2, 1, West);
             EndTurn(2, roundEnds: false);
             BeginTurn(2, 2, East, West);
@@ -125,6 +125,25 @@ namespace ScrappyGoblins.Tests.EditMode
 
             StartRound(4);
             Assert.AreEqual(2, _effects.Bosses(EffectKind.SmallBoss).Count, "they come again");
+        }
+
+        [Test]
+        public void InTheFinalStageTwoMoreBombsDropEveryTurn()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 8, 10));
+            Place(West, -7);
+            Place(East, 7);
+            StartRound(8);
+            Assert.IsEmpty(_effects.Bosses(EffectKind.SmallBoss), "they come with the turn");
+            BeginTurn(8, 1, West);
+            Assert.AreEqual(2, _effects.Bosses(EffectKind.SmallBoss).Count);
+            Assert.IsEmpty(Read().BossMarks, "none lands lit");
+            BeginTurn(8, 2);
+            Assert.AreEqual(4, _effects.Bosses(EffectKind.SmallBoss).Count);
+            for (int round = 9; round <= 10; round++) { StartRound(round); BeginTurn(round, 1); BeginTurn(round, 2); }
+            Assert.AreEqual(EnvironmentConfig.BombLimit, _effects.Bosses(EffectKind.SmallBoss).Count, "never more at once");
+            EndTurn(10, roundEnds: true);
+            Assert.IsEmpty(_effects.Bosses(EffectKind.SmallBoss));
         }
 
         [Test]

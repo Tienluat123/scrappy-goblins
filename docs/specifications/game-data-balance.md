@@ -172,8 +172,8 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 
 | Vũ khí | Cơ chế/điều kiện Provisional | Cách đối phó |
 | --- | --- | --- |
-| Slingshot | Trúng một goblin rồi kết thúc, không xuyên người hoặc phá đất | Dùng địa hình hoặc tường chắn hướng bắn |
-| Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 9 u, rồi kéo người dùng tới đó với 16 u/s; hết dây thì nảy lên 6 u/s để qua mép. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
+| Slingshot | Trúng một goblin hoặc đất rồi kết thúc, không xuyên người; làm mẻ một ít đất, bán kính 0,4 u | Dùng địa hình hoặc tường chắn hướng bắn |
+| Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 16 u, rồi kéo người dùng tới đó với 20 u/s; hết dây thì nảy lên 8 u/s để qua mép. Ngắm trượt thì tự tìm chỗ bám gần nhất trong 30° hai bên; đang chọn móc thì có vạch chỉ tới chỗ sẽ bám, vạch đỏ là không có gì trong tầm. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
 | Bouncy Grenade | Lần nảy đầu nhân thành 3 quả ×40 HP tỏa sang hai bên. Chạm goblin khác người ném, boss, rương hoặc công trình thì nổ ngay; chạm đất thì nảy, giữ 60% vận tốc theo phương pháp tuyến, rồi nổ theo fuse | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×9 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
@@ -366,7 +366,7 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 
 | Vũ khí | Vận tốc (u/s) | Gravity Scale | Gió | Lifetime | Damage radius (u) | Phá đất (u) | Impulse tối đa (N·s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Slingshot | 5–29 | 1,5625 | Có | 6 | Trúng trực tiếp | 0 | 1 |
+| Slingshot | 5–29 | 1,5625 | Có | 6 | Trúng trực tiếp | 0,4 | 1 |
 | Scrap Bomb | 4–29 | 1,5625 | Có | 6 | 1,3 | 0,8 | 4 |
 | Bouncy Grenade | 4–29 | 1,5625 | Có | 2 kể từ lần nảy đầu, nổ theo hẹn | 1,8 | 0,8 | 4 |
 | Scrap Shotgun | 12–24 | 1,5625 | Không | 6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
@@ -455,9 +455,9 @@ Boss và sự kiện theo round:
 | 5 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng | — |
 | 6 | Báo vùng sụt cát | Bạch tuộc xuất hiện, ở lại tới hết trận; báo nước dâng | — |
 | 7 | Sụt cát; Power Ring đổi chỗ; báo bão cát | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
-| 8 | Đợt 3 boss nhỏ rơi xuống | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
-| 9 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
-| 10 | — | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
+| 8 | Mỗi lượt rơi thêm 2 boss nhỏ | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
+| 9 | Mỗi lượt rơi thêm 2 boss nhỏ | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
+| 10 | Mỗi lượt rơi thêm 2 boss nhỏ; cuối round tự nổ hết | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
 
 Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa 0,7. Giá trị là Provisional.
 
@@ -467,11 +467,11 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
-| Số lượng / Health | 3 đợt ở round 2–3, 4–5 và 8–9; mỗi đợt 2 thùng nổ biết đi trong 1v1, 3 trong 2v2; mỗi con 40 HP |
-| Chỗ xuất hiện | Rơi từ trên trời xuống chỗ ngẫu nhiên trên mặt đất, cách mọi goblin và nhau ít nhất 7 u; chật quá thì lấy chỗ xa nhất tìm được |
-| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; mỗi con đuổi một goblin khác nhau khi còn đủ; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
+| Số lượng / Health | 2 đợt ở round 2–3 và 4–5, mỗi đợt 2 thùng nổ biết đi trong 1v1, 3 trong 2v2; round 8–10 mỗi lượt rơi thêm 2 con, tối đa 6 con cùng lúc; mỗi con 40 HP |
+| Chỗ xuất hiện | Rơi từ trên trời xuống chỗ ngẫu nhiên gần người chơi, chia đều cho các goblin đang hiện: lệch sang bên 4–8 u, không có chỗ thì tìm rộng dần; luôn cách mọi goblin ít nhất 3,6 u nên vụ nổ tại chỗ rơi không chạm ai |
+| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 5 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; mỗi con đuổi một goblin khác nhau khi còn đủ; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
 | Thời điểm | Đi xong mà cách goblin đang hiện của đội tới lượt dưới 1,6 u thì cháy ngòi, hiện vòng nổ và nổ khi đóng Act của lượt đó |
-| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô; vòng nổ hiện từ đầu lượt đó |
+| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round cuối của đợt (3, 5 hoặc 10); vòng nổ hiện từ đầu lượt đó |
 | Vụ tự nổ | 40 HP, bán kính 2,8 u, phá đất bán kính 1,2 u |
 | Phần thưởng | Theo 4.6.7, không thưởng nếu tự nổ |
 
@@ -531,7 +531,7 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 Boss/turret không bắt đầu đòn mới trong Resolve, theo luật đã chốt ở 4.5.13. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
 
-Một ô sự kiện là hai round liền nhau: 2–3, 4–5, 6–7 hoặc 8–9. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
+Một ô sự kiện là hai round liền nhau: 2–3, 4–5, 6–7 hoặc 8–9; mưa boss nhỏ ở Sa mạc kéo dài tới round 10. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối đợt; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
 
 ### 4.6.10.8 Bão cát và thủy triều
 
