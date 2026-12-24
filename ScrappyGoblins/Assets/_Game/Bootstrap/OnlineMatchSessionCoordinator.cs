@@ -207,7 +207,9 @@ namespace ScrappyGoblins.Bootstrap
 
         private void TryStartDedicatedServerMatch()
         {
-            if (_startFailed || _composition != null || _boundAdmission == null || _boundAdmission.HasOpenSeat) return;
+            // A seat approved but still connecting is not open, yet not admitted either: wait until every seat is admitted.
+            if (_startFailed || _composition != null || _boundAdmission == null
+                || _boundAdmission.HasOpenSeat || _boundAdmission.PendingCount > 0) return;
             if (!string.IsNullOrEmpty(_boundAdmission.RequestedArenaId)
                 && !string.Equals(_boundAdmission.RequestedArenaId, _arenaId, StringComparison.Ordinal))
             {
