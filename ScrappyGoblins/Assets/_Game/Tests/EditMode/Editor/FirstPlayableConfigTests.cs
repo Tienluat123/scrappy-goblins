@@ -72,9 +72,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual((9.0, 8.0), (data.Energy.MovementCostPerSecond.Value, data.Energy.JumpCost.Value));
             CollectionAssert.AreEquivalent(new[]
             {
-                ("slingshot", 15.0), ("scrap-bomb", 30), ("shovel", 10), ("bouncy-grenade", 35), ("scrap-shotgun", 35),
-                ("saw-disc", 30), ("scrap-mine", 35), ("air-blaster", 25), ("glue-bomb", 25), ("rusty-rocket", 50),
-                ("cluster-bomb", 50), ("drill-rocket", 45), ("magnet-bomb", 45)
+                ("slingshot", 20.0), ("scrap-bomb", 40), ("shovel", 10), ("bouncy-grenade", 45), ("scrap-shotgun", 45),
+                ("saw-disc", 40), ("scrap-mine", 45), ("air-blaster", 35), ("glue-bomb", 35), ("rusty-rocket", 65),
+                ("cluster-bomb", 65), ("drill-rocket", 60), ("magnet-bomb", 60)
             }, data.Weapons.Select(w => (w.WeaponId, w.EnergyCost.Value)));
             Assert.AreEqual(10, data.Recipes.Count);
             Assert.IsTrue(data.Recipes.All(r => r.EnergyCost.Value == 10), "10 Energy per craft");
