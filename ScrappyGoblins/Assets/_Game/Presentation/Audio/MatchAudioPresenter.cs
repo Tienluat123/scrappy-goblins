@@ -83,6 +83,10 @@ namespace ScrappyGoblins.Presentation.Audio
                     _lastExplosion = boom.Position;
                     _output.Play(_library.Weapon(WeaponOf(boom.ProjectileId)).Explosion);
                     break;
+                case EnvironmentStrikeEvent { Kind: EnvironmentStrikeKind.BossSelfDestruct } bomb:
+                    _lastExplosion = bomb.Position;
+                    _output.Play(_library.Weapon(FirstPlayableIds.ScrapBomb).Explosion);
+                    break;
                 case TerrainChangedEvent terrain:
                     // An explosion carves at its own position and is already heard; any other carve is digging.
                     if (_lastExplosion.HasValue && Near(_lastExplosion.Value, terrain.Carve.Center)) _lastExplosion = null;
