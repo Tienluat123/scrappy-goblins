@@ -462,9 +462,9 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
 | Số lượng / Health | 1 thùng nổ biết đi/ô sự kiện, 40 HP |
-| Tấn công | Không bắn. Đầu mỗi lượt đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
+| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
 | Thời điểm | Đi xong mà cách goblin đang hiện của đội tới lượt dưới 1,6 u thì cháy ngòi, hiện vòng nổ và nổ khi đóng Act của lượt đó |
-| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô |
+| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô; vòng nổ hiện từ đầu lượt đó |
 | Vụ tự nổ | 40 HP, bán kính 2,8 u, phá đất bán kính 1,2 u |
 | Phần thưởng | Theo 4.6.7, không thưởng nếu tự nổ |
 
