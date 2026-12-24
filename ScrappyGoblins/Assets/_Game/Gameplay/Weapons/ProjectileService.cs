@@ -46,6 +46,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
         private readonly ContactFilter2D _goblinFilter;
         // Far above any shot that gravity brings back.
         private const float SkyHeight = 10000;
+        // How far apart a grenade's copies fly from its first bounce.
+        private const float CopySpeed = 3.5f, CopyLift = 2;
         private Vector2 _wind;
         private PowerRingState? _ring;
         private float _ringMultiplier = 1;
@@ -194,8 +196,13 @@ namespace ScrappyGoblins.Gameplay.Weapons
             {
                 case Contact.Impact when definition.Deploys && goblin == null && TryDeploy(projectile, contact):
                     return;
+                case Contact.Impact when definition.BounceCopies > 0 && Touches(projectile, contact, goblin):
+                    Act(projectile, contact.centroid, goblin);
+                    return;
                 case Contact.Impact when definition.Restitution > 0:
+                    bool first = !projectile.Bounced;
                     Bounce(projectile, contact, dt);
+                    if (first && definition.BounceCopies > 1) Multiply(projectile);
                     return;
                 case Contact.Impact when definition.Anchor != null:
                     AnchorAt(projectile, contact.centroid, dt);
@@ -262,6 +269,38 @@ namespace ScrappyGoblins.Gameplay.Weapons
             // The whole step counts, so a grenade resting on the ground still burns its fuse.
             projectile.Age += dt;
             projectile.Body.MoveTo(projectile.Position);
+        }
+
+        /// <summary>Something worth exploding on rather than bouncing off: not the ground, nor the one who threw it.</summary>
+        private static bool Touches(Projectile projectile, RaycastHit2D contact, GoblinMotor goblin) =>
+            goblin != null ? goblin.ActorId != projectile.SourceActorId
+                : contact.collider.GetComponent<LootBody>() != null || contact.collider.GetComponent<EffectBody>() != null;
+
+        /// <summary>The first bounce turns one grenade into several, thrown apart to both sides of its way.</summary>
+        private void Multiply(Projectile projectile)
+        {
+            int copies = projectile.Definition.BounceCopies;
+            _context.Events.BeginOperation();
+            try
+            {
+                for (int i = 0; i < copies; i++)
+                {
+                    float side = 2f * i / (copies - 1) - 1;
+                    if (Math.Abs(side) < 0.01f) continue; // The middle one is the grenade itself.
+                    ProjectileState copy = Spawn(projectile.SourceActorId, projectile.WeaponId, projectile.Definition,
+                        projectile.Position, projectile.Velocity + new Vector2(side * CopySpeed, CopyLift));
+                    Projectile live = _live[copy.ProjectileId];
+                    live.Bounced = true;
+                    live.Boosted = projectile.Boosted;
+                    live.ClearOfSource = projectile.ClearOfSource;
+                }
+                _context.Events.Commit(forceStateChanged: true);
+            }
+            catch
+            {
+                _context.Events.Discard();
+                throw;
+            }
         }
 
         /// <summary>

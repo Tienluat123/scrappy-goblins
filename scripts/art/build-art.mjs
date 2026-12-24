@@ -13,6 +13,7 @@ import { BOSSES } from './bosses.mjs';
 import { ABILITY_ART, ABILITY_ICONS } from './abilities.mjs';
 import { EFFECTS } from './effects.mjs';
 import { MENU_ART } from './menu.mjs';
+import { MARKS } from './marks.mjs';
 import { HUD_ICONS, HUD_SLOTS } from './hud.mjs';
 
 const content = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGoblins/Assets/_Game/Content');
@@ -96,6 +97,10 @@ for (const [name, columns, box, frames] of EFFECTS) {
   const [w, h] = box.split(' ').slice(2).map(v => v / 2);
   const cells = frames.map((markup, i) => `<svg x="${(i % columns) * w}" y="${Math.floor(i / columns) * h}" width="${w}" height="${h}" viewBox="${box}">${markup}</svg>`).join('');
   png(`VFX/Textures/${name}.png`, svg(columns * w, Math.ceil(frames.length / columns) * h, cells));
+}
+for (const [name, box, markup, defs = ''] of MARKS) {
+  const [w, h] = box.split(' ').slice(2).map(Number);
+  png(`VFX/Resources/ScrappyGoblins/Marks/${name}.png`, svg(w, h, markup, defs, box));
 }
 for (const [name, box, markup] of MENU_ART) {
   const [w, h] = box.split(' ').slice(2).map(Number);

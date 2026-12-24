@@ -257,6 +257,27 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void TheGrenadeBecomesThreeOnItsFirstBounceAndExplodesOnTouchingAnEnemy()
+        {
+            var grenade = new ProjectileDefinition("grenade", new FloatRange(4, 20), 1, false, 2000, 40,
+                DamageApplication.Explosion, 1.8f, 0.8f, 4, 0.15f, 0.6f, true, bounceCopies: 3);
+            Place(Target, new Vector2(3, 0.61f));
+            int health = HealthOf(Target);
+            long thrown = _clock.NowMs;
+            Launch(grenade, new Vector2(1, 0.8f), new Vector2(10, 0), source: Shooter);
+            RunUntilLanded();
+            Assert.Less(HealthOf(Target), health);
+            Assert.Less(_clock.NowMs - thrown, 500, "at once, not after its fuse");
+
+            int exploded = _events.Events.OfType<ProjectileExplodedEvent>().Count();
+            Launch(grenade, new Vector2(0, 2), new Vector2(0, -6), source: Shooter);
+            for (int i = 0; i < 60 && _projectiles.ActiveCount == 1; i++) Step();
+            Assert.AreEqual(3, _projectiles.ActiveCount);
+            RunUntilLanded();
+            Assert.AreEqual(exploded + 3, _events.Events.OfType<ProjectileExplodedEvent>().Count(), "they do not multiply again");
+        }
+
+        [Test]
         public void AFuseThatLeavesTheArenaIsCleanedUpWithoutExploding()
         {
             Launch(BouncyGrenade(), new Vector2(7, 3), new Vector2(10, 0));

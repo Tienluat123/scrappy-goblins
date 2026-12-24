@@ -171,6 +171,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 ProjectileDefinition lob = data.GetProjectile(data.GetWeapon(id).ProjectileDefinitionId);
                 Assert.Greater(lob.Speed.Max * lob.Speed.Max / (gravity * lob.GravityScale), 50, id + " crosses the map when aimed high");
             }
+            Assert.AreEqual((40, 3), (grenade.DamagePerHit, grenade.BounceCopies));
             WeaponDefinition shotgun = data.GetWeapon("scrap-shotgun");
             Assert.AreEqual((5, 20f), (shotgun.ProjectilesPerShot, shotgun.SpreadDegrees));
             Assert.AreEqual(9, data.GetProjectile(shotgun.ProjectileDefinitionId).DamagePerHit);

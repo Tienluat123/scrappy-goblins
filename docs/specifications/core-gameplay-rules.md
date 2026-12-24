@@ -505,7 +505,7 @@ Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được
 
 | Nội dung | Quy định |
 | --- | --- |
-| Hoạt động | Có Health, có thể bị người chơi tiêu diệt; đi bộ đuổi theo goblin gần nhất |
+| Hoạt động | Đến theo nhiều đợt, mỗi đợt nhiều con rơi xuống chỗ ngẫu nhiên; mỗi con có Health riêng, có thể bị tiêu diệt; đi bộ đuổi theo goblin gần nhất |
 | Tự hủy | Áp sát goblin hoặc đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](game-data-balance.md#46102-boss-nhỏ) |
 | Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
 | Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |

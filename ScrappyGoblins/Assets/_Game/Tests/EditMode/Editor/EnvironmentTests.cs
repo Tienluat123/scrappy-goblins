@@ -426,7 +426,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.Less(lastDamage, _events.Events.FindIndex(e => e is MatchEndedEvent));
         }
 
-        [TestCase("Arena_Desert", 5)]
+        [TestCase("Arena_Desert", 7)]
         [TestCase("Arena_Sea", 6)]
         [TestCase("Arena_Volcano", 4)]
         public void EveryLevelScheduleBecomesAPlan(string level, int events)
@@ -445,10 +445,10 @@ namespace ScrappyGoblins.Tests.EditMode
         [Test]
         public void ACollapseCarvesAlongItsZoneAndEveryTideNeedsAHeight()
         {
-            List<TerrainCarve> carves = EnvironmentService.Carves(new Rect(2, -2, 1, 3));
-            Assert.That(carves.Select(c => c.Radius), Is.All.EqualTo(0.5f));
-            Assert.AreEqual((2.5f, -1.5f), (carves.First().Center.X, carves.First().Center.Y));
-            Assert.AreEqual(0.5f, carves.Last().Center.Y, 1e-5f, "the last circle ends at the zone's top");
+            List<TerrainCarve> carves = LandslideShape.Carves(new Vector2Data(2, -2), new Vector2Data(3, 1));
+            for (float y = -1.7f; y < 0.75f; y += 0.1f)
+                Assert.IsTrue(carves.Any(c => Vector2.Distance(new Vector2(c.Center.X, c.Center.Y), new Vector2(2.5f, y)) < c.Radius), "no gap inside");
+            Assert.IsTrue(carves.All(c => c.Center.X - c.Radius > 1.99f && c.Center.X + c.Radius < 3.01f), "nothing outside the zone");
             Assert.Throws<ArgumentException>(() => new EnvironmentPlan(new[] { new PlannedEvent(ArenaEventKind.Tide, 1, 2, 2) },
                 null, null), "a tide needs a height");
         }

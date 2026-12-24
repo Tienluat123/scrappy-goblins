@@ -153,7 +153,7 @@ Damage là Base Damage trước modifier/falloff, không phải lượng bảo �
 | Slingshot | Basic | Quỹ đạo đơn, ít phí | 10 | 20 | P0 |
 | Grapple Hook | Basic | Kéo mình tới chỗ ngắm để leo và băng vực | 0 | 20 | P0 |
 | Scrap Bomb | Light | Nổ và phá đất nhỏ | 22 | 40 | P0 |
-| Bouncy Grenade | Light | Đánh vòng qua vật cản | 45 | 45 | P1 |
+| Bouncy Grenade | Light | Nảy ra ba quả, chạm địch là nổ | 40 mỗi quả | 45 | P1 |
 | Scrap Shotgun | Light | Sát thương gần theo hình quạt | 45 tổng | 45 | P1 |
 | Saw Disc | Light | Mở đường xuyên đất | 30 | 40 | P2 |
 | Scrap Mine | Light | Kiểm soát lối đi | 45 | 45 | P2 |
@@ -175,7 +175,7 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Slingshot | Trúng một goblin rồi kết thúc, không xuyên người hoặc phá đất | Dùng địa hình hoặc tường chắn hướng bắn |
 | Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 9 u, rồi kéo người dùng tới đó với 16 u/s; hết dây thì nảy lên 6 u/s để qua mép. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
-| Bouncy Grenade | Nảy khi chạm vật rắn/goblin, giữ 60% vận tốc theo phương pháp tuyến; nổ theo fuse trong Projectile Configuration, không gây damage va chạm trước khi nổ | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
+| Bouncy Grenade | Lần nảy đầu nhân thành 3 quả ×40 HP tỏa sang hai bên. Chạm goblin khác người ném, boss, rương hoặc công trình thì nổ ngay; chạm đất thì nảy, giữ 60% vận tốc theo phương pháp tuyến, rồi nổ theo fuse | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×9 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
 | Saw Disc | Bay vòng cung như đạn thường, cưa tối đa 8 u trong đất; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
 | Scrap Mine | Đặt bằng Fire trên đất trong tầm 1,5 u; sẵn sàng sau 1 giây, kích hoạt khi bất kỳ goblin sống nào vào bán kính 1 u. Tối đa 2 mìn/goblin, từ chối đặt thêm; tồn tại 4 lượt đội tính cả lượt đặt. Hiện cho cả hai đội, 1 HP; bị bắn phá thì nổ một lần, kích hoạt cả ngoài lượt. Mìn sẵn sàng không giữ Resolve, mìn đang nổ phải xử lý xong; trùng request không sinh thêm | Đổi đường khi phát hiện mìn, tránh vùng kích hoạt |
@@ -230,7 +230,7 @@ Các bảng sau là **baseline prototype**. Luật quyền nhận, chống lặp
 | Điểm tài nguyên | 1 hoặc 2, 50% mỗi mức | Không | Hữu hạn theo 4.6.4 |
 | Supply Crate | 1 hoặc 2, 50% mỗi mức | 1 Light | Đầu mỗi round: 1 rương trong 1v1, 2 rương trong 2v2 |
 | Gold Chest | 2/3/4, xác suất bằng nhau | 1 Heavy | Một rương đầu trận |
-| Boss nhỏ bị diệt | 3/4/5, xác suất bằng nhau | Không | Một lần, không thưởng nếu tự nổ |
+| Boss nhỏ bị diệt | Mỗi con 2 hoặc 3, 50% mỗi mức | Không | Một lần, không thưởng nếu tự nổ |
 | Boss lớn bị diệt | 6 | Không | Một lần nếu được tiêu diệt |
 | Bạch tuộc bị diệt | 5 | Không | Một lần nếu được tiêu diệt |
 | Goblin bị loại | Theo kho nguồn | Theo [4.4.7](core-gameplay-rules.md#447-đồ-rơi-khi-bị-loại) | Không bốc thêm vật phẩm |
@@ -264,7 +264,7 @@ Số lần bốc sau **cộng thêm** vào phần Metal Scrap/vũ khí ở 4.6.7
 | Supply Crate round 4–7 | 3 | Round 4–7 |
 | Supply Crate round 8–10 | 4 | Round 8–10 |
 | Gold Chest | 3 | Round 1, vì có sẵn đầu trận |
-| Boss nhỏ bị tiêu diệt | 2 | Giai đoạn lúc boss xuất hiện |
+| Boss nhỏ bị tiêu diệt | 1 mỗi con | Giai đoạn lúc boss xuất hiện |
 | Boss lớn bị tiêu diệt | 4 | Giai đoạn lúc boss xuất hiện |
 | Bạch tuộc bị tiêu diệt | 3 | Giai đoạn lúc boss xuất hiện |
 
@@ -449,13 +449,14 @@ Boss và sự kiện theo round:
 
 | Round | Sa mạc | Biển | Núi lửa |
 | --- | --- | --- | --- |
-| 3 | Power Ring | Power Ring | Power Ring |
-| 4 | Boss nhỏ xuất hiện | Báo nước dâng | — |
+| 2 | Đợt 1 boss nhỏ rơi xuống | — | — |
+| 3 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống; Power Ring | Power Ring | Power Ring |
+| 4 | Đợt 2 boss nhỏ rơi xuống | Báo nước dâng | — |
 | 5 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng | — |
 | 6 | Báo vùng sụt cát | Bạch tuộc xuất hiện, ở lại tới hết trận; báo nước dâng | — |
 | 7 | Sụt cát; Power Ring đổi chỗ; báo bão cát | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
-| 8 | — | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
-| 9 | — | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
+| 8 | Đợt 3 boss nhỏ rơi xuống | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
+| 9 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
 | 10 | — | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
 
 Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa 0,7. Giá trị là Provisional.
@@ -466,8 +467,9 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
-| Số lượng / Health | 1 thùng nổ biết đi/ô sự kiện, 40 HP |
-| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
+| Số lượng / Health | 3 đợt ở round 2–3, 4–5 và 8–9; mỗi đợt 2 thùng nổ biết đi trong 1v1, 3 trong 2v2; mỗi con 40 HP |
+| Chỗ xuất hiện | Rơi từ trên trời xuống chỗ ngẫu nhiên trên mặt đất, cách mọi goblin và nhau ít nhất 7 u; chật quá thì lấy chỗ xa nhất tìm được |
+| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; mỗi con đuổi một goblin khác nhau khi còn đủ; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
 | Thời điểm | Đi xong mà cách goblin đang hiện của đội tới lượt dưới 1,6 u thì cháy ngòi, hiện vòng nổ và nổ khi đóng Act của lượt đó |
 | Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô; vòng nổ hiện từ đầu lượt đó |
 | Vụ tự nổ | 40 HP, bán kính 2,8 u, phá đất bán kính 1,2 u |
@@ -509,8 +511,8 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số | Đề xuất |
 | --- | --- |
-| Vùng tác động | Vùng rìa của đất có thể phá; tổng chiều ngang các vùng trong một lần sụp tối đa 20% phần arena đi lại được; không phá đất bất hoại |
-| Cảnh báo | Hiển thị vùng sụp từ đầu round thứ nhất trong ô, sụp đầu Act round thứ hai |
+| Vùng tác động | Hai mỏm đất sát vực giữa màn, mép vỡ lởm chởm; tổng chiều ngang các vùng trong một lần sụp tối đa 20% phần arena đi lại được; không phá đất bất hoại |
+| Cảnh báo | Vết nứt phát sáng trên đúng phần đất sẽ sụp từ đầu round thứ nhất trong ô, sụp đầu Act round thứ hai |
 | Damage | Không cộng damage sạt lở riêng; goblin chịu rơi, Fall Damage hoặc bị loại do vực |
 | Tồn tại | Đất đã sụp không phục hồi, collider phải dựng đúng trước khi xác nhận xử lý xong |
 
@@ -529,7 +531,7 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 Boss/turret không bắt đầu đòn mới trong Resolve, theo luật đã chốt ở 4.5.13. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
 
-Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
+Một ô sự kiện là hai round liền nhau: 2–3, 4–5, 6–7 hoặc 8–9. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
 
 ### 4.6.10.8 Bão cát và thủy triều
 

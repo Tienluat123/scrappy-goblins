@@ -17,7 +17,7 @@ MonoBehaviour:
   _gravityScale: 1.5625
   _affectedByWind: 1
   _lifetimeMs: 2000
-  _damagePerHit: 45
+  _damagePerHit: 40
   _damageApplication: 2
   _damageRadius: 1.8
   _terrainDestructionRadius: 0.8
@@ -25,6 +25,7 @@ MonoBehaviour:
   _collisionRadius: 0.15
   _restitution: 0.6
   _detonatesOnExpiry: 1
+  _bounceCopies: 3
   _submunition: {fileID: 0}
   _submunitionCount: 1
   _submunitionSpreadDegrees: 0

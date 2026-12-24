@@ -26,6 +26,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private const string BackgroundLayer = "Background";
         private const int BackgroundOrder = 8;
         private const float MineSize = 0.45f;
+        private const float BombDrop = 16; // Walking bombs fall in from the sky.
         private const float TurretGunHeight = 0.7f; // Of the turret's height, from its bottom.
         private const int DiscPixels = 64;
         private static readonly Color UnarmedTint = new Color(0.55f, 0.55f, 0.55f, 1f);
@@ -60,7 +61,6 @@ namespace ScrappyGoblins.Presentation.Effects
         private readonly List<ulong> _gone = new List<ulong>();
         private Sprite _disc;
         private Sprite _box;
-        private Sprite _ring;
 
         public EffectViewPresenter(Transform parent, LootLibrary library, EffectLibrary looks,
             IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities,
@@ -193,12 +193,6 @@ namespace ScrappyGoblins.Presentation.Effects
                 Destroy(_box);
             }
             _box = null;
-            if (_ring != null)
-            {
-                Destroy(_ring.texture);
-                Destroy(_ring);
-            }
-            _ring = null;
         }
 
         /// <summary>How far a turret shoots, for both teams to see.</summary>
@@ -207,29 +201,10 @@ namespace ScrappyGoblins.Presentation.Effects
             TeamId team = TeamLabel.Of(snapshot.Players, effect.OwnerActorId) ?? TeamId.None;
             Color color = TeamColors.Pick(team, team == TeamId.TeamA ? GoblinTeamA : team == TeamId.TeamB ? GoblinTeamB : GoblinNoTeam);
             float range = _abilities.ScrapTurret.Range;
-            SpriteRenderer ring = Picture(turret, "Range", _ring ??= CreateRing(), 1);
-            ring.transform.localScale = Vector3.one * (range * 2);
-            ring.color = new Color(color.r, color.g, color.b, 0.75f);
-            Disc(turret, range, new Color(color.r, color.g, color.b, 0.07f), 0);
-        }
-
-        /// <summary>A white dashed circle one unit across.</summary>
-        private static Sprite CreateRing()
-        {
-            const int size = 512, dashes = 40;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            for (int x = 0; x < size; x++)
-            {
-                var from = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f);
-                float line = Mathf.Clamp01(2.2f - Mathf.Abs(from.magnitude - (size / 2f - 3)));
-                bool dash = Mathf.Repeat(Mathf.Atan2(from.y, from.x) / (2 * Mathf.PI) * dashes, 1) < 0.6f;
-                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(dash ? line * 255 : 0));
-            }
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
+            SpriteRenderer ring = Picture(turret, "Range", Resources.Load<Sprite>("ScrappyGoblins/Marks/Range"), 1);
+            if (ring.sprite != null) ring.transform.localScale = Vector3.one * (range * 2 / ring.sprite.bounds.size.x);
+            ring.color = new Color(color.r, color.g, color.b, 0.6f);
+            Disc(turret, range, new Color(color.r, color.g, color.b, 0.05f), 0);
         }
 
         /// <summary>
@@ -268,6 +243,7 @@ namespace ScrappyGoblins.Presentation.Effects
                 picture.sortingOrder = BackgroundOrder;
             }
             boss.Begin(clips, picture, turns: effect.Kind != EffectKind.Octopus);
+            if (effect.Kind == EffectKind.SmallBoss) boss.Drop(BombDrop);
             return new View(root, null, picture, null, true, boss);
         }
 

@@ -179,12 +179,17 @@ namespace ScrappyGoblins.Shared
         /// anything else it bounces by <see cref="Restitution"/>.
         /// </summary>
         public bool Deploys { get; }
+        /// <summary>
+        /// Above 0: on its first bounce a bouncing projectile becomes this many, and any of them acts at once on
+        /// touching a goblin other than its thrower, a crate, a boss or a built thing (Bouncy Grenade).
+        /// </summary>
+        public int BounceCopies { get; }
         public ProjectileDefinition(string projectileDefinitionId, FloatRange speed, float gravityScale,
             bool affectedByWind, int lifetimeMs, int damagePerHit, DamageApplication damageApplication,
             float damageRadius, float terrainDestructionRadius, float maxImpulse, float collisionRadius,
             float restitution = 0, bool detonatesOnExpiry = false, Submunitions submunitions = null,
             PierceProfile pierce = null, DrillProfile drill = null, AnchorProfile anchor = null, MineProfile mine = null,
-            ZoneProfile zone = null, bool deploys = false)
+            ZoneProfile zone = null, bool deploys = false, int bounceCopies = 0)
         {
             ProjectileDefinitionId = ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId));
             DataGuard.NonNegative(speed.Min, nameof(speed));
@@ -214,6 +219,8 @@ namespace ScrappyGoblins.Shared
             Mine = mine;
             Zone = zone;
             Deploys = deploys;
+            if (bounceCopies < 0 || bounceCopies > 0 && restitution <= 0) throw new ArgumentOutOfRangeException(nameof(bounceCopies));
+            BounceCopies = bounceCopies;
             // One way to act on contact: bounce, split, cut through, drill in, anchor, lie as a mine or leave a zone.
             int behaviors = (restitution > 0 ? 1 : 0) + (submunitions != null ? 1 : 0) + (pierce != null ? 1 : 0)
                 + (drill != null ? 1 : 0) + (anchor != null ? 1 : 0) + (mine != null ? 1 : 0) + (zone != null ? 1 : 0);
