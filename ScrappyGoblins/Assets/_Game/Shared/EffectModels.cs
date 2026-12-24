@@ -26,7 +26,14 @@ namespace ScrappyGoblins.Shared
         /// </summary>
         SmallBoss = 6,
         /// <summary>The volcano's large boss, a flying robot dragon (4.5.8): a solid box in the air, owned by the level.</summary>
-        LargeBoss = 7
+        LargeBoss = 7,
+        /// <summary>The sea's octopus (4.5.8): a solid box sitting in the middle of the level, owned by the level.</summary>
+        Octopus = 8,
+        /// <summary>
+        /// One arm of the octopus beside the goblin it holds: shots hit it, goblins pass through it, and it is gone when
+        /// the turn it came in ends.
+        /// </summary>
+        Tentacle = 9
     }
 
     /// <summary>
@@ -77,11 +84,15 @@ namespace ScrappyGoblins.Shared
 
         /// <summary>Walls, turrets, Decoys and bosses take damage and go when it runs out; mines, zones and Vanish do not.</summary>
         public static bool HasHealth(EffectKind kind) => kind == EffectKind.Wall || kind == EffectKind.Turret
-            || kind == EffectKind.Decoy || IsBoss(kind);
+            || kind == EffectKind.Decoy || IsLevels(kind);
 
         /// <summary>A wall, turret, Vanish or Decoy is a skill's and goes with its owner; mines, zones and bosses stay.</summary>
-        public static bool GoesWithOwner(EffectKind kind) => kind != EffectKind.Mine && kind != EffectKind.Glue && !IsBoss(kind);
+        public static bool GoesWithOwner(EffectKind kind) => kind != EffectKind.Mine && kind != EffectKind.Glue && !IsLevels(kind);
 
-        public static bool IsBoss(EffectKind kind) => kind == EffectKind.SmallBoss || kind == EffectKind.LargeBoss;
+        public static bool IsBoss(EffectKind kind) => kind == EffectKind.SmallBoss || kind == EffectKind.LargeBoss
+            || kind == EffectKind.Octopus;
+
+        /// <summary>A boss or its tentacle belongs to the level, which alone brings and removes it.</summary>
+        public static bool IsLevels(EffectKind kind) => IsBoss(kind) || kind == EffectKind.Tentacle;
     }
 }

@@ -1,0 +1,749 @@
+fileFormatVersion: 2
+guid: 09a9965673f7f4a1da4f2c0e3cd4bd17
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3041970383809997380
+    second: Octopus_0
+  - first:
+      213: -3771765876042405461
+    second: Octopus_1
+  - first:
+      213: -4843423368283092884
+    second: Octopus_2
+  - first:
+      213: -45465870562817968
+    second: Octopus_3
+  - first:
+      213: -6260392431215227753
+    second: Octopus_4
+  - first:
+      213: 7367131644601371944
+    second: Octopus_5
+  - first:
+      213: 7626989339613092885
+    second: Octopus_6
+  - first:
+      213: -1843698165986144608
+    second: Octopus_7
+  - first:
+      213: -8942090923015426470
+    second: Octopus_8
+  - first:
+      213: -5506947785179541251
+    second: Octopus_9
+  - first:
+      213: 5263185281901012879
+    second: Octopus_10
+  - first:
+      213: 4729056675509296531
+    second: Octopus_11
+  - first:
+      213: -4347337062270470910
+    second: Octopus_12
+  - first:
+      213: 2635412061518924531
+    second: Octopus_13
+  - first:
+      213: 44265087737845617
+    second: Octopus_14
+  - first:
+      213: -6703606268347085594
+    second: Octopus_15
+  - first:
+      213: 3093352084723344154
+    second: Octopus_16
+  - first:
+      213: 8179215580392141816
+    second: Octopus_17
+  - first:
+      213: -4592117705822535489
+    second: Octopus_18
+  - first:
+      213: 1247754474821694406
+    second: Octopus_19
+  - first:
+      213: -8085463201183302131
+    second: Octopus_20
+  - first:
+      213: -438970639684287474
+    second: Octopus_21
+  - first:
+      213: 6575117879664571829
+    second: Octopus_22
+  - first:
+      213: 5412000062223299616
+    second: Octopus_23
+  - first:
+      213: -1040900843708051025
+    second: Octopus_24
+  - first:
+      213: 4420388171047644081
+    second: Octopus_25
+  - first:
+      213: -7160258438948565640
+    second: Octopus_26
+  - first:
+      213: 4139360026566310000
+    second: Octopus_27
+  - first:
+      213: -4316487617559414816
+    second: Octopus_Idle_01
+  - first:
+      213: 5016886753894124562
+    second: Octopus_Idle_02
+  - first:
+      213: 311778783613630209
+    second: Octopus_Idle_03
+  - first:
+      213: 1186812061915776412
+    second: Octopus_Idle_04
+  - first:
+      213: -1254127775319211325
+    second: Octopus_Idle_05
+  - first:
+      213: 3129248796288362800
+    second: Octopus_Idle_06
+  - first:
+      213: -8713000452959785890
+    second: Octopus_Attack_01
+  - first:
+      213: -2031861962287926706
+    second: Octopus_Attack_02
+  - first:
+      213: -8124169659726433824
+    second: Octopus_Attack_03
+  - first:
+      213: -2656399105672343624
+    second: Octopus_Attack_04
+  - first:
+      213: 4514389232213272730
+    second: Octopus_Attack_05
+  - first:
+      213: 6685907009601307048
+    second: Octopus_Attack_06
+  - first:
+      213: -3690595366606041014
+    second: Octopus_Hit_01
+  - first:
+      213: 8185507456459409754
+    second: Octopus_Hit_02
+  - first:
+      213: -2285302171061108163
+    second: Octopus_Death_01
+  - first:
+      213: -6172018421145769480
+    second: Octopus_Death_02
+  - first:
+      213: 6799173339738317281
+    second: Octopus_Death_03
+  - first:
+      213: 2468768983459429029
+    second: Octopus_Death_04
+  - first:
+      213: -359942961134801148
+    second: Octopus_Death_05
+  - first:
+      213: -6508723470854413802
+    second: Octopus_Death_06
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Octopus_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e7bffda161c814c0800000000000000
+      internalID: -4316487617559414816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21cc83c0cef8f9540800000000000000
+      internalID: 5016886753894124562
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1073bcdd629a35400800000000000000
+      internalID: 311778783613630209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9583a54847687010800000000000000
+      internalID: 1186812061915776412
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 768
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3c2c529de61789ee0800000000000000
+      internalID: -1254127775319211325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 039269463335d6b20800000000000000
+      internalID: 3129248796288362800
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Attack_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5ca3816044351780800000000000000
+      internalID: -8713000452959785890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Attack_02
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e4233318f406dc3e0800000000000000
+      internalID: -2031861962287926706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Attack_03
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e1fff8fcb6214f80800000000000000
+      internalID: -8124169659726433824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Attack_04
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 512
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bf0cbc6613922bd0800000000000000
+      internalID: -2656399105672343624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Attack_05
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a98abe3a61556ae30800000000000000
+      internalID: 4514389232213272730
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Attack_06
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8a18494700d19cc50800000000000000
+      internalID: 6685907009601307048
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a409eb3511f58ccc0800000000000000
+      internalID: -3690595366606041014
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a590398b9a3c89170800000000000000
+      internalID: 8185507456459409754
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Death_01
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 256
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d32497198c9f840e0800000000000000
+      internalID: -2285302171061108163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Death_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f9607c52f5985aa0800000000000000
+      internalID: -6172018421145769480
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Death_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1e1a86101248b5e50800000000000000
+      internalID: 6799173339738317281
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Death_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5aaf9937f44d24220800000000000000
+      internalID: 2468768983459429029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Death_05
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40f682ea8c9310bf0800000000000000
+      internalID: -359942961134801148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Octopus_Death_06
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 256
+        height: 256
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 612a97aec7e5ca5a0800000000000000
+      internalID: -6508723470854413802
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Octopus_0: 3041970383809997380
+      Octopus_1: -3771765876042405461
+      Octopus_10: 5263185281901012879
+      Octopus_11: 4729056675509296531
+      Octopus_12: -4347337062270470910
+      Octopus_13: 2635412061518924531
+      Octopus_14: 44265087737845617
+      Octopus_15: -6703606268347085594
+      Octopus_16: 3093352084723344154
+      Octopus_17: 8179215580392141816
+      Octopus_18: -4592117705822535489
+      Octopus_19: 1247754474821694406
+      Octopus_2: -4843423368283092884
+      Octopus_20: -8085463201183302131
+      Octopus_21: -438970639684287474
+      Octopus_22: 6575117879664571829
+      Octopus_23: 5412000062223299616
+      Octopus_24: -1040900843708051025
+      Octopus_25: 4420388171047644081
+      Octopus_26: -7160258438948565640
+      Octopus_27: 4139360026566310000
+      Octopus_3: -45465870562817968
+      Octopus_4: -6260392431215227753
+      Octopus_5: 7367131644601371944
+      Octopus_6: 7626989339613092885
+      Octopus_7: -1843698165986144608
+      Octopus_8: -8942090923015426470
+      Octopus_9: -5506947785179541251
+      Octopus_Attack_01: -8713000452959785890
+      Octopus_Attack_02: -2031861962287926706
+      Octopus_Attack_03: -8124169659726433824
+      Octopus_Attack_04: -2656399105672343624
+      Octopus_Attack_05: 4514389232213272730
+      Octopus_Attack_06: 6685907009601307048
+      Octopus_Death_01: -2285302171061108163
+      Octopus_Death_02: -6172018421145769480
+      Octopus_Death_03: 6799173339738317281
+      Octopus_Death_04: 2468768983459429029
+      Octopus_Death_05: -359942961134801148
+      Octopus_Death_06: -6508723470854413802
+      Octopus_Hit_01: -3690595366606041014
+      Octopus_Hit_02: 8185507456459409754
+      Octopus_Idle_01: -4316487617559414816
+      Octopus_Idle_02: 5016886753894124562
+      Octopus_Idle_03: 311778783613630209
+      Octopus_Idle_04: 1186812061915776412
+      Octopus_Idle_05: -1254127775319211325
+      Octopus_Idle_06: 3129248796288362800
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

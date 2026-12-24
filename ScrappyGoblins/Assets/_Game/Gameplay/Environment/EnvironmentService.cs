@@ -23,7 +23,7 @@ namespace ScrappyGoblins.Gameplay.Environment
     /// water rises and the marked ground collapses. In every turn of a round with Meteor Rain
     /// or the dragon, rocks and dragon strikes are marked around the acting team's goblins, so moving off costs that
     /// team its turn's Energy and time. The desert's walking bomb walks towards the nearest goblin in every turn; close to
-    /// one that acts, its fuse is lit.</item>
+    /// one that acts, its fuse is lit. The sea's octopus sends a tentacle after one acting goblin in every turn.</item>
     /// <item><see cref="EndTurn"/>: at the start of Resolve, the turn's marked rocks and dragon strikes land, each
     /// goblin hurt at most once per kind; a small boss blows itself up when its fuse is lit or its last round ends; the
     /// team whose turn it was loses Health to the sand wind unless sheltered, and to the water when its feet are in
@@ -171,6 +171,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             if (!_context.Owns(authority)) return;
             if (turnInRound == 1) OpenRound(authority, round);
             WalkSmallBoss();
+            SendTentacle(acting);
             MarkTurn(round, acting);
         }
 
@@ -215,6 +216,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             bool lit = _bossMarks.Count > 0;
             DragonStrikes(authority);
             SelfDestruct(authority, round, lit, roundEnds);
+            ThrowHeld(authority, team);
             foreach (ulong actorId in team)
             {
                 if (!_characters.IsAlive(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)) continue;
@@ -287,6 +289,7 @@ namespace ScrappyGoblins.Gameplay.Environment
             _meteors.Clear();
             _bossMarks.Clear();
             LightFuse(round, acting);
+            MarkTentacle(round);
             if (acting == null) return;
             var targets = new List<Vector2>();
             foreach (ulong actorId in acting)
@@ -412,7 +415,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// A boss whose first round this is appears at its point: the small boss stands on it, the dragon hovers with
+        /// A boss whose first round this is appears at its point: the small boss and the octopus stand on it, the dragon hovers with
         /// its centre there. One still on the map (resumed from a save) is not summoned twice.
         /// </summary>
         private void SummonBosses(int round)
@@ -425,7 +428,7 @@ namespace ScrappyGoblins.Gameplay.Environment
                     || _effects.TryFindBoss(BossKind(planned.Kind).Value, out _))
                     continue;
                 var center = new Vector2(planned.Point.Value.X, planned.Point.Value.Y);
-                if (planned.Kind == ArenaEventKind.SmallBoss) center.y += boss.Height / 2 + BossFooting;
+                if (planned.Kind != ArenaEventKind.LargeBoss) center.y += boss.Height / 2 + BossFooting;
                 _effects.Summon(BossKind(planned.Kind).Value, center, boss.HealthFor(_format));
             }
         }
@@ -461,6 +464,48 @@ namespace ScrappyGoblins.Gameplay.Environment
             }
         }
 
+        /// <summary>
+        /// The octopus sends a tentacle up beside the acting, visible goblin nearest to it (4.6.10.3). It holds that goblin
+        /// for the whole turn unless it is shot off; last turn's is gone by now.
+        /// </summary>
+        private void SendTentacle(IEnumerable<ulong> acting)
+        {
+            if (_effects == null || acting == null || !_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus)) return;
+            Vector2 from = Vector(_effects.WalkBoss(octopus.EffectId, octopus.Position.X, 0).Position); // Down, if its ground was dug away.
+            if (_effects.TryFindBoss(EffectKind.Tentacle, out EffectState old)) _effects.Dismiss(old.EffectId);
+            Bounds? nearest = null;
+            foreach (ulong actorId in acting)
+                if (_characters.IsAlive(actorId) && !_effects.IsVanished(actorId) && _movement.TryReadBounds(actorId, out Bounds body)
+                    && (!nearest.HasValue || Vector2.Distance(from, body.center) < Vector2.Distance(from, nearest.Value.center)))
+                    nearest = body;
+            if (nearest.HasValue) _effects.RaiseTentacle(new Vector2(nearest.Value.center.x, nearest.Value.min.y), from.x);
+        }
+
+        private void MarkTentacle(int round)
+        {
+            if (_effects != null && _effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle))
+                _bossMarks.Add(new HazardMark(tentacle.Position, _config.Tentacle.Throw.DamageRadius, round));
+        }
+
+        /// <summary>A tentacle nobody shot off hurts the goblins of <paramref name="team"/> it still holds, throws them towards the octopus and goes.</summary>
+        private void ThrowHeld(AuthorityContext authority, IEnumerable<ulong> team)
+        {
+            if (_effects == null || !_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle)) return;
+            _effects.Dismiss(tentacle.EffectId);
+            if (!_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus)) return;
+            ProjectileDefinition thrown = _config.Tentacle.Throw;
+            Vector2 at = Vector(tentacle.Position);
+            foreach (ulong actorId in team)
+            {
+                if (!_characters.IsAlive(actorId) || !_movement.TryReadBounds(actorId, out Bounds body)
+                    || Vector2.Distance(at, body.ClosestPoint(at)) > thrown.DamageRadius) continue;
+                Strike(EnvironmentStrikeKind.TentacleThrow, Data(body.center));
+                _combat.ApplyEnvironmentDamage(authority, actorId, thrown.DamagePerHit, Data(body.center));
+                Vector2 push = new Vector2(Math.Sign(octopus.Position.X - body.center.x), 1).normalized * thrown.MaxImpulse;
+                _movement.ApplyKnockback(authority, new KnockbackRequest(actorId, Data(push)));
+            }
+        }
+
         /// <summary>The dragon's marked strikes land where they were marked; a goblin is hurt by at most one of them.</summary>
         private void DragonStrikes(AuthorityContext authority)
         {
@@ -493,6 +538,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         private void OnBossDefeated(AuthorityContext authority, EffectKind kind, Vector2Data position)
         {
             _bossMarks.Clear();
+            if (_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle)) _effects.Dismiss(tentacle.EffectId);
             Strike(EnvironmentStrikeKind.BossDefeated, position);
             int appeared = 1;
             foreach (PlannedEvent planned in _plan.Events)
@@ -537,7 +583,8 @@ namespace ScrappyGoblins.Gameplay.Environment
         private BossProfile Boss(ArenaEventKind kind) => BossKind(kind) is EffectKind boss ? _config.BossOf(boss) : null;
 
         private static EffectKind? BossKind(ArenaEventKind kind) =>
-            kind == ArenaEventKind.SmallBoss ? EffectKind.SmallBoss : kind == ArenaEventKind.LargeBoss ? EffectKind.LargeBoss : (EffectKind?)null;
+            kind == ArenaEventKind.SmallBoss ? EffectKind.SmallBoss : kind == ArenaEventKind.LargeBoss ? EffectKind.LargeBoss
+            : kind == ArenaEventKind.Octopus ? EffectKind.Octopus : (EffectKind?)null;
 
         private static Vector2 Vector(Vector2Data value) => new Vector2(value.X, value.Y);
 

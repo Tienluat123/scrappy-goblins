@@ -80,7 +80,9 @@ namespace ScrappyGoblins.Presentation.Environment
             {
                 foreach (HazardMark mark in environment.Meteors) Rock(mark, "ROCK AT TURN END", RockColor);
                 foreach (HazardMark mark in environment.BossMarks)
-                    Rock(mark, Has(snapshot, EffectKind.SmallBoss) ? "EXPLODES AT TURN END" : "DRAGON STRIKES AT TURN END", BossMarkColor);
+                    // A tentacle that was shot off holds nobody any more.
+                    if (!Has(snapshot, EffectKind.Octopus) || Has(snapshot, EffectKind.Tentacle)) Rock(mark, Has(snapshot, EffectKind.SmallBoss) ? "EXPLODES AT TURN END"
+                        : Has(snapshot, EffectKind.Tentacle) ? "SHOOT IT OFF" : "DRAGON STRIKES AT TURN END", BossMarkColor);
                 foreach (HazardArea zone in environment.Landslides) Collapse(zone);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
                 foreach (ulong actorId in environment.WindExposed)

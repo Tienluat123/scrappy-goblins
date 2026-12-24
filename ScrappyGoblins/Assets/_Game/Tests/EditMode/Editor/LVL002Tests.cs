@@ -32,12 +32,14 @@ namespace ScrappyGoblins.Tests.EditMode.LVL002
         }
 
         [Test]
-        public void TheSeaHasThreeTidesAndNoBoss()
+        public void TheSeaHasThreeTidesAndTheOctopusInItsMiddle()
         {
             Open("Arena_Sea");
             ArenaLayout layout = Find<ArenaLayout>();
             CollectionAssert.AreEqual(new[] { 5, 7, 9 }, layout.Events.Where(planned => planned.Kind == ArenaEventKind.Tide).Select(planned => planned.FirstRound));
-            Assert.IsFalse(layout.Events.Any(planned => planned.Kind == ArenaEventKind.SmallBoss || planned.Kind == ArenaEventKind.LargeBoss));
+            ArenaEvent octopus = layout.Events.Single(planned => planned.Kind == ArenaEventKind.Octopus);
+            Assert.AreEqual((6, 10), (octopus.FirstRound, octopus.LastRound));
+            Assert.AreEqual(0, octopus.Point.position.x, 0.5f, "about as far from both teams");
             Assert.AreEqual(3, layout.TideHeights.Count);
         }
 

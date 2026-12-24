@@ -6,7 +6,7 @@ using UnityEngine;
 namespace ScrappyGoblins.Gameplay.Environment
 {
     /// <summary>Values are serialized in arena scenes; add new ones at the end.</summary>
-    public enum ArenaEventKind { PowerRing = 0, SmallBoss = 1, Landslide = 2, Sandstorm = 3, MeteorRain = 4, Tide = 5, LargeBoss = 6 }
+    public enum ArenaEventKind { PowerRing = 0, SmallBoss = 1, Landslide = 2, Sandstorm = 3, MeteorRain = 4, Tide = 5, LargeBoss = 6, Octopus = 7 }
 
     /// <summary>One planned event of a level, in rounds counted from 1.</summary>
     [Serializable]

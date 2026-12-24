@@ -42,6 +42,8 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [TestCase("SmallBoss", 128, 0f, 6, 10)]
+        [TestCase("Octopus", 256, 0f, 6, 10)]
+        [TestCase("Tentacle", 128, 0f, 6, 10)]
         [TestCase("LargeBoss", 256, 0.5f, 48, 20, Description = "flies, so it is placed by its centre")]
         public void BossClipsHaveEveryFrame(string boss, int size, float pivotY, int idleFrames, int idleFps)
         {

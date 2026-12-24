@@ -1,6 +1,6 @@
 import { Pen, group, r } from './lib.mjs';
 
-// Two scrap machines, so they never read as goblins: the small one walks, the large one flies. Frame lists: Idle 6 (48 for the dragon), Attack 6, Hit 2, Death 6.
+// Scrap machines and a sea monster, so they never read as goblins: the bomb walks, the dragon flies, the octopus sits and its tentacle grabs. Frame lists: Idle 6 (48 for the dragon), Attack 6, Hit 2, Death 6.
 const p = new Pen();
 const wave = (i, n, phase = 0) => Math.sin(((i / n) + phase) * Math.PI * 2);
 const STEEL = '#8d8f99', LIGHT = '#b9bcc6', DARK = '#5f616b', RUST = '#b5623a', RUST_DARK = '#8a4427', GLOW = '#ffb02e', RED = '#e0443a';
@@ -93,6 +93,56 @@ const largeDeath = i => {
     + piece(-72, -34, -24, tin) + piece(64, 40, 18, plate) + piece(-50, 52, 30, cog) + piece(20, 66, -16, plate) + piece(66, -46, 14, skull);
 };
 
+const PINK = '#c23b6b', PINK_LIGHT = '#e2658c', PINK_DARK = '#7a2c57', SUCKER = '#f6b6c4';
+
+/** A tapering arm along the points of a curve, with suckers on its inner side (side 1 or -1). */
+function arm(points, from, to, side, color = PINK, shade = PINK_LIGHT) {
+  const at = t => { // Catmull-Rom through the points
+    const n = points.length - 1, k = Math.min(n - 1, Math.floor(t * n)), u = t * n - k, q = i => points[Math.max(0, Math.min(n, i))];
+    return [0, 1].map(c => 0.5 * (2 * q(k)[c] + (q(k + 1)[c] - q(k - 1)[c]) * u + (2 * q(k - 1)[c] - 5 * q(k)[c] + 4 * q(k + 1)[c] - q(k + 2)[c]) * u * u + (3 * q(k)[c] - q(k - 1)[c] - 3 * q(k + 1)[c] + q(k + 2)[c]) * u * u * u));
+  };
+  const steps = 26, spine = Array.from({ length: steps + 1 }, (_, i) => at(i / steps)), left = [], right = [];
+  spine.forEach((s, i) => {
+    const a = spine[Math.max(0, i - 1)], b = spine[Math.min(steps, i + 1)], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const w = from + (to - from) * i / steps, nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len;
+    left.push([s[0] + nx * w, s[1] + ny * w, nx, ny, w]); right.unshift([s[0] - nx * w, s[1] - ny * w]);
+  });
+  const line = list => list.map(([x, y]) => `${r(x)},${r(y)}`).join(' L');
+  const inner = (i, off) => { const [x, y, nx, ny, w] = left[i], s = spine[i]; return [s[0] + nx * w * off * side, s[1] + ny * w * off * side, w]; };
+  const suckers = [3, 6, 9, 12, 15, 18, 21, 23].map(i => { const [x, y, w] = inner(i, 0.42); return p.ellipse(x, y, w * 0.34, w * 0.34, SUCKER, 1.4) + p.ellipse(x, y, w * 0.13, w * 0.13, PINK_DARK, 0); }).join('');
+  const shine = Array.from({ length: 20 }, (_, i) => inner(i + 2, -0.5));
+  return p.path(`M${line(left)} L${line(right)} Z`, color, 3) + p.line(`M${line(shine)}`, shade, r(from * 0.24)) + suckers;
+}
+
+/** Scrap-hoarding octopus with a dented pot for a helmet. 256x256, sitting on (128, 250). */
+function octopus(q) {
+  const s = { y: 0, squash: 1, rot: 0, sway: 0, eye: 1, look: 0, mouth: 0, reach: 0, fall: 0, drop: 0, ...q };
+  const k = s.sway, up = s.reach * 46;
+  const legs = back => (back
+    ? arm([[-26, -30], [-66, -34], [-88, -58 - k], [-104, -40 - k]], 15, 4, 1, PINK_DARK, '#99406d') + arm([[26, -30], [66, -34], [88, -56 + k], [104, -38 + k]], 15, 4, -1, PINK_DARK, '#99406d')
+    : arm([[-38, -34], [-72, -12], [-104, -14], [-114, -36 - up - k], [-98, -44 - up * 1.5 - k]], 17, 4, -1) + arm([[38, -34], [72, -12], [104, -14], [114, -36 - up + k], [98, -44 - up * 1.5 + k]], 17, 4, 1)
+      + arm([[-20, -34], [-32, -10], [-58, -7], [-70, -20 + k * 0.6]], 16, 5, -1) + arm([[20, -34], [32, -10], [58, -7], [70, -20 - k * 0.6]], 16, 5, 1));
+  const eye = side => s.eye === 0 ? p.line(`M${side * 24 - 9},-8 L${side * 24 + 9},8 M${side * 24 + 9},-8 L${side * 24 - 9},8`, undefined, 4)
+    : p.ellipse(side * 24, 0, 15, 16 * s.eye, '#fff3b8', 3) + p.ellipse(side * 24 + s.look, 1, 7, 8.5 * s.eye, RED, 0) + p.ellipse(side * 24 + s.look, 1, 2.8, 5.6 * s.eye, '#2a1f2b', 0) + p.line(`M${side * 7},${-9 + s.mouth * -3} L${side * 40},${-19 - s.mouth * 3}`, undefined, 5.5);
+  const mouth = s.mouth ? p.ellipse(0, 27, 10 + s.mouth * 5, 5 + s.mouth * 8, '#3a1628', 3) + p.path('M-8,21 L-3,29 L1,21 Z M3,21 L7,28 L11,21 Z', '#fff4d6', 1.4) : p.line('M-13,27 Q-6,21 0,26 Q6,21 13,27', undefined, 3.2);
+  const helmet = p.path('M-50,-40 Q-50,-84 0,-86 Q50,-84 50,-40 Q0,-54 -50,-40 Z', STEEL, 3.4) + p.path('M-40,-46 Q-38,-74 -12,-79 Q-28,-66 -28,-50 Z', LIGHT, 0) + p.path('M-56,-44 Q0,-62 56,-44 L55,-33 Q0,-50 -55,-33 Z', RUST, 3) + [-42, -21, 0, 21, 42].map(x => p.ellipse(x, -47 + Math.abs(x) * 0.13, 2.4, 2.4, '#2a1f2b', 0)).join('')
+    + p.path('M10,-82 L22,-70 L14,-62 L26,-54', 'none', 2.4) + p.tube('M-6,-86 L-6,-100 L10,-100', DARK, 5) + p.ellipse(13, -100, 5, 5, GLOW, 2.4);
+  const head = p.path('M-46,34 Q-66,8 -58,-24 Q-50,-70 0,-72 Q50,-70 58,-24 Q66,8 46,34 Q0,48 -46,34 Z', PINK, 3.6) + p.path('M-46,20 Q-58,-4 -50,-28 Q-46,-40 -40,-44 Q-46,-8 -34,26 Z', PINK_LIGHT, 0) + [[42, 16, 5], [48, 2, 3.4], [-36, 30, 4]].map(([x, y, w]) => p.ellipse(x, y, w, w * 0.8, PINK_DARK, 0)).join('') + eye(-1) + eye(1) + mouth + group(helmet, `translate(0,${r(-s.drop)}) rotate(${r(s.drop * 0.7)})`);
+  return group(legs(true) + group(head, `translate(0,${r(-72 + s.y)}) rotate(${r(s.rot)}) scale(${r(2 - s.squash)},${r(s.squash)})`) + legs(false), `translate(128,${250 + s.fall})`);
+}
+
+const octopusDeath = i => octopus([{ eye: 0, rot: -7, y: 2, drop: 10 }, { eye: 0, rot: 8, y: 10, squash: 0.9, drop: 22, mouth: 1 }, { eye: 0, y: 22, squash: 0.76, drop: 26, sway: 8, fall: 24 }, { eye: 0, y: 28, squash: 0.68, drop: 20, sway: 12, fall: 82 }, { eye: 0, y: 30, squash: 0.62, drop: 24, fall: 142 }, { eye: 0, y: 32, squash: 0.6, drop: 22, fall: 200 }][i])
+  + (i === 0 ? burst(178, 150, 24, '#fff3b8') : '') + (i > 1 ? [[52, 236], [96, 244], [150, 240], [204, 236]].map(([x, y], n) => p.ellipse(x, y - i * (3 + n % 2 * 3), 15 - i * 1.6, 13 - i * 1.6, '#3f2a55', 2.4)).join('') : '');
+
+/** One arm bursting out of the ground. 128x128, rooted at (64, 126). reach 0 is down, 1 fully up; curl bends the tip right. */
+function tentacle(q) {
+  const s = { reach: 1, curl: 0, sway: 0, hit: false, ...q }, h = 104 * s.reach;
+  const rubble = [[-20, 0, 10], [19, 1, 11], [-6, 3, 9], [8, 4, 8]].map(([x, y, w]) => p.ellipse(x, y - 4, w, w * 0.62, '#4d5a78', 2.4)).join('');
+  const body = h < 6 ? '' : arm([[0, 4], [-6 + s.sway * 0.4, -h * 0.36], [4 + s.sway, -h * 0.72], [16 + s.sway + s.curl * 26, -h + s.curl * 6], [34 + s.sway + s.curl * 18, -h * 0.86 + s.curl * 34]], 15, 2.5, 1, s.hit ? '#f0a0b8' : PINK);
+  return group(body + rubble, 'translate(60,120)');
+}
+const tentacleDeath = i => tentacle({ reach: [0.95, 0.8, 0.58, 0.36, 0.16, 0][i], sway: [-14, 10, -8, 5, 0, 0][i], hit: i === 0 }) + (i < 3 ? group(p.path('M-9,-6 Q8,-12 18,2 Q6,0 -7,8 Z', PINK, 2.6), `translate(${88 + i * 9},${34 + i * 24}) rotate(${i * 80})`) : '') + (i === 0 ? burst(74, 44, 17) : '');
+
 const smallAttack = [{ y: 4, squash: 0.94, glow: 0.8 }, { y: 7, squash: 0.88, rot: -6, glow: 1, eye: 0.6 }, { y: -4, squash: 1.07, rot: 8, hatch: 1, glow: 1, eye: 1.1 }, { y: -2, squash: 1.04, rot: 5, hatch: 0.8, glow: 0.8 }, { y: 1, rot: 2, hatch: 0.4, glow: 0.5 }, { y: 0, glow: 0.4 }];
 const largeAttack = [
   { wing: 222, head: [66, -60], headRot: -14, core: 0.8, y: -4 }, { wing: 229, head: [54, -66], headRot: -26, core: 1, jaw: 10, eye: '#fff1a0', y: -8, rot: -6, claw: -10 }, { wing: 170, head: [80, -34], headRot: 24, core: 1, jaw: 30, eye: '#fff1a0', y: 4, rot: 4, claw: 16 },
@@ -124,4 +174,14 @@ export const BOSSES = {
     i => largeBoss(largeAttack[i]) + (i === 2 ? flame(212, 134, 0.75, 46) : i === 3 ? flame(208, 142, 1.05, 50) : i === 4 ? puff(232, 128, 9) : ''),
     i => largeBoss({ wing: 226 - i * 20, rot: -10 + i * 5, head: [68, -58 + i * 5], headRot: -24 + i * 12, jaw: 20 - i * 8, eye: i ? GLOW : '#ffffff', core: 0.2, claw: 18, x: -5 + i * 3 }) + (i ? '' : burst(168, 150, 20, '#fff3b8')),
     largeDeath, 48) },
+  Octopus: { size: 256, columns: 5, clips: clips(
+    i => octopus({ y: 2 * wave(i, 6), squash: 1 + 0.025 * wave(i, 6, 0.2), sway: 5 * wave(i, 6), look: i > 2 ? 3 : -3, eye: i === 5 ? 0.2 : 1 }),
+    i => octopus([{ squash: 0.92, y: 6 }, { squash: 0.86, y: 10, eye: 0.6 }, { squash: 1.08, y: -6, reach: 1, mouth: 1, eye: 1.15 }, { squash: 1.05, y: -4, reach: 1, mouth: 1, eye: 1.1, sway: 6 }, { squash: 1.02, reach: 0.5, mouth: 0.5 }, {}][i]),
+    i => octopus({ rot: -8 + i * 4, eye: 0, y: 3, squash: 0.95, drop: 6 - i * 3 }) + (i ? '' : burst(182, 156, 20, '#fff3b8')),
+    octopusDeath) },
+  Tentacle: { size: 128, columns: 5, clips: clips(
+    i => tentacle({ sway: 5 * wave(i, 6), curl: 0.25 + 0.15 * wave(i, 6, 0.3) }),
+    i => tentacle([{ curl: -0.2, sway: -8 }, { curl: -0.5, sway: -14, reach: 0.9 }, { curl: 0.85, sway: 4, reach: 1 }, { curl: 1, sway: 2, reach: 0.88 }, { curl: 0.8, sway: 4, reach: 0.9 }, { curl: 0.3 }][i]),
+    i => tentacle({ sway: -10 + i * 6, hit: i === 0, reach: 0.94 }) + (i ? '' : burst(78, 60, 13, '#fff3b8')),
+    tentacleDeath) },
 };

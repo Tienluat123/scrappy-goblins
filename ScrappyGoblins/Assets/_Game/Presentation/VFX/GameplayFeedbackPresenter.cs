@@ -169,6 +169,7 @@ namespace ScrappyGoblins.Presentation.VFX
                 EnvironmentStrikeKind.Landslide => "THE MARKED GROUND COLLAPSED!",
                 EnvironmentStrikeKind.BossAttack => "BOSS ATTACK!",
                 EnvironmentStrikeKind.BossSelfDestruct => "THE BOSS BLEW ITSELF UP!",
+                EnvironmentStrikeKind.TentacleThrow => "THROWN!",
                 EnvironmentStrikeKind.BossDefeated => "BOSS DEFEATED! ITS LOOT DROPPED",
                 _ => ""
             };
@@ -272,9 +273,14 @@ namespace ScrappyGoblins.Presentation.VFX
             var text = new StringBuilder();
             if (environment.Meteors.Count > 0) text.Append("\nROCKS FALL AT TURN END: GET OFF THE RED MARKS");
             if (environment.Landslides.Count > 0) text.Append("\nTHE MARKED GROUND COLLAPSES NEXT ROUND");
-            bool bomb = false;
-            foreach (EffectState effect in snapshot.Effects) bomb |= effect.Kind == EffectKind.SmallBoss;
-            if (bomb)
+            bool bomb = false, tentacle = false;
+            foreach (EffectState effect in snapshot.Effects)
+            {
+                bomb |= effect.Kind == EffectKind.SmallBoss;
+                tentacle |= effect.Kind == EffectKind.Tentacle;
+            }
+            if (tentacle) text.Append("\nA TENTACLE GRABS HOLD: SHOOT IT OFF OR GET THROWN");
+            else if (bomb)
                 text.Append(environment.BossMarks.Count > 0
                     ? "\nTHE BOMB IS LIT: DESTROY IT OR RUN" : "\nA WALKING BOMB IS COMING: SHOOT IT");
             else if (environment.BossMarks.Count > 0) text.Append("\nTHE DRAGON STRIKES THE MARKS AT TURN END");

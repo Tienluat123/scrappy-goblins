@@ -229,6 +229,7 @@ Các bảng sau là **baseline prototype**. Luật quyền nhận, chống lặp
 | Gold Chest | 2/3/4, xác suất bằng nhau | 1 Heavy | Một rương đầu trận |
 | Boss nhỏ bị diệt | 3/4/5, xác suất bằng nhau | Không | Một lần, không thưởng nếu tự nổ |
 | Boss lớn bị diệt | 6 | Không | Một lần nếu được tiêu diệt |
+| Bạch tuộc bị diệt | 5 | Không | Một lần nếu được tiêu diệt |
 | Goblin bị loại | Theo kho nguồn | Theo [4.4.7](core-gameplay-rules.md#447-đồ-rơi-khi-bị-loại) | Không bốc thêm vật phẩm |
 
 ### 4.6.7.2 Tỷ lệ nguyên liệu theo giai đoạn
@@ -262,6 +263,7 @@ Số lần bốc sau **cộng thêm** vào phần Metal Scrap/vũ khí ở 4.6.7
 | Gold Chest | 3 | Round 1, vì có sẵn đầu trận |
 | Boss nhỏ bị tiêu diệt | 2 | Giai đoạn lúc boss xuất hiện |
 | Boss lớn bị tiêu diệt | 4 | Giai đoạn lúc boss xuất hiện |
+| Bạch tuộc bị tiêu diệt | 3 | Giai đoạn lúc boss xuất hiện |
 
 Mỗi lần bốc chọn 1 đơn vị từ bảng giai đoạn; cho phép lặp rồi cộng số lượng. Gói dùng giai đoạn khi nguồn xuất hiện, theo luật không bốc lại ở [4.4.4](core-gameplay-rules.md#444-nguyên-liệu-trên-bản-đồ). Điểm tài nguyên và đồ rơi từ goblin có 0 lần bốc bổ sung. Trong 2v2, gói Gold Chest/boss nhân đôi cả số lần bốc và lượng Metal Scrap nền; Supply Crate giữ nguyên phần thưởng mỗi rương vì đã tăng số rương lên hai. Số vũ khí trong mỗi rương không tăng.
 
@@ -445,7 +447,7 @@ Boss và sự kiện theo round:
 | 3 | Power Ring | Power Ring | Power Ring |
 | 4 | Boss nhỏ xuất hiện | Báo nước dâng | — |
 | 5 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng | — |
-| 6 | Báo vùng sụt cát | Báo nước dâng | — |
+| 6 | Báo vùng sụt cát | Bạch tuộc xuất hiện, ở lại tới hết trận; báo nước dâng | — |
 | 7 | Sụt cát; Power Ring đổi chỗ; báo bão cát | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
 | 8 | — | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
 | 9 | — | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
@@ -476,6 +478,16 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 | Tác động | 30 HP/vùng, phá đất bán kính 0,8 u, xung lực 4 N·s; các vùng cùng đợt không cộng damage lên cùng goblin |
 | Nhịp đánh | Báo round 8, tác động đầu Act đầu tiên round 9; báo round 9 và tác động tương tự round 10 |
 | Bị tiêu diệt | Hủy các chiêu boss chưa phát sinh tác động, phát thưởng một lần; không tự nổ |
+
+**Bạch tuộc, màn Biển (Provisional):**
+
+| Tham số/hành vi | Đề xuất |
+| --- | --- |
+| Số lượng / Health | 1 boss, 120 HP trong 1v1; 180 HP trong 2v2; ngồi yên ở chỗ rương vàng giữa màn |
+| Xúc tu | Đầu mỗi lượt trồi lên cạnh goblin đang hiện, gần boss nhất của đội tới lượt; 10 HP, đạn trúng được, goblin đi xuyên qua |
+| Giữ chân | Goblin cách xúc tu dưới 1,9 u chỉ còn 12% tốc độ đi |
+| Hết lượt chưa cắt | Goblin của đội đó còn bị giữ mất 15 HP và bị ném về phía boss, xung lực 9 N·s |
+| Bị tiêu diệt | Xúc tu buông ngay; thưởng 5 Metal Scrap và 3 lần bốc |
 
 ### 4.6.10.4 Meteor Rain
 

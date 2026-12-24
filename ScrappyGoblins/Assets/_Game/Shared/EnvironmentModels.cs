@@ -94,6 +94,37 @@ namespace ScrappyGoblins.Shared
         public static BossProfile LargePrototype { get; } = new BossProfile(3f, 2f, 180, 260,
             new ProjectileDefinition("large-boss-strike", new FloatRange(0, 0), 0, false, 1, 30, DamageApplication.Explosion, 2.2f, 0.8f, 4, 0.3f),
             null, 6, 6, 4);
+
+        /// <summary>The sea's octopus (4.6.10.3): 120/180 HP; it hurts through its tentacle; 5 scrap and 3 draws.</summary>
+        public static BossProfile OctopusPrototype { get; } = new BossProfile(2.6f, 2.4f, 120, 180, TentacleProfile.Prototype.Throw,
+            null, 5, 5, 3);
+    }
+
+    /// <summary>The arm the octopus sends after one acting goblin each turn (4.6.10.3, all Provisional).</summary>
+    public sealed class TentacleProfile
+    {
+        public float Width { get; }
+        public float Height { get; }
+        public int Health { get; }
+        /// <summary>How far beside its goblin it comes up, on the octopus's side.</summary>
+        public float Offset { get; }
+        /// <summary>Goblins within its Throw's damage radius walk at this part of their speed.</summary>
+        public float HoldScale { get; }
+        /// <summary>What a goblin it still holds at the end of the Act gets: damage, and a push towards the octopus.</summary>
+        public ProjectileDefinition Throw { get; }
+
+        public TentacleProfile(float width, float height, int health, float offset, float holdScale, ProjectileDefinition thrown)
+        {
+            Width = DataGuard.Positive(width, nameof(width));
+            Height = DataGuard.Positive(height, nameof(height));
+            Health = health > 0 ? health : throw new ArgumentOutOfRangeException(nameof(health));
+            Offset = DataGuard.NonNegative(offset, nameof(offset));
+            HoldScale = holdScale > 0 && holdScale <= 1 ? holdScale : throw new ArgumentOutOfRangeException(nameof(holdScale));
+            Throw = thrown ?? throw new ArgumentNullException(nameof(thrown));
+        }
+
+        public static TentacleProfile Prototype { get; } = new TentacleProfile(0.8f, 1.7f, 10, 1.3f, 0.12f,
+            new ProjectileDefinition("tentacle-throw", new FloatRange(0, 0), 0, false, 1, 15, DamageApplication.Explosion, 1.9f, 0, 9, 0.3f));
     }
 
     /// <summary>Numbers of the level weather and events (4.6.10, all Provisional), kept as data so playtests can tune them.</summary>
@@ -121,6 +152,8 @@ namespace ScrappyGoblins.Shared
         public float PowerRingDamageMultiplier { get; }
         public BossProfile SmallBoss { get; }
         public BossProfile LargeBoss { get; }
+        public BossProfile Octopus => BossProfile.OctopusPrototype;
+        public TentacleProfile Tentacle => TentacleProfile.Prototype;
 
         public static EnvironmentConfig Prototype { get; } = new EnvironmentConfig(
             new[] { new RoundStep(1, 2), new RoundStep(4, 3) }, 4,
@@ -157,7 +190,8 @@ namespace ScrappyGoblins.Shared
 
         /// <summary>The numbers of this boss kind; null for anything else.</summary>
         public BossProfile BossOf(EffectKind kind) =>
-            kind == EffectKind.SmallBoss ? SmallBoss : kind == EffectKind.LargeBoss ? LargeBoss : null;
+            kind == EffectKind.SmallBoss ? SmallBoss : kind == EffectKind.LargeBoss ? LargeBoss
+            : kind == EffectKind.Octopus ? Octopus : null;
 
         /// <summary>The band for a wind of this strength, either way.</summary>
         public WindBand BandOf(float wind)
@@ -256,7 +290,7 @@ namespace ScrappyGoblins.Shared
         public IReadOnlyList<ulong> WindExposed { get; }
         /// <summary>
         /// What a boss hits when this Act closes: the dragon's strikes, fixed when marked (4.6.10.3), or the blast of a
-        /// walking bomb whose fuse is lit (4.6.10.2).
+        /// walking bomb whose fuse is lit (4.6.10.2), or the reach of the octopus's tentacle.
         /// </summary>
         public IReadOnlyList<HazardMark> BossMarks { get; }
 
@@ -287,7 +321,9 @@ namespace ScrappyGoblins.Shared
         /// <summary>The small boss's time ran out and it blew itself up, with no reward (4.5.7).</summary>
         BossSelfDestruct = 6,
         /// <summary>A boss was defeated; its reward lies where it fell.</summary>
-        BossDefeated = 7
+        BossDefeated = 7,
+        /// <summary>The octopus's tentacle hurt and threw a goblin it still held.</summary>
+        TentacleThrow = 8
     }
 
     /// <summary>

@@ -427,7 +427,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [TestCase("Arena_Desert", 5)]
-        [TestCase("Arena_Sea", 5)]
+        [TestCase("Arena_Sea", 6)]
         [TestCase("Arena_Volcano", 4)]
         public void EveryLevelScheduleBecomesAPlan(string level, int events)
         {
