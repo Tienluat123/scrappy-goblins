@@ -153,6 +153,8 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>The recipient's own active skill (MOD-13); never another goblin's.</summary>
         public AbilityState OwnAbility { get; }
         public WaterLevelState WaterLevel { get; }
+        /// <summary>The level's weather, warnings, Power Ring and boss marks (MOD-15), as the server sees them.</summary>
+        public EnvironmentState Environment { get; }
         /// <summary>Equipped cosmetics per actor, sent once in the baseline (NET-009).</summary>
         public IReadOnlyList<ActorCosmeticsState> ActorCosmetics { get; }
 
@@ -165,7 +167,7 @@ namespace ScrappyGoblins.Online.Networking
             WindState wind, ResolutionState resolution, MatchResult result,
             IEnumerable<LootState> loot = null, IEnumerable<EffectState> effects = null,
             AbilityState ownAbility = null, WaterLevelState waterLevel = default,
-            IEnumerable<ActorCosmeticsState> actorCosmetics = null)
+            IEnumerable<ActorCosmeticsState> actorCosmetics = null, EnvironmentState environment = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -190,6 +192,7 @@ namespace ScrappyGoblins.Online.Networking
             Effects = Copy(effects);
             OwnAbility = ownAbility;
             WaterLevel = waterLevel;
+            Environment = environment ?? EnvironmentState.Calm;
             ActorCosmetics = Copy(actorCosmetics);
         }
 
@@ -223,6 +226,8 @@ namespace ScrappyGoblins.Online.Networking
         /// <summary>The recipient's own active skill (MOD-13); never another goblin's.</summary>
         public AbilityState OwnAbility { get; }
         public WaterLevelState WaterLevel { get; }
+        /// <summary>The level's weather, warnings, Power Ring and boss marks (MOD-15), as the server sees them.</summary>
+        public EnvironmentState Environment { get; }
 
         public StateDeltaMessage(string matchId, ulong matchRevision, ulong serverTick, bool isReady,
             MatchState match, TurnState turn, IEnumerable<PlayerState> players,
@@ -233,7 +238,8 @@ namespace ScrappyGoblins.Online.Networking
             WindState wind, ResolutionState resolution, MatchResult result,
             IEnumerable<ConfirmedGameplayEvent> events,
             IEnumerable<LootState> loot = null, IEnumerable<EffectState> effects = null,
-            AbilityState ownAbility = null, WaterLevelState waterLevel = default)
+            AbilityState ownAbility = null, WaterLevelState waterLevel = default,
+            EnvironmentState environment = null)
         {
             if (string.IsNullOrWhiteSpace(matchId)) throw new ArgumentException("Match ID is required.", nameof(matchId));
             MatchId = matchId;
@@ -259,6 +265,7 @@ namespace ScrappyGoblins.Online.Networking
             Effects = Copy(effects);
             OwnAbility = ownAbility;
             WaterLevel = waterLevel;
+            Environment = environment ?? EnvironmentState.Calm;
         }
 
         private static IReadOnlyList<T> Copy<T>(IEnumerable<T> source)

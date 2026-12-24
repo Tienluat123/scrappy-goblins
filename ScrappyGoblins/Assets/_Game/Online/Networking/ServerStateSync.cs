@@ -271,7 +271,8 @@ namespace ScrappyGoblins.Online.Networking
                     snapshot.Loot,
                     snapshot.Effects,
                     hud.OwnAbility,
-                    hud.WaterLevel);
+                    hud.WaterLevel,
+                    VisibleEnvironment(snapshot.Environment, hud.VisibleCharacters));
 
                 byte[] payload = StateSyncCodec.EncodeStateDelta(message);
                 _send(recipient.ClientId, StateSyncCodec.StateDeltaMessageName, payload, StateSyncChannel.ReliableState);
@@ -333,10 +334,23 @@ namespace ScrappyGoblins.Online.Networking
                 snapshot.Effects,
                 hud.OwnAbility,
                 hud.WaterLevel,
-                _source.ReadActorCosmetics());
+                _source.ReadActorCosmetics(),
+                VisibleEnvironment(snapshot.Environment, hud.VisibleCharacters));
 
             byte[] payload = StateSyncCodec.EncodeStateBaseline(message);
             _send(recipient.ClientId, StateSyncCodec.StateBaselineMessageName, payload, StateSyncChannel.ReliableState);
+        }
+
+        /// <summary>Everything the level does is public, except that the wind blows on a goblin this recipient may not see.</summary>
+        private static EnvironmentState VisibleEnvironment(EnvironmentState value, IReadOnlyList<CharacterState> visible)
+        {
+            if (value.WindExposed.Count == 0) return value;
+            var exposed = new List<ulong>();
+            foreach (ulong actorId in value.WindExposed)
+                foreach (CharacterState character in visible)
+                    if (character.ActorId == actorId) exposed.Add(actorId);
+            return new EnvironmentState(value.WaterHeight, value.NextWaterHeight, value.Meteors, value.Landslides, value.PowerRing,
+                value.SandstormNext, value.WalkScale, exposed, value.BossMarks);
         }
 
         private void SendAllTerrainBaselines(ulong clientId)
