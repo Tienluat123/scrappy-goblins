@@ -48,7 +48,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             string text = "";
             foreach (var score in result.TeamScores)
-                text += $"\n{TeamLabel.Name(score.TeamId)}  {score.CurrentHealthSum} / {score.InitialMaxHealthSum} HP";
+                text += $"\n{TeamLabel.Name(score.TeamId)}  {score.CurrentHealthSum} HP";
             return text;
         }
     }

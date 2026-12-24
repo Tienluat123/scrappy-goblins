@@ -28,7 +28,7 @@ namespace ScrappyGoblins.Presentation.UI
             _title.text = $"{room.HostName}'s room";
             _level.text = level;
             _format.text = OnlineLook.Format(room.Settings.Format);
-            _players.text = $"{room.MemberCount} / {room.Settings.Capacity}";
+            _players.text = $"{room.MemberCount} of {room.Settings.Capacity}";
             _players.color = room.IsFull ? OnlineLook.Error : OnlineLook.Good;
             _join.gameObject.SetActive(!room.IsFull);
             _join.interactable = canPress;

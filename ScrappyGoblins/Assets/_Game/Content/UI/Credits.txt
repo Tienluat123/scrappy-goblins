@@ -1,9 +1,10 @@
 MADE BY
-Nguyễn Tiến Luật  ·  Trần Anh Khoa  ·  Lương Linh Khôi
+Nguyễn Tiến Luật, Trần Anh Khoa, Lương Linh Khôi
 
 ART, MUSIC AND SOUND
 Made by the team for this game, with code written together with Claude Code.
 No third-party art or audio is used.
+Font: Paytone One, by The Paytone Project Authors (SIL Open Font License 1.1)
 
 BUILT WITH
 Unity 6 (URP 2D, Netcode for GameObjects, Unity Transport, Dedicated Server, Cinemachine, Input System, uGUI), by Unity Technologies

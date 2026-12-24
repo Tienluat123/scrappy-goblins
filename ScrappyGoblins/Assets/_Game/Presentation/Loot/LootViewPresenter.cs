@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ScrappyGoblins.Shared;
+using ScrappyGoblins.Presentation.UI;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.Loot
@@ -138,13 +139,12 @@ namespace ScrappyGoblins.Presentation.Loot
             var go = new GameObject("Interact Prompt");
             go.transform.SetParent(_parent, false);
             var mesh = go.AddComponent<TextMesh>();
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = GameFont.Load();
             mesh.font = font;
             mesh.fontSize = 64;
             mesh.characterSize = 0.05f;
             mesh.anchor = TextAnchor.LowerCenter;
             mesh.alignment = TextAlignment.Center;
-            mesh.fontStyle = FontStyle.Bold;
             mesh.color = PromptColor;
             var renderer = go.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = font.material;

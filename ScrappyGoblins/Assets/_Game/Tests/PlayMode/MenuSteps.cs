@@ -41,7 +41,7 @@ namespace ScrappyGoblins.Tests.PlayMode
             {
                 Button button = Find(setup, "Seat" + seat);
                 button.onClick.Invoke(); // Picks it.
-                if (button.GetComponentInChildren<Text>().text.Contains("· AI ·")) button.onClick.Invoke(); // Switches it.
+                if (button.GetComponentInChildren<Text>().text.Contains(" AI ")) button.onClick.Invoke(); // Switches it.
             }
         }
     }

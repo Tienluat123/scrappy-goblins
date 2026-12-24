@@ -95,7 +95,7 @@ namespace ScrappyGoblins.Presentation.UI
                 foreach (var character in next.VisibleCharacters)
                     if (character.ActorId == player.ActorId)
                         health = character.Status == CharacterStatus.Eliminated ? "KO" : Amount(character.CurrentHealth);
-                rows.Add(Tint($"P{player.PlayerId}", player.TeamId) + (acting ? $" <b>{health}</b> ●" : $" {health}"));
+                rows.Add(Tint($"P{player.PlayerId}", player.TeamId) + (acting ? $"  {health} <size=22>•</size>" : $"  {health}"));
             }
             Players = string.Join("     ", rows);
             Weapons = GameplayInputController.OwnedItems(_data, next, _identity.ActorId);
@@ -183,7 +183,7 @@ namespace ScrappyGoblins.Presentation.UI
         private static string Tint(string text, TeamId team)
         {
             Color color = TeamColors.Pick(team, team == TeamId.TeamA ? TeamA : TeamB);
-            return $"<color=#{ColorUtility.ToHtmlStringRGB(color)}><b>{text}</b></color>";
+            return $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>";
         }
 
         public static string Amount(double? value) => value?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -13,10 +12,8 @@ namespace ScrappyGoblins.Presentation.UI
     public sealed class MatchHudView : MonoBehaviour
     {
         [SerializeField] private Text _round;
-        [SerializeField] private Text _timer;
-        [SerializeField] private Text _wind;
-        [Tooltip("Points right; turned around for wind to the left.")]
-        [SerializeField] private RectTransform _windArrow;
+        [SerializeField] private CountdownText _timer;
+        [SerializeField] private WindSock _wind;
         [SerializeField] private Text _health;
         [SerializeField] private Text _energy;
         [SerializeField] private Text _aim;
@@ -137,8 +134,8 @@ namespace ScrappyGoblins.Presentation.UI
 
         public void ShowWaiting()
         {
-            _round.text = "WAITING"; _timer.text = "—"; ShowWind(0);
-            _health.text = "—"; _energy.text = "—"; _aim.text = "";
+            _round.text = "WAITING"; _timer.Clear(); _wind.Show(0);
+            _health.text = ""; _energy.text = ""; _aim.text = "";
             _players.text = ""; _feedback.text = "Session accepted. Waiting for match state…";
             _endTurn.interactable = false;
             RenderCameraButtons();
@@ -155,10 +152,10 @@ namespace ScrappyGoblins.Presentation.UI
             if (p == null || !p.Ready) { ShowWaiting(); return; }
             var turn = p.View.Turn;
             _round.text = turn == null ? "WAITING" : MatchHudPresenter.RoundLabel(turn);
-            _timer.text = turn == null ? "—" : Mathf.CeilToInt(turn.RemainingTimeMs / 1000f).ToString();
-            ShowWind(p.View.Wind.Acceleration.X);
-            _health.text = MatchHudPresenter.Amount(p.Health) + " / " + MatchHudPresenter.Amount(p.MaxHealth);
-            _energy.text = MatchHudPresenter.Amount(p.Energy) + " / " + MatchHudPresenter.Amount(p.MaxEnergy);
+            if (turn == null) _timer.Clear(); else _timer.Show(Mathf.CeilToInt(turn.RemainingTimeMs / 1000f));
+            _wind.Show(p.View.Wind.Acceleration.X);
+            _health.text = MatchHudPresenter.Amount(p.Health);
+            _energy.text = MatchHudPresenter.Amount(p.Energy);
             _aim.text = p.SelectedWeapon == null ? "" : $"{Look(p.SelectedWeapon).Title}  {p.Aim:0}°";
             SetBar(_healthBar, p.Health, p.MaxHealth);
             SetBar(_energyBar, p.Energy, p.MaxEnergy);
@@ -179,13 +176,6 @@ namespace ScrappyGoblins.Presentation.UI
             _abilitySlot.gameObject.SetActive(p.AbilityId != null);
             if (p.AbilityId != null)
                 _abilitySlot.Show(Look(p.AbilityId), _abilityKey, false, p.CanRequest && p.AbilityUses > 0, "×" + p.AbilityUses);
-        }
-
-        private void ShowWind(float speed)
-        {
-            _wind.text = Mathf.Abs(speed).ToString("0.0", CultureInfo.InvariantCulture);
-            _windArrow.gameObject.SetActive(Mathf.Abs(speed) >= 0.05f);
-            _windArrow.localScale = new Vector3(speed < 0 ? -1 : 1, 1, 1);
         }
 
         private ItemsScreen.ItemLook Look(string itemId)

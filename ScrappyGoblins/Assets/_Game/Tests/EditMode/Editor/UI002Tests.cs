@@ -11,6 +11,25 @@ using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Tests.EditMode.UI002
 {
+    public sealed class WindSockTests
+    {
+        [TestCase(0, 0, true)]
+        [TestCase(0.8f, 1, true)]
+        [TestCase(-2.5f, 3, false)]
+        [TestCase(4, 4, true)]
+        public void TheSockShowsTheWindsStrengthAndDirection(float speed, int level, bool toTheRight)
+        {
+            var sock = UnityEngine.Resources.Load<UnityEngine.GameObject>("ScrappyGoblins/UI_MatchHud").GetComponentInChildren<WindSock>(true);
+            WindSock copy = UnityEngine.Object.Instantiate(sock);
+            try
+            {
+                copy.Show(speed);
+                Assert.AreEqual((level, toTheRight), (copy.Level, copy.ToTheRight));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(copy.gameObject); }
+        }
+    }
+
     public sealed class MenuSessionTests
     {
         [TestCase("127.0.0.1", "0")]

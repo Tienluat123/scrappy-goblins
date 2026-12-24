@@ -6,7 +6,7 @@ Tài liệu này tổng hợp nguồn gốc, công cụ tạo và giấy phép c
 
 ## Phạm vi và trạng thái kiểm tra
 
-Toàn bộ art, sprite, atlas nhân vật, cosmetic, texture arena, hiệu ứng, âm thanh, nhạc nền và UI prefab dưới `ScrappyGoblins/Assets/_Game/Content/` đều do nhóm tự sản xuất bằng code/script trong repo và Unity Editor. Thư mục `ScrappyGoblins/Assets/ThirdParty/` và `ScrappyGoblins/Assets/_Game/Content/UI/Fonts/` hiện chỉ chứa `.gitkeep` và không ship bất kỳ file hình ảnh, âm thanh hay font bên thứ ba nào. Danh mục chi tiết từng asset (Asset ID, đường dẫn, trạng thái và tiêu chuẩn nghiệm thu) được giữ tại [asset-list.md](asset-list.md) và [asset-register.csv](asset-register.csv).
+Toàn bộ art, sprite, atlas nhân vật, cosmetic, texture arena, hiệu ứng, âm thanh, nhạc nền và UI prefab dưới `ScrappyGoblins/Assets/_Game/Content/` đều do nhóm tự sản xuất bằng code/script trong repo và Unity Editor. Tài nguyên bên thứ ba duy nhất là font Paytone One trong `ScrappyGoblins/Assets/_Game/Content/UI/Fonts/`; `ScrappyGoblins/Assets/ThirdParty/` chỉ chứa `.gitkeep`, không ship file hình ảnh hay âm thanh bên ngoài nào. Danh mục chi tiết từng asset (Asset ID, đường dẫn, trạng thái và tiêu chuẩn nghiệm thu) được giữ tại [asset-list.md](asset-list.md) và [asset-register.csv](asset-register.csv).
 
 ## Tài nguyên game tự sản xuất và công cụ AI
 
@@ -48,7 +48,7 @@ Phiên bản dưới đây được đọc trực tiếp từ `ScrappyGoblins/Pa
 | `com.unity.test-framework` | `1.6.0` | Unity Technologies | Unity Companion License | EditMode / PlayMode tests |
 | `com.unity.2d.animation`, `2d.aseprite`, `2d.psdimporter`, `2d.sprite`, `2d.spriteshape`, `2d.tilemap`, `2d.tilemap.extras`, `2d.tooling` | `13.0.6`, `3.0.2`, `12.0.2`, `1.0.0`, `13.0.0`, `1.0.0`, `6.0.3`, `1.0.4` | Unity Technologies | Unity Companion License | Rigging, sprite, terrain, import và tilemap 2D |
 | `com.unity.collab-proxy`, `com.unity.learn.iet-framework`, `com.unity.pipeline`, `com.unity.ide.rider`, `com.unity.ide.visualstudio` | `2.14.0`, `6.0.8`, `1.2.0`, `3.1.0`, `2.0.26` | Unity Technologies | Unity Companion License | Công cụ Editor/IDE mặc định trong manifest |
-| Font built-in `LegacyRuntime.ttf` | Built-in | Unity Technologies | Unity Terms of Service | Hiển thị số damage và chữ trong thế giới (`GameplayFeedbackView`) |
+| Font Paytone One (`PaytoneOne-Regular.ttf`) | Bản trên `github.com/google/fonts`, tải ngày 2026-12-24 | The Paytone Project Authors | SIL Open Font License 1.1 | Toàn bộ chữ trên UI và trong trận; giấy phép kèm tại `ScrappyGoblins/Assets/_Game/Content/UI/Fonts/PaytoneOne-OFL.txt` |
 | `com.heroiclabs.nakama-unity` | `v3.23.0` | Heroic Labs | Apache-2.0 | SDK kết nối Unity Client tới Nakama |
 | `heroiclabs/nakama` (Docker) | `3.37.0` | Heroic Labs | Apache-2.0 | Backend tài khoản, lobby, matchmaking và economy |
 | `postgres` (Docker) | `16.8-alpine` | PostgreSQL Global Development Group | PostgreSQL License | Cơ sở dữ liệu của Nakama |

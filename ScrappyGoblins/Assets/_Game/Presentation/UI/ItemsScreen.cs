@@ -184,7 +184,7 @@ namespace ScrappyGoblins.Presentation.UI
             {
                 MaterialStack need = recipe.Ingredients[i];
                 int have = _presenter.Quantity(need.MaterialId);
-                _ingredientCards[i].Show(Look(need.MaterialId), $"{have} / {need.Quantity}", have >= need.Quantity ? Good : Bad, Card);
+                _ingredientCards[i].Show(Look(need.MaterialId), $"{have} of {need.Quantity}", have >= need.Quantity ? Good : Bad, Card);
             }
             RecipeStatus status = _presenter.StatusOf(recipe);
             _energy.text = $"ENERGY  {MatchHudPresenter.Amount(recipe.EnergyCost.Value)}";
