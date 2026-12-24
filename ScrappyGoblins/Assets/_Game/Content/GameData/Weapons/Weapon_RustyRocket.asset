@@ -16,7 +16,7 @@ MonoBehaviour:
   _category: 2
   _use: 0
   _effect: 0
-  _energyCost: 50
+  _energyCost: 65
   _projectilesPerShot: 1
   _spreadDegrees: 0
   _projectile: {fileID: 11400000, guid: 66796be9cf19496bafd001a3307caf7d, type: 2}

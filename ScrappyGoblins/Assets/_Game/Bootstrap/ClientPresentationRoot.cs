@@ -106,7 +106,7 @@ namespace ScrappyGoblins.Bootstrap
                 root.Hud.ExitRequested += root.ReturnToMenu;
                 root.Hud.OptionsRequested += root.OpenOptions;
                 root.Hud.ZoomRequested += root.CameraRig.ZoomStep;
-                root.Hud.OverviewRequested += root.CameraRig.ShowOverview;
+                root.Hud.OverviewRequested += root.CameraRig.ToggleOverview;
                 root.Hud.FollowRequested += root.CameraRig.ResetFollow;
                 root.Input.PauseRequested += root.TogglePause;
                 var feedback = new GameObject("GameplayFeedback");
@@ -327,7 +327,7 @@ namespace ScrappyGoblins.Bootstrap
                     if (CameraRig != null)
                     {
                         Hud.ZoomRequested -= CameraRig.ZoomStep;
-                        Hud.OverviewRequested -= CameraRig.ShowOverview;
+                        Hud.OverviewRequested -= CameraRig.ToggleOverview;
                         Hud.FollowRequested -= CameraRig.ResetFollow;
                     }
                     Hud.Unbind(); Hud.gameObject.SetActive(false);

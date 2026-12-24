@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Projectile_GlueBomb
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "glue-bomb-projectile"
-  _speedRange: {x: 3, y: 10}
+  _speedRange: {x: 3, y: 16}
   _gravityScale: 1
   _affectedByWind: 1
   _lifetimeMs: 6000

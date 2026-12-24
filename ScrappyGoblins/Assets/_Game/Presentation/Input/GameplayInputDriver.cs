@@ -21,6 +21,8 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _focused = true;
         private bool _waitingForNeutral = true;
         private bool _wasBlocked = true;
+        private uint? _watchedTurn;
+        private ulong _watchedActor;
         private readonly List<Vector2> _resolvePoints = new List<Vector2>();
         public GameplayInputController Controller { get; private set; }
         public event Action PauseRequested;
@@ -148,9 +150,9 @@ namespace ScrappyGoblins.Presentation.Input
                 if (Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
                 if (_camera != null && !_uiBlocked && !uiFocused && _focused)
                 {
-                    if (Controller.CanAct && Mathf.Abs(Read("Move")) > 0.001f) _camera.ResetFollow();
+                    if (Controller.CanAct && !_camera.IsOverview && Mathf.Abs(Read("Move")) > 0.001f) _camera.ResetFollow();
                     if (Pressed("CameraReset")) _camera.ResetFollow();
-                    if (Pressed("CameraOverview")) _camera.ShowOverview();
+                    if (Pressed("CameraOverview")) _camera.ToggleOverview();
                     if (!pointerOverUi)
                     {
                         if (GetAction("CameraPan").IsPressed()) _camera.PanPixels(GetAction("PointerDelta").ReadValue<Vector2>());
@@ -199,17 +201,24 @@ namespace ScrappyGoblins.Presentation.Input
             }
             var read = _context.State.Read();
             bool resolving = Controller.View?.Turn?.Phase == TurnPhase.Resolve;
+            TurnState turn = Controller.View?.Turn;
+            if (turn != null && turn.TurnId != _watchedTurn)
+            {
+                _watchedTurn = turn.TurnId;
+                _camera.StartTurn();
+            }
+            bool enemyTurn = TryWatchEnemy(turn, out ulong watched);
             _resolvePoints.Clear();
             if (read.IsSuccess && read.Value != null && read.Value.Match.MatchId == _identity.MatchId)
             {
                 var snapshot = read.Value;
                 foreach (var m in snapshot.Movement)
-                    if (m.ActorId == _identity.ActorId && IsVisible(m.ActorId))
+                    if (m.ActorId == watched && IsVisible(m.ActorId))
                         _camera.SetFollowPosition(new Vector2(m.Position.X, m.Position.Y));
                 if (resolving || snapshot.Projectiles.Count > 0)
                 {
                     foreach (var p in snapshot.Projectiles)
-                        if (resolving || p.SourceActorId == _identity.ActorId)
+                        if (resolving || enemyTurn || p.SourceActorId == _identity.ActorId)
                             _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
                     if (resolving && _resolvePoints.Count == 0)
                         foreach (var m in snapshot.Movement)
@@ -217,6 +226,27 @@ namespace ScrappyGoblins.Presentation.Input
                 }
             }
             _camera.SetResolvePositions(resolving || _resolvePoints.Count > 0, _resolvePoints);
+        }
+
+        /// <summary>
+        /// While the other team acts, the goblin to watch is one of theirs that is still acting and in sight, the same
+        /// one until it is done. Otherwise, and when none can be seen, it is the player's own.
+        /// </summary>
+        private bool TryWatchEnemy(TurnState turn, out ulong actorId)
+        {
+            actorId = _identity.ActorId;
+            if (turn == null || turn.Phase != TurnPhase.ActTogether) return false;
+            foreach (PlayerState player in Controller.View.Players)
+                if (player.ActorId == _identity.ActorId && player.TeamId == turn.ActiveTeam) return false;
+            ulong first = 0;
+            foreach (ActorActionState action in turn.ActorActions)
+            {
+                if (action.Status != ActorActionStatus.Acting || !IsVisible(action.ActorId)) continue;
+                if (action.ActorId == _watchedActor) { actorId = _watchedActor; return true; }
+                if (first == 0) first = action.ActorId;
+            }
+            if (first != 0) actorId = _watchedActor = first;
+            return true;
         }
 
         private bool IsVisible(ulong actorId)

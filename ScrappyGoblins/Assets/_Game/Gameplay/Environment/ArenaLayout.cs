@@ -31,10 +31,10 @@ namespace ScrappyGoblins.Gameplay.Environment
     [DisallowMultipleComponent]
     public sealed class ArenaLayout : MonoBehaviour
     {
-        public const int ScrapPoints1v1 = 12;
+        public const int ScrapPoints1v1 = 24;
         public const int ScrapPoints2v2 = 24;
 
-        [Tooltip("Pairs, left half then right half. 1v1 uses the first 12, 2v2 all 24. Points inside sand are found by digging.")]
+        [Tooltip("Pairs, left half then right half. Both formats use all 24. Points inside sand are found by digging.")]
         [SerializeField] private Transform[] _scrapPoints = Array.Empty<Transform>();
         [Tooltip("Pairs, left half then right half, so each half can get its crate.")]
         [SerializeField] private Transform[] _cratePoints = Array.Empty<Transform>();
@@ -56,7 +56,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         public IReadOnlyList<ArenaEvent> Events => _events;
 
         /// <summary>
-        /// Where a match of this format puts its loot: the first 12 scrap points in 1v1, all 24 in 2v2 (4.6.4.1), every
+        /// Where a match of this format puts its loot: all 24 scrap points in both formats (4.6.4.1), every
         /// crate point split by half, and the Gold Chest.
         /// </summary>
         public LootSites LootSitesFor(MatchFormat format)

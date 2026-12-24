@@ -53,6 +53,7 @@ namespace ScrappyGoblins.Presentation.Camera
         public Vector2 FocusPosition => _focusObject != null ? (Vector2)_focusObject.transform.position : Vector2.zero;
         public float ManualSize => _manualSize;
         public bool IsFreeLook => _freeLook;
+        public bool IsOverview => _overview;
         private float OverviewSize => Mathf.Max(_bounds.height * 0.5f,
             _bounds.width * 0.5f / Mathf.Max(0.01f, _output.aspect)) + _resolvePadding;
         private float MaximumSize => Mathf.Max(_maximumSize, OverviewSize);
@@ -153,6 +154,20 @@ namespace ScrappyGoblins.Presentation.Camera
             UpdateFraming();
         }
 
+        /// <summary>V and the map button: the whole arena until the player leaves it, over turns and shots alike.</summary>
+        public void ToggleOverview()
+        {
+            if (_overview) ResetFollow(); else ShowOverview();
+        }
+
+        /// <summary>A new turn has someone else to watch: drops a dragged view, but never the whole map.</summary>
+        public void StartTurn()
+        {
+            if (_output == null || _overview) return;
+            _freeLook = false;
+            UpdateFraming();
+        }
+
         public void SetZoomSize(float size)
         {
             if (_output == null || !Finite(size)) return;
@@ -217,7 +232,7 @@ namespace ScrappyGoblins.Presentation.Camera
             _manualSize = Mathf.Clamp(_manualSize, _minimumSize, MaximumSize);
             Vector2 center = _overview ? _bounds.center : _freeLook ? _freeCenter : _follow;
             float size = _overview ? OverviewSize : _manualSize;
-            if (_resolving && !_manualDuringAction && _resolvePoints.Count > 0)
+            if (!_overview && _resolving && !_manualDuringAction && _resolvePoints.Count > 0)
             {
                 Vector2 min = _resolvePoints[0], max = min;
                 foreach (var p in _resolvePoints) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
@@ -226,7 +241,7 @@ namespace ScrappyGoblins.Presentation.Camera
                     (max.x - min.x) * 0.5f / Mathf.Max(0.01f, _output.aspect)) + _resolvePadding), _minimumSize, MaximumSize);
                 _lastActionCenter = center; _lastActionSize = size;
             }
-            else if (!_resolving && Time.unscaledTime < _holdUntil)
+            else if (!_overview && !_resolving && Time.unscaledTime < _holdUntil)
             { center = _lastActionCenter; size = _lastActionSize; }
             _targetSize = size;
             if (!Application.isPlaying) VirtualCamera.Lens.OrthographicSize = size;

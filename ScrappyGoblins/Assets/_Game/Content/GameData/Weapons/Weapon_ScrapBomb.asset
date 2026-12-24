@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.WeaponSettings
   _weaponId: "scrap-bomb"
   _category: 0
-  _energyCost: 30
+  _energyCost: 40
   _projectilesPerShot: 1
   _projectile: {fileID: 11400000, guid: a6b485acd7024e9b83868388bbc375e7, type: 2}

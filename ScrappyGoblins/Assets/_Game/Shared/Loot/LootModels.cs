@@ -147,7 +147,8 @@ namespace ScrappyGoblins.Shared
         public int ScrapPointMaximum { get; }
         /// <summary>
         /// Relative chance of the material a map point holds, rolled with its units. Provisional (Khoa, playtest
-        /// 2026-12-20): half the points hold Wood or Rubber instead of Metal Scrap, so the commons are not crate-only.
+        /// 2026-12-20; Luật, 2026-12-24): most points hold something else than Metal Scrap, Gunpowder and Gears included,
+        /// so a goblin can craft in the first rounds without a crate.
         /// </summary>
         public IReadOnlyDictionary<string, int> PointMaterials { get; }
         /// <summary>
@@ -173,18 +174,18 @@ namespace ScrappyGoblins.Shared
         /// <summary>By ascending FirstRound; the first starts at round 1.</summary>
         public IReadOnlyList<LootStage> Stages { get; }
 
-        public static LootConfig Prototype { get; } = new LootConfig(1, 2, 0.5f, 1.5f, 0.8f, 1f, 3f,
+        public static LootConfig Prototype { get; } = new LootConfig(2, 3, 0.5f, 1.5f, 0.8f, 1f, 3f,
             new ContainerReward(WeaponCategory.Light, 1, 2, 2, 1),
             new ContainerReward(WeaponCategory.Heavy, 2, 4, 4, 2),
             3,
             new[]
             {
                 // Provisional (Khoa, playtest 2026-12-20): commons early, Gunpowder and Gear late.
-                new LootStage(1, 1, Weights(30, 30, 30, 5, 5, 0)),
-                new LootStage(4, 2, Weights(25, 25, 25, 10, 10, 5)),
-                new LootStage(8, 3, Weights(10, 10, 10, 30, 30, 10))
+                new LootStage(1, 2, Weights(30, 30, 30, 5, 5, 0)),
+                new LootStage(4, 3, Weights(25, 25, 25, 10, 10, 5)),
+                new LootStage(8, 4, Weights(10, 10, 10, 30, 30, 10))
             },
-            Weights(50, 25, 25, 0, 0, 0));
+            Weights(35, 20, 20, 15, 10, 0));
 
         /// <param name="pointMaterials">Null: every map point holds Metal Scrap.</param>
         public LootConfig(int scrapPointMinimum, int scrapPointMaximum, float pickupRadius, float interactionRange,
