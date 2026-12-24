@@ -16,8 +16,8 @@ namespace ScrappyGoblins.Core.Match
 {
     /// <summary>
     /// MOD-04 for the local authority: copies of the owners' current state, never a second mutable source.
-    /// The HUD view is scoped to one viewer goblin (its own Energy, inventory, weapon, charge and skill, and no enemy
-    /// goblin while it is vanished); online clients read MOD-19's filtered replica instead. The full snapshot
+    /// The HUD view is scoped to one viewer goblin (its own inventory, weapon, charge and skill, its team's Energy, and no
+    /// enemy goblin while it is vanished); online clients read MOD-19's filtered replica instead. The full snapshot
     /// (<see cref="Read"/>) is for the authority, which filters it per recipient with <see cref="CanSee"/>.
     /// </summary>
     public sealed class GameStateReader : IGameStateReader
@@ -82,7 +82,7 @@ namespace ScrappyGoblins.Core.Match
             WaterLevelState waterLevel = _waterLevel != null ? _waterLevel.Current : WaterLevelState.Inactive;
             return OperationResult<MatchReadModel>.Success(new MatchReadModel(_gameplay.Events.Revision, serverTick,
                 _match.Status != MatchStatus.Waiting, _match.ReadMatch(), _match.Turn.Read(), _match.Players,
-                Visible(viewerActorId), viewer ? new[] { _energy.Read(viewerActorId) } : null,
+                Visible(viewerActorId), viewer ? TeamEnergy(viewerActorId) : null,
                 viewer && _inventory != null ? _inventory.Read(viewerActorId) : null,
                 viewer ? _weapons.ReadSelection(viewerActorId) : (WeaponSelectionState?)null,
                 viewer ? _weapons.ReadCharge(viewerActorId) : null, _match.Wind, _match.Resolution, _match.Result,
@@ -126,6 +126,15 @@ namespace ScrappyGoblins.Core.Match
             var values = new List<CharacterState>(_match.Players.Count);
             foreach (PlayerState player in _match.Players)
                 if (CanSee(viewerActorId, player.ActorId)) values.Add(_characters.Read(player.ActorId));
+            return values;
+        }
+
+        private List<EnergyState> TeamEnergy(ulong viewerActorId)
+        {
+            TeamId? team = TeamOf(viewerActorId);
+            var values = new List<EnergyState>();
+            foreach (PlayerState player in _match.Players)
+                if (player.TeamId == team) values.Add(_energy.Read(player.ActorId));
             return values;
         }
 

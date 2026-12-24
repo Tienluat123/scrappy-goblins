@@ -27,11 +27,19 @@ export const HUD_ICONS = [
   ['HudHealth', pen.path('M0 24C-30 4 -28 -20 -13 -21C-6 -21.5 -2 -17 0 -12C2 -17 6 -21.5 13 -21C28 -20 30 4 0 24Z', RED, 3.4)
     + pen.line('M-16 -9Q-15 -14 -10 -14.5', '#ffc2b6', 4)],
   ['HudEnergy', pen.path('M6 -28L-18 5H-3L-7 28L18 -7H3Z', GOLD, 3.6)],
+  // Sits on the portrait of a goblin that has ended its turn.
+  ['HudDone', pen.tube('M-17 1L-5 13L18 -13', '#a3cc55', 9, 5)],
   ...SOCK.map((half, i) => ['HudSock' + (i + 1), sockRing(half, SOCK_ENDS[i], i % 2 ? CREAM : RED)]),
 ];
 
 const slot = (rim, fill) => pen.rect(2, 2, 60, 60, rim, 12, 4) + pen.rect(8, 8, 48, 48, fill, 7, 0);
+// A bar is a 9-slice track with a fill inside it. The fill is grey, so Unity tints it; its shading is that of the buttons.
+export const HUD_BARS = [
+  ['Bar', 48, 40, pen.rect(2, 2, 44, 36, '#8ba19c', 10, 4) + pen.rect(7, 7, 34, 26, '#1b1220', 6, 0)],
+  ['Bar_Fill', 32, 26, pen.rect(0, 0, 32, 26, '#9c9c9c', 5, 0) + pen.rect(0, 0, 32, 19, '#e9e9e9', 5, 0) + pen.rect(4, 3, 24, 4, '#ffffff', 2, 0)],
+];
 export const HUD_SLOTS = [
   ['Slot', slot('#8ba19c', '#2f2338')],
   ['Slot_On', slot(GOLD, '#6b4a1f')],
+  ['Slot_Done', slot('#7fa63f', '#2f3a24')],
 ];

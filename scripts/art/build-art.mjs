@@ -14,7 +14,7 @@ import { ABILITY_ART, ABILITY_ICONS } from './abilities.mjs';
 import { EFFECTS } from './effects.mjs';
 import { MENU_ART } from './menu.mjs';
 import { MARKS } from './marks.mjs';
-import { HUD_ICONS, HUD_SLOTS } from './hud.mjs';
+import { HUD_BARS, HUD_ICONS, HUD_SLOTS } from './hud.mjs';
 
 const content = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGoblins/Assets/_Game/Content');
 
@@ -108,3 +108,4 @@ for (const [name, box, markup] of MENU_ART) {
 }
 for (const [name, markup] of HUD_ICONS) png(`UI/Icons/Icon_${name}.png`, centred(96, 66, markup));
 for (const [name, markup] of HUD_SLOTS) png(`UI/Textures/${name}.png`, svg(64, 64, markup));
+for (const [name, w, h, markup] of HUD_BARS) png(`UI/Textures/${name}.png`, svg(w, h, markup));
