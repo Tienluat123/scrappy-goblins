@@ -65,7 +65,9 @@ for (const w of WEAPONS) {
   png(`Weapons/${w.folder}/Weapon_${w.name}.png`, centred(128, 128, w.draw()));
   png(`UI/Icons/Icon_${w.name}.png`, centred(64, 66, w.draw()));
 }
-for (const [path, draw] of PROJECTILES) png(`Weapons/${path}.png`, centred(32, 70, draw()));
+// Projectiles wear a pale rim, so they stand out from any ground or sky behind them.
+const RIM = '<filter id="rim" x="-39" y="-39" width="78" height="78" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="4"/><feComposite in2="SourceAlpha" operator="over" result="shape"/><feFlood flood-color="#fff6d0"/><feComposite in2="shape" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+for (const [path, draw] of PROJECTILES) png(`Weapons/${path}.png`, svg(64, 64, `<g filter="url(#rim)">${draw()}</g>`, RIM, '-39 -39 78 78'));
 for (const [path, draw] of [...MATERIALS, ...LOOT]) png(`Items/${path}.png`, centred(64, 64, draw()));
 
 for (const [name, boss] of Object.entries(BOSSES)) {

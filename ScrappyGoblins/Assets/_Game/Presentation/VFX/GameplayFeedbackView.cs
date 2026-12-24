@@ -176,7 +176,7 @@ namespace ScrappyGoblins.Presentation.VFX
                 _rope.transform.SetParent(transform, false);
                 _rope.sharedMaterial = _effects[0].Material;
                 _rope.startColor = _rope.endColor = RopeColor;
-                _rope.widthMultiplier = 0.09f;
+                _rope.widthMultiplier = 0.2f;
                 _rope.numCapVertices = 3;
                 _rope.sortingLayerName = SortingLayer;
             }

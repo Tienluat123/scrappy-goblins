@@ -165,6 +165,12 @@ namespace ScrappyGoblins.Tests.EditMode
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             ProjectileDefinition grenade = data.GetProjectile(data.GetWeapon("bouncy-grenade").ProjectileDefinitionId);
             Assert.AreEqual((0.6f, true, 2000), (grenade.Restitution, grenade.DetonatesOnExpiry, grenade.LifetimeMs));
+            float gravity = -data.Physics.Gravity.Y;
+            foreach (string id in new[] { "slingshot", "scrap-bomb", "bouncy-grenade", "glue-bomb", "rusty-rocket", "cluster-bomb", "drill-rocket", "magnet-bomb" })
+            {
+                ProjectileDefinition lob = data.GetProjectile(data.GetWeapon(id).ProjectileDefinitionId);
+                Assert.Greater(lob.Speed.Max * lob.Speed.Max / (gravity * lob.GravityScale), 50, id + " crosses the map when aimed high");
+            }
             WeaponDefinition shotgun = data.GetWeapon("scrap-shotgun");
             Assert.AreEqual((5, 20f), (shotgun.ProjectilesPerShot, shotgun.SpreadDegrees));
             Assert.AreEqual(9, data.GetProjectile(shotgun.ProjectileDefinitionId).DamagePerHit);

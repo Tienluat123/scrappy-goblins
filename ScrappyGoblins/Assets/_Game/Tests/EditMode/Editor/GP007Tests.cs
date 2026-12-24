@@ -245,13 +245,14 @@ namespace ScrappyGoblins.Tests.EditMode
                 Step();
                 ProjectileState state = _projectiles.Read().Single();
                 bounced = state.Velocity.Y > 0;
+                if (bounced) launched = _clock.NowMs;
             }
             Assert.IsTrue(bounced, "the ground sends it back up");
             Assert.AreEqual(100, HealthOf(Shooter), "a bounce does no damage");
 
             RunUntilLanded();
             Assert.AreEqual(1, _events.Events.OfType<ProjectileExplodedEvent>().Count());
-            Assert.That(_clock.NowMs - launched, Is.InRange(2480, 2540), "the 2.5 s fuse");
+            Assert.That(_clock.NowMs - launched, Is.InRange(2480, 2540), "the 2.5 s fuse burns from the first bounce");
             Assert.Less(HealthOf(Shooter), 100, "it explodes beside the shooter");
         }
 
@@ -264,7 +265,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void TheClusterBombSplitsIntoThreeBombletsThirtyDegreesApartAndDoesNoDamageItself()
+        public void TheClusterBombSplitsIntoThreeBombletsAroundItsPathAndDoesNoDamageItself()
         {
             Launch(ClusterBomb(), new Vector2(-6, 1), new Vector2(2, 9));
             ulong mother = _projectiles.Read().Single().ProjectileId;
@@ -273,9 +274,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.That(_clock.NowMs, Is.InRange(980, 1020), "split at its 1 s mark, still in the air");
             ProjectileState[] bomblets = _projectiles.Read().OrderBy(p => Mathf.Atan2(p.Velocity.Y, p.Velocity.X)).ToArray();
             Assert.AreEqual(3, bomblets.Length);
-            foreach (ProjectileState bomblet in bomblets) Assert.AreEqual(5, Speed(bomblet), 1e-3, "bomblets fly at 5 u/s");
-            Assert.AreEqual(30, Vector2.Angle(Velocity(bomblets[0]), Velocity(bomblets[1])), 0.01f);
-            Assert.AreEqual(30, Vector2.Angle(Velocity(bomblets[1]), Velocity(bomblets[2])), 0.01f);
+            Vector2 middle = Velocity(bomblets[1]), left = Velocity(bomblets[2]) - middle, right = Velocity(bomblets[0]) - middle;
+            Assert.AreEqual(2, middle.x, 1e-3, "the middle one flies on along the parent's path");
+            Assert.AreEqual(5, Vector2.Distance(left, right), 1e-3, "the others spread 30° to each side at 5 u/s");
 
             RunUntilLanded();
             var exploded = _events.Events.OfType<ProjectileExplodedEvent>().ToList();

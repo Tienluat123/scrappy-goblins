@@ -182,7 +182,7 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Air Blaster | Luồng lực hình nón tổng 30°; tầm theo Projectile Configuration, cần đường không bị vật rắn chắn, mỗi goblin nhận một lần | Tránh mép vực, giữ vị trí thấp; Heavy Body giảm hiệu quả đẩy lùi |
 | Glue Bomb | Chạm vật rắn tạo vùng keo bán kính 1,5 u, tồn tại 4 lượt đội tính cả lượt tạo; điều khiển ngang còn 60% trong vùng, tác động cả hai đội. Chồng vùng không nhân tiếp; giữ trọng lực/knockback, quyền nhảy và các hành động còn lại | Đi vòng hoặc nhảy qua vùng keo |
 | Rusty Rocket | Nổ khi chạm vật rắn, damage và vùng phá đất theo bảng vật lý | Tách đội hình, tránh cụm mục tiêu gần điểm nổ |
-| Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×25 HP, hướng rải −30°/0°/+30° so với hướng bay; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
+| Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×25 HP, viên giữa bay tiếp quỹ đạo của bom mẹ, hai viên kia tỏa −30°/+30° sang hai bên; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
 | Drill Rocket | Khoan tối đa 2 u đất có thể phá, nổ khi ra khỏi đất hoặc hết độ sâu; chạm goblin, tường Bruiser hoặc đất không thể phá thì nổ tại điểm chạm | Đổi vị trí; độ sâu khoan có giới hạn |
 | Magnet Bomb | Chạm vật rắn thì neo lại, cảnh báo 1,4 giây, kéo goblin của cả hai đội một lần trong bán kính 3 u rồi nổ sau 0,4 giây; vật rắn có thể chặn lực hút | Có cảnh báo; chủ động dùng đất/tường che hướng hút trong lượt của mình |
 
@@ -367,17 +367,19 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 | Vũ khí | Vận tốc (u/s) | Gravity Scale | Gió | Lifetime | Damage radius (u) | Phá đất (u) | Impulse tối đa (N·s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Slingshot | 5–29 | 1,5625 | Có | 6 | Trúng trực tiếp | 0 | 1 |
-| Scrap Bomb | 4–22,5 | 1,5625 | Có | 6 | 1,3 | 0,8 | 4 |
-| Bouncy Grenade | 4–20 | 1,5625 | Có | 2, nổ theo hẹn | 1,8 | 0,8 | 4 |
-| Scrap Shotgun | 12,5–30 | 0,47 | Không | 0,48 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
-| Saw Disc | 8–20 | 0,9 | Không | 5 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
+| Scrap Bomb | 4–29 | 1,5625 | Có | 6 | 1,3 | 0,8 | 4 |
+| Bouncy Grenade | 4–29 | 1,5625 | Có | 2 kể từ lần nảy đầu, nổ theo hẹn | 1,8 | 0,8 | 4 |
+| Scrap Shotgun | 12–24 | 1,5625 | Không | 6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
+| Saw Disc | 8–20 | 0,9 | Không | 8 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
 | Scrap Mine | Đặt tại chỗ | Không áp dụng | Không | Theo Special Behavior | 1,5 | 0,6 | 5 |
 | Air Blaster | Không áp dụng | Không áp dụng | Không | Tác động một lần | Nón tầm 4–8 | 0 | 9, đẩy ra theo hướng bắn |
-| Glue Bomb | 4–20 | 1,5625 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
+| Glue Bomb | 4–29 | 1,5625 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
 | Rusty Rocket | 7,5–24 | 0,625 | Có | 12 | 2,2 | 1,4 | 6 |
-| Cluster Bomb | Bom mẹ 4–22,5; bom con 6,25 | 1,5625 | Có | Bom mẹ 1,2; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
+| Cluster Bomb | Bom mẹ 4–29; bom con tỏa 6,25 | 1,5625 | Có | Bom mẹ 1,8; bom con 6, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
 | Drill Rocket | Bay 7,5–24; khoan 8 | 0,625 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
-| Magnet Bomb | 4–20 | 1,5625 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
+| Magnet Bomb | 4–29 | 1,5625 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
+
+Đạn ném được ngắm cao để bay vòng từ đầu này sang đầu kia map (tầm hơn 50 u). Đạn bay quá mép trên không bị xóa mà rơi trở lại; chỉ hai bên và đáy là biên dọn đạn.
 
 Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm và giảm theo khoảng cách theo cùng cách. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
 

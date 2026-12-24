@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Projectile_BouncyGrenade
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "bouncy-grenade-projectile"
-  _speedRange: {x: 4, y: 20}
+  _speedRange: {x: 4, y: 29}
   _gravityScale: 1.5625
   _affectedByWind: 1
   _lifetimeMs: 2000

@@ -417,7 +417,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void LeavingTheSimulationBoundsRemovesTheProjectileAndWindBendsItsFlight()
+        public void AShotOverTheTopOfTheArenaComesBackDownAndWindBendsItsFlight()
         {
             _projectiles.SetWind(new WindState(1, new Vector2Data(2, 0)));
             string charge = StartCharge(Slingshot, 85);
@@ -428,7 +428,17 @@ namespace ScrappyGoblins.Tests.EditMode
             for (int i = 0; i < 10; i++) Step();
             Assert.AreEqual(launchX + 2 * 10 * Dt, _projectiles.Read().Single().Velocity.X, 1e-4, "2 u/s² of wind");
 
-            RunUntilLanded(); // 16 u/s almost straight up leaves the 6 u top of the area
+            _projectiles.SetWind(default); // or it would drift out of the side of this small arena
+            // 16 u/s almost straight up passes the 6 u top of the area, and falls back.
+            float highest = 0, last = 0;
+            for (int i = 0; i < 400 && _projectiles.ActiveCount > 0; i++)
+            {
+                last = _projectiles.Read().Single().Position.Y;
+                highest = Mathf.Max(highest, last);
+                Step();
+            }
+            Assert.Greater(highest, 6);
+            Assert.Less(last, 2, "it is gone only once it is down again");
             Assert.IsEmpty(_events.Events.OfType<DamageAppliedEvent>());
             Assert.AreEqual(0, _terrain.Revision);
         }

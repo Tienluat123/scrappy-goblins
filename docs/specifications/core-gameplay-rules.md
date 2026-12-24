@@ -243,7 +243,7 @@ Phân nhóm và 12 profile vũ khí nằm tại [Weapon Data](game-data-balance.
 | Bay | Mô phỏng Physics 2D, áp dụng gió nếu loại đạn chịu ảnh hưởng |
 | Va chạm | Kiểm tra mục tiêu chạm phải rồi xử lý tác động của loại đạn đó |
 | Nổ nếu có | Xét các mục tiêu trong vùng nổ để gây sát thương, đẩy lùi và phá đất |
-| Vào zone dọn đạn, ra vùng mô phỏng hoặc hết thời gian sống | Xóa đạn, không tự nổ hoặc gây tác động chỉ vì bị dọn |
+| Vào zone dọn đạn, ra vùng mô phỏng ở hai bên hoặc đáy (phía trên không giới hạn), hoặc hết thời gian sống | Xóa đạn, không tự nổ hoặc gây tác động chỉ vì bị dọn |
 | Kết thúc | Xóa đạn sau khi hoàn tất, không áp dụng lại hiệu ứng đã xử lý |
 
 Đạn đang bay tiếp tục trong Resolve theo 4.1.4. Mỗi projectile chỉ xử lý tác động cuối một lần; hai viên khác nhau có tác động riêng.
