@@ -22,7 +22,7 @@ namespace ScrappyGoblins.Shared
         Decoy = 5,
         /// <summary>
         /// The desert's small boss (4.5.7): a solid box standing on the ground, owned by the level (owner 0). It
-        /// attacks, self-destructs on schedule and drops its reward where it falls.
+        /// walks towards the nearest goblin, blows itself up beside one or on schedule, and drops its reward where it falls.
         /// </summary>
         SmallBoss = 6,
         /// <summary>The volcano's large boss, a flying robot dragon (4.5.8): a solid box in the air, owned by the level.</summary>

@@ -79,7 +79,8 @@ namespace ScrappyGoblins.Presentation.Environment
             if (environment != null)
             {
                 foreach (HazardMark mark in environment.Meteors) Rock(mark, "ROCK AT TURN END", RockColor);
-                foreach (HazardMark mark in environment.BossMarks) Rock(mark, "DRAGON STRIKES AT TURN END", BossMarkColor);
+                foreach (HazardMark mark in environment.BossMarks)
+                    Rock(mark, Has(snapshot, EffectKind.SmallBoss) ? "EXPLODES AT TURN END" : "DRAGON STRIKES AT TURN END", BossMarkColor);
                 foreach (HazardArea zone in environment.Landslides) Collapse(zone);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
                 foreach (ulong actorId in environment.WindExposed)
@@ -90,6 +91,12 @@ namespace ScrappyGoblins.Presentation.Environment
             for (int i = _shapesUsed; i < _shapes.Count; i++) _shapes[i].enabled = false;
             for (int i = _labelsUsed; i < _labels.Count; i++) _labels[i].gameObject.SetActive(false);
             Advance(seconds);
+        }
+
+        private static bool Has(GameStateSnapshot snapshot, EffectKind kind)
+        {
+            foreach (EffectState effect in snapshot.Effects) if (effect.Kind == kind) return true;
+            return false;
         }
 
         /// <summary>A rock came down at <paramref name="at"/>: a streak from the sky that fades.</summary>

@@ -100,6 +100,9 @@ namespace ScrappyGoblins.Presentation.Effects
                     if (_bossHealth.TryGetValue(effect.EffectId, out int before) && effect.Health < before && boss.Boss != null)
                         boss.Boss.Hit();
                     _bossHealth[effect.EffectId] = effect.Health;
+                    var stands = new Vector3(effect.Position.X, effect.Position.Y, 0);
+                    if (boss.Boss == null) boss.Root.transform.position = stands;
+                    else if (effect.Kind == EffectKind.SmallBoss) boss.Boss.WalkTo(stands);
                     FaceNearestGoblin(boss, effect, snapshot);
                     continue;
                 }

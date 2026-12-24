@@ -261,17 +261,23 @@ namespace ScrappyGoblins.Presentation.VFX
             string team = own == turn.TeamId ? "YOUR TEAM'S TURN" : TeamLabel.Name(turn.TeamId) + " TURN";
             string text = $"ROUND {turn.RoundNumber}   {team}";
             OperationResult<GameStateSnapshot> read = _context.State.Read();
-            return read.IsSuccess && read.Value != null ? text + Warnings(read.Value.Environment) : text;
+            return read.IsSuccess && read.Value != null ? text + Warnings(read.Value) : text;
         }
 
         /// <summary>What the level does next, a line each, under the turn's banner.</summary>
-        private static string Warnings(EnvironmentState environment)
+        private static string Warnings(GameStateSnapshot snapshot)
         {
+            EnvironmentState environment = snapshot.Environment;
             if (environment == null) return "";
             var text = new StringBuilder();
             if (environment.Meteors.Count > 0) text.Append("\nROCKS FALL AT TURN END: GET OFF THE RED MARKS");
             if (environment.Landslides.Count > 0) text.Append("\nTHE MARKED GROUND COLLAPSES NEXT ROUND");
-            if (environment.BossMarks.Count > 0) text.Append("\nTHE DRAGON STRIKES THE MARKS AT TURN END");
+            bool bomb = false;
+            foreach (EffectState effect in snapshot.Effects) bomb |= effect.Kind == EffectKind.SmallBoss;
+            if (bomb)
+                text.Append(environment.BossMarks.Count > 0
+                    ? "\nTHE BOMB IS LIT: DESTROY IT OR RUN" : "\nA WALKING BOMB IS COMING: SHOOT IT");
+            else if (environment.BossMarks.Count > 0) text.Append("\nTHE DRAGON STRIKES THE MARKS AT TURN END");
             if (environment.NextWaterHeight.HasValue) text.Append("\nTHE WATER RISES NEXT ROUND");
             if (environment.SandstormNext) text.Append("\nSANDSTORM NEXT ROUND");
             if (environment.PowerRing.HasValue) text.Append("\nPOWER RING: SHOTS THROUGH IT HIT HARDER");
