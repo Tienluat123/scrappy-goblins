@@ -14,10 +14,10 @@ namespace ScrappyGoblins.Shared
 
     /// <summary>
     /// What an item does when used: spawns its projectile, digs terrain along the aim, pushes every goblin in a
-    /// cone in front of it at once (<see cref="BlastProfile"/>), or places its projectile on the ground as a mine
-    /// (<see cref="MineProfile"/>).
+    /// cone in front of it at once (<see cref="BlastProfile"/>), places its projectile on the ground as a mine
+    /// (<see cref="MineProfile"/>), or pulls the goblin to the ground it aims at (<see cref="HookProfile"/>).
     /// </summary>
-    public enum ItemEffect { Projectile, Dig, Blast, Place }
+    public enum ItemEffect { Projectile, Dig, Blast, Place, Hook }
     public enum DamageApplication { None, Direct, Explosion }
 
     public static class FirstPlayableIds
@@ -29,6 +29,7 @@ namespace ScrappyGoblins.Shared
         public const string Slingshot = "slingshot";
         public const string ScrapBomb = "scrap-bomb";
         public const string Shovel = "shovel";
+        public const string GrappleHook = "grapple-hook";
     }
 
     public readonly struct FloatRange
@@ -178,12 +179,17 @@ namespace ScrappyGoblins.Shared
         /// anything else it bounces by <see cref="Restitution"/>.
         /// </summary>
         public bool Deploys { get; }
+        /// <summary>
+        /// Above 0: on its first bounce a bouncing projectile becomes this many, and any of them acts at once on
+        /// touching a goblin other than its thrower, a crate, a boss or a built thing (Bouncy Grenade).
+        /// </summary>
+        public int BounceCopies { get; }
         public ProjectileDefinition(string projectileDefinitionId, FloatRange speed, float gravityScale,
             bool affectedByWind, int lifetimeMs, int damagePerHit, DamageApplication damageApplication,
             float damageRadius, float terrainDestructionRadius, float maxImpulse, float collisionRadius,
             float restitution = 0, bool detonatesOnExpiry = false, Submunitions submunitions = null,
             PierceProfile pierce = null, DrillProfile drill = null, AnchorProfile anchor = null, MineProfile mine = null,
-            ZoneProfile zone = null, bool deploys = false)
+            ZoneProfile zone = null, bool deploys = false, int bounceCopies = 0)
         {
             ProjectileDefinitionId = ContractGuard.Id(projectileDefinitionId, nameof(projectileDefinitionId));
             DataGuard.NonNegative(speed.Min, nameof(speed));
@@ -213,6 +219,8 @@ namespace ScrappyGoblins.Shared
             Mine = mine;
             Zone = zone;
             Deploys = deploys;
+            if (bounceCopies < 0 || bounceCopies > 0 && restitution <= 0) throw new ArgumentOutOfRangeException(nameof(bounceCopies));
+            BounceCopies = bounceCopies;
             // One way to act on contact: bounce, split, cut through, drill in, anchor, lie as a mine or leave a zone.
             int behaviors = (restitution > 0 ? 1 : 0) + (submunitions != null ? 1 : 0) + (pierce != null ? 1 : 0)
                 + (drill != null ? 1 : 0) + (anchor != null ? 1 : 0) + (mine != null ? 1 : 0) + (zone != null ? 1 : 0);
@@ -360,10 +368,39 @@ namespace ScrappyGoblins.Shared
         }
     }
 
+    /// <summary>A rope to the first solid ground along the aim that pulls the goblin there (Grapple Hook, 4.6.5.2).</summary>
+    public sealed class HookProfile
+    {
+        /// <summary>Ground nearer than this is where the goblin already stands.</summary>
+        public const float Minimum = 1.2f;
+        private const int AssistDegrees = 30, AssistStep = 3;
+        /// <summary>
+        /// Turns off the aim to try in order, in degrees: the hook takes the first with ground in reach, so a near miss
+        /// still bites. The authority and the aim line both follow it.
+        /// </summary>
+        public static readonly IReadOnlyList<float> Assist = CreateAssist();
+        private static float[] CreateAssist()
+        {
+            var turns = new float[1 + 2 * (AssistDegrees / AssistStep)];
+            for (int i = 1; i < turns.Length; i++) turns[i] = (i % 2 == 1 ? 1 : -1) * ((i + 1) / 2) * AssistStep;
+            return turns;
+        }
+        public float Range { get; }
+        public float Speed { get; }
+        /// <summary>Upward speed when the pull ends, so the goblin gets over the edge it hooked.</summary>
+        public float Hop { get; }
+        public HookProfile(float range, float speed, float hop)
+        {
+            Range = DataGuard.Positive(range, nameof(range));
+            Speed = DataGuard.Positive(speed, nameof(speed));
+            Hop = DataGuard.NonNegative(hop, nameof(hop));
+        }
+    }
+
     /// <summary>
     /// An item the goblin uses from its inventory. A Charged item fires from a charge; a Click item fires at the top
     /// of its power range. Only Projectile and Place items have a projectile and only Blast items a blast; a held item
-    /// can only dig and a Place item is a click.
+    /// can only dig, and a Place or Hook item is a click.
     /// </summary>
     public sealed class WeaponDefinition
     {
@@ -382,15 +419,18 @@ namespace ScrappyGoblins.Shared
         public ItemEffect Effect { get; }
         /// <summary>Null unless <see cref="Effect"/> is Blast.</summary>
         public BlastProfile Blast { get; }
+        /// <summary>Null unless <see cref="Effect"/> is Hook.</summary>
+        public HookProfile Hook { get; }
         public WeaponDefinition(string weaponId, string projectileDefinitionId, EnergyAmount energyCost,
             FloatRange aimRangeDegrees, FloatRange shotPowerRange, int projectilesPerShot, WeaponCategory category,
-            ItemUse use, ItemEffect effect, float spreadDegrees = 0, BlastProfile blast = null)
+            ItemUse use, ItemEffect effect, float spreadDegrees = 0, BlastProfile blast = null,
+            HookProfile hook = null)
         {
             WeaponId = ContractGuard.Id(weaponId, nameof(weaponId));
             if (!Enum.IsDefined(typeof(ItemUse), use)) throw new ArgumentOutOfRangeException(nameof(use));
             if (!Enum.IsDefined(typeof(ItemEffect), effect)) throw new ArgumentOutOfRangeException(nameof(effect));
             if (use == ItemUse.Hold && effect != ItemEffect.Dig || use == ItemUse.Charged && effect == ItemEffect.Dig
-                || effect == ItemEffect.Place && use != ItemUse.Click)
+                || (effect == ItemEffect.Place || effect == ItemEffect.Hook) && use != ItemUse.Click)
                 throw new ArgumentException($"{use} items cannot have the {effect} effect.", nameof(effect));
             Use = use;
             Effect = effect;
@@ -402,6 +442,10 @@ namespace ScrappyGoblins.Shared
                 ? blast ?? throw new ArgumentNullException(nameof(blast))
                 : blast == null ? null
                 : throw new ArgumentException("Only a blast item has a blast.", nameof(blast));
+            Hook = effect == ItemEffect.Hook
+                ? hook ?? throw new ArgumentNullException(nameof(hook))
+                : hook == null ? null
+                : throw new ArgumentException("Only a hook item has a hook.", nameof(hook));
             EnergyCost = energyCost;
             AimRangeDegrees = aimRangeDegrees;
             if (shotPowerRange.Min < 0 || shotPowerRange.Max > 1)
@@ -540,8 +584,8 @@ namespace ScrappyGoblins.Shared
             int basic = 0;
             foreach (var value in Weapons) if (value.Category == WeaponCategory.Basic) basic++;
             if (basic != 3 || !_weapons.ContainsKey(FirstPlayableIds.Slingshot)
-                || !_weapons.ContainsKey(FirstPlayableIds.ScrapBomb) || !_weapons.ContainsKey(FirstPlayableIds.Shovel))
-                throw new ArgumentException("The Basic items are Slingshot, Scrap Bomb and Shovel.", nameof(weapons));
+                || !_weapons.ContainsKey(FirstPlayableIds.GrappleHook) || !_weapons.ContainsKey(FirstPlayableIds.Shovel))
+                throw new ArgumentException("The Basic items are Slingshot, Grapple Hook and Shovel.", nameof(weapons));
         }
 
         public CharacterGameData GetCharacter(string characterId) => _characters[characterId];

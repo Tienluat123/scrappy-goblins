@@ -13,6 +13,7 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Button _playOnline;
         [SerializeField] private Button _tutorial;
         [SerializeField] private Text _tutorialName;
+        [SerializeField] private Button _training;
         [SerializeField] private Button _shop;
         [SerializeField] private Button _options;
         [SerializeField] private Button _credits;
@@ -26,6 +27,7 @@ namespace ScrappyGoblins.Presentation.UI
         public event Action OfflineRequested;
         public event Action OnlineRequested;
         public event Action TutorialRequested;
+        public event Action TrainingRequested;
         public event Action ShopRequested;
         public event Action OptionsRequested;
         public event Action CreditsRequested;
@@ -37,6 +39,7 @@ namespace ScrappyGoblins.Presentation.UI
             _playOffline.onClick.AddListener(() => OfflineRequested?.Invoke());
             _playOnline.onClick.AddListener(() => OnlineRequested?.Invoke());
             _tutorial.onClick.AddListener(() => TutorialRequested?.Invoke());
+            _training.onClick.AddListener(() => TrainingRequested?.Invoke());
             _shop.onClick.AddListener(() => ShopRequested?.Invoke());
             _options.onClick.AddListener(() => OptionsRequested?.Invoke());
             _credits.onClick.AddListener(() => CreditsRequested?.Invoke());
@@ -66,7 +69,7 @@ namespace ScrappyGoblins.Presentation.UI
             _statusBar.SetActive(!string.IsNullOrEmpty(message));
             _status.text = message;
             _status.color = error ? OnlineLook.Error : OnlineLook.Normal;
-            foreach (Button button in new[] { _playOffline, _playOnline, _tutorial, _shop, _options, _credits }) button.interactable = !busy;
+            foreach (Button button in new[] { _playOffline, _playOnline, _tutorial, _training, _shop, _options, _credits }) button.interactable = !busy;
             _cancel.gameObject.SetActive(busy);
         }
     }

@@ -28,9 +28,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsNull(data.Match.ReadyTimeoutMs, "Proposed ready timeout must not silently become an approved rule.");
             Assert.AreEqual(100, data.Energy.MaxEnergy.Value);
             Assert.AreEqual(4, data.Characters.Count);
-            CollectionAssert.AreEquivalent(new[] { "slingshot", "scrap-bomb", "shovel" },
+            CollectionAssert.AreEquivalent(new[] { "slingshot", "grapple-hook", "shovel" },
                 data.Weapons.Where(w => w.Category == WeaponCategory.Basic).Select(w => w.WeaponId));
-            CollectionAssert.AreEquivalent(new[] { "bouncy-grenade", "scrap-shotgun", "air-blaster", "saw-disc", "scrap-mine", "glue-bomb" },
+            CollectionAssert.AreEquivalent(new[] { "scrap-bomb", "bouncy-grenade", "scrap-shotgun", "air-blaster", "saw-disc", "scrap-mine", "glue-bomb" },
                 data.Weapons.Where(w => w.Category == WeaponCategory.Light).Select(w => w.WeaponId));
             CollectionAssert.AreEquivalent(new[] { "rusty-rocket", "cluster-bomb", "drill-rocket", "magnet-bomb" },
                 data.Weapons.Where(w => w.Category == WeaponCategory.Heavy).Select(w => w.WeaponId));
@@ -47,7 +47,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void BasicWeaponsReferenceDistinctDirectAndExplosionProfiles()
+        public void SlingshotAndScrapBombReferenceDistinctDirectAndExplosionProfiles()
         {
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             var sling = data.GetWeapon(FirstPlayableIds.Slingshot);
@@ -57,7 +57,7 @@ namespace ScrappyGoblins.Tests.EditMode
             var slingProjectile = data.GetProjectile(sling.ProjectileDefinitionId);
             var bombProjectile = data.GetProjectile(bomb.ProjectileDefinitionId);
             Assert.AreEqual(DamageApplication.Direct, slingProjectile.DamageApplication);
-            Assert.AreEqual(0, slingProjectile.TerrainDestructionRadius);
+            Assert.AreEqual(0.4f, slingProjectile.TerrainDestructionRadius, "it only chips the ground");
             Assert.AreEqual(DamageApplication.Explosion, bombProjectile.DamageApplication);
             Assert.Greater(bombProjectile.DamageRadius, 0);
             Assert.Greater(bombProjectile.TerrainDestructionRadius, 0);
@@ -72,11 +72,11 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual((11.0, 8.0), (data.Energy.MovementCostPerSecond.Value, data.Energy.JumpCost.Value));
             CollectionAssert.AreEquivalent(new[]
             {
-                ("slingshot", 20.0), ("scrap-bomb", 40), ("shovel", 10), ("bouncy-grenade", 45), ("scrap-shotgun", 45),
+                ("slingshot", 20.0), ("scrap-bomb", 40), ("shovel", 10), ("grapple-hook", 20), ("bouncy-grenade", 45), ("scrap-shotgun", 45),
                 ("saw-disc", 40), ("scrap-mine", 45), ("air-blaster", 35), ("glue-bomb", 35), ("rusty-rocket", 65),
                 ("cluster-bomb", 65), ("drill-rocket", 60), ("magnet-bomb", 60)
             }, data.Weapons.Select(w => (w.WeaponId, w.EnergyCost.Value)));
-            Assert.AreEqual(10, data.Recipes.Count);
+            Assert.AreEqual(11, data.Recipes.Count);
             Assert.IsTrue(data.Recipes.All(r => r.EnergyCost.Value == 10), "10 Energy per craft");
             CollectionAssert.AreEquivalent(new[]
             {
@@ -105,7 +105,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(originalJumpCost, before.Energy.JumpCost.Value,
                     "The existing snapshot must retain the original value after editing its source asset.");
                 Assert.Throws<NotSupportedException>(() => ((IList<WeaponDefinition>)before.Weapons).Clear());
-                Assert.AreEqual(13, before.Weapons.Count);
+                Assert.AreEqual(14, before.Weapons.Count);
             }
             finally { Object.DestroyImmediate(energy); Object.DestroyImmediate(catalog); }
         }
@@ -165,6 +165,13 @@ namespace ScrappyGoblins.Tests.EditMode
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             ProjectileDefinition grenade = data.GetProjectile(data.GetWeapon("bouncy-grenade").ProjectileDefinitionId);
             Assert.AreEqual((0.6f, true, 2000), (grenade.Restitution, grenade.DetonatesOnExpiry, grenade.LifetimeMs));
+            float gravity = -data.Physics.Gravity.Y;
+            foreach (string id in new[] { "slingshot", "scrap-bomb", "bouncy-grenade", "glue-bomb", "rusty-rocket", "cluster-bomb", "drill-rocket", "magnet-bomb" })
+            {
+                ProjectileDefinition lob = data.GetProjectile(data.GetWeapon(id).ProjectileDefinitionId);
+                Assert.Greater(lob.Speed.Max * lob.Speed.Max / (gravity * lob.GravityScale), 50, id + " crosses the map when aimed high");
+            }
+            Assert.AreEqual((40, 3), (grenade.DamagePerHit, grenade.BounceCopies));
             WeaponDefinition shotgun = data.GetWeapon("scrap-shotgun");
             Assert.AreEqual((5, 20f), (shotgun.ProjectilesPerShot, shotgun.SpreadDegrees));
             Assert.AreEqual(9, data.GetProjectile(shotgun.ProjectileDefinitionId).DamagePerHit);

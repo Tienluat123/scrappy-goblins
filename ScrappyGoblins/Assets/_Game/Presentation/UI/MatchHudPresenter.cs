@@ -204,6 +204,7 @@ namespace ScrappyGoblins.Presentation.UI
                 ActionError.ActionNotAllowed => "You cannot act right now.",
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
                 ActionError.InvalidTarget when action == ActionType.StartCharge => "Nothing there to act on. Aim at the ground to dig.",
+                ActionError.InvalidTarget when action == ActionType.UseItem => "Nothing in reach. Aim at ground until the rope line shows.",
                 ActionError.InvalidTarget => "Nothing there to act on.",
                 ActionError.LootUnavailable => "Nothing to open or pick up here. Walk closer.",
                 ActionError.AbilityUnavailable => "Your skill has no uses left.",

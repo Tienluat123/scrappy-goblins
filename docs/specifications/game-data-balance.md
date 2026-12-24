@@ -142,7 +142,7 @@ Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Ma
 
 ## 4.6.5 Weapon Data
 
-Danh mục gồm **12 vũ khí: 2 Basic, 6 Light, 4 Heavy**. Basic có sẵn đầu trận; Light nhận từ Supply Crate hoặc craft, Heavy từ Gold Chest hoặc craft. Chỉ số và profile bổ sung dưới đây là **Provisional**; quyền sở hữu/sử dụng theo [4.3.4](core-gameplay-rules.md#434-vũ-khí).
+Danh mục gồm **13 vũ khí: 2 Basic, 7 Light, 4 Heavy**, chưa kể công cụ Shovel. Basic có sẵn đầu trận; Light nhận từ Supply Crate hoặc craft, Heavy từ Gold Chest hoặc craft. Chỉ số và profile bổ sung dưới đây là **Provisional**; quyền sở hữu/sử dụng theo [4.3.4](core-gameplay-rules.md#434-vũ-khí).
 
 ### 4.6.5.1 Weapon Overview
 
@@ -151,8 +151,9 @@ Damage là Base Damage trước modifier/falloff, không phải lượng bảo �
 | Vũ khí | Nhóm | Vai trò | Damage (HP) | Energy/lần | Priority đề xuất |
 | --- | --- | --- | --- | --- | --- |
 | Slingshot | Basic | Quỹ đạo đơn, ít phí | 10 | 20 | P0 |
-| Scrap Bomb | Basic | Nổ và phá đất nhỏ | 22 | 40 | P0 |
-| Bouncy Grenade | Light | Đánh vòng qua vật cản | 45 | 45 | P1 |
+| Grapple Hook | Basic | Kéo mình tới chỗ ngắm để leo và băng vực | 0 | 20 | P0 |
+| Scrap Bomb | Light | Nổ và phá đất nhỏ | 22 | 40 | P0 |
+| Bouncy Grenade | Light | Nảy ra ba quả, chạm địch là nổ | 40 mỗi quả | 45 | P1 |
 | Scrap Shotgun | Light | Sát thương gần theo hình quạt | 45 tổng | 45 | P1 |
 | Saw Disc | Light | Mở đường xuyên đất | 30 | 40 | P2 |
 | Scrap Mine | Light | Kiểm soát lối đi | 45 | 45 | P2 |
@@ -171,16 +172,17 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 
 | Vũ khí | Cơ chế/điều kiện Provisional | Cách đối phó |
 | --- | --- | --- |
-| Slingshot | Trúng một goblin rồi kết thúc, không xuyên người hoặc phá đất | Dùng địa hình hoặc tường chắn hướng bắn |
+| Slingshot | Trúng một goblin hoặc đất rồi kết thúc, không xuyên người; làm mẻ một ít đất, bán kính 0,4 u | Dùng địa hình hoặc tường chắn hướng bắn |
+| Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 16 u, rồi kéo người dùng tới đó với 20 u/s; hết dây thì nảy lên 8 u/s để qua mép. Ngắm trượt thì tự tìm chỗ bám gần nhất trong 30° hai bên; đang chọn móc thì có vạch chỉ tới chỗ sẽ bám, vạch đỏ là không có gì trong tầm. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
-| Bouncy Grenade | Nảy khi chạm vật rắn/goblin, giữ 60% vận tốc theo phương pháp tuyến; nổ theo fuse trong Projectile Configuration, không gây damage va chạm trước khi nổ | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
+| Bouncy Grenade | Lần nảy đầu nhân thành 3 quả ×40 HP tỏa sang hai bên. Chạm goblin khác người ném, boss, rương hoặc công trình thì nổ ngay; chạm đất thì nảy, giữ 60% vận tốc theo phương pháp tuyến, rồi nổ theo fuse | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×9 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
 | Saw Disc | Bay vòng cung như đạn thường, cưa tối đa 8 u trong đất; trúng tối đa một lần/mục tiêu, dừng ở đất bất hoại hoặc tường Bruiser. Bề rộng đường cưa theo Projectile Configuration | Đổi vị trí khỏi đường cưa, dùng vùng đất không thể phá làm chỗ chắn |
 | Scrap Mine | Đặt bằng Fire trên đất trong tầm 1,5 u; sẵn sàng sau 1 giây, kích hoạt khi bất kỳ goblin sống nào vào bán kính 1 u. Tối đa 2 mìn/goblin, từ chối đặt thêm; tồn tại 4 lượt đội tính cả lượt đặt. Hiện cho cả hai đội, 1 HP; bị bắn phá thì nổ một lần, kích hoạt cả ngoài lượt. Mìn sẵn sàng không giữ Resolve, mìn đang nổ phải xử lý xong; trùng request không sinh thêm | Đổi đường khi phát hiện mìn, tránh vùng kích hoạt |
 | Air Blaster | Luồng lực hình nón tổng 30°; tầm theo Projectile Configuration, cần đường không bị vật rắn chắn, mỗi goblin nhận một lần | Tránh mép vực, giữ vị trí thấp; Heavy Body giảm hiệu quả đẩy lùi |
 | Glue Bomb | Chạm vật rắn tạo vùng keo bán kính 1,5 u, tồn tại 4 lượt đội tính cả lượt tạo; điều khiển ngang còn 60% trong vùng, tác động cả hai đội. Chồng vùng không nhân tiếp; giữ trọng lực/knockback, quyền nhảy và các hành động còn lại | Đi vòng hoặc nhảy qua vùng keo |
 | Rusty Rocket | Nổ khi chạm vật rắn, damage và vùng phá đất theo bảng vật lý | Tách đội hình, tránh cụm mục tiêu gần điểm nổ |
-| Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×25 HP, hướng rải −30°/0°/+30° so với hướng bay; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
+| Cluster Bomb | Bom mẹ tách tại mốc lifetime cấu hình thành 3 bom con ×25 HP, viên giữa bay tiếp quỹ đạo của bom mẹ, hai viên kia tỏa −30°/+30° sang hai bên; chạm vật rắn sớm thì tách tại đó, bom mẹ không gây damage | Rời vùng rải bom, tránh đứng tụ lại |
 | Drill Rocket | Khoan tối đa 2 u đất có thể phá, nổ khi ra khỏi đất hoặc hết độ sâu; chạm goblin, tường Bruiser hoặc đất không thể phá thì nổ tại điểm chạm | Đổi vị trí; độ sâu khoan có giới hạn |
 | Magnet Bomb | Chạm vật rắn thì neo lại, cảnh báo 1,4 giây, kéo goblin của cả hai đội một lần trong bán kính 3 u rồi nổ sau 0,4 giây; vật rắn có thể chặn lực hút | Có cảnh báo; chủ động dùng đất/tường che hướng hút trong lượt của mình |
 
@@ -190,19 +192,20 @@ Mìn và vùng keo giữ đến hết hạn khi chủ bị loại; khác turret 
 
 **Baseline prototype.** Thành phần/số lượng theo bảng dưới; mã RecipeId thuộc schema. Quy trình và tính nguyên vẹn của giao dịch theo [4.4.2–4.4.3](core-gameplay-rules.md#442-công-thức-chế-tạo).
 
-### 4.6.6.1 Hai món Basic
+### 4.6.6.1 Món Basic
 
 | Vũ khí | Chất liệu đã chọn |
 | --- | --- |
 | Slingshot | Wood + Rubber |
-| Scrap Bomb | Metal Scrap + Gunpowder |
+| Grapple Hook | Metal Scrap + Wood |
 
-Hai món vẫn có sẵn đầu trận. Bảng này phục vụ thiết kế chất liệu/asset, không bắt trả nguyên liệu để nhận bộ Basic và chưa thêm thao tác chế tạo lại chúng.
+Các món này có sẵn đầu trận. Bảng này phục vụ thiết kế chất liệu/asset, không bắt trả nguyên liệu để nhận bộ Basic và chưa thêm thao tác chế tạo lại chúng.
 
-### 4.6.6.2 Mười công thức bổ sung
+### 4.6.6.2 Mười một công thức
 
 | Vũ khí đầu ra | Nguyên liệu và số lượng | Tổng đơn vị | Energy chế tạo |
 | --- | --- | --- | --- |
+| Scrap Bomb | 1 Metal Scrap + 1 Gunpowder | 2 | 10 |
 | Bouncy Grenade | 1 Rubber + 1 Gunpowder | 2 | 10 |
 | Scrap Shotgun | 2 Metal Scrap + 1 Wood + 1 Gunpowder | 4 | 10 |
 | Saw Disc | 2 Metal Scrap + 1 Mechanical Gear | 3 | 10 |
@@ -227,7 +230,7 @@ Các bảng sau là **baseline prototype**. Luật quyền nhận, chống lặp
 | Điểm tài nguyên | 1 hoặc 2, 50% mỗi mức | Không | Hữu hạn theo 4.6.4 |
 | Supply Crate | 1 hoặc 2, 50% mỗi mức | 1 Light | Đầu mỗi round: 1 rương trong 1v1, 2 rương trong 2v2 |
 | Gold Chest | 2/3/4, xác suất bằng nhau | 1 Heavy | Một rương đầu trận |
-| Boss nhỏ bị diệt | 3/4/5, xác suất bằng nhau | Không | Một lần, không thưởng nếu tự nổ |
+| Boss nhỏ bị diệt | Mỗi con 2 hoặc 3, 50% mỗi mức | Không | Một lần, không thưởng nếu tự nổ |
 | Boss lớn bị diệt | 6 | Không | Một lần nếu được tiêu diệt |
 | Bạch tuộc bị diệt | 5 | Không | Một lần nếu được tiêu diệt |
 | Goblin bị loại | Theo kho nguồn | Theo [4.4.7](core-gameplay-rules.md#447-đồ-rơi-khi-bị-loại) | Không bốc thêm vật phẩm |
@@ -261,7 +264,7 @@ Số lần bốc sau **cộng thêm** vào phần Metal Scrap/vũ khí ở 4.6.7
 | Supply Crate round 4–7 | 3 | Round 4–7 |
 | Supply Crate round 8–10 | 4 | Round 8–10 |
 | Gold Chest | 3 | Round 1, vì có sẵn đầu trận |
-| Boss nhỏ bị tiêu diệt | 2 | Giai đoạn lúc boss xuất hiện |
+| Boss nhỏ bị tiêu diệt | 1 mỗi con | Giai đoạn lúc boss xuất hiện |
 | Boss lớn bị tiêu diệt | 4 | Giai đoạn lúc boss xuất hiện |
 | Bạch tuộc bị tiêu diệt | 3 | Giai đoạn lúc boss xuất hiện |
 
@@ -363,18 +366,20 @@ Snapshot DATA-001 đọc gravity từ `Physics2D.gravity` và timestep từ `Tim
 
 | Vũ khí | Vận tốc (u/s) | Gravity Scale | Gió | Lifetime | Damage radius (u) | Phá đất (u) | Impulse tối đa (N·s) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Slingshot | 5–29 | 1,5625 | Có | 6 | Trúng trực tiếp | 0 | 1 |
-| Scrap Bomb | 4–22,5 | 1,5625 | Có | 6 | 1,3 | 0,8 | 4 |
-| Bouncy Grenade | 4–20 | 1,5625 | Có | 2, nổ theo hẹn | 1,8 | 0,8 | 4 |
-| Scrap Shotgun | 12,5–30 | 0,47 | Không | 0,48 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
-| Saw Disc | 8–20 | 0,9 | Không | 5 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
+| Slingshot | 5–29 | 1,5625 | Có | 6 | Trúng trực tiếp | 0,4 | 1 |
+| Scrap Bomb | 4–29 | 1,5625 | Có | 6 | 1,3 | 0,8 | 4 |
+| Bouncy Grenade | 4–29 | 1,5625 | Có | 2 kể từ lần nảy đầu, nổ theo hẹn | 1,8 | 0,8 | 4 |
+| Scrap Shotgun | 12–24 | 1,5625 | Không | 6 | Trúng trực tiếp | 0 | 0,5 mỗi viên |
+| Saw Disc | 8–20 | 0,9 | Không | 8 hoặc đạt tầm Special Behavior | Trúng trực tiếp | Đường cưa rộng 1,3 (bán kính 0,65) | 1 |
 | Scrap Mine | Đặt tại chỗ | Không áp dụng | Không | Theo Special Behavior | 1,5 | 0,6 | 5 |
 | Air Blaster | Không áp dụng | Không áp dụng | Không | Tác động một lần | Nón tầm 4–8 | 0 | 9, đẩy ra theo hướng bắn |
-| Glue Bomb | 4–20 | 1,5625 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
+| Glue Bomb | 4–29 | 1,5625 | Có | Đạn 6; vùng theo Special Behavior | 0, vùng keo không gây damage | 0 | 0 |
 | Rusty Rocket | 7,5–24 | 0,625 | Có | 12 | 2,2 | 1,4 | 6 |
-| Cluster Bomb | Bom mẹ 4–22,5; bom con 6,25 | 1,5625 | Có | Bom mẹ 1,2; bom con 2, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
+| Cluster Bomb | Bom mẹ 4–29; bom con tỏa 6,25 | 1,5625 | Có | Bom mẹ 1,8; bom con 6, nổ nếu chưa chạm | 1,2 mỗi bom con | 0,5 mỗi bom con | 2 mỗi bom con |
 | Drill Rocket | Bay 7,5–24; khoan 8 | 0,625 khi bay; 0 khi khoan | Chỉ lúc bay | 12, tính cả khoan | 1,5 | 0,8, ngoài đường khoan rộng 0,6 (bán kính 0,3) | 4 |
-| Magnet Bomb | 4–20 | 1,5625 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
+| Magnet Bomb | 4–29 | 1,5625 | Có | Bay 6; sau neo theo Special Behavior | 1,5 sau hút | 0 | Hút 6; vụ nổ đẩy 0 |
+
+Đạn ném được ngắm cao để bay vòng từ đầu này sang đầu kia map (tầm hơn 50 u). Đạn bay quá mép trên không bị xóa mà rơi trở lại; chỉ hai bên và đáy là biên dọn đạn.
 
 Lực nổ hướng ra xa tâm, giảm theo khoảng cách như damage; lực hút hướng vào tâm và giảm theo khoảng cách theo cùng cách. Vận tốc nhận được phụ thuộc xung lực và Mass. Heavy Body áp dụng hệ số tại [Ability Data](#4631-bruiser).
 
@@ -444,14 +449,15 @@ Boss và sự kiện theo round:
 
 | Round | Sa mạc | Biển | Núi lửa |
 | --- | --- | --- | --- |
-| 3 | Power Ring | Power Ring | Power Ring |
-| 4 | Boss nhỏ xuất hiện | Báo nước dâng | — |
+| 2 | Đợt 1 boss nhỏ rơi xuống | — | — |
+| 3 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống; Power Ring | Power Ring | Power Ring |
+| 4 | Đợt 2 boss nhỏ rơi xuống | Báo nước dâng | — |
 | 5 | Boss nhỏ đuổi tiếp, tự nổ nếu còn sống | Nước dâng | — |
 | 6 | Báo vùng sụt cát | Bạch tuộc xuất hiện, ở lại tới hết trận; báo nước dâng | — |
 | 7 | Sụt cát; Power Ring đổi chỗ; báo bão cát | Nước dâng; Power Ring đổi chỗ | Power Ring đổi chỗ |
-| 8 | — | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
-| 9 | — | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
-| 10 | — | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
+| 8 | Mỗi lượt rơi thêm 2 boss nhỏ | Báo nước dâng | Rồng xuất hiện, báo chiêu đầu |
+| 9 | Mỗi lượt rơi thêm 2 boss nhỏ | Nước dâng lần cuối | Chiêu đã báo tác động, báo chiêu tiếp |
+| 10 | Mỗi lượt rơi thêm 2 boss nhỏ; cuối round tự nổ hết | Giữ mực nước cao nhất | Chiêu đã báo ở round 9 tác động |
 
 Bán kính phá đất của mọi vụ nổ nhân với độ mềm của đất: Sa mạc 1,4; Biển 1; Núi lửa 0,7. Giá trị là Provisional.
 
@@ -461,10 +467,11 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số/hành vi | Đề xuất |
 | --- | --- |
-| Số lượng / Health | 1 thùng nổ biết đi/ô sự kiện, 40 HP |
-| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 9 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
+| Số lượng / Health | 2 đợt ở round 2–3 và 4–5, mỗi đợt 2 thùng nổ biết đi trong 1v1, 3 trong 2v2; round 8–10 mỗi lượt rơi thêm 2 con, tối đa 6 con cùng lúc; mỗi con 40 HP |
+| Chỗ xuất hiện | Rơi từ trên trời xuống chỗ ngẫu nhiên gần người chơi, chia đều cho các goblin đang hiện: lệch sang bên 4–8 u, không có chỗ thì tìm rộng dần; luôn cách mọi goblin ít nhất 3,6 u nên vụ nổ tại chỗ rơi không chạm ai |
+| Tấn công | Không bắn. Đứng yên trong lượt xuất hiện và lượt cuối trước hạn nổ; đầu mỗi lượt còn lại đi bộ tối đa 5 u về phía goblin gần nhất của cả hai đội, bỏ qua Sneak đang ẩn; mỗi con đuổi một goblin khác nhau khi còn đủ; leo bậc cao tới 1,6 u, nhảy qua vách và khe xa tới 6 u, cao tới 5 u |
 | Thời điểm | Đi xong mà cách goblin đang hiện của đội tới lượt dưới 1,6 u thì cháy ngòi, hiện vòng nổ và nổ khi đóng Act của lượt đó |
-| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round thứ hai trong ô; vòng nổ hiện từ đầu lượt đó |
+| Tự nổ | Chưa áp sát ai thì nổ khi đóng Act của lượt thứ hai thuộc round cuối của đợt (3, 5 hoặc 10); vòng nổ hiện từ đầu lượt đó |
 | Vụ tự nổ | 40 HP, bán kính 2,8 u, phá đất bán kính 1,2 u |
 | Phần thưởng | Theo 4.6.7, không thưởng nếu tự nổ |
 
@@ -504,8 +511,8 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 | Tham số | Đề xuất |
 | --- | --- |
-| Vùng tác động | Vùng rìa của đất có thể phá; tổng chiều ngang các vùng trong một lần sụp tối đa 20% phần arena đi lại được; không phá đất bất hoại |
-| Cảnh báo | Hiển thị vùng sụp từ đầu round thứ nhất trong ô, sụp đầu Act round thứ hai |
+| Vùng tác động | Hai mỏm đất sát vực giữa màn, mép vỡ lởm chởm; tổng chiều ngang các vùng trong một lần sụp tối đa 20% phần arena đi lại được; không phá đất bất hoại |
+| Cảnh báo | Vết nứt phát sáng trên đúng phần đất sẽ sụp từ đầu round thứ nhất trong ô, sụp đầu Act round thứ hai |
 | Damage | Không cộng damage sạt lở riêng; goblin chịu rơi, Fall Damage hoặc bị loại do vực |
 | Tồn tại | Đất đã sụp không phục hồi, collider phải dựng đúng trước khi xác nhận xử lý xong |
 
@@ -524,7 +531,7 @@ Gold Chest sinh ở round 1. Gió và Supply Crate vẫn cập nhật mỗi roun
 
 Boss/turret không bắt đầu đòn mới trong Resolve, theo luật đã chốt ở 4.5.13. Đạn và tác động đã phát sinh tiếp tục xử lý trong giới hạn Resolve của Match Configuration. Các đòn môi trường đã hẹn chỉ khởi phát một lần ở mốc Act tương ứng; lỗi hoặc quá hạn vẫn dừng trận vì lỗi kỹ thuật theo 4.1, không âm thầm bỏ qua sự kiện hoặc mở thêm thời gian.
 
-Một ô sự kiện là hai round liền nhau: 4–5 hoặc 6–7. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối ô; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
+Một ô sự kiện là hai round liền nhau: 2–3, 4–5, 6–7 hoặc 8–9; mưa boss nhỏ ở Sa mạc kéo dài tới round 10. Boss nhỏ phải bị diệt hoặc tự nổ xong cuối đợt; sạt lở phải xử lý xong trước ô tiếp theo. Meteor và nước dâng phải xử lý xong trong round của mình. Thời tiết chạy song song với boss và sự kiện riêng.
 
 ### 4.6.10.8 Bão cát và thủy triều
 

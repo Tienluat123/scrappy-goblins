@@ -38,7 +38,7 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
             new TutorialLesson(4, TutorialGoal.Craft, "CRAFT",
                 "Open the crafting book with {Crafting}.\nCraft a Glue Bomb from the Wood and Rubber you found."),
             new TutorialLesson(5, TutorialGoal.DefeatDummy, "FINISH THE TARGET",
-                "Use any item to bring the training goblin down to 0 Health.\nThe bomb on {ItemSlot.scrap-bomb} hits everything close to it."),
+                "Use any item to bring the training goblin down to 0 Health.\nToo far away? The hook on {ItemSlot.grapple-hook} pulls you to the ground you point at."),
         };
 
         private static readonly Regex Key = new Regex(@"\{([A-Za-z]+)(?:\.([a-z\-]+))?\}");

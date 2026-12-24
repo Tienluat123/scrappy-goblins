@@ -392,6 +392,15 @@ namespace ScrappyGoblins.Gameplay.Effects
             return false;
         }
 
+        /// <summary>Every boss of this kind on the map, oldest first; the walking bombs come in packs.</summary>
+        public List<EffectState> Bosses(EffectKind kind)
+        {
+            var found = new List<EffectState>();
+            foreach (Effect effect in _effects.Values)
+                if (effect.Kind == kind && EffectState.IsLevels(kind)) found.Add(effect.State());
+            return found;
+        }
+
         /// <summary>
         /// Trusted, by the Environment: the boss walks along the ground towards <paramref name="targetX"/>, at most
         /// <paramref name="distance"/> to the side. It climbs small ledges, leaps over what it
@@ -430,7 +439,7 @@ namespace ScrappyGoblins.Gameplay.Effects
         /// </summary>
         private bool TryStep(float x, float foot, float climb, Vector2 size, out Vector2 center)
         {
-            float bottom = float.NegativeInfinity;
+            float bottom = float.NegativeInfinity, middle = bottom;
             center = default;
             for (int ray = -FootingRays; ray <= FootingRays; ray++)
             {
@@ -443,8 +452,10 @@ namespace ScrappyGoblins.Gameplay.Effects
                     top = Math.Max(top, hit.point.y);
                 }
                 bottom = Math.Max(bottom, top);
+                if (ray == 0) middle = top;
             }
-            if (float.IsNegativeInfinity(bottom)) return false;
+            // Not with only a corner on the edge and its middle over the drop.
+            if (float.IsNegativeInfinity(middle) || middle < bottom - WalkClimb) return false;
             center = new Vector2(x, bottom + FootingSkin + size.y / 2);
             return !Blocked(center, size);
         }

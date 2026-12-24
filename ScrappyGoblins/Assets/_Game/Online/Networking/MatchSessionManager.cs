@@ -198,6 +198,7 @@ namespace ScrappyGoblins.Online.Networking
         }
 
         public bool StartTutorial() => StartLocalSession(MatchSessionMode.Tutorial, MatchFormat.OneVsOne);
+        public bool StartTraining() => StartLocalSession(MatchSessionMode.Training, MatchFormat.OneVsOne);
 
         /// <summary>Stores a one-shot admission credential (BE-003) consumed by the next <see cref="StartOnlineClient"/> call.</summary>
         public void SetPendingAdmissionCredential(string credential)
@@ -413,7 +414,7 @@ namespace ScrappyGoblins.Online.Networking
             OfflineCharacterIds = characterIds;
             OfflineBotSeats = botSeats;
             // The session admits one seat; the arena fills the roster's other seats for hot-seat play.
-            string prefix = mode == MatchSessionMode.Tutorial ? "tutorial-" : "offline-";
+            string prefix = mode == MatchSessionMode.Tutorial ? "tutorial-" : mode == MatchSessionMode.Training ? "training-" : "offline-";
             string matchId = string.IsNullOrWhiteSpace(matchIdOverride)
                 ? prefix + Guid.NewGuid().ToString("N")
                 : matchIdOverride;

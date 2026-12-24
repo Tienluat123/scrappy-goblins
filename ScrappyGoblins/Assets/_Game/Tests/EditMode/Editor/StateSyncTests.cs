@@ -230,6 +230,39 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void ClientsSeeTheLevelsWarningsRingAndBossMarks_ButNotTheWindOnAHiddenGoblin()
+        {
+            var source = new FakeSyncSource(MatchId);
+            source.HiddenFromActor[20] = 10;
+            var clients = new Dictionary<ulong, ClientStateReplica> { [1] = new ClientStateReplica(MatchId, 10), [2] = new ClientStateReplica(MatchId, 20) };
+            using (var server = new ServerStateSync(source, (id, name, bytes, _) =>
+            {
+                if (name == StateSyncCodec.StateBaselineMessageName && StateSyncCodec.TryDecodeStateBaseline(bytes, out var baseline, out string _)) clients[id].ApplyBaseline(baseline);
+                if (name == StateSyncCodec.StateDeltaMessageName && StateSyncCodec.TryDecodeStateDelta(bytes, out var delta, out string _)) clients[id].ApplyDelta(delta);
+            }, () => 0))
+            {
+                server.AddRecipient(1, 10);
+                server.AddRecipient(2, 20);
+                source.Environment = new EnvironmentState(-8, -6, new[] { new HazardMark(new Vector2Data(3, 4), 1.5f, 6) },
+                    new[] { new HazardArea(new Vector2Data(1, 2), new Vector2Data(5, 6), 7) }, new PowerRingState(new Vector2Data(0, 9), 1.2f),
+                    true, 0.7f, new ulong[] { 10 }, new[] { new HazardMark(new Vector2Data(-2, 1), 1.9f, 6) });
+                source.EmitEvent(new WaterLevelChangedEvent(MatchId, 900, 9, WaterLevelState.Inactive));
+
+                foreach (ClientStateReplica client in clients.Values)
+                {
+                    EnvironmentState seen = client.Read().Value.Environment;
+                    Assert.AreEqual((-8f, -6f, true, 0.7f), (seen.WaterHeight.Value, seen.NextWaterHeight.Value, seen.SandstormNext, seen.WalkScale));
+                    CollectionAssert.AreEqual(source.Environment.Meteors, seen.Meteors);
+                    CollectionAssert.AreEqual(source.Environment.Landslides, seen.Landslides);
+                    Assert.AreEqual(source.Environment.PowerRing, seen.PowerRing);
+                    CollectionAssert.AreEqual(source.Environment.BossMarks, seen.BossMarks);
+                }
+                CollectionAssert.AreEqual(new ulong[] { 10 }, clients[1].Read().Value.Environment.WindExposed);
+                Assert.IsEmpty(clients[2].Read().Value.Environment.WindExposed, "a vanished goblin is not given away");
+            }
+        }
+
+        [Test]
         public void StaleRevisionsAndLateMotionSnapshotsNeverRollBackOrResurrectProjectiles()
         {
             var source = new FakeSyncSource(MatchId);
@@ -567,11 +600,14 @@ namespace ScrappyGoblins.Tests.EditMode
                 _events.RaiseStateChanged();
             }
 
+            public EnvironmentState Environment = EnvironmentState.Calm;
+
             public OperationResult<GameStateSnapshot> ReadSnapshot()
             {
                 var terrains = TerrainRevisions.Select(kv => new TerrainState(kv.Key, kv.Value)).ToList();
                 return OperationResult<GameStateSnapshot>.Success(new GameStateSnapshot(
-                    Match, Turn, Players, Characters, Movements, Energies, null, Projectiles, terrains, Wind, null, Result));
+                    Match, Turn, Players, Characters, Movements, Energies, null, Projectiles, terrains, Wind, null, Result,
+                    environment: Environment));
             }
 
             public OperationResult<MatchReadModel> ReadHudFor(ulong viewerActorId)

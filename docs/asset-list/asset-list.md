@@ -11,7 +11,7 @@ Bám [luật gameplay](../specifications/core-gameplay-rules.md) và [dữ liệ
 | Nhóm | Phạm vi |
 | --- | --- |
 | Playable Characters | 4 |
-| Weapons | 12: 2 Basic, 6 Light, 4 Heavy; thêm công cụ Shovel |
+| Weapons | 13: 2 Basic, 7 Light, 4 Heavy; thêm công cụ Shovel |
 | Materials | 7, nguồn thu thập theo Material Data |
 | Character Abilities | 8, một số tác dụng còn Provisional |
 | Boss Types | 2, chi tiết chiêu còn Provisional |

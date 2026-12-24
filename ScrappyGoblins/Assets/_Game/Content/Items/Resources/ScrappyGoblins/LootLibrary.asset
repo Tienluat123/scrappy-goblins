@@ -28,6 +28,8 @@ MonoBehaviour:
   - MaterialId: MAT-07
     Picture: {fileID: 21300000, guid: d623452bb6f5640f0b95a619868808e5, type: 3}
   _weapons:
+  - WeaponId: scrap-bomb
+    Picture: {fileID: 21300000, guid: f940eba7d8be1473b984da8b7469b360, type: 3}
   - WeaponId: bouncy-grenade
     Picture: {fileID: 21300000, guid: 4361fba98d8a94d3e8d915db69b13f0a, type: 3}
   - WeaponId: scrap-shotgun

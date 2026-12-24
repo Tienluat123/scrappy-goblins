@@ -20,6 +20,6 @@ MonoBehaviour:
   _damagePerHit: 10
   _damageApplication: 1
   _damageRadius: 0
-  _terrainDestructionRadius: 0
+  _terrainDestructionRadius: 0.4
   _maxImpulse: 1
   _collisionRadius: 0.1

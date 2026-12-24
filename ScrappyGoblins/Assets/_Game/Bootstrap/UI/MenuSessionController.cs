@@ -21,6 +21,7 @@ namespace ScrappyGoblins.Bootstrap.UI
         bool StartLocal(MatchFormat format, IReadOnlyList<string> characterIds, IReadOnlyList<bool> botSeats);
         bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint);
         bool StartTutorial();
+        bool StartTraining();
         bool Stop(string reason);
     }
 
@@ -120,6 +121,15 @@ namespace ScrappyGoblins.Bootstrap.UI
             if (_disposed || Busy || _session.Current.IsActive) return;
             _arena = TutorialScene;
             Begin(MatchSessionMode.Tutorial, _session.StartTutorial);
+        }
+
+        /// <summary>A match on a level without an end or an opponent that fights back; nothing in it is saved.</summary>
+        public void Training(string arena)
+        {
+            if (_disposed || Busy || _session.Current.IsActive) return;
+            if (!IsArena(arena)) throw new ArgumentException($"'{arena}' is not a level.", nameof(arena));
+            _arena = arena;
+            Begin(MatchSessionMode.Training, _session.StartTraining);
         }
 
         /// <summary>Resumes the last saved Offline Practice checkpoint in its recorded arena scene.</summary>

@@ -19,7 +19,7 @@ Trạng thái: **chưa thực hiện**. Các bảng kết quả để trống ch
 
 ## Phần A: nhóm kiểm tra từng màn
 
-Mỗi màn chơi một trận 2v2 online tới khi có kết quả. Ba thành viên cần mượn thêm một người hoặc một máy để đủ bốn ghế. Lịch sự kiện đối chiếu theo [4.6.10.1](../specifications/game-data-balance.md#46101-lịch-theo-màn-trong-10-round), công thức theo [4.6.6.2](../specifications/game-data-balance.md#4662-mười-công-thức-bổ-sung).
+Mỗi màn chơi một trận 2v2 online tới khi có kết quả. Ba thành viên cần mượn thêm một người hoặc một máy để đủ bốn ghế. Lịch sự kiện đối chiếu theo [4.6.10.1](../specifications/game-data-balance.md#46101-lịch-theo-màn-trong-10-round), công thức theo [4.6.6.2](../specifications/game-data-balance.md#4662-mười-một-công-thức).
 
 Ghi **Đạt**, **Lỗi #số issue** hoặc **Chưa gặp**. Không ghi Đạt cho nội dung trận đó chưa diễn ra.
 

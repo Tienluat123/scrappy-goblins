@@ -103,6 +103,50 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void APackOfWalkingBombsDropsNearTheGoblinsAndEachGoesAfterItsOwn()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 2, 3), MatchFormat.OneVsOne, new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5));
+            Place(West, -6);
+            Place(East, 6);
+            StartRound(2);
+            var pack = _effects.Bosses(EffectKind.SmallBoss);
+            Assert.AreEqual(2, pack.Count);
+            foreach (EffectState bomb in pack)
+                Assert.That(Mathf.Min(Mathf.Abs(bomb.Position.X + 6), Mathf.Abs(bomb.Position.X - 6)), Is.InRange(3.4f, 8f), "near a goblin, not onto it");
+            BeginTurn(2, 1, West);
+            EndTurn(2, roundEnds: false);
+            BeginTurn(2, 2, East, West);
+            pack = _effects.Bosses(EffectKind.SmallBoss);
+            Assert.IsTrue(pack.Any(b => b.Position.X < 0) && pack.Any(b => b.Position.X > 0), "one for each goblin");
+            Impact(West, pack[0].Position);
+            Assert.AreEqual(1, Read().BossMarks.Count, "the other one stays lit");
+            EndTurn(2, roundEnds: true);
+            Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct));
+
+            StartRound(4);
+            Assert.AreEqual(2, _effects.Bosses(EffectKind.SmallBoss).Count, "they come again");
+        }
+
+        [Test]
+        public void InTheFinalStageTwoMoreBombsDropEveryTurn()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 8, 10));
+            Place(West, -7);
+            Place(East, 7);
+            StartRound(8);
+            Assert.IsEmpty(_effects.Bosses(EffectKind.SmallBoss), "they come with the turn");
+            BeginTurn(8, 1, West);
+            Assert.AreEqual(2, _effects.Bosses(EffectKind.SmallBoss).Count);
+            Assert.IsEmpty(Read().BossMarks, "none lands lit");
+            BeginTurn(8, 2);
+            Assert.AreEqual(4, _effects.Bosses(EffectKind.SmallBoss).Count);
+            for (int round = 9; round <= 10; round++) { StartRound(round); BeginTurn(round, 1); BeginTurn(round, 2); }
+            Assert.AreEqual(EnvironmentConfig.BombLimit, _effects.Bosses(EffectKind.SmallBoss).Count, "never more at once");
+            EndTurn(10, roundEnds: true);
+            Assert.IsEmpty(_effects.Bosses(EffectKind.SmallBoss));
+        }
+
+        [Test]
         public void AWalkingBombThatReachedNobodyBlowsUpWhenItsTimeIsUp()
         {
             Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
@@ -160,8 +204,8 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(LootKind.MaterialPack, reward.Kind);
             int scrap = reward.Materials.Single(m => m.MaterialId == MaterialIds.MetalScrap).Quantity;
             int units = reward.Materials.Sum(m => m.Quantity);
-            Assert.That(scrap, Is.InRange(3, 5 + 2), "3–5 scrap, plus any draws that came out as scrap");
-            Assert.That(units, Is.InRange(3 + 2, 5 + 2), "the base scrap and two draws of one unit each");
+            Assert.That(scrap, Is.InRange(2, 3 + 1), "2–3 scrap, plus any draws that came out as scrap");
+            Assert.That(units, Is.InRange(2 + 1, 3 + 1), "the base scrap and one draw");
             Assert.Greater(reward.Position.Y, 0.5f, "it starts where the boss was");
             reward = Land();
             Assert.AreEqual(0.0f, reward.Position.Y, 0.05f, "it falls onto the ground below the boss");
@@ -350,7 +394,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "a defeated boss stays defeated");
         }
 
-        private void Build(PlannedEvent planned, MatchFormat format = MatchFormat.OneVsOne)
+        private void Build(PlannedEvent planned, MatchFormat format = MatchFormat.OneVsOne, params PlannedEvent[] later)
         {
             TearDown();
             SetUp();
@@ -387,7 +431,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _effects = new EffectService(_context, _characters, energy, _movement, projectiles, _combat,
                 new[] { SlingshotProjectile() }, AbilityConfig.Prototype, EnvironmentConfig.Prototype);
             _environment = new EnvironmentService(_context, _characters, _movement, _combat, projectiles, _terrain,
-                new EnvironmentPlan(new[] { planned }, null, null), EnvironmentConfig.Prototype, Physics(), Bounds, random,
+                new EnvironmentPlan(new[] { planned }.Concat(later), null, null), EnvironmentConfig.Prototype, Physics(), Bounds, random,
                 effects: _effects, loot: _loot, format: format);
 
             Goblin(West, -4, TeamId.TeamA, energy);

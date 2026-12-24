@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Projectile_ScrapShotgun
   m_EditorClassIdentifier: ScrappyGoblins.Gameplay::ScrappyGoblins.Gameplay.Weapons.ProjectileSettings
   _projectileDefinitionId: "scrap-shotgun-projectile"
-  _speedRange: {x: 12.5, y: 30}
-  _gravityScale: 0.47
+  _speedRange: {x: 12, y: 24}
+  _gravityScale: 1.5625
   _affectedByWind: 0
-  _lifetimeMs: 480
+  _lifetimeMs: 6000
   _damagePerHit: 9
   _damageApplication: 1
   _damageRadius: 0

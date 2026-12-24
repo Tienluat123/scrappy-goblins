@@ -22,7 +22,7 @@ MonoBehaviour:
     - {fileID: 467596984399086280, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
     - {fileID: 7245298677861591566, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
     - {fileID: -5867108728249923408, guid: 0770d5cf7b20e4929a248e7a44e6b97f, type: 3}
-    FramesPerSecond: 16
+    FramesPerSecond: 13
     Scale: 1
   - Id: 2
     Frames:
@@ -44,7 +44,7 @@ MonoBehaviour:
     - {fileID: -3009808365511899282, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
     - {fileID: -5949762818673592519, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
     - {fileID: 3385902614043148885, guid: 595ac4f919a0442cea12871a3cf276ce, type: 3}
-    FramesPerSecond: 16
+    FramesPerSecond: 13
     Scale: 1
   - Id: 4
     Frames:
@@ -55,7 +55,7 @@ MonoBehaviour:
     - {fileID: 8542963639842495476, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
     - {fileID: -1881170741158270619, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
     - {fileID: 5476812538352106589, guid: 90cad7ad865eb424cb4c65f990a182e8, type: 3}
-    FramesPerSecond: 16
+    FramesPerSecond: 13
     Scale: 1
   - Id: 5
     Frames:
@@ -66,7 +66,7 @@ MonoBehaviour:
     - {fileID: 8018215516062076191, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
     - {fileID: -1696357630753278116, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
     - {fileID: 245637652483938246, guid: f3856c890394a48ce9954fdb86a6930a, type: 3}
-    FramesPerSecond: 16
+    FramesPerSecond: 13
     Scale: 1
   - Id: 6
     Frames:
@@ -77,7 +77,7 @@ MonoBehaviour:
     - {fileID: 6794021802251744759, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
     - {fileID: 6870475135745861297, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
     - {fileID: -6385633900182672170, guid: 1ac795f3035474598b2fe274f54df4b1, type: 3}
-    FramesPerSecond: 16
+    FramesPerSecond: 13
     Scale: 1
   - Id: 10
     Frames:
@@ -85,7 +85,7 @@ MonoBehaviour:
     - {fileID: 251871375352687221, guid: 3b96f6f49cf734298a6084a62e519888, type: 3}
     - {fileID: 5063393867768571626, guid: 3b96f6f49cf734298a6084a62e519888, type: 3}
     FramesPerSecond: 24
-    Scale: 1
+    Scale: 1.5
   - Id: 11
     Frames:
     - {fileID: 3992829911247151401, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
@@ -94,7 +94,7 @@ MonoBehaviour:
     - {fileID: -2909653222290060665, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
     - {fileID: -8909143994569885292, guid: dd11fd1e00521422783709aee8f7359d, type: 3}
     FramesPerSecond: 16
-    Scale: 1
+    Scale: 1.15
   - Id: 12
     Frames:
     - {fileID: -8380392599083891194, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
@@ -102,7 +102,7 @@ MonoBehaviour:
     - {fileID: -4361893011824943536, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
     - {fileID: 3976168139106978928, guid: 92a58d3710d5e4df4a8fea7e3d852d57, type: 3}
     FramesPerSecond: 20
-    Scale: 1
+    Scale: 1.4
   - Id: 13
     Frames:
     - {fileID: 1813978609571329657, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
@@ -110,7 +110,7 @@ MonoBehaviour:
     - {fileID: -8074813064263900232, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
     - {fileID: -5381599026686620397, guid: d45e96c85a9a241679ee026741c1e162, type: 3}
     FramesPerSecond: 10
-    Scale: 1
+    Scale: 1.6
   - Id: 20
     Frames:
     - {fileID: 4457663794195168306, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
@@ -118,7 +118,7 @@ MonoBehaviour:
     - {fileID: -4947864620551752270, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
     - {fileID: 8733631668352107246, guid: 4e85e472d506d47bb83dc0d85cfb4d42, type: 3}
     FramesPerSecond: 16
-    Scale: 1
+    Scale: 1.5
   - Id: 21
     Frames:
     - {fileID: -7331653458233764394, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
@@ -127,7 +127,7 @@ MonoBehaviour:
     - {fileID: 6806368357428132507, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
     - {fileID: 7349520135090233679, guid: 469c0d6bf6782482ab26e855ce8444d3, type: 3}
     FramesPerSecond: 14
-    Scale: 1
+    Scale: 1.35
   - Id: 30
     Frames:
     - {fileID: -2806852335527442378, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
@@ -136,7 +136,7 @@ MonoBehaviour:
     - {fileID: 7642871783319117174, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
     - {fileID: 1493516123765895726, guid: 3879e4d77730749d38feb6a8b85b96f2, type: 3}
     FramesPerSecond: 12
-    Scale: 1
+    Scale: 1.3
   _weapons:
   - WeaponId: slingshot
     Fire: 0
@@ -150,6 +150,12 @@ MonoBehaviour:
     Explosion: 1
     ExplosionScale: 1.43
     Shake: 0.25
+  - WeaponId: grapple-hook
+    Fire: 0
+    Trail: 0
+    Explosion: 0
+    ExplosionScale: 1.4
+    Shake: 0
   - WeaponId: bouncy-grenade
     Fire: 0
     Trail: 13

@@ -23,6 +23,7 @@ namespace ScrappyGoblins.Presentation.Camera
         private readonly ShakeSignal[] _shakes = { new ShakeSignal(), new ShakeSignal(), new ShakeSignal(), new ShakeSignal() };
         private int _nextShake;
         private const int ShakeChannel = 1;
+        private const float SkyFollow = 60;
         private UnityEngine.Camera _output;
         private CinemachineBrain _brain;
         private CinemachineBrain.UpdateMethods _previousUpdateMethod;
@@ -232,6 +233,7 @@ namespace ScrappyGoblins.Presentation.Camera
             _manualSize = Mathf.Clamp(_manualSize, _minimumSize, MaximumSize);
             Vector2 center = _overview ? _bounds.center : _freeLook ? _freeCenter : _follow;
             float size = _overview ? OverviewSize : _manualSize;
+            bool action = false;
             if (!_overview && _resolving && !_manualDuringAction && _resolvePoints.Count > 0)
             {
                 Vector2 min = _resolvePoints[0], max = min;
@@ -240,21 +242,25 @@ namespace ScrappyGoblins.Presentation.Camera
                 size = Mathf.Clamp(Mathf.Max(_manualSize, Mathf.Max((max.y - min.y) * 0.5f,
                     (max.x - min.x) * 0.5f / Mathf.Max(0.01f, _output.aspect)) + _resolvePadding), _minimumSize, MaximumSize);
                 _lastActionCenter = center; _lastActionSize = size;
+                action = true;
             }
             else if (!_overview && !_resolving && Time.unscaledTime < _holdUntil)
-            { center = _lastActionCenter; size = _lastActionSize; }
+            { center = _lastActionCenter; size = _lastActionSize; action = true; }
             _targetSize = size;
             if (!Application.isPlaying) VirtualCamera.Lens.OrthographicSize = size;
-            _focusObject.transform.position = ClampCenter(center, size);
+            _focusObject.transform.position = ClampCenter(center, size, action);
         }
 
-        private Vector2 ClampCenter(Vector2 value, float size)
+        /// <param name="followUp">A shot lobbed over the top of the arena is followed up into the sky.</param>
+        private Vector2 ClampCenter(Vector2 value, float size, bool followUp = false)
         {
+            float wanted = value.y;
             float halfWidth = size * Mathf.Max(0.01f, _output.aspect);
             value.x = _bounds.width <= halfWidth * 2 ? _bounds.center.x
                 : Mathf.Clamp(value.x, _bounds.xMin - _edgeMargin + halfWidth, _bounds.xMax + _edgeMargin - halfWidth);
             value.y = _bounds.height <= size * 2 ? _bounds.center.y
                 : Mathf.Clamp(value.y, _bounds.yMin - _edgeMargin + size, _bounds.yMax + _edgeMargin - size);
+            if (followUp) value.y = Mathf.Max(value.y, Mathf.Min(wanted, _bounds.yMax + SkyFollow));
             return value;
         }
 
