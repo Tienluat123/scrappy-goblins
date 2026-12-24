@@ -71,37 +71,75 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void TheSmallBossAppearsShootsTheNearestGoblinAndBlowsItselfUpWithoutAReward()
+        public void TheWalkingBombComesForAGoblinAndBlowsUpWhenThatGoblinsActCloses()
         {
             Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
             StartRound(3);
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "not before its round");
-
             StartRound(4);
             Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss));
-            Assert.AreEqual(60, boss.Health);
-            Assert.AreEqual(0UL, boss.OwnerActorId, "the level's, not a goblin's");
+            Assert.AreEqual((40, 0UL), (boss.Health, boss.OwnerActorId), "the level's, not a goblin's");
             Assert.AreEqual(0.82f, boss.Position.Y, 1e-4f, "stands on its point");
 
-            BeginTurn(4, 1);
-            Assert.AreEqual((100, 100), (Health(West), Health(East)), "no attack in its first round");
+            BeginTurn(4, 1, East);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out boss);
+            Assert.AreEqual((0f, 0), (boss.Position.X, Read().BossMarks.Count), "it rests in the turn it appears");
+            EndTurn(4, roundEnds: false);
+            BeginTurn(4, 2, West);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out boss);
+            Assert.That(boss.Position.X, Is.InRange(-3.2f, -2.5f), "it walked up to the nearest goblin and stopped at it");
+            Assert.AreEqual(0.82f, boss.Position.Y, 0.05f, "along the ground");
+            HazardMark mark = Read().BossMarks.Single();
+            Assert.AreEqual((boss.Position.X, 2.8f), (mark.Position.X, mark.Radius), "its fuse is lit");
+            Assert.AreEqual(100, Health(West), "there is time to run or shoot");
 
-            Place(East, 2.5f);
-            StartRound(5);
-            BeginTurn(5, 1);
-            Assert.AreEqual(100, Health(West));
-            Assert.Less(Health(East), 100, "the nearer goblin is shot");
-            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out boss));
-            Assert.AreEqual(60, boss.Health, "its own shot never hurts it");
-
-            EndTurn(5, roundEnds: false);
-            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "not before the last turn of its round");
-            EndTurn(5, roundEnds: true);
+            Place(West, -7);
+            EndTurn(4, roundEnds: false);
+            Assert.AreEqual((100, 100), (Health(West), Health(East)), "dodged");
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
-            Assert.Contains(EnvironmentStrikeKind.BossSelfDestruct, Strikes());
             Assert.IsEmpty(_loot.Read(), "blowing itself up gives nothing");
             EndTurn(5, roundEnds: true);
             Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct), "once");
+        }
+
+        [Test]
+        public void AWalkingBombThatReachedNobodyBlowsUpWhenItsTimeIsUp()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(4);
+            _effects.BeginTurn(1);
+            _effects.Vanish(West);
+            _effects.Vanish(East);
+            BeginTurn(4, 1, West);
+            Assert.IsEmpty(Read().BossMarks, "it sees nobody");
+            EndTurn(4, roundEnds: true);
+            BeginTurn(5, 1);
+            EndTurn(5, roundEnds: false);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out _), "not before the last turn of its round");
+
+            Place(East, 2.5f);
+            EndTurn(5, roundEnds: true);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
+            Assert.AreEqual((100, true), (Health(West), Health(East) < 100), "only the goblin beside it is hurt");
+        }
+
+        [Test]
+        public void TheWalkingBombStaysPutInItsLastTurnAndShowsItsBlast()
+        {
+            Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
+            StartRound(4);
+            Place(East, 7);
+
+            BeginTurn(5, 2, East);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
+            Assert.AreEqual(0f, boss.Position.X, "it does not walk up to a goblin that has no turn left to run");
+            Assert.AreEqual(boss.Position.X, Read().BossMarks.Single().Position.X, "it blows up anyway, so the blast is shown");
+
+            Operation(() => _environment.ResumeTurn(Trusted("resume"), 5, new[] { East }, roundEnds: true));
+            Assert.AreEqual(1, Read().BossMarks.Count, "also after a resume");
+            EndTurn(5, roundEnds: true);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
+            Assert.AreEqual((100, 100), (Health(West), Health(East)));
         }
 
         [Test]
@@ -113,7 +151,7 @@ namespace ScrappyGoblins.Tests.EditMode
 
             Impact(null, boss.Position);
             Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out boss), "a level strike never hurts a boss");
-            Assert.AreEqual(60, boss.Health);
+            Assert.AreEqual(40, boss.Health);
 
             Impact(West, boss.Position);
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
@@ -131,7 +169,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Place(East, 2.5f);
             BeginTurn(5, 1);
             EndTurn(5, roundEnds: true);
-            Assert.AreEqual(100, Health(East), "a defeated boss neither shoots nor blows up");
+            Assert.AreEqual(100, Health(East), "a defeated boss does not blow up");
             Assert.IsFalse(Strikes().Contains(EnvironmentStrikeKind.BossSelfDestruct));
         }
 
@@ -208,6 +246,74 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void TheOctopusHoldsAnActingGoblinAndThrowsItUnlessItsTentacleIsShotOff()
+        {
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)));
+            StartRound(6);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus));
+            Assert.AreEqual((120, 0f), (octopus.Health, octopus.Position.Y), "its face is on its point");
+
+            BeginTurn(6, 1, West);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle));
+            Assert.AreEqual(-2.7f, tentacle.Position.X, 0.05f, "beside the acting goblin, on the octopus's side");
+            Assert.AreEqual(1, Read().BossMarks.Count);
+            _effects.Tick(Trusted("tick"), true);
+            Assert.AreEqual((0.12f, 1f), (_movement.ReadControlScale(West), _movement.ReadControlScale(East)), "it holds that goblin only");
+
+            EndTurn(6, false, West);
+            Assert.AreEqual((85, 100), (Health(West), Health(East)));
+            Assert.Greater(Speed(West).x, 3, "thrown towards the octopus");
+            Assert.Greater(Speed(West).y, 3);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _), "it lets go");
+            _effects.Tick(Trusted("tick-2"), false);
+            Assert.AreEqual(1, _movement.ReadControlScale(West));
+
+            BeginTurn(6, 2, East);
+            _effects.TryFindBoss(EffectKind.Tentacle, out tentacle);
+            Impact(null, tentacle.Position);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Tentacle, out _), "the level never cuts it");
+            int before = Health(East);
+            Shoot(East, SlingshotProjectile(), tentacle.Position);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _), "one slingshot shot is enough");
+            Assert.IsEmpty(Strikes().Where(k => k == EnvironmentStrikeKind.BossDefeated), "the octopus itself is still there");
+            EndTurn(6, true, East);
+            Assert.AreEqual(before, Health(East), "free");
+        }
+
+        [Test]
+        public void TheOctopusComesUpBehindAGoblinWithoutMovingIt()
+        {
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 1)));
+            Place(West, 0.1f);
+            for (int i = 0; i < 10; i++) Step();
+            Vector2 before = Body(West).position;
+            StartRound(6);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus));
+            for (int i = 0; i < 100; i++) Step();
+            Assert.Less(Vector2.Distance(before, Body(West).position), 0.05f, "not pushed aside, nor through the ground");
+
+            Shoot(East, SlingshotProjectile(), octopus.Position);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out octopus));
+            Assert.Less(octopus.Health, 120, "a shot at its face still hurts it");
+        }
+
+        [Test]
+        public void DefeatingTheOctopusFreesTheGoblinAndDropsItsReward()
+        {
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)));
+            StartRound(6);
+            BeginTurn(6, 1, West);
+            _effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus);
+            Impact(West, octopus.Position);
+            Impact(West, octopus.Position);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Octopus, out _));
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _));
+            Assert.AreEqual(5 + 3, _loot.Read().Single().Materials.Sum(m => m.Quantity), "5 scrap and 3 draws");
+            BeginTurn(6, 2, East);
+            Assert.IsFalse(_effects.TryFindBoss(EffectKind.Tentacle, out _), "it sends no more");
+        }
+
+        [Test]
         public void ABossNeverPicksAVanishedGoblin()
         {
             Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
@@ -216,9 +322,9 @@ namespace ScrappyGoblins.Tests.EditMode
             _effects.BeginTurn(1);
             _effects.Vanish(East);
 
-            BeginTurn(5, 1);
-            Assert.Less(Health(West), 100, "it shoots the goblin it can see");
-            Assert.AreEqual(100, Health(East));
+            BeginTurn(4, 2, West, East);
+            _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
+            Assert.Less(boss.Position.X, -2, "it walks to the goblin it can see, though the other is nearer");
         }
 
         [Test]
@@ -229,7 +335,7 @@ namespace ScrappyGoblins.Tests.EditMode
             _effects.TryFindBoss(EffectKind.SmallBoss, out EffectState boss);
             Impact(West, new Vector2Data(boss.Position.X, boss.Position.Y + 1.6f)); // A glancing blow.
             _effects.TryFindBoss(EffectKind.SmallBoss, out boss);
-            Assert.Less(boss.Health, 60);
+            Assert.Less(boss.Health, 40);
             IReadOnlyList<EffectState> saved = _effects.Read();
 
             _effects.Restore(saved);
@@ -328,7 +434,18 @@ namespace ScrappyGoblins.Tests.EditMode
             _environment.StartRound(Trusted("round"), round, new WindState(round, new Vector2Data(0, 0))));
 
         private void BeginTurn(int round, int turnInRound, params ulong[] acting) => Operation(() =>
-            _environment.BeginTurn(Trusted("turn"), round, turnInRound, acting));
+            _environment.BeginTurn(Trusted("turn"), round, turnInRound, acting, roundEnds: turnInRound == 2));
+
+        private void EndTurn(int round, bool roundEnds, ulong actorId) => Operation(() =>
+            _environment.EndTurn(Trusted("turn-end"), new[] { actorId }, round, roundEnds));
+
+        private void Shoot(ulong source, ProjectileDefinition projectile, Vector2Data at) => Operation(() =>
+            Assert.IsTrue(_combat.ResolveImpact(Trusted("shot"), new ImpactRequest(source, projectile, at, new Vector2Data(-1, 0), null)).IsSuccess));
+
+        private Vector2 Speed(ulong actorId) => Body(actorId).linearVelocity;
+
+        private static Rigidbody2D Body(ulong actorId) => Object.FindObjectsByType<GoblinMotor>(FindObjectsSortMode.None)
+            .Single(motor => motor.ActorId == actorId).Body;
 
         private void EndTurn(int round, bool roundEnds) => Operation(() =>
             _environment.EndTurn(Trusted("turn-end"), Array.Empty<ulong>(), round, roundEnds));

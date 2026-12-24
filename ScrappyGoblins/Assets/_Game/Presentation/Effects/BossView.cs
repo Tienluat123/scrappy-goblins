@@ -13,21 +13,29 @@ namespace ScrappyGoblins.Presentation.Effects
     [DisallowMultipleComponent]
     public sealed class BossView : MonoBehaviour
     {
+        private const float WalkSpeed = 5f;
         private BossClips _clips;
+        private float _foot;
+        private bool _turns;
         private SpriteRenderer _picture;
         private PlayableGraph _graph;
         private AnimationPlayableOutput _output;
         private AnimationClipPlayable _playing;
         private AnimationClip _current;
         private bool _dying;
+        private Vector3? _target;
+        private float _step;
 
         public bool Dying => _dying;
 
         /// <summary>Starts idling on <paramref name="picture"/>, which needs an <see cref="Animator"/> beside it.</summary>
-        public void Begin(BossClips clips, SpriteRenderer picture)
+        /// <param name="turns">False for a boss that faces the viewer and is never flipped.</param>
+        public void Begin(BossClips clips, SpriteRenderer picture, bool turns = true)
         {
+            _turns = turns;
             _clips = clips ?? throw new ArgumentNullException(nameof(clips));
             _picture = picture != null ? picture : throw new ArgumentNullException(nameof(picture));
+            _foot = picture.transform.localPosition.y;
             _graph = PlayableGraph.Create($"{name} clips");
             _graph.SetTimeUpdateMode(DirectorUpdateMode.GameTime);
             _output = AnimationPlayableOutput.Create(_graph, "Boss", picture.GetComponent<Animator>());
@@ -37,7 +45,33 @@ namespace ScrappyGoblins.Presentation.Effects
         /// <summary>True to look left, false to look right.</summary>
         public void Face(bool left)
         {
-            if (_picture != null && !_dying) _picture.flipX = left;
+            if (_turns && _picture != null && !_dying) _picture.flipX = left;
+        }
+
+        /// <summary>
+        /// Walks there along the ground with a little hop, rather than jumping to where the match already has it.
+        /// </summary>
+        public void WalkTo(Vector3 target) => _target = target;
+
+        private void Walk()
+        {
+            if (!_target.HasValue || _dying) return;
+            Vector3 at = transform.position, target = _target.Value;
+            at.x = Mathf.MoveTowards(at.x, target.x, WalkSpeed * Time.deltaTime);
+            if (Mathf.Approximately(at.x, target.x))
+            {
+                _target = null;
+                transform.position = target;
+                _picture.transform.localPosition = new Vector3(0, _foot, 0);
+                return;
+            }
+            RaycastHit2D ground = Physics2D.Raycast(new Vector2(at.x, at.y + 1.5f), Vector2.down, 15, LayerMask.GetMask("Terrain"));
+            float y = ground.collider != null && ground.distance > 0 ? ground.point.y - _foot : target.y;
+            if (y < Mathf.Min(at.y, target.y) - 2) y = target.y; // It leaps over a gap instead of dropping in.
+            at.y = Mathf.MoveTowards(at.y, y, 3 * WalkSpeed * Time.deltaTime);
+            transform.position = at;
+            _step += Time.deltaTime * 14;
+            _picture.transform.localPosition = new Vector3(0, _foot + Mathf.Abs(Mathf.Sin(_step)) * 0.15f, 0);
         }
 
         public void Hit()
@@ -61,6 +95,7 @@ namespace ScrappyGoblins.Presentation.Effects
 
         private void Update()
         {
+            Walk();
             if (!_playing.IsValid() || _current == null || _current.isLooping) return;
             if (_playing.GetTime() < _current.length) return;
             if (_dying) Destroy(gameObject);

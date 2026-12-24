@@ -103,7 +103,8 @@ namespace ScrappyGoblins.Presentation.VFX
                     if (cue.Strike == EnvironmentStrikeKind.Meteor || cue.Strike == EnvironmentStrikeKind.BossAttack
                         || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct)
                         Play(VfxId.ExplosionLarge, at, 0, MeteorScale);
-                    if (cue.Strike == EnvironmentStrikeKind.BossAttack || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct)
+                    if (cue.Strike == EnvironmentStrikeKind.BossAttack || cue.Strike == EnvironmentStrikeKind.BossSelfDestruct
+                        || cue.Strike == EnvironmentStrikeKind.TentacleThrow)
                         ShowLabel(at + Vector3.up * HazardHeight, cue.Text, WindColor, RewardSeconds, RewardSpeed);
                     else if (cue.Strike == EnvironmentStrikeKind.Wind || cue.Strike == EnvironmentStrikeKind.Water)
                         ShowLabel(at + Vector3.up * HazardHeight, cue.Text,

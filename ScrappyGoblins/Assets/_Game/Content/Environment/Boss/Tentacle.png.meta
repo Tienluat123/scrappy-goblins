@@ -1,0 +1,721 @@
+fileFormatVersion: 2
+guid: c8c0e3d8b5db64fe6ba239a039575b21
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -230194567796169486
+    second: Tentacle_0
+  - first:
+      213: -3698530600527905844
+    second: Tentacle_1
+  - first:
+      213: -2424643373458531914
+    second: Tentacle_2
+  - first:
+      213: -7769048046361313418
+    second: Tentacle_3
+  - first:
+      213: -371363994066133863
+    second: Tentacle_4
+  - first:
+      213: -2476758094482753771
+    second: Tentacle_5
+  - first:
+      213: 6445722554285749527
+    second: Tentacle_6
+  - first:
+      213: 2807764058211048169
+    second: Tentacle_7
+  - first:
+      213: -6641966940408671036
+    second: Tentacle_8
+  - first:
+      213: -4499444728327955300
+    second: Tentacle_9
+  - first:
+      213: -792337915764695795
+    second: Tentacle_10
+  - first:
+      213: -775377126932401933
+    second: Tentacle_11
+  - first:
+      213: 4938286481205000417
+    second: Tentacle_12
+  - first:
+      213: -4020679942298502617
+    second: Tentacle_13
+  - first:
+      213: -6017321535553466151
+    second: Tentacle_14
+  - first:
+      213: 4592551069292734538
+    second: Tentacle_15
+  - first:
+      213: 1196106464794581451
+    second: Tentacle_16
+  - first:
+      213: -517768435184761277
+    second: Tentacle_17
+  - first:
+      213: -5781335473866715485
+    second: Tentacle_18
+  - first:
+      213: 829001173142502987
+    second: Tentacle_19
+  - first:
+      213: -969763574666063299
+    second: Tentacle_20
+  - first:
+      213: -5722262682191327245
+    second: Tentacle_Idle_01
+  - first:
+      213: 2063340425717053464
+    second: Tentacle_Idle_02
+  - first:
+      213: -5575491712544434068
+    second: Tentacle_Idle_03
+  - first:
+      213: 9119251205372169320
+    second: Tentacle_Idle_04
+  - first:
+      213: -1556233536176858319
+    second: Tentacle_Idle_05
+  - first:
+      213: 8245157895139967188
+    second: Tentacle_Idle_06
+  - first:
+      213: 6757938349450997986
+    second: Tentacle_Attack_01
+  - first:
+      213: -5394341084180577785
+    second: Tentacle_Attack_02
+  - first:
+      213: -6131523346306419470
+    second: Tentacle_Attack_03
+  - first:
+      213: -443537299455732044
+    second: Tentacle_Attack_04
+  - first:
+      213: 2205710191083420466
+    second: Tentacle_Attack_05
+  - first:
+      213: 286850738936362372
+    second: Tentacle_Attack_06
+  - first:
+      213: -6425180207832310988
+    second: Tentacle_Hit_01
+  - first:
+      213: 284622828195609109
+    second: Tentacle_Hit_02
+  - first:
+      213: -3583788958630530583
+    second: Tentacle_Death_01
+  - first:
+      213: -7428681745398691763
+    second: Tentacle_Death_02
+  - first:
+      213: -1198390607527601527
+    second: Tentacle_Death_03
+  - first:
+      213: -5945928350660777386
+    second: Tentacle_Death_04
+  - first:
+      213: 74209734033622160
+    second: Tentacle_Death_05
+  - first:
+      213: 9064598365503536798
+    second: Tentacle_Death_06
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 0
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Tentacle_Idle_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 384
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ff038c88607690b0800000000000000
+      internalID: -5722262682191327245
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Idle_02
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 384
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81871956f2572ac10800000000000000
+      internalID: 2063340425717053464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Idle_03
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 384
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6897a1e3dfdf92b0800000000000000
+      internalID: -5575491712544434068
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Idle_04
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 384
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86cc2c9c7a61e8e70800000000000000
+      internalID: 9119251205372169320
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Idle_05
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 384
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 13bd0a818d5276ae0800000000000000
+      internalID: -1556233536176858319
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Idle_06
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d043d0cb6fac6270800000000000000
+      internalID: 8245157895139967188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Attack_01
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 256
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e0340daf1509cd50800000000000000
+      internalID: 6757938349450997986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Attack_02
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7020f184d537325b0800000000000000
+      internalID: -5394341084180577785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Attack_03
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 256
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f43463b00478eaa0800000000000000
+      internalID: -6131523346306419470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Attack_04
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 256
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b61e451d2d38d9f0800000000000000
+      internalID: -443537299455732044
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Attack_05
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 128
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23b7cf08bb14c9e10800000000000000
+      internalID: 2205710191083420466
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Attack_06
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 128
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4853cdd2a391bf300800000000000000
+      internalID: 286850738936362372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Hit_01
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 128
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 43bd84e94ac25d6a0800000000000000
+      internalID: -6425180207832310988
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Hit_02
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 128
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 51af09944fe23f300800000000000000
+      internalID: 284622828195609109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Death_01
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 128
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9e13cda0ee2d34ec0800000000000000
+      internalID: -3583788958630530583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Death_02
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d480518bf4508e890800000000000000
+      internalID: -7428681745398691763
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Death_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98a172087167e5fe0800000000000000
+      internalID: -1198390607527601527
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Death_04
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65aa0fefaa1db7da0800000000000000
+      internalID: -5945928350660777386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Death_05
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09443f32c55a70100800000000000000
+      internalID: 74209734033622160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Tentacle_Death_06
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9ebc67ef2cebcd70800000000000000
+      internalID: 9064598365503536798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Tentacle_0: -230194567796169486
+      Tentacle_1: -3698530600527905844
+      Tentacle_10: -792337915764695795
+      Tentacle_11: -775377126932401933
+      Tentacle_12: 4938286481205000417
+      Tentacle_13: -4020679942298502617
+      Tentacle_14: -6017321535553466151
+      Tentacle_15: 4592551069292734538
+      Tentacle_16: 1196106464794581451
+      Tentacle_17: -517768435184761277
+      Tentacle_18: -5781335473866715485
+      Tentacle_19: 829001173142502987
+      Tentacle_2: -2424643373458531914
+      Tentacle_20: -969763574666063299
+      Tentacle_3: -7769048046361313418
+      Tentacle_4: -371363994066133863
+      Tentacle_5: -2476758094482753771
+      Tentacle_6: 6445722554285749527
+      Tentacle_7: 2807764058211048169
+      Tentacle_8: -6641966940408671036
+      Tentacle_9: -4499444728327955300
+      Tentacle_Attack_01: 6757938349450997986
+      Tentacle_Attack_02: -5394341084180577785
+      Tentacle_Attack_03: -6131523346306419470
+      Tentacle_Attack_04: -443537299455732044
+      Tentacle_Attack_05: 2205710191083420466
+      Tentacle_Attack_06: 286850738936362372
+      Tentacle_Death_01: -3583788958630530583
+      Tentacle_Death_02: -7428681745398691763
+      Tentacle_Death_03: -1198390607527601527
+      Tentacle_Death_04: -5945928350660777386
+      Tentacle_Death_05: 74209734033622160
+      Tentacle_Death_06: 9064598365503536798
+      Tentacle_Hit_01: -6425180207832310988
+      Tentacle_Hit_02: 284622828195609109
+      Tentacle_Idle_01: -5722262682191327245
+      Tentacle_Idle_02: 2063340425717053464
+      Tentacle_Idle_03: -5575491712544434068
+      Tentacle_Idle_04: 9119251205372169320
+      Tentacle_Idle_05: -1556233536176858319
+      Tentacle_Idle_06: 8245157895139967188
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

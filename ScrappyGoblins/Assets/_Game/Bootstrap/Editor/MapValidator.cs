@@ -233,13 +233,15 @@ namespace ScrappyGoblins.Bootstrap.Editor
                 bool needsWarning = planned.Kind == ArenaEventKind.Landslide || planned.Kind == ArenaEventKind.Tide;
                 if (needsWarning && planned.WarningRound < 1) problems.Add($"{name} needs a warning round.");
                 if (planned.WarningRound > 0 && planned.WarningRound >= planned.FirstRound) problems.Add($"{name} must be announced at least one round before.");
-                bool needsPoint = planned.Kind == ArenaEventKind.PowerRing || planned.Kind == ArenaEventKind.SmallBoss || planned.Kind == ArenaEventKind.LargeBoss;
+                bool needsPoint = planned.Kind == ArenaEventKind.PowerRing || planned.Kind == ArenaEventKind.SmallBoss
+                    || planned.Kind == ArenaEventKind.LargeBoss || planned.Kind == ArenaEventKind.Octopus;
                 if (needsPoint && planned.Point == null) problems.Add($"{name} has no position.");
                 else if (planned.Kind == ArenaEventKind.PowerRing && !map.IsFree(planned.Point.position, Vector2.one * 1.5f)) problems.Add($"{name} touches the ground.");
                 else if (planned.Kind == ArenaEventKind.SmallBoss) map.Standing(name, planned.Point.position, Goblin, BossDrop, problems);
                 if (planned.Kind == ArenaEventKind.Landslide && layout.LandslideZones.Count == 0) problems.Add($"{name} has no landslide zone.");
             }
-            ArenaEvent[] hazards = layout.Events.Where(planned => planned.Kind != ArenaEventKind.PowerRing).OrderBy(planned => planned.FirstRound).ToArray();
+            // The octopus stays while the tide rises around it.
+            ArenaEvent[] hazards = layout.Events.Where(planned => planned.Kind != ArenaEventKind.PowerRing && planned.Kind != ArenaEventKind.Octopus).OrderBy(planned => planned.FirstRound).ToArray();
             for (int i = 1; i < hazards.Length; i++)
                 if (hazards[i].FirstRound <= hazards[i - 1].LastRound) problems.Add($"{hazards[i].Kind} starts before {hazards[i - 1].Kind} has ended.");
 

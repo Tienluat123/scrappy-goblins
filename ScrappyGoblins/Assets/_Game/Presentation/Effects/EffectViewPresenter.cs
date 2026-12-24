@@ -22,6 +22,9 @@ namespace ScrappyGoblins.Presentation.Effects
     {
         private const string SortingLayer = "WorldObjects";
         private const string CharacterLayer = "Characters";
+        // The octopus is part of the view behind the level: in front of the Sea's waves (4), behind its scenery (10).
+        private const string BackgroundLayer = "Background";
+        private const int BackgroundOrder = 8;
         private const float MineSize = 0.45f;
         private const float TurretGunHeight = 0.7f; // Of the turret's height, from its bottom.
         private const int DiscPixels = 64;
@@ -89,7 +92,7 @@ namespace ScrappyGoblins.Presentation.Effects
                     if (!_views.ContainsKey(effect.EffectId)) _views.Add(effect.EffectId, CreateDecoy(effect, snapshot));
                     continue;
                 }
-                if (EffectState.IsBoss(effect.Kind))
+                if (EffectState.IsLevels(effect.Kind))
                 {
                     _listed.Add(effect.EffectId);
                     if (!_views.TryGetValue(effect.EffectId, out View boss))
@@ -100,6 +103,9 @@ namespace ScrappyGoblins.Presentation.Effects
                     if (_bossHealth.TryGetValue(effect.EffectId, out int before) && effect.Health < before && boss.Boss != null)
                         boss.Boss.Hit();
                     _bossHealth[effect.EffectId] = effect.Health;
+                    var stands = new Vector3(effect.Position.X, effect.Position.Y, 0);
+                    if (boss.Boss == null) boss.Root.transform.position = stands;
+                    else if (Stands(effect.Kind)) boss.Boss.WalkTo(stands);
                     FaceNearestGoblin(boss, effect, snapshot);
                     continue;
                 }
@@ -227,8 +233,8 @@ namespace ScrappyGoblins.Presentation.Effects
         }
 
         /// <summary>
-        /// A boss's picture at its native size, standing at the bottom of its box (small boss) or centred on it
-        /// (dragon), playing its clips; a tinted box of its size when its clips are missing.
+        /// A boss's picture at its native size, standing at the bottom of its box, or centred on it
+        /// (dragon; the octopus's face, behind the level), playing its clips; a tinted box of its size when its clips are missing.
         /// </summary>
         private View CreateBoss(EffectState effect)
         {
@@ -236,21 +242,36 @@ namespace ScrappyGoblins.Presentation.Effects
             root.transform.SetParent(_parent, false);
             root.transform.position = new Vector3(effect.Position.X, effect.Position.Y, 0);
             BossProfile profile = _environment.BossOf(effect.Kind);
-            BossClips clips = effect.Kind == EffectKind.SmallBoss ? _looks.SmallBoss : _looks.LargeBoss;
+            Vector2 size = profile != null ? new Vector2(profile.Width, profile.Height)
+                : new Vector2(_environment.Tentacle.Width, _environment.Tentacle.Height);
+            BossClips clips = effect.Kind switch
+            {
+                EffectKind.SmallBoss => _looks.SmallBoss,
+                EffectKind.LargeBoss => _looks.LargeBoss,
+                EffectKind.Octopus => _looks.Octopus,
+                _ => _looks.Tentacle
+            };
             if (clips == null || !clips.Complete)
             {
                 SpriteRenderer box = Picture(root.transform, "Picture", _box ??= CreateBox(), 10);
-                box.transform.localScale = new Vector3(profile.Width, profile.Height, 1);
+                box.transform.localScale = new Vector3(size.x, size.y, 1);
                 box.color = BossColor;
                 return new View(root, null, box, null, false);
             }
             SpriteRenderer picture = Picture(root.transform, "Picture", null, 10);
-            if (effect.Kind == EffectKind.SmallBoss) picture.transform.localPosition = new Vector3(0, -profile.Height / 2, 0);
+            if (Stands(effect.Kind)) picture.transform.localPosition = new Vector3(0, -size.y / 2, 0);
             picture.gameObject.AddComponent<Animator>();
             var boss = root.AddComponent<BossView>();
-            boss.Begin(clips, picture);
+            if (effect.Kind == EffectKind.Octopus)
+            {
+                picture.sortingLayerName = BackgroundLayer;
+                picture.sortingOrder = BackgroundOrder;
+            }
+            boss.Begin(clips, picture, turns: effect.Kind != EffectKind.Octopus);
             return new View(root, null, picture, null, true, boss);
         }
+
+        private static bool Stands(EffectKind kind) => kind == EffectKind.SmallBoss || kind == EffectKind.Tentacle;
 
         /// <summary>The art faces right; it turns to the goblin nearest to it.</summary>
         private static void FaceNearestGoblin(View view, EffectState effect, GameStateSnapshot snapshot)

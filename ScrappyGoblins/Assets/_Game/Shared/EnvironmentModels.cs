@@ -46,16 +46,21 @@ namespace ScrappyGoblins.Shared
         public float Height { get; }
         public int Health1v1 { get; }
         public int Health2v2 { get; }
-        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited.</summary>
+        /// <summary>Its attack, exploding where it marked; no source, so no goblin is credited. Null for one that only blows itself up.</summary>
         public ProjectileDefinition Attack { get; }
         /// <summary>The explosion when its time runs out; null for a boss that never self-destructs.</summary>
         public ProjectileDefinition SelfDestruct { get; }
+        /// <summary>How far it walks along the ground when a team turn opens; 0 for a boss that stays where it is.</summary>
+        public float WalkPerTurn { get; }
+        /// <summary>An acting goblin this close to it after a walk lights its fuse.</summary>
+        public float FuseRange { get; }
         public int ScrapMinimum { get; }
         public int ScrapMaximum { get; }
         public int Draws { get; }
 
         public BossProfile(float width, float height, int health1v1, int health2v2, ProjectileDefinition attack,
-            ProjectileDefinition selfDestruct, int scrapMinimum, int scrapMaximum, int draws)
+            ProjectileDefinition selfDestruct, int scrapMinimum, int scrapMaximum, int draws,
+            float walkPerTurn = 0, float fuseRange = 0)
         {
             Width = DataGuard.Positive(width, nameof(width));
             Height = DataGuard.Positive(height, nameof(height));
@@ -63,8 +68,11 @@ namespace ScrappyGoblins.Shared
             if (health2v2 <= 0) throw new ArgumentOutOfRangeException(nameof(health2v2));
             Health1v1 = health1v1;
             Health2v2 = health2v2;
-            Attack = attack ?? throw new ArgumentNullException(nameof(attack));
-            if (attack.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A boss attack explodes.", nameof(attack));
+            if (attack == null && selfDestruct == null) throw new ArgumentException("A boss needs a way to hurt.", nameof(attack));
+            WalkPerTurn = DataGuard.NonNegative(walkPerTurn, nameof(walkPerTurn));
+            FuseRange = DataGuard.NonNegative(fuseRange, nameof(fuseRange));
+            Attack = attack;
+            if (attack != null && attack.DamageApplication != DamageApplication.Explosion) throw new ArgumentException("A boss attack explodes.", nameof(attack));
             if (selfDestruct != null && selfDestruct.DamageApplication != DamageApplication.Explosion)
                 throw new ArgumentException("A self-destruct explodes.", nameof(selfDestruct));
             SelfDestruct = selfDestruct;
@@ -77,16 +85,46 @@ namespace ScrappyGoblins.Shared
 
         public int HealthFor(MatchFormat format) => format == MatchFormat.TwoVsTwo ? Health2v2 : Health1v1;
 
-        /// <summary>The desert's small boss (4.6.10.2): 60 HP, a 15 HP shot, a 25 HP self-destruct; 3–5 scrap and 2 draws.</summary>
-        public static BossProfile SmallPrototype { get; } = new BossProfile(1.4f, 1.6f, 60, 60,
-            new ProjectileDefinition("small-boss-shot", new FloatRange(0, 0), 0, false, 1, 15, DamageApplication.Explosion, 1f, 0, 2, 0.3f),
-            new ProjectileDefinition("small-boss-blast", new FloatRange(0, 0), 0, false, 1, 25, DamageApplication.Explosion, 2f, 0.6f, 3, 0.3f),
-            3, 5, 2);
+        /// <summary>The desert's walking bomb (4.6.10.2): 40 HP, walks 9 u a turn, a 40 HP blast; 3–5 scrap and 2 draws.</summary>
+        public static BossProfile SmallPrototype { get; } = new BossProfile(1.4f, 1.6f, 40, 40, null,
+            new ProjectileDefinition("small-boss-blast", new FloatRange(0, 0), 0, false, 1, 40, DamageApplication.Explosion, 2.8f, 1.2f, 5, 0.3f),
+            3, 5, 2, walkPerTurn: 9, fuseRange: 1.6f);
 
         /// <summary>The volcano's dragon (4.6.10.3): 180/260 HP, 30 HP strikes of 2.2 u; 6 scrap and 4 draws.</summary>
         public static BossProfile LargePrototype { get; } = new BossProfile(3f, 2f, 180, 260,
             new ProjectileDefinition("large-boss-strike", new FloatRange(0, 0), 0, false, 1, 30, DamageApplication.Explosion, 2.2f, 0.8f, 4, 0.3f),
             null, 6, 6, 4);
+
+        /// <summary>The sea's octopus (4.6.10.3): its box is the face shots hit; 120/180 HP; it hurts through its tentacle; 5 scrap and 3 draws.</summary>
+        public static BossProfile OctopusPrototype { get; } = new BossProfile(8f, 3.8f, 120, 180, TentacleProfile.Prototype.Throw,
+            null, 5, 5, 3);
+    }
+
+    /// <summary>The arm the octopus sends after one acting goblin each turn (4.6.10.3, all Provisional).</summary>
+    public sealed class TentacleProfile
+    {
+        public float Width { get; }
+        public float Height { get; }
+        public int Health { get; }
+        /// <summary>How far beside its goblin it comes up, on the octopus's side.</summary>
+        public float Offset { get; }
+        /// <summary>Goblins within its Throw's damage radius walk at this part of their speed.</summary>
+        public float HoldScale { get; }
+        /// <summary>What a goblin it still holds at the end of the Act gets: damage, and a push towards the octopus.</summary>
+        public ProjectileDefinition Throw { get; }
+
+        public TentacleProfile(float width, float height, int health, float offset, float holdScale, ProjectileDefinition thrown)
+        {
+            Width = DataGuard.Positive(width, nameof(width));
+            Height = DataGuard.Positive(height, nameof(height));
+            Health = health > 0 ? health : throw new ArgumentOutOfRangeException(nameof(health));
+            Offset = DataGuard.NonNegative(offset, nameof(offset));
+            HoldScale = holdScale > 0 && holdScale <= 1 ? holdScale : throw new ArgumentOutOfRangeException(nameof(holdScale));
+            Throw = thrown ?? throw new ArgumentNullException(nameof(thrown));
+        }
+
+        public static TentacleProfile Prototype { get; } = new TentacleProfile(0.8f, 1.7f, 10, 1.3f, 0.12f,
+            new ProjectileDefinition("tentacle-throw", new FloatRange(0, 0), 0, false, 1, 15, DamageApplication.Explosion, 1.9f, 0, 9, 0.3f));
     }
 
     /// <summary>Numbers of the level weather and events (4.6.10, all Provisional), kept as data so playtests can tune them.</summary>
@@ -114,6 +152,8 @@ namespace ScrappyGoblins.Shared
         public float PowerRingDamageMultiplier { get; }
         public BossProfile SmallBoss { get; }
         public BossProfile LargeBoss { get; }
+        public BossProfile Octopus => BossProfile.OctopusPrototype;
+        public TentacleProfile Tentacle => TentacleProfile.Prototype;
 
         public static EnvironmentConfig Prototype { get; } = new EnvironmentConfig(
             new[] { new RoundStep(1, 2), new RoundStep(4, 3) }, 4,
@@ -145,11 +185,13 @@ namespace ScrappyGoblins.Shared
             PowerRingDamageMultiplier = DataGuard.Positive(powerRingDamageMultiplier, nameof(powerRingDamageMultiplier));
             SmallBoss = smallBoss ?? BossProfile.SmallPrototype;
             LargeBoss = largeBoss ?? BossProfile.LargePrototype;
+            if (LargeBoss.Attack == null) throw new ArgumentException("The dragon strikes from the air.", nameof(largeBoss));
         }
 
         /// <summary>The numbers of this boss kind; null for anything else.</summary>
         public BossProfile BossOf(EffectKind kind) =>
-            kind == EffectKind.SmallBoss ? SmallBoss : kind == EffectKind.LargeBoss ? LargeBoss : null;
+            kind == EffectKind.SmallBoss ? SmallBoss : kind == EffectKind.LargeBoss ? LargeBoss
+            : kind == EffectKind.Octopus ? Octopus : null;
 
         /// <summary>The band for a wind of this strength, either way.</summary>
         public WindBand BandOf(float wind)
@@ -246,7 +288,10 @@ namespace ScrappyGoblins.Shared
         /// no harm. The HUD tells players whether they are sheltered.
         /// </summary>
         public IReadOnlyList<ulong> WindExposed { get; }
-        /// <summary>Where the dragon's strikes land when this Act closes (4.6.10.3), fixed when marked.</summary>
+        /// <summary>
+        /// What a boss hits when this Act closes: the dragon's strikes, fixed when marked (4.6.10.3), or the blast of a
+        /// walking bomb whose fuse is lit (4.6.10.2), or the reach of the octopus's tentacle.
+        /// </summary>
         public IReadOnlyList<HazardMark> BossMarks { get; }
 
         public static EnvironmentState Calm { get; } = new EnvironmentState(null, null, null, null, null, false, 1, null);
@@ -276,7 +321,9 @@ namespace ScrappyGoblins.Shared
         /// <summary>The small boss's time ran out and it blew itself up, with no reward (4.5.7).</summary>
         BossSelfDestruct = 6,
         /// <summary>A boss was defeated; its reward lies where it fell.</summary>
-        BossDefeated = 7
+        BossDefeated = 7,
+        /// <summary>The octopus's tentacle hurt and threw a goblin it still held.</summary>
+        TentacleThrow = 8
     }
 
     /// <summary>

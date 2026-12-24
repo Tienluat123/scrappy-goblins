@@ -29,7 +29,8 @@ namespace ScrappyGoblins.Online.Networking
         // 11: BlastFired events, so a cone item shows its shot (ANIM-001).
         // 12: small and large bosses among the effects, and boss strikes among EnvironmentStrike events (GP-010).
         // 13: equipped cosmetics per actor in StateBaselineMessage (NET-009).
-        public const byte WireVersion = 13;
+        // 14: the octopus and its tentacle among the effects, and tentacle throws among EnvironmentStrike events (GP-016).
+        public const byte WireVersion = 14;
         public const int MaxStateMessageBytes = 64 * 1024;
         public const int MaxTerrainChunkPayloadBytes = 8 * 1024;
         public const int MaxTerrainChunkMessageBytes = 10 * 1024;
@@ -669,7 +670,7 @@ namespace ScrappyGoblins.Online.Networking
         private static EffectState ReadEffect(BinaryReader reader)
         {
             ulong id = reader.ReadUInt64();
-            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.LargeBoss);
+            var kind = (EffectKind)ReadEnum(reader, (byte)EffectKind.Mine, (byte)EffectKind.Tentacle);
             string definitionId = ReadRequiredId(reader);
             ulong owner = reader.ReadUInt64();
             Vector2Data position = ReadVector2(reader);
@@ -1002,7 +1003,7 @@ namespace ScrappyGoblins.Online.Networking
                 }
                 case EventKind.EnvironmentStrike:
                     return new EnvironmentStrikeEvent(matchId, eventId, matchRevision,
-                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.BossDefeated),
+                        (EnvironmentStrikeKind)ReadEnum(reader, (byte)EnvironmentStrikeKind.Meteor, (byte)EnvironmentStrikeKind.TentacleThrow),
                         ReadVector2(reader));
                 case EventKind.WaterLevelChanged:
                     return new WaterLevelChangedEvent(matchId, eventId, matchRevision, ReadWaterLevel(reader));

@@ -44,6 +44,13 @@ namespace ScrappyGoblins.Gameplay.Effects
         private const float HitSkin = 0.05f;
         // A wall or turret rests this far above the higher ground under its corners, so it never starts inside it.
         private const float FootingSkin = 0.02f;
+        // A walking boss moves in steps this long, up ledges this high and down drops this deep.
+        private const float WalkStep = 0.25f;
+        private const float WalkClimb = 1.6f;
+        private const float WalkDrop = 12f;
+        private const int FootingRays = 4; // To each side of the middle, so a bump under a wide boss is not missed.
+        private const float LeapLength = 6f;
+        private const float LeapClimb = 5f;
         // Ground for a Shield Wall is looked for from this far above the goblin's centre to this far below it.
         private const float WallFootingAbove = 1f;
         private const float WallFootingBelow = 2f;
@@ -156,6 +163,13 @@ namespace ScrappyGoblins.Gameplay.Effects
                     if (_abilities != null && state.DefinitionId == skill)
                         Add(state.Kind, skill, null, state.OwnerActorId, position, state.ExpiresAfterTurnId, true,
                             Math.Min(state.Health, _abilities.Vanish.DecoyHealth), state.EffectId);
+                    continue;
+                }
+                if (state.Kind == EffectKind.Tentacle)
+                {
+                    if (_environment != null)
+                        Add(state.Kind, state.DefinitionId, null, 0, position, uint.MaxValue, true,
+                            Math.Min(state.Health, _environment.Tentacle.Health), state.EffectId);
                     continue;
                 }
                 if (EffectState.IsBoss(state.Kind))
@@ -334,29 +348,105 @@ namespace ScrappyGoblins.Gameplay.Effects
         {
             if (!EffectState.IsBoss(kind) || _environment == null) throw new ArgumentOutOfRangeException(nameof(kind));
             if (health <= 0) throw new ArgumentOutOfRangeException(nameof(health));
-            string id = kind == EffectKind.SmallBoss ? "small-boss" : "large-boss";
+            string id = kind == EffectKind.SmallBoss ? "small-boss" : kind == EffectKind.LargeBoss ? "large-boss" : "octopus";
             return Add(kind, id, null, 0, center, uint.MaxValue, true, health).State();
+        }
+
+        /// <summary>
+        /// Trusted, by the Environment: the octopus's tentacle comes up beside a goblin with its feet at
+        /// <paramref name="feet"/>, towards <paramref name="towardsX"/> if there is ground, else behind it, else at its spot.
+        /// </summary>
+        internal EffectState RaiseTentacle(Vector2 feet, float towardsX)
+        {
+            TentacleProfile tentacle = _environment.Tentacle;
+            var size = new Vector2(tentacle.Width, tentacle.Height);
+            var center = new Vector2(feet.x, feet.y + size.y / 2);
+            float side = towardsX < feet.x ? -tentacle.Offset : tentacle.Offset;
+            foreach (float offset in new[] { side, -side })
+                if (TryStep(feet.x + offset, feet.y, WalkClimb, size, out Vector2 beside) && Math.Abs(beside.y - center.y) <= WalkClimb)
+                {
+                    center = beside;
+                    break;
+                }
+            return Add(EffectKind.Tentacle, "tentacle", null, 0, center, uint.MaxValue, true, tentacle.Health).State();
         }
 
         /// <summary>Trusted, by the Environment: the boss goes without a reward (it blew itself up). False if it is gone.</summary>
         public bool Dismiss(ulong effectId)
         {
-            if (!_effects.TryGetValue(effectId, out Effect effect) || !EffectState.IsBoss(effect.Kind)) return false;
+            if (!_effects.TryGetValue(effectId, out Effect effect) || !EffectState.IsLevels(effect.Kind)) return false;
             Remove(effectId);
             return true;
         }
 
-        /// <summary>The boss of this kind on the map, if any.</summary>
+        /// <summary>The boss, or the tentacle, of this kind on the map, if any.</summary>
         public bool TryFindBoss(EffectKind kind, out EffectState boss)
         {
             foreach (Effect effect in _effects.Values)
-                if (effect.Kind == kind && EffectState.IsBoss(kind))
+                if (effect.Kind == kind && EffectState.IsLevels(kind))
                 {
                     boss = effect.State();
                     return true;
                 }
             boss = null;
             return false;
+        }
+
+        /// <summary>
+        /// Trusted, by the Environment: the boss walks along the ground towards <paramref name="targetX"/>, at most
+        /// <paramref name="distance"/> to the side. It climbs small ledges, leaps over what it
+        /// cannot walk past (a cliff, a gap, a wall), and stops when even a leap finds nowhere to land. First it comes down to the ground, if that was dug away under it.
+        /// </summary>
+        internal EffectState WalkBoss(ulong effectId, float targetX, float distance)
+        {
+            Effect boss = _effects[effectId];
+            Vector2 size = BossSize(boss.Kind);
+            boss.Body.enabled = false; // Its own box is not in its way.
+            Vector2 at = boss.Position;
+            if (TryStep(at.x, at.y - size.y / 2, WalkClimb, size, out Vector2 landed)) at = landed;
+            float direction = Math.Sign(targetX - at.x);
+            for (float left = distance; left >= WalkStep && Math.Abs(targetX - at.x) > WalkStep;)
+            {
+                float foot = at.y - size.y / 2, ahead = WalkStep;
+                bool found = TryStep(at.x + direction * ahead, foot, WalkClimb, size, out Vector2 next);
+                // A leap may take a little more than what is left of the walk, but never past the target.
+                float longest = Math.Min(LeapLength, Math.Abs(targetX - at.x));
+                while (!found && (ahead += WalkStep) <= longest)
+                    found = TryStep(at.x + direction * ahead, foot, LeapClimb, size, out next);
+                if (!found) break;
+                at = next;
+                left -= ahead;
+            }
+            boss.Position = at;
+            boss.Body.transform.position = at;
+            boss.Body.enabled = true;
+            Physics2D.SyncTransforms();
+            return boss.State();
+        }
+
+        /// <summary>
+        /// Where a box of <paramref name="size"/> stands at <paramref name="x"/>, coming from a foot at
+        /// <paramref name="foot"/> and up at most <paramref name="climb"/>: on the highest ground under it. False over an abyss, before a cliff or when blocked.
+        /// </summary>
+        private bool TryStep(float x, float foot, float climb, Vector2 size, out Vector2 center)
+        {
+            float bottom = float.NegativeInfinity;
+            center = default;
+            for (int ray = -FootingRays; ray <= FootingRays; ray++)
+            {
+                _ground.Clear();
+                Physics2D.Raycast(new Vector2(x + ray * size.x / (2 * FootingRays), foot + climb), Vector2.down, _groundFilter, _ground, climb + WalkDrop);
+                float top = float.NegativeInfinity;
+                foreach (RaycastHit2D hit in _ground)
+                {
+                    if (hit.distance <= 0) return false;
+                    top = Math.Max(top, hit.point.y);
+                }
+                bottom = Math.Max(bottom, top);
+            }
+            if (float.IsNegativeInfinity(bottom)) return false;
+            center = new Vector2(x, bottom + FootingSkin + size.y / 2);
+            return !Blocked(center, size);
         }
 
         /// <summary>Whether the goblin is vanished: enemies must not be shown it, and turrets do not aim at it.</summary>
@@ -442,7 +532,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             {
                 if (!EffectState.HasHealth(effect.Kind)) continue;
                 // The level's own strikes (rocks, a boss's attack) never hurt a boss.
-                if (EffectState.IsBoss(effect.Kind) && !impact.SourceActorId.HasValue) continue;
+                if (EffectState.IsLevels(effect.Kind) && !impact.SourceActorId.HasValue) continue;
                 int damage = DamageTo(effect, impact, center, reach);
                 if (damage <= 0) continue;
                 effect.Health -= damage;
@@ -650,16 +740,18 @@ namespace ScrappyGoblins.Gameplay.Effects
             _slowing.Clear();
             foreach (Effect effect in _effects.Values)
             {
-                if (effect.Kind != EffectKind.Glue) continue;
-                ZoneProfile zone = effect.Definition.Zone;
+                if (effect.Kind != EffectKind.Glue && effect.Kind != EffectKind.Tentacle) continue;
+                bool glue = effect.Kind == EffectKind.Glue;
+                float radius = glue ? effect.Definition.Zone.Radius : _environment.Tentacle.Throw.DamageRadius;
+                float hold = glue ? effect.Definition.Zone.ControlScale : _environment.Tentacle.HoldScale;
                 _overlaps.Clear();
-                Physics2D.OverlapCircle(effect.Position, zone.Radius, _goblinFilter, _overlaps);
+                Physics2D.OverlapCircle(effect.Position, radius, _goblinFilter, _overlaps);
                 foreach (Collider2D collider in _overlaps)
                 {
                     GoblinMotor motor = collider.attachedRigidbody != null ? collider.attachedRigidbody.GetComponent<GoblinMotor>() : null;
                     if (motor == null) continue;
                     _slowing[motor.ActorId] = _slowing.TryGetValue(motor.ActorId, out float scale)
-                        ? Math.Min(scale, zone.ControlScale) : zone.ControlScale;
+                        ? Math.Min(scale, hold) : hold;
                 }
             }
             foreach (KeyValuePair<ulong, float> left in _slowed)
@@ -692,6 +784,8 @@ namespace ScrappyGoblins.Gameplay.Effects
                 EffectKind.Wall => CreateStructureBody(id, kind, position, new Vector2(_abilities.ShieldWall.Width, _abilities.ShieldWall.Height)),
                 EffectKind.Turret => CreateStructureBody(id, kind, position, Vector2.one * _abilities.ScrapTurret.Size),
                 EffectKind.SmallBoss or EffectKind.LargeBoss => CreateStructureBody(id, kind, position, BossSize(kind)),
+                EffectKind.Octopus => CreateDecoyBody(id, position, BossSize(kind)),
+                EffectKind.Tentacle => CreateDecoyBody(id, position, new Vector2(_environment.Tentacle.Width, _environment.Tentacle.Height)),
                 EffectKind.Decoy => CreateDecoyBody(id, position, new Vector2(_abilities.Vanish.DecoyWidth, _abilities.Vanish.DecoyHeight)),
                 _ => null
             };
@@ -716,7 +810,7 @@ namespace ScrappyGoblins.Gameplay.Effects
             return box;
         }
 
-        /// <summary>A Decoy's box: projectiles strike it like a mine's, goblins pass through it.</summary>
+        /// <summary>A Decoy's, tentacle's or the octopus's box: projectiles strike it like a mine's, goblins pass through it.</summary>
         private Collider2D CreateDecoyBody(ulong effectId, Vector2 center, Vector2 size)
         {
             var go = new GameObject($"Decoy {effectId}") { layer = _hazardLayer };
@@ -766,7 +860,8 @@ namespace ScrappyGoblins.Gameplay.Effects
             /// <summary>A mine's or zone's projectile; null for a wall or turret.</summary>
             public readonly ProjectileDefinition Definition;
             public readonly ulong OwnerActorId;
-            public readonly Vector2 Position;
+            /// <summary>Only a walking boss ever moves.</summary>
+            public Vector2 Position;
             public readonly uint ExpiresAfterTurnId;
             public bool Armed;
             public long ArmsAtMs;

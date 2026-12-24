@@ -505,8 +505,8 @@ Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được
 
 | Nội dung | Quy định |
 | --- | --- |
-| Hoạt động | Có Health, có thể bị người chơi tiêu diệt và có thể tấn công trong trận |
-| Tự hủy | Đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](game-data-balance.md#46102-boss-nhỏ) |
+| Hoạt động | Có Health, có thể bị người chơi tiêu diệt; đi bộ đuổi theo goblin gần nhất |
+| Tự hủy | Áp sát goblin hoặc đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](game-data-balance.md#46102-boss-nhỏ) |
 | Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
 | Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |
 
@@ -549,7 +549,7 @@ Vùng sụp, thời điểm và cảnh báo còn cần chốt. **Đề xuất:**
 | Concept | Bãi phế liệu bị cát vùi | Nghĩa địa tàu đắm | Hang ổ của rồng robot |
 | Địa hình | Ba khối núi nhiều đỉnh, trong lòng có hầm rẽ nhánh, chân ngập cát lún. Bàn tay, đầu và lồng ngực của một robot khổng lồ bị chôn nối các khối và không phá được; có bốn đảo bay nhỏ | Ba rạn san hô nhiều đỉnh, trong lòng có hầm rẽ nhánh; giữa là nước. Con tàu gãy đôi và xúc tu bạch tuộc nối các rạn; xúc tu và sống tàu không phá được | Khối núi lớn nhiều đỉnh với ba tầng ống dung nham, đối diện là dãy núi thấp hơn; nối bằng cầu xương rồng không phá được, phía trên có đảo đá treo xích |
 | Đất | Cát tơi, vụ nổ khoét hố rộng hơn | Bình thường | Đá cứng, vụ nổ khoét hố hẹp hơn |
-| Boss | Boss nhỏ | Không có | Boss lớn |
+| Boss | Thùng nổ biết đi (boss nhỏ) | Bạch tuộc | Rồng robot (boss lớn) |
 | Thời tiết suốt trận | Gió cát, cuối trận thành bão cát | Mưa bão, nước dâng | Dung nham phun và rơi (Meteor Rain) |
 | Sự kiện riêng | Sụt cát (sạt lở) | Không có | Không có |
 

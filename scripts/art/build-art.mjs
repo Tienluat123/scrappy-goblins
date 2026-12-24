@@ -24,8 +24,8 @@ function png(path, markup) {
   console.log(path);
 }
 
-const cell = (markup, i, columns, size) =>
-  `<svg x="${(i % columns) * size}" y="${Math.floor(i / columns) * size}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${markup}</svg>`;
+const cell = (markup, i, columns, width, height = width) =>
+  `<svg x="${(i % columns) * width}" y="${Math.floor(i / columns) * height}" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${markup}</svg>`;
 
 // Heroes: 61 frames in cells of 160 px (2.5 units), feet near the bottom centre. Every layer is cut the same way.
 const HERO_CELL = 160, HERO_COLUMNS = 8, HERO_SHEET = HERO_CELL * HERO_COLUMNS;
@@ -70,7 +70,8 @@ for (const [path, draw] of [...MATERIALS, ...LOOT]) png(`Items/${path}.png`, cen
 
 for (const [name, boss] of Object.entries(BOSSES)) {
   const frames = Object.values(boss.clips).flatMap(c => Array.from({ length: c.frames }, (_, i) => c.draw(i)));
-  png(`Environment/Boss/${name}.png`, svg(boss.columns * boss.size, Math.ceil(frames.length / boss.columns) * boss.size, frames.map((f, i) => cell(f, i, boss.columns, boss.size)).join('')));
+  const { size, height = size, columns } = boss;
+  png(`Environment/Boss/${name}.png`, svg(columns * size, Math.ceil(frames.length / columns) * height, frames.map((f, i) => cell(f, i, columns, size, height)).join('')));
 }
 
 // Shop: hats turn about the centre of their cell, gravestones stand like the heroes, 7 units above its bottom edge.

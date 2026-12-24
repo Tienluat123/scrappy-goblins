@@ -42,12 +42,29 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [TestCase("SmallBoss", 128, 0f, 6, 10)]
+        [TestCase("Tentacle", 128, 0f, 6, 10)]
         [TestCase("LargeBoss", 256, 0.5f, 48, 20, Description = "flies, so it is placed by its centre")]
         public void BossClipsHaveEveryFrame(string boss, int size, float pivotY, int idleFrames, int idleFps)
         {
             AssertFrames(Load($"Environment/Boss/{boss}_Idle", idleFps), "", $"{boss}_Idle", idleFrames, size, pivotY);
             foreach ((string name, int frames) in BossClips)
                 AssertFrames(Load($"Environment/Boss/{boss}_{name}"), "", $"{boss}_{name}", frames, size, pivotY);
+        }
+
+        /// <summary>The octopus is half the Sea's 96 u wide and as high as its arena; it is placed by its face, 17.5 u up.</summary>
+        [Test]
+        public void TheOctopusFillsHalfTheSeaInEveryFrame()
+        {
+            foreach ((string name, int frames) in BossClips.Append(("Idle", 14)))
+            {
+                AnimationClip clip = Load($"Environment/Boss/Octopus_{name}", 8);
+                Sprite[] sprites = Frames(clip, "", $"Octopus_{name}", frames);
+                foreach (Sprite frame in sprites)
+                {
+                    Assert.AreEqual(new Vector2(48, 27), (Vector2)frame.bounds.size, frame.name);
+                    Assert.AreEqual(17.5f, frame.pivot.y / frame.pixelsPerUnit, 0.01f, frame.name);
+                }
+            }
         }
 
         /// <summary>A skin reuses the hero's cells, so its sheets must match the hero's own in size, pivot and scale.</summary>
@@ -156,17 +173,22 @@ namespace ScrappyGoblins.Tests.EditMode
 
         private static void AssertFrames(AnimationClip clip, string child, string sprite, int frames, int size, float pivotY)
         {
-            ObjectReferenceKeyframe[] keys = AnimationUtility.GetObjectReferenceCurve(
-                clip, EditorCurveBinding.PPtrCurve(child, typeof(SpriteRenderer), "m_Sprite"));
-            Assert.IsNotNull(keys, $"{clip.name} '{child}'");
-            CollectionAssert.AreEqual(
-                Enumerable.Range(1, frames).Select(i => $"{sprite}_{i:00}"), keys.Select(key => key.value != null ? key.value.name : "missing"));
-            foreach (Sprite frame in keys.Select(key => (Sprite)key.value))
+            foreach (Sprite frame in Frames(clip, child, sprite, frames))
             {
                 Assert.AreEqual(64, frame.pixelsPerUnit, frame.name);
                 Assert.AreEqual(new Vector2(size, size), frame.rect.size, frame.name);
                 Assert.AreEqual(new Vector2(size / 2f, size * pivotY), frame.pivot, frame.name);
             }
+        }
+
+        private static Sprite[] Frames(AnimationClip clip, string child, string sprite, int frames)
+        {
+            ObjectReferenceKeyframe[] keys = AnimationUtility.GetObjectReferenceCurve(
+                clip, EditorCurveBinding.PPtrCurve(child, typeof(SpriteRenderer), "m_Sprite"));
+            Assert.IsNotNull(keys, $"{clip.name} '{child}'");
+            CollectionAssert.AreEqual(
+                Enumerable.Range(1, frames).Select(i => $"{sprite}_{i:00}"), keys.Select(key => key.value != null ? key.value.name : "missing"));
+            return keys.Select(key => (Sprite)key.value).ToArray();
         }
     }
 }

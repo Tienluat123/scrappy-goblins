@@ -10,7 +10,7 @@ Vẽ toàn bộ sprite goblin, boss, vũ khí, đạn, nguyên liệu, rương, 
 | `skins.mjs` | Ba skin của shop: cách đổi màu và bộ phận thay thế trên từng nhân vật |
 | `cosmetics.mjs` | Mũ, bia mộ, icon đồ shop, icon Coins và thẻ nhân vật |
 | `props.mjs` | Vũ khí, đạn, nguyên liệu, rương; điểm cầm và điểm ra đạn |
-| `bosses.mjs` | Boss nhỏ và boss lớn |
+| `bosses.mjs` | Boss nhỏ, boss lớn, bạch tuộc và xúc tu |
 | `abilities.mjs` | Vật thể của kỹ năng (tường khiên, ụ súng, hình nộm), Meteor, Power Ring và icon kỹ năng |
 | `effects.mjs` | Khung hình của hiệu ứng: nổ, keo, nam châm, luồng gió, tia lửa, chớp nòng, trúng đòn, đất bụi, vệt đạn, nhặt đồ, mở rương |
 | `menu.mjs` | Logo, nền nút và khung 9-slice, nhóm nhân vật của menu chính, ảnh ba màn chơi |
