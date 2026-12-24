@@ -507,7 +507,7 @@ Gió tác động lên loại đạn chịu ảnh hưởng theo 4.3 và được
 | --- | --- |
 | Hoạt động | Đến theo nhiều đợt, mỗi đợt nhiều con rơi xuống chỗ ngẫu nhiên gần người chơi, giai đoạn cuối thì lượt nào cũng rơi thêm; mỗi con có Health riêng, có thể bị tiêu diệt; đi bộ đuổi theo goblin gần nhất |
 | Tự hủy | Áp sát goblin hoặc đến hạn cấu hình thì phát nổ nếu chưa bị diệt; có thể gây damage goblin, lực đẩy và phá đất theo [Small Boss Data](game-data-balance.md#46102-boss-nhỏ) |
-| Bị diệt trước hạn | Hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
+| Bị diệt trước hạn | Luôn nổ ngay tại chỗ, dù đã cháy ngòi hay chưa; hủy lần tự nổ đã hẹn, không kích hoạt lại từ timer cũ |
 | Phần thưởng | Tiêu diệt boss nhỏ thưởng Scrap một lần; lượng thưởng thuộc 4.6 |
 
 Tấn công, chọn mục tiêu và mốc đếm round là Provisional tại 4.6.10.2. Khi bị diệt, gói thưởng rơi tại vị trí boss theo 4.6.7; không tự cấp cho người gây đòn cuối hoặc cả đội. Boss tự nổ không phát thưởng.

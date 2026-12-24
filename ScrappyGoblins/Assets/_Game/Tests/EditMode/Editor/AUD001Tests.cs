@@ -124,6 +124,14 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
         }
 
         [Test]
+        public void AWalkingBombSoundsLikeAScrapBombAndItsCarveIsNotHeardAsDigging()
+        {
+            _match.Raise(new EnvironmentStrikeEvent("match", 1, 1, EnvironmentStrikeKind.BossSelfDestruct, At(4, 2)));
+            _match.Raise(Carve(2, 4, 2));
+            CollectionAssert.AreEqual(new[] { SoundId.ExplosionSmall }, _out.Sounds);
+        }
+
+        [Test]
         public void EveryoneHearsACrateOpenButOnlyTheirOwnPickups()
         {
             var none = Array.Empty<MaterialStack>();

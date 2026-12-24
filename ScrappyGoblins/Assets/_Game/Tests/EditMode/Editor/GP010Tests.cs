@@ -123,7 +123,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Impact(West, pack[0].Position);
             Assert.AreEqual(1, Read().BossMarks.Count, "the other one stays lit");
             EndTurn(2, roundEnds: true);
-            Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct));
+            Assert.AreEqual(2, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct), "one shot down, one by its fuse");
 
             StartRound(4);
             Assert.AreEqual(2, _effects.Bosses(EffectKind.SmallBoss).Count, "they come again");
@@ -189,7 +189,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void ShootingTheSmallBossDownDropsItsRewardOnceAndCallsOffItsBlast()
+        public void ShootingTheSmallBossDownDropsItsRewardAndExplodesItOnce()
         {
             Build(new PlannedEvent(ArenaEventKind.SmallBoss, 0, 4, 5, new Vector2Data(0, 0)));
             StartRound(4);
@@ -199,9 +199,14 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsTrue(_effects.TryFindBoss(EffectKind.SmallBoss, out boss), "a level strike never hurts a boss");
             Assert.AreEqual(40, boss.Health);
 
+            Place(East, 2.5f);
+            Assert.IsEmpty(Read().BossMarks, "its fuse is not lit");
             Impact(West, boss.Position);
             Assert.IsFalse(_effects.TryFindBoss(EffectKind.SmallBoss, out _));
             Assert.Contains(EnvironmentStrikeKind.BossDefeated, Strikes());
+            Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct), "it explodes as it dies");
+            int hurt = Health(East);
+            Assert.Less(hurt, 100, "beyond the shot's reach, inside the bomb's");
             LootState reward = _loot.Read().Single();
             Assert.AreEqual(LootKind.MaterialPack, reward.Kind);
             int scrap = reward.Materials.Single(m => m.MaterialId == MaterialIds.MetalScrap).Quantity;
@@ -210,13 +215,12 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.That(units, Is.InRange(2 + 1, 3 + 1), "the base scrap and one draw");
             Assert.Greater(reward.Position.Y, 0.5f, "it starts where the boss was");
             reward = Land();
-            Assert.AreEqual(0.0f, reward.Position.Y, 0.05f, "it falls onto the ground below the boss");
+            Assert.Less(reward.Position.Y, 0.05f, "it falls onto the ground below the boss, or into the crater");
 
-            Place(East, 2.5f);
             BeginTurn(5, 1);
             EndTurn(5, roundEnds: true);
-            Assert.AreEqual(100, Health(East), "a defeated boss does not blow up");
-            Assert.IsFalse(Strikes().Contains(EnvironmentStrikeKind.BossSelfDestruct));
+            Assert.AreEqual(hurt, Health(East), "it does not blow up again when its time is up");
+            Assert.AreEqual(1, Strikes().Count(k => k == EnvironmentStrikeKind.BossSelfDestruct));
         }
 
         [Test]

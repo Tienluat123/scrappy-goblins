@@ -591,7 +591,8 @@ namespace ScrappyGoblins.Gameplay.Environment
             foreach (EffectState bomb in _effects.Bosses(EffectKind.SmallBoss))
             {
                 if (!timeIsUp && !lit.Exists(mark => IsAt(mark, bomb.Position))) continue;
-                _effects.Dismiss(bomb.EffectId);
+                // Already gone if a mine set off by another bomb's blast shot it down; it exploded then.
+                if (!_effects.Dismiss(bomb.EffectId)) continue;
                 Explode(authority, EnvironmentStrikeKind.BossSelfDestruct, _config.SmallBoss.SelfDestruct, Vector(bomb.Position), null);
             }
         }
@@ -601,7 +602,7 @@ namespace ScrappyGoblins.Gameplay.Environment
 
         /// <summary>
         /// A goblin's hit defeated a boss (4.6.7): its announced strikes are called off and its reward drops where it
-        /// was, rolled from the stage of the round it appeared in.
+        /// was, rolled from the stage of the round it appeared in. A walking bomb always explodes there too, lit or not.
         /// </summary>
         private void OnBossDefeated(AuthorityContext authority, EffectKind kind, Vector2Data position)
         {
@@ -613,6 +614,8 @@ namespace ScrappyGoblins.Gameplay.Environment
             foreach (PlannedEvent planned in _plan.Events)
                 if (BossKind(planned.Kind) == kind && planned.FirstRound <= _round) appeared = Math.Max(appeared, planned.FirstRound);
             _loot?.DropReward(authority, Vector(position), _config.BossOf(kind), appeared);
+            if (kind == EffectKind.SmallBoss && _config.SmallBoss.SelfDestruct != null)
+                Explode(authority, EnvironmentStrikeKind.BossSelfDestruct, _config.SmallBoss.SelfDestruct, Vector(position), null);
         }
 
         private void Explode(AuthorityContext authority, EnvironmentStrikeKind kind, ProjectileDefinition blast, Vector2 at,
