@@ -56,7 +56,7 @@ namespace ScrappyGoblins.Tests.PlayMode.LVL002
             Assert.IsTrue(choose.IsInteractable());
             choose.onClick.Invoke();
             MenuSteps.Press(setup, "StartButton");
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != sceneName; i++) yield return null;
+            yield return MenuSteps.WaitForScene(sceneName);
             yield return null;
             Assert.AreEqual(sceneName, SceneManager.GetActiveScene().name);
             var arena = Object.FindFirstObjectByType<OfflineArenaInstaller>();
@@ -96,7 +96,7 @@ namespace ScrappyGoblins.Tests.PlayMode.LVL002
                 if (button.name == "ReturnToMenuButton" && button.IsInteractable()) leave = button;
             Assert.IsNotNull(leave, "The visible result screen must offer a route back to the menu.");
             leave.onClick.Invoke();
-            for (int i = 0; i < 300 && SceneManager.GetActiveScene().name != "MainMenu"; i++) yield return null;
+            yield return MenuSteps.WaitForScene("MainMenu");
             yield return null;
             Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             Assert.AreEqual(MatchSessionState.Idle, MatchSessionManager.Instance.Current.State);
