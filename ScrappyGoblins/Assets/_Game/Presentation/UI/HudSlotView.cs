@@ -9,8 +9,8 @@ namespace ScrappyGoblins.Presentation.UI
     public sealed class HudSlotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         private const float DimAlpha = 0.45f;
-        private static readonly Color Affordable = new Color(1f, 0.86f, 0.4f);
-        private static readonly Color TooExpensive = new Color(1f, 0.42f, 0.36f);
+        internal static readonly Color Affordable = new Color(1f, 0.86f, 0.4f);
+        internal static readonly Color TooExpensive = new Color(1f, 0.42f, 0.36f);
 
         [SerializeField] private Image _frame;
         [SerializeField] private Image _picture;

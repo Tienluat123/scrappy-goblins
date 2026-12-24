@@ -12,7 +12,7 @@ namespace ScrappyGoblins.Presentation.Effects
     /// Draws the lasting effects of the current state, offline and online alike, for both teams (4.6.5.2, 4.5.2,
     /// 4.5.3): a mine as its weapon's picture, dim until armed, with a faint disc where a goblin would set it off; a
     /// glue zone as a translucent disc of its radius; a wall or turret as its picture standing on the ground, fitted
-    /// to its height, that darkens as it loses Health (a wall shows its broken picture from half Health), or a tinted
+    /// to its height, that darkens as it loses Health (a turret with a ring in its team's colour as far as it shoots, a wall shows its broken picture from half Health), or a tinted
     /// box of its size without one; a Decoy as a copy of its goblin (4.5.4): its hero's rig idling (else the
     /// placeholder box and eye), team colour, and the facing the goblin last showed; a boss as its clips (4.5.7,
     /// 4.5.8; <see cref="BossView"/>), turned towards the nearest goblin, that dies out after it leaves the map.
@@ -57,6 +57,7 @@ namespace ScrappyGoblins.Presentation.Effects
         private readonly List<ulong> _gone = new List<ulong>();
         private Sprite _disc;
         private Sprite _box;
+        private Sprite _ring;
 
         public EffectViewPresenter(Transform parent, LootLibrary library, EffectLibrary looks,
             IEnumerable<WeaponDefinition> weapons, IEnumerable<ProjectileDefinition> projectiles, AbilityConfig abilities,
@@ -108,6 +109,7 @@ namespace ScrappyGoblins.Presentation.Effects
                     if (!_views.TryGetValue(effect.EffectId, out View box))
                     {
                         box = CreateBox(effect);
+                        if (effect.Kind == EffectKind.Turret) Range(box.Root.transform, effect, snapshot);
                         _views.Add(effect.EffectId, box);
                     }
                     int most = effect.Kind == EffectKind.Wall ? _abilities.ShieldWall.Health : _abilities.ScrapTurret.Health;
@@ -185,6 +187,43 @@ namespace ScrappyGoblins.Presentation.Effects
                 Destroy(_box);
             }
             _box = null;
+            if (_ring != null)
+            {
+                Destroy(_ring.texture);
+                Destroy(_ring);
+            }
+            _ring = null;
+        }
+
+        /// <summary>How far a turret shoots, for both teams to see.</summary>
+        private void Range(Transform turret, EffectState effect, GameStateSnapshot snapshot)
+        {
+            TeamId team = TeamLabel.Of(snapshot.Players, effect.OwnerActorId) ?? TeamId.None;
+            Color color = TeamColors.Pick(team, team == TeamId.TeamA ? GoblinTeamA : team == TeamId.TeamB ? GoblinTeamB : GoblinNoTeam);
+            float range = _abilities.ScrapTurret.Range;
+            SpriteRenderer ring = Picture(turret, "Range", _ring ??= CreateRing(), 1);
+            ring.transform.localScale = Vector3.one * (range * 2);
+            ring.color = new Color(color.r, color.g, color.b, 0.75f);
+            Disc(turret, range, new Color(color.r, color.g, color.b, 0.07f), 0);
+        }
+
+        /// <summary>A white dashed circle one unit across.</summary>
+        private static Sprite CreateRing()
+        {
+            const int size = 512, dashes = 40;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var from = new Vector2(x + 0.5f - size / 2f, y + 0.5f - size / 2f);
+                float line = Mathf.Clamp01(2.2f - Mathf.Abs(from.magnitude - (size / 2f - 3)));
+                bool dash = Mathf.Repeat(Mathf.Atan2(from.y, from.x) / (2 * Mathf.PI) * dashes, 1) < 0.6f;
+                pixels[y * size + x] = new Color32(255, 255, 255, (byte)(dash ? line * 255 : 0));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         }
 
         /// <summary>

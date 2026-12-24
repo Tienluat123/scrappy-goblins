@@ -178,7 +178,7 @@ namespace ScrappyGoblins.Presentation.UI
             _picture.sprite = look.Picture;
             _picture.enabled = look.Picture != null;
             _title.text = look.Title;
-            _description.text = look.Description;
+            _description.text = look.Description + "\n" + _presenter.StatsOf(recipe.OutputWeaponId);
             Fill(_ingredientCards, recipe.Ingredients.Count, _ingredientTemplate, _ingredients, null);
             for (int i = 0; i < recipe.Ingredients.Count; i++)
             {

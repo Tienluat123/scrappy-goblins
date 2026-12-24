@@ -57,7 +57,9 @@ namespace ScrappyGoblins.Presentation.UI
             => !Energy.HasValue || (Weapon(itemId)?.Use == ItemUse.Hold ? Energy.Value > 0 : Energy.Value >= CostOf(itemId));
 
         public string CostText(string itemId)
-            => Amount(CostOf(itemId)) + (Weapon(itemId)?.Use == ItemUse.Hold ? " ENERGY A SECOND" : " ENERGY");
+            => Amount(CostOf(itemId)) + (Weapon(itemId)?.Use == ItemUse.Hold ? " a second" : "");
+
+        public string StatsOf(string itemId) => ItemStats.Of(_data, itemId);
 
         public string HowToUse(string itemId, string abilityKey) => Weapon(itemId)?.Use switch
         {
