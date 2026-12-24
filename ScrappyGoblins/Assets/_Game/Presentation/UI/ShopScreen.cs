@@ -22,9 +22,8 @@ namespace ScrappyGoblins.Presentation.UI
         }
 
         public const string ResourcePath = "ScrappyGoblins/UI_Shop";
-        private static readonly Color TabOn = new Color(0.4f, 0.74f, 0.9f);
-        private static readonly Color TabOff = new Color(0.322f, 0.42f, 0.42f);
 
+        [SerializeField] private OnlineLook _look;
         [Tooltip("In the order of ShopTab.")]
         [SerializeField] private Button[] _tabs;
         [SerializeField] private Button _back;
@@ -61,8 +60,8 @@ namespace ScrappyGoblins.Presentation.UI
         {
             _coins.text = _presenter.Coins.ToString();
             _message.text = _presenter.Message;
-            _message.color = _presenter.IsError ? new Color(1, 0.55f, 0.47f) : new Color(0.7f, 0.78f, 0.8f);
-            for (int i = 0; i < _tabs.Length; i++) _tabs[i].image.color = i == (int)_presenter.Tab ? TabOn : TabOff;
+            _message.color = _presenter.IsError ? OnlineLook.Error : OnlineLook.Normal;
+            for (int i = 0; i < _tabs.Length; i++) _look.Option(_tabs[i], i == (int)_presenter.Tab, true);
             List<ShopCard> cards = _presenter.Cards();
             while (_views.Count < cards.Count)
             {

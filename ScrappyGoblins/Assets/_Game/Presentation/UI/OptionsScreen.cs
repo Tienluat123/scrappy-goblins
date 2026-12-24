@@ -14,11 +14,9 @@ namespace ScrappyGoblins.Presentation.UI
     public sealed class OptionsScreen : MonoBehaviour
     {
         public const string ResourcePath = "ScrappyGoblins/UI_Options";
-        private static readonly Color TabOn = new Color(0.4f, 0.74f, 0.9f);
-        private static readonly Color TabOff = new Color(0.322f, 0.42f, 0.42f);
-        private static readonly Color On = new Color(0.592f, 0.804f, 0.427f);
         private const float ScaleStep = 0.1f;
 
+        [SerializeField] private OnlineLook _look;
         [SerializeField] private Button[] _tabs;
         [SerializeField] private GameObject[] _pages;
         [SerializeField] private Button _back;
@@ -86,7 +84,7 @@ namespace ScrappyGoblins.Presentation.UI
             for (int i = 0; i < _pages.Length; i++)
             {
                 _pages[i].SetActive(i == tab);
-                _tabs[i].image.color = i == tab ? TabOn : TabOff;
+                _look.Option(_tabs[i], i == tab, true);
             }
             _message.text = string.Empty;
             EventSystem.current?.SetSelectedGameObject(_tabs[tab].gameObject);
@@ -106,9 +104,9 @@ namespace ScrappyGoblins.Presentation.UI
             _hudScaleValue.text = Mathf.RoundToInt(s.HudScale * 100) + "%";
         }
 
-        private static void Show(Button button, bool on)
+        private void Show(Button button, bool on)
         {
-            button.image.color = on ? On : TabOff;
+            _look.Option(button, on, true);
             button.GetComponentInChildren<Text>().text = on ? "ON" : "OFF";
         }
 

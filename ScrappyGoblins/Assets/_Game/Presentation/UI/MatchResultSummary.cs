@@ -38,7 +38,7 @@ namespace ScrappyGoblins.Presentation.UI
 
         private static string Reason(MatchTerminationReason reason) => reason switch
         {
-            MatchTerminationReason.TeamEliminated => "Every goblin of the losing team was knocked out.",
+            MatchTerminationReason.TeamEliminated => "The losing team was knocked out.",
             MatchTerminationReason.SimultaneousElimination => "Both teams were knocked out at the same time.",
             MatchTerminationReason.FinalHealthScore => "The round limit was reached; remaining Health decides.",
             _ => ""

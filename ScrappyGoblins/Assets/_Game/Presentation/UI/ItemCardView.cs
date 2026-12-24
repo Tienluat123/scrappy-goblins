@@ -14,6 +14,7 @@ namespace ScrappyGoblins.Presentation.UI
         [Tooltip("Empty for cards that only show something.")]
         [SerializeField] private Button _button;
         private string _itemId;
+        private float? _titleBottom;
         public event Action<string> Pressed;
 
         public string Title => _title.text;
@@ -33,6 +34,11 @@ namespace ScrappyGoblins.Presentation.UI
             _picture.enabled = look.Picture != null;
             _detail.text = detail;
             _detail.color = detailColor;
+            RectTransform title = _title.rectTransform;
+            _titleBottom ??= title.anchorMin.y;
+            // Without a detail line the name takes its room too, so it stays centred on the picture.
+            float bottom = string.IsNullOrEmpty(detail) ? _detail.rectTransform.anchorMin.y : _titleBottom.Value;
+            title.anchorMin = new Vector2(title.anchorMin.x, bottom);
             _frame.color = frame;
             if (_button != null) _button.interactable = canPress;
         }

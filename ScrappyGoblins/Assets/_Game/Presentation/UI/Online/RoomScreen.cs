@@ -96,7 +96,7 @@ namespace ScrappyGoblins.Presentation.UI
             _message.text = talking ? _presenter.Message : _presenter.Waiting();
             _message.color = _presenter.IsError ? OnlineLook.Error : OnlineLook.Normal;
             _ready.interactable = _presenter.CanReady;
-            _readyName.text = _presenter.IsReady ? "CANCEL READY" : "READY";
+            _readyName.text = _presenter.IsReady ? "UNREADY" : "READY";
             _start.interactable = _presenter.CanStart;
         }
 

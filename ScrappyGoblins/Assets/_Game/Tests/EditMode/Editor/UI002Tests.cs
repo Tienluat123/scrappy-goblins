@@ -88,6 +88,21 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             }
         }
 
+        [TestCase("Could not connect. Server reason: '[Disconnect Event][MaxConnectionAttempts] Connection closed.'.", "Could not reach the server")]
+        [TestCase("Could not connect. Server reason: 'Protocol mismatch: server requires 'a', client sent 'b'.'.", "Update required")]
+        [TestCase("Could not connect. Server reason: 'Match full (2/2 seats for OneVsOne).'.", "The match is full")]
+        public void AFailedConnectionShowsWordsForThePlayerNotTheRawReason(string detail, string shown)
+        {
+            var session = new Session();
+            using (var c = new MenuSessionController(session, _ => { }))
+            {
+                c.Connect("127.0.0.1", "7777");
+                session.Set(MatchSessionMode.OnlineClient, MatchSessionState.Failed, detail);
+                StringAssert.StartsWith(shown, c.Message);
+                StringAssert.DoesNotContain("Server reason", c.Message);
+            }
+        }
+
         [Test]
         public void DisconnectAfterAdmissionRequestsMenuAndKeepsFailureVisible()
         {
@@ -157,8 +172,8 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 Assignment = new SessionAssignment("menu-test", MatchFormat.OneVsOne, 1, TeamId.TeamA, 7, 1, 0);
                 Set(Current.Mode == MatchSessionMode.None ? MatchSessionMode.OnlineClient : Current.Mode, MatchSessionState.Running);
             }
-            public void Set(MatchSessionMode mode, MatchSessionState state)
-            { Current = new MatchSessionSnapshot(mode, state, "test detail"); Changed?.Invoke(Current); }
+            public void Set(MatchSessionMode mode, MatchSessionState state, string detail = "test detail")
+            { Current = new MatchSessionSnapshot(mode, state, detail); Changed?.Invoke(Current); }
         }
     }
 

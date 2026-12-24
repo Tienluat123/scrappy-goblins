@@ -258,7 +258,7 @@ namespace ScrappyGoblins.Bootstrap
             if (Input == null) return;
             _interactKey = Input.KeyName("Interact");
             _tossKey = Input.KeyName("Toss");
-            if (Hud != null) Hud.ShowKeys(Input.KeyName("CameraOverview"), Input.KeyName("CameraReset"));
+            if (Hud != null) Hud.ShowKeys(Input.KeyName("CameraOverview"), Input.KeyName("CameraReset"), Input.KeyName("Ability"), Input.SlotKeyNames());
             if (Items != null) Items.ShowKeys(Input.KeyName("Backpack"), Input.KeyName("Crafting"));
         }
 
