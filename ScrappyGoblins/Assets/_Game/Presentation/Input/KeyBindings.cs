@@ -41,11 +41,11 @@ namespace ScrappyGoblins.Presentation.Input
             Add("MOVE LEFT", "Move", "negative");
             Add("MOVE RIGHT", "Move", "positive");
             Add("JUMP", "Jump");
-            Add("USE / CHARGE", "Use");
+            Add("USE ITEM", "Use");
             Add("CANCEL SHOT", "Cancel");
             Add("LOCK AIM", "AimLock");
             Add("ABILITY", "Ability");
-            Add("OPEN / PICK UP", "Interact");
+            Add("PICK UP", "Interact");
             Add("GOBLIN TOSS", "Toss");
             Add("BACKPACK", "Backpack");
             Add("CRAFTING", "Crafting");

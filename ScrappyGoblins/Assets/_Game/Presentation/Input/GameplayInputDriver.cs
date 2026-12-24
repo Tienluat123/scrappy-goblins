@@ -61,6 +61,15 @@ namespace ScrappyGoblins.Presentation.Input
             throw new ArgumentException($"{actionName} has no part '{part}'.", nameof(part));
         }
 
+        /// <summary>The keys of every item slot, in order.</summary>
+        public string[] SlotKeyNames()
+        {
+            if (_map == null) return Array.Empty<string>();
+            var names = new string[_map.FindAction("ItemSlot", true).bindings.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = SlotKeyName(i);
+            return names;
+        }
+
         /// <summary>The key that selects the Nth item.</summary>
         public string SlotKeyName(int slot)
             => _map == null ? string.Empty : KeyBindings.NameOf(_map.FindAction("ItemSlot", true).bindings[slot]);

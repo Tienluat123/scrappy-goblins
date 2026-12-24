@@ -22,13 +22,13 @@ namespace ScrappyGoblins.Presentation.UI
         }
 
         public const string ResourcePath = "ScrappyGoblins/UI_Items";
-        private static readonly Color TabOn = new Color(0.4f, 0.74f, 0.9f);
-        private static readonly Color Off = new Color(0.322f, 0.42f, 0.42f);
-        private static readonly Color Card = new Color(0.094f, 0.141f, 0.176f);
-        private static readonly Color Good = new Color(0.592f, 0.804f, 0.427f);
-        private static readonly Color Bad = new Color(1, 0.55f, 0.47f);
-        private static readonly Color Dim = new Color(0.7f, 0.78f, 0.8f);
+        private static readonly Color Card = new Color(0.106f, 0.071f, 0.125f);
+        private static readonly Color Chosen = new Color(0.45f, 0.32f, 0.14f);
+        private static readonly Color Good = OnlineLook.Good;
+        private static readonly Color Bad = OnlineLook.Error;
+        private static readonly Color Dim = OnlineLook.Normal;
 
+        [SerializeField] private OnlineLook _look;
         [SerializeField] private GameObject _window;
         [SerializeField] private Button _openBackpack;
         [SerializeField] private Button _openCrafting;
@@ -91,8 +91,8 @@ namespace ScrappyGoblins.Presentation.UI
         public void ShowKeys(string backpack, string crafting)
         {
             // The buttons are hidden while Options is open over the match menu.
-            _openBackpack.GetComponentInChildren<Text>(true).text = $"BACKPACK [{backpack}]";
-            _openCrafting.GetComponentInChildren<Text>(true).text = $"CRAFT [{crafting}]";
+            _openBackpack.GetComponentInChildren<Text>(true).text = backpack;
+            _openCrafting.GetComponentInChildren<Text>(true).text = crafting;
         }
 
         /// <summary>The key of the page on screen closes the window; the other key changes the page.</summary>
@@ -125,7 +125,7 @@ namespace ScrappyGoblins.Presentation.UI
             if (_presenter == null || !IsOpen) return;
             for (int i = 0; i < _tabs.Length; i++)
             {
-                _tabs[i].image.color = i == (int)Page ? TabOn : Off;
+                _look.Option(_tabs[i], i == (int)Page, true);
                 _pages[i].SetActive(i == (int)Page);
             }
             _message.text = _presenter.Message;
@@ -166,7 +166,7 @@ namespace ScrappyGoblins.Presentation.UI
                 ItemLook look = Look(recipes[i].OutputWeaponId);
                 _recipeCards[i].Show(new ItemLook { ItemId = recipes[i].RecipeId, Title = look.Title, Picture = look.Picture },
                     ShortStatus(status), status == RecipeStatus.Ready || status == RecipeStatus.Owned ? Good : Dim,
-                    recipes[i] == chosen ? TabOn * 0.6f + Color.black * 0.4f : Card);
+                    recipes[i] == chosen ? Chosen : Card);
             }
             if (chosen != null) RenderRecipe(chosen);
         }
@@ -184,7 +184,7 @@ namespace ScrappyGoblins.Presentation.UI
             {
                 MaterialStack need = recipe.Ingredients[i];
                 int have = _presenter.Quantity(need.MaterialId);
-                _ingredientCards[i].Show(Look(need.MaterialId), $"{have} / {need.Quantity}", have >= need.Quantity ? Good : Bad, Card);
+                _ingredientCards[i].Show(Look(need.MaterialId), $"{have} of {need.Quantity}", have >= need.Quantity ? Good : Bad, Card);
             }
             RecipeStatus status = _presenter.StatusOf(recipe);
             _energy.text = $"ENERGY  {MatchHudPresenter.Amount(recipe.EnergyCost.Value)}";
@@ -202,8 +202,8 @@ namespace ScrappyGoblins.Presentation.UI
         private static string ShortStatus(RecipeStatus status) => status switch
         {
             RecipeStatus.Owned => "OWNED",
-            RecipeStatus.MissingMaterials => "MISSING MATERIALS",
-            _ => "MATERIALS READY"
+            RecipeStatus.MissingMaterials => string.Empty,
+            _ => "READY"
         };
 
         private static string ButtonText(RecipeStatus status) => status switch

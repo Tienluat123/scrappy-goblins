@@ -243,7 +243,7 @@ namespace ScrappyGoblins.Presentation.VFX
         {
             TeamId? own = OwnTeam();
             string team = own == turn.TeamId ? "YOUR TEAM'S TURN" : TeamLabel.Name(turn.TeamId) + " TURN";
-            string text = $"ROUND {turn.RoundNumber}  ·  {team}";
+            string text = $"ROUND {turn.RoundNumber}   {team}";
             OperationResult<GameStateSnapshot> read = _context.State.Read();
             return read.IsSuccess && read.Value != null ? text + Warnings(read.Value.Environment) : text;
         }

@@ -123,7 +123,7 @@ namespace ScrappyGoblins.Bootstrap.Sandbox
         {
             if (Match == null) return;
             TurnState turn = Turn.Read();
-            GUILayout.BeginArea(new Rect(10, 10, 400, 360), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(10, Screen.height * 0.37f, 400, 360), GUI.skin.box);
             GUILayout.Label("Hotseat: A/D move, W jump, click to aim, click to fire, right click cancel, F lock angle, Enter end turn");
             GUILayout.Label($"Round {turn.RoundNumber}/{_match.Data.Match.MaximumRounds}  turn {turn.TurnId}  {turn.ActiveTeam}  {turn.Phase}  {turn.RemainingTimeMs / 1000f:0.0}s");
             GUILayout.Label($"Wind {Match.Wind.Acceleration.X:+0.0;-0.0;0} u/s²   projectiles {Projectiles.ActiveCount}");

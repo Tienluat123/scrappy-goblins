@@ -105,7 +105,7 @@ namespace ScrappyGoblins.Presentation.UI
         }
 
         private string SeatLabel(int seat)
-            => $"P{seat + 1} · TEAM {(OfflineSetup.SeatTeam(seat) == TeamId.TeamA ? "A" : "B")} · {(_presenter.IsBot(seat) ? "AI" : "PLAYER")} · {_look.Title(_presenter.SeatHero(seat))}";
+            => $"P{seat + 1}  {(_presenter.IsBot(seat) ? "AI" : "Player")} {_look.Title(_presenter.SeatHero(seat))}";
 
         private void Update()
         {

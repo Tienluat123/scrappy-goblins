@@ -27,7 +27,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             _card.SetActive(true);
             _arrow.gameObject.SetActive(true);
-            _step.text = $"TUTORIAL {step} / {steps}";
+            _step.text = $"STEP {step} OF {steps}";
             _title.text = title;
             _instruction.text = instruction;
             _tired.text = tired;

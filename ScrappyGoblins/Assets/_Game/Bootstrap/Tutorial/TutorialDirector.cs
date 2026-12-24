@@ -175,7 +175,7 @@ namespace ScrappyGoblins.Bootstrap.Tutorial
             GameplayInputDriver input = _client.Root != null ? _client.Root.Input : null;
             if (input == null) return string.Empty;
             string key = action == "ItemSlot" ? input.SlotKeyName(SlotOf(part)) : input.KeyName(action, part);
-            return $"<color=#FFC94D><b>{key}</b></color>";
+            return $"<color=#FFC94D>{key}</color>";
         }
 
         private int SlotOf(string weaponId)

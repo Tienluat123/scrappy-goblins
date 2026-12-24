@@ -38,7 +38,7 @@ namespace ScrappyGoblins.Presentation.UI
 
         private static string Reason(MatchTerminationReason reason) => reason switch
         {
-            MatchTerminationReason.TeamEliminated => "Every goblin of the losing team was knocked out.",
+            MatchTerminationReason.TeamEliminated => "The losing team was knocked out.",
             MatchTerminationReason.SimultaneousElimination => "Both teams were knocked out at the same time.",
             MatchTerminationReason.FinalHealthScore => "The round limit was reached; remaining Health decides.",
             _ => ""
@@ -48,7 +48,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             string text = "";
             foreach (var score in result.TeamScores)
-                text += $"\n{TeamLabel.Name(score.TeamId)}  {score.CurrentHealthSum} / {score.InitialMaxHealthSum} HP";
+                text += $"\n{TeamLabel.Name(score.TeamId)}  {score.CurrentHealthSum} HP";
             return text;
         }
     }

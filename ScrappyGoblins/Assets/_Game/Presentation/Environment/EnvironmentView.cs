@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ScrappyGoblins.Shared;
+using ScrappyGoblins.Presentation.UI;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.Environment
@@ -59,7 +60,7 @@ namespace ScrappyGoblins.Presentation.Environment
                 float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(size / 2f, size / 2f));
                 return Mathf.Clamp01(3 - Mathf.Abs(distance - (size / 2f - 4)));
             }), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size / 2f);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _font = GameFont.Load();
             _bound = true;
 
             // The water art keeps its own gentle motion, so it is raised through a parent placed between it and its own.
@@ -228,7 +229,6 @@ namespace ScrappyGoblins.Presentation.Environment
                 mesh.characterSize = 0.05f;
                 mesh.anchor = TextAnchor.MiddleCenter;
                 mesh.alignment = TextAlignment.Center;
-                mesh.fontStyle = FontStyle.Bold;
                 var renderer = go.GetComponent<MeshRenderer>();
                 renderer.sharedMaterial = _font.material;
                 renderer.sortingLayerName = SortingLayer;

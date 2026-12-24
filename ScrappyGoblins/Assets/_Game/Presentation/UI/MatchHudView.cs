@@ -12,8 +12,8 @@ namespace ScrappyGoblins.Presentation.UI
     public sealed class MatchHudView : MonoBehaviour
     {
         [SerializeField] private Text _round;
-        [SerializeField] private Text _timer;
-        [SerializeField] private Text _wind;
+        [SerializeField] private CountdownText _timer;
+        [SerializeField] private WindSock _wind;
         [SerializeField] private Text _health;
         [SerializeField] private Text _energy;
         [SerializeField] private Text _aim;
@@ -29,7 +29,10 @@ namespace ScrappyGoblins.Presentation.UI
         [SerializeField] private Button _options;
         [SerializeField] private GameObject _pausePanel;
         [SerializeField] private Transform _slots;
-        [SerializeField] private Button _slotTemplate;
+        [SerializeField] private HudSlotView _slotTemplate;
+        [SerializeField] private HudSlotView _abilitySlot;
+        [Tooltip("Pictures and names of the weapons and the skills.")]
+        [SerializeField] private ItemsScreen.ItemLook[] _icons;
         [SerializeField] private InputActionAsset _uiActionsAsset;
         [SerializeField] private Button _zoomIn;
         [SerializeField] private Button _zoomOut;
@@ -38,7 +41,9 @@ namespace ScrappyGoblins.Presentation.UI
         private InputActionAsset _ownedUiActions;
         private GameObject _ownedEventSystem;
         private readonly List<InputActionReference> _ownedActionReferences = new List<InputActionReference>();
-        private readonly List<Button> _weaponButtons = new List<Button>();
+        private readonly List<HudSlotView> _weaponSlots = new List<HudSlotView>();
+        private string[] _slotKeys = Array.Empty<string>();
+        private string _abilityKey = string.Empty;
         private string _weaponKey;
         private MatchHudPresenter _presenter;
         private float _nextRefresh;
@@ -90,11 +95,14 @@ namespace ScrappyGoblins.Presentation.UI
         /// <summary>The tutorial puts its card where the list of players is.</summary>
         public void HidePlayers() => _players.transform.parent.gameObject.SetActive(false);
 
-        /// <summary>Camera buttons name their key, which the player may have changed.</summary>
-        public void ShowKeys(string overview, string follow)
+        /// <summary>Buttons and slots name their key, which the player may have changed.</summary>
+        public void ShowKeys(string overview, string follow, string ability, string[] slots)
         {
-            _overview.GetComponentInChildren<Text>().text = $"MAP [{overview}]";
-            _follow.GetComponentInChildren<Text>().text = $"FOLLOW [{follow}]";
+            _overview.GetComponentInChildren<Text>().text = overview;
+            _follow.GetComponentInChildren<Text>().text = follow;
+            _abilityKey = ability;
+            _slotKeys = slots;
+            Render();
         }
 
         private void Awake()
@@ -126,13 +134,15 @@ namespace ScrappyGoblins.Presentation.UI
 
         public void ShowWaiting()
         {
-            _round.text = "WAITING FOR MATCH"; _timer.text = "—"; _wind.text = "WIND  —";
-            _health.text = "HEALTH  —"; _energy.text = "ENERGY  —"; _aim.text = "AIM  —";
+            _round.text = "WAITING"; _timer.Clear(); _wind.Show(0);
+            _health.text = ""; _energy.text = ""; _aim.text = "";
             _players.text = ""; _feedback.text = "Session accepted. Waiting for match state…";
             _endTurn.interactable = false;
+            RenderCameraButtons();
             _healthBar.gameObject.SetActive(false); _energyBar.gameObject.SetActive(false);
             _powerBar.gameObject.SetActive(false);
-            foreach (var button in _weaponButtons) button.gameObject.SetActive(false);
+            foreach (HudSlotView slot in _weaponSlots) slot.gameObject.SetActive(false);
+            _abilitySlot.gameObject.SetActive(false);
         }
 
         public void Render()
@@ -141,29 +151,46 @@ namespace ScrappyGoblins.Presentation.UI
             if (p?.Result != null) ShowResult(p.Result);
             if (p == null || !p.Ready) { ShowWaiting(); return; }
             var turn = p.View.Turn;
-            _round.text = turn == null ? "PREPARING MATCH" : $"ROUND {turn.RoundNumber}   /   {turn.ActiveTeam}   /   {turn.Phase}";
-            _timer.text = turn == null ? "—" : Mathf.CeilToInt(turn.RemainingTimeMs / 1000f) + "s";
-            _wind.text = $"WIND  {p.View.Wind.Acceleration.X:+0.0;-0.0;0.0}";
-            _health.text = "HEALTH  " + MatchHudPresenter.Amount(p.Health) + " / " + MatchHudPresenter.Amount(p.MaxHealth);
-            _energy.text = "ENERGY  " + MatchHudPresenter.Amount(p.Energy) + " / " + MatchHudPresenter.Amount(p.MaxEnergy);
-            _aim.text = $"AIM  {p.Aim:0}°     POWER  {p.Power * 100:0}%" + (p.Ability.Length > 0 ? "   " + p.Ability : "");
+            _round.text = turn == null ? "WAITING" : MatchHudPresenter.RoundLabel(turn);
+            if (turn == null) _timer.Clear(); else _timer.Show(Mathf.CeilToInt(turn.RemainingTimeMs / 1000f));
+            _wind.Show(p.View.Wind.Acceleration.X);
+            _health.text = MatchHudPresenter.Amount(p.Health);
+            _energy.text = MatchHudPresenter.Amount(p.Energy);
+            _aim.text = p.SelectedWeapon == null ? "" : $"{Look(p.SelectedWeapon).Title}  {p.Aim:0}°";
             SetBar(_healthBar, p.Health, p.MaxHealth);
             SetBar(_energyBar, p.Energy, p.MaxEnergy);
-            _powerBar.gameObject.SetActive(true); _powerBar.value = p.Power;
+            _powerBar.gameObject.SetActive(p.Power > 0); _powerBar.value = p.Power;
             _players.text = p.Players;
             _feedback.text = p.Feedback;
             _endTurn.interactable = p.CanRequest;
+            RenderCameraButtons();
             var ids = new List<string>();
             foreach (var weapon in p.Weapons) ids.Add(weapon.WeaponId);
             string key = string.Join("|", ids);
             if (_weaponKey != key) RebuildSlots(ids, key);
-            for (int i = 0; i < _weaponButtons.Count; i++)
+            for (int i = 0; i < _weaponSlots.Count; i++)
             {
-                _weaponButtons[i].gameObject.SetActive(true);
-                _weaponButtons[i].interactable = p.CanRequest;
-                _weaponButtons[i].GetComponentInChildren<Text>().text =
-                    (ids[i] == p.SelectedWeapon ? "●  " : "") + ids[i].Replace('-', ' ');
+                _weaponSlots[i].gameObject.SetActive(true);
+                _weaponSlots[i].Show(Look(ids[i]), i < _slotKeys.Length ? _slotKeys[i] : "", ids[i] == p.SelectedWeapon, p.CanRequest);
             }
+            _abilitySlot.gameObject.SetActive(p.AbilityId != null);
+            if (p.AbilityId != null)
+                _abilitySlot.Show(Look(p.AbilityId), _abilityKey, false, p.CanRequest && p.AbilityUses > 0, "×" + p.AbilityUses);
+        }
+
+        private ItemsScreen.ItemLook Look(string itemId)
+        {
+            foreach (ItemsScreen.ItemLook look in _icons)
+                if (look.ItemId == itemId) return look;
+            return new ItemsScreen.ItemLook { ItemId = itemId, Title = itemId.Replace('-', ' ').ToUpperInvariant() };
+        }
+
+        /// <summary>The camera buttons do nothing until a camera rig listens to them.</summary>
+        private void RenderCameraButtons()
+        {
+            _zoomIn.interactable = _zoomOut.interactable = ZoomRequested != null;
+            _overview.interactable = OverviewRequested != null;
+            _follow.interactable = FollowRequested != null;
         }
 
         private static void SetBar(Slider bar, double? value, double? maximum)
@@ -174,23 +201,23 @@ namespace ScrappyGoblins.Presentation.UI
 
         private void RebuildSlots(List<string> ids, string key)
         {
-            foreach (var button in _weaponButtons)
+            foreach (HudSlotView slot in _weaponSlots)
             {
-                button.gameObject.SetActive(false);
-                if (Application.isPlaying) Destroy(button.gameObject); else DestroyImmediate(button.gameObject);
+                slot.gameObject.SetActive(false);
+                DestroyOwned(slot.gameObject);
             }
-            _weaponButtons.Clear(); _weaponKey = key;
+            _weaponSlots.Clear(); _weaponKey = key;
             foreach (string id in ids)
             {
-                string weaponId = id;
-                var button = Instantiate(_slotTemplate, _slots);
-                button.gameObject.SetActive(true);
-                button.onClick.AddListener(() =>
+                HudSlotView slot = Instantiate(_slotTemplate, _slots);
+                slot.name = "Slot_" + id;
+                slot.gameObject.SetActive(true);
+                slot.Pressed += weaponId =>
                 {
                     _presenter?.SelectWeapon(weaponId);
                     EventSystem.current?.SetSelectedGameObject(null);
-                });
-                _weaponButtons.Add(button);
+                };
+                _weaponSlots.Add(slot);
             }
         }
 

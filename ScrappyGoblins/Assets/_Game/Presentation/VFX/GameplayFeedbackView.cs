@@ -1,5 +1,6 @@
 using System;
 using ScrappyGoblins.Shared;
+using ScrappyGoblins.Presentation.UI;
 using UnityEngine;
 
 namespace ScrappyGoblins.Presentation.VFX
@@ -57,7 +58,7 @@ namespace ScrappyGoblins.Presentation.VFX
             _effects = new EffectSlot[EffectSlots];
             for (int i = 0; i < EffectSlots; i++) _effects[i] = new EffectSlot(transform);
             _labels = new LabelSlot[LabelSlots];
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var font = GameFont.Load();
             for (int i = 0; i < LabelSlots; i++) _labels[i] = new LabelSlot(transform, font);
             if (library.ChestOpening == null) return;
             _bursts = new ParticleSystem[BurstSlots];
@@ -233,7 +234,6 @@ namespace ScrappyGoblins.Presentation.VFX
                 _mesh.characterSize = 0.06f;
                 _mesh.anchor = TextAnchor.MiddleCenter;
                 _mesh.alignment = TextAlignment.Center;
-                _mesh.fontStyle = FontStyle.Bold;
                 _renderer = go.GetComponent<MeshRenderer>();
                 _renderer.sharedMaterial = font.material;
                 _renderer.sortingLayerName = SortingLayer;

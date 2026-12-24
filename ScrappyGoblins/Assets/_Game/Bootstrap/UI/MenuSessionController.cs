@@ -93,7 +93,7 @@ namespace ScrappyGoblins.Bootstrap.UI
             Begin(MatchSessionMode.OnlineClient, () => _session.StartOnline(address, port));
         }
 
-        /// <summary>CONNECT TO SERVER: joins the configured game server, which plays Desert.</summary>
+        /// <summary>JOIN BY IP: joins the configured game server, which plays Desert.</summary>
         public void ConnectToServer()
         {
             if (_disposed || Busy || _session.Current.IsActive) return;
@@ -207,10 +207,24 @@ namespace ScrappyGoblins.Bootstrap.UI
             {
                 bool returnToMenu = _arenaRequested;
                 _requested = _arenaRequested = false;
-                Show(snapshot.State == MatchSessionState.Failed ? snapshot.Detail : "Session stopped.", false,
+                Show(snapshot.State == MatchSessionState.Failed ? FailureText(snapshot, returnToMenu) : "Session stopped.", false,
                     snapshot.State == MatchSessionState.Failed);
                 if (returnToMenu) _navigate(MenuScene);
             }
+        }
+
+        /// <summary>Words for the player. The session manager already logs the raw reason.</summary>
+        private static string FailureText(MatchSessionSnapshot snapshot, bool wasPlaying)
+        {
+            if (snapshot.Mode != MatchSessionMode.OnlineClient) return "The match could not start. Please retry.";
+            string detail = snapshot.Detail ?? string.Empty;
+            if (detail.Contains("Protocol mismatch") || detail.Contains("Unsupported session assignment version"))
+                return "Update required: this game and the server have different versions.";
+            if (wasPlaying) return "The connection to the server was lost.";
+            // "Server full (…)" and "Match full (…)" come from the server's approval; NGO puts its own timeouts there too.
+            return detail.Contains(" full (")
+                ? "The match is full. Try another room."
+                : "Could not reach the server. Check the address and your connection, then retry.";
         }
 
         private void OnPersistenceNotice(string notice)
