@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ScrappyGoblins.Presentation.Settings;
 using ScrappyGoblins.Shared;
 using UnityEngine;
@@ -28,6 +29,12 @@ namespace ScrappyGoblins.Presentation.Characters
         [SerializeField] private Color _noTeam = new Color(0.6f, 0.6f, 0.6f);
         [SerializeField, Range(0, 1)] private float _eliminatedAlpha = 0.35f;
         [SerializeField, Range(0, 1)] private float _vanishedAlpha = 0.3f;
+        [Tooltip("Drawn in place of every sprite's own material while the goblin flashes from damage.")]
+        [SerializeField] private Material _hurtMaterial;
+        [SerializeField, Min(0)] private float _hurtSeconds = 0.15f;
+
+        private readonly List<(SpriteRenderer Renderer, Material Own)> _hurt = new List<(SpriteRenderer, Material)>();
+        private double _hurtUntil;
 
         private Facing _facing;
         private float _alpha = 1;
@@ -113,6 +120,27 @@ namespace ScrappyGoblins.Presentation.Characters
             if (_aimPivot.gameObject.activeSelf != aiming) _aimPivot.gameObject.SetActive(aiming);
             if (!aiming) return;
             _aimPivot.localRotation = Quaternion.Euler(0, 0, aimWorldDegrees.Value);
+        }
+
+        /// <summary>Everything drawn of the goblin turns red for a moment; another hit meanwhile starts the moment over.</summary>
+        public void FlashHurt()
+        {
+            if (_hurtMaterial == null) return;
+            _hurtUntil = Time.timeAsDouble + _hurtSeconds;
+            if (_hurt.Count > 0) return;
+            foreach (SpriteRenderer part in GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                _hurt.Add((part, part.sharedMaterial));
+                part.sharedMaterial = _hurtMaterial;
+            }
+        }
+
+        private void Update()
+        {
+            if (_hurt.Count == 0 || Time.timeAsDouble < _hurtUntil) return;
+            foreach ((SpriteRenderer part, Material own) in _hurt)
+                if (part != null) part.sharedMaterial = own; // Null once a cosmetics change has replaced it.
+            _hurt.Clear();
         }
 
         /// <summary>The item in the rig's hand, turned to the aim when given; after <see cref="Show"/>.</summary>
