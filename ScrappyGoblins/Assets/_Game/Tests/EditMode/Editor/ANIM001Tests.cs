@@ -122,6 +122,8 @@ namespace ScrappyGoblins.Tests.EditMode
 
             presenter.Refresh(Snapshot(80, Facing.Left, CharacterStatus.Alive), 1, 150, FirstPlayableIds.Slingshot);
             Assert.AreEqual(GoblinClip.Hit, b.Rig.Current, "lost Health plays Hit");
+            Assert.IsTrue(FlashesRed(b), "lost Health flashes the whole goblin red");
+            Assert.IsFalse(FlashesRed(a), "only the goblin that was hurt flashes");
             Assert.Less(b.Rig.transform.localScale.x, 0, "a goblin facing left is mirrored");
             Assert.AreEqual(30, a.Rig.WeaponGrip.localEulerAngles.z, 0.01f, "a left aim is taken in the mirrored rig");
 
@@ -152,6 +154,13 @@ namespace ScrappyGoblins.Tests.EditMode
 
             Assert.AreEqual(GoblinClip.Victory, a.Rig.Current);
             Assert.AreEqual(GoblinClip.Defeat, b.Rig.Current);
+        }
+
+        private static bool FlashesRed(GoblinView view)
+        {
+            foreach (SpriteRenderer part in view.Rig.GetComponentsInChildren<SpriteRenderer>(true))
+                if (part.sharedMaterial == null || part.sharedMaterial.shader.name != "Scrappy Goblins/Goblin Hurt") return false;
+            return true;
         }
 
         private GoblinView Spawn(ulong actorId)

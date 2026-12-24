@@ -13,8 +13,8 @@ namespace ScrappyGoblins.Presentation.Characters
     /// <para>
     /// Animation (ANIM-001) is read from what every client already receives, so offline, hotseat and online goblins
     /// animate the same way without data of their own: the base clip from status, result, movement and turn; Fire or
-    /// Throw from a new projectile or mine beside its owner; Ability from a new wall, turret, Vanish or Decoy; Hit from
-    /// lost Health; Land after a fall; PickUp, an Air Blaster blast and Dig from their confirmed events.
+    /// Throw from a new projectile or mine beside its owner; Ability from a new wall, turret, Vanish or Decoy; Hit and
+    /// a red flash from lost Health, whatever took it; Land after a fall; PickUp, an Air Blaster blast and Dig from their confirmed events.
     /// </para>
     /// </summary>
     public sealed class GoblinViewPresenter : IDisposable
@@ -150,7 +150,11 @@ namespace ScrappyGoblins.Presentation.Characters
             {
                 _heroes[character.ActorId] = character.CharacterId;
                 if (_health.TryGetValue(character.ActorId, out int before) && character.CurrentHealth < before)
+                {
                     Raise(character.ActorId, GoblinClip.Hit);
+                    foreach (GoblinView view in _views)
+                        if (view != null && view.ActorId == character.ActorId) view.FlashHurt();
+                }
                 _health[character.ActorId] = character.CurrentHealth;
             }
 
