@@ -56,11 +56,23 @@ namespace ScrappyGoblins.Presentation.UI
 
         public void Bind(IShopService wallet)
         {
+            if (_wallet != null) _wallet.Changed -= ShowCoins;
             _wallet = wallet;
+            // The profile syncs after a match while the menu may already be open: a gain then plays here (UI-012).
+            if (_wallet != null) _wallet.Changed += ShowCoins;
             ShowCoins();
         }
 
-        private void ShowCoins() => _coins.text = _wallet != null ? _wallet.Profile.Coins.ToString() : "0";
+        private void OnDestroy()
+        {
+            if (_wallet != null) _wallet.Changed -= ShowCoins;
+        }
+
+        private void ShowCoins()
+        {
+            if (_wallet == null) _coins.text = "0";
+            else CoinCounter.On(_coins).Show(_wallet.Profile.Coins, _wallet.IsSignedIn);
+        }
 
         public void ShowTutorial(bool canContinue) => _tutorialName.text = canContinue ? "CONTINUE TUTORIAL" : "TUTORIAL";
 
