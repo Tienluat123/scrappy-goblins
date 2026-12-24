@@ -84,7 +84,7 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
             ulong activeActor = activeSeat.Player.ActorId;
             ulong enemyActor = enemySeat.Player.ActorId;
 
-            // Carve terrain, damage enemy, select ScrapBomb, and record state.
+            // Carve terrain, damage enemy, select the hook, and record state.
             match.Gameplay.Events.BeginOperation();
             Vector3 activePos = activeSeat.Goblin.transform.position;
             Assert.IsTrue(match.Terrain.Destroy(
@@ -98,7 +98,7 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
             var caller = new CommandContext(match.MatchId, activeSeat.Player.PlayerId, activeActor, activeSeat.Identity.ControlRevision);
             Assert.IsTrue(match.Weapons.Select(
                 new AuthorityContext(match.MatchId, "test-sel", caller),
-                new SelectWeaponCommand(match.MatchId, activeActor, match.Turn.TurnId, 1, FirstPlayableIds.ScrapBomb)).IsSuccess);
+                new SelectWeaponCommand(match.MatchId, activeActor, match.Turn.TurnId, 1, FirstPlayableIds.GrappleHook)).IsSuccess);
 
             Assert.IsTrue(installer.SaveCheckpointNow());
 
@@ -143,7 +143,7 @@ namespace ScrappyGoblins.Tests.PlayMode.BE004
             Assert.AreEqual(expectedRound, resumed.Turn.RoundNumber);
             Assert.AreEqual(expectedTeam, resumed.Turn.ActiveTeam);
             Assert.AreEqual(expectedWindX, resumed.Match.Wind.Acceleration.X, 0.0001f);
-            Assert.AreEqual(FirstPlayableIds.ScrapBomb, resumed.Weapons.ReadSelection(activeActor).SelectedWeaponId);
+            Assert.AreEqual(FirstPlayableIds.GrappleHook, resumed.Weapons.ReadSelection(activeActor).SelectedWeaponId);
             for (int i = 0; i < heroes.Length; i++)
                 Assert.AreEqual(heroes[i], resumed.Characters.Read(resumed.Seats[i].Player.ActorId).CharacterId, $"Seat {i + 1} keeps its hero after a restart.");
         }

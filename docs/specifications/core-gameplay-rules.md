@@ -173,7 +173,7 @@ Online do server quyết định kết quả; offline dùng cùng luật. Thuộ
 
 Bắt đầu nạp lực, bắn hoặc dùng vật phẩm chỉ khi goblin còn quyền hành động. Ngắm là thao tác miễn phí theo 4.2. Góc ngắm hướng về con trỏ chuột, kẹp trong giới hạn của vật phẩm; goblin luôn quay mặt về phía con trỏ, kể cả khi đang đi theo hướng ngược lại. Quay mặt không tốn Energy và chỉ áp dụng khi goblin còn quyền hành động.
 
-Mỗi vật phẩm có một kiểu dùng. **Charged** cần góc và lực (Slingshot, Scrap Bomb). **Click** dùng ngay một lần, chỉ cần góc hoặc không cần gì (cận chiến, thả sentry). **Hold** đọc góc liên tục và có tác dụng suốt thời gian giữ (Shovel ở 4.3.8). Hiện chỉ có vật phẩm Charged và Shovel; kiểu Click đã có luồng input và kiểm tra authority nhưng chưa có vật phẩm nào dùng.
+Mỗi vật phẩm có một kiểu dùng. **Charged** cần góc và lực (Slingshot, Scrap Bomb). **Click** dùng ngay một lần, chỉ cần góc hoặc không cần gì (cận chiến, thả sentry). **Hold** đọc góc liên tục và có tác dụng suốt thời gian giữ (Shovel ở 4.3.8). Grapple Hook và Scrap Mine là vật phẩm Click.
 
 | Thao tác | Input | Kết quả |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ Tại deadline, authority chụp các lần nạp còn hợp lệ trước khi m
 
 | Nhóm | Ý nghĩa |
 | --- | --- |
-| Basic Weapons | Hai vũ khí có sẵn đầu trận theo 4.4 |
+| Basic Weapons | Slingshot, Grapple Hook và Shovel, có sẵn đầu trận theo 4.4 |
 | Light Weapons | Nhóm vũ khí thông thường, dễ tiếp cận |
 | Heavy Weapons | Nhóm thiên về hiệu ứng mạnh hơn; yêu cầu nhận/chế tạo và chi phí cụ thể ở 4.4/4.6 |
 
@@ -330,7 +330,7 @@ Luật dưới đây là **baseline prototype**. Online do server xác nhận, o
 | Nội dung | Quy định |
 | --- | --- |
 | Chủ sở hữu | Mỗi goblin giữ số lượng từng MaterialId và các WeaponId đã sở hữu |
-| Đầu trận | Có Slingshot, Scrap Bomb, Shovel và 0 mỗi nguyên liệu |
+| Đầu trận | Có Slingshot, Grapple Hook, Shovel và 0 mỗi nguyên liệu |
 | Sức chứa | Không đặt giới hạn số nguyên liệu hoặc số loại vũ khí khác nhau cho bản đầu |
 | Cùng loại | Nguyên liệu cộng số lượng; vũ khí mỗi loại một bản, không phải số phát bắn |
 | Chuyển lượt/round | Giữ nguyên liệu và vũ khí còn lại |
@@ -345,7 +345,7 @@ Scrap là **Metal Scrap (MAT-01)**. B mở Backpack, C mở Crafting Book theo i
 | Thông tin | Quy định |
 | --- | --- |
 | Recipe ID | Nhận diện công thức, mã lưu chính thức cần review schema |
-| Output Weapon | Một trong 10 món không phải Basic, thành phần cố định theo 4.6.6 |
+| Output Weapon | Một trong 11 món không phải Basic, thành phần cố định theo 4.6.6 |
 | Materials | Danh sách MaterialId và số lượng nguyên dương của từng thành phần |
 | Energy Cost | Mốc thử chung tại 4.6.6, trả riêng với phí bắn |
 | Chế tạo trùng | Từ chối nếu đã sở hữu WeaponId đầu ra |
@@ -403,7 +403,7 @@ Nếu đã sở hữu đủ nhóm Heavy thì phần vũ khí đổi thành lư�
 
 ### 4.4.7 Đồ rơi khi bị loại
 
-Bị loại trên arena thì rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Scrap Bomb/Shovel một bản. Rơi xuống vực thì không tạo loot; xóa kho nguồn cùng lần bị loại, không chuyển đồ về chỗ an toàn. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
+Bị loại trên arena thì rơi 100% số lượng từng nguyên liệu và mỗi vũ khí ngoài Slingshot/Grapple Hook/Shovel một bản. Rơi xuống vực thì không tạo loot; xóa kho nguồn cùng lần bị loại, không chuyển đồ về chỗ an toàn. Tạo một gói cho mỗi MaterialId với số lượng đang có; không cần sinh từng đơn vị thành một đối tượng. Ghi nhận lần bị loại và chuyển đồ khỏi kho gốc cùng việc tạo loot, không phát lại cùng nguồn.
 
 Đồng đội và đối thủ đều được nhận: nguyên liệu tự nhặt, vũ khí cần E và quyền hành động. Vũ khí rơi đã sở hữu được đổi thành Metal Scrap theo nhóm ở 4.6.7.4, không thêm bản sao. Đồ rơi xuống vực bị dọn, không hoàn tài nguyên hoặc chuyển tới nơi an toàn.
 

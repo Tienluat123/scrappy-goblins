@@ -218,6 +218,10 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             Press(key); yield return null; Release(key); yield return null;
         }
 
+        /// <summary>It is no starting weapon; a match hands it out as loot or craft.</summary>
+        private void GiveScrapBomb(LocalSeat seat) => _arena.Match.Inventory.Restore(seat.Player.ActorId,
+            new[] { FirstPlayableIds.Slingshot, FirstPlayableIds.ScrapBomb }, new MaterialStack[0]);
+
         [UnityTest]
         public IEnumerator EachWeaponFiresItsOwnProjectileBody()
         {
@@ -229,6 +233,8 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
                 _root.Input.SendMessage("OnApplicationFocus", true);
                 yield return MenuSteps.WaitUntil(() => _root.Input.Controller.CanAct);
                 Assert.IsTrue(_root.Input.Controller.CanAct, "The active seat can act.");
+                GiveScrapBomb(seat);
+                yield return new WaitForFixedUpdate();
                 _root.Input.Controller.SelectWeapon(weaponId);
                 for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
                 Rigidbody2D goblin = seat.Goblin.GetComponent<Rigidbody2D>();
@@ -259,6 +265,8 @@ namespace ScrappyGoblins.Tests.PlayMode.INT001
             LocalSeat seat = _arena.Client.Controlled;
             _root.Input.SendMessage("OnApplicationFocus", true);
             yield return MenuSteps.WaitUntil(() => _root.Input.Controller.CanAct);
+            GiveScrapBomb(seat);
+            yield return new WaitForFixedUpdate();
             _root.Input.Controller.SelectWeapon(FirstPlayableIds.ScrapBomb);
             for (int i = 0; i < 5; i++) yield return new WaitForFixedUpdate();
             Rigidbody2D goblin = seat.Goblin.GetComponent<Rigidbody2D>();

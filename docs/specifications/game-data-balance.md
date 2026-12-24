@@ -142,7 +142,7 @@ Khởi tạo theo Match Configuration; sức chứa và chia sẻ theo 4.4.1. Ma
 
 ## 4.6.5 Weapon Data
 
-Danh mục gồm **12 vũ khí: 2 Basic, 6 Light, 4 Heavy**. Basic có sẵn đầu trận; Light nhận từ Supply Crate hoặc craft, Heavy từ Gold Chest hoặc craft. Chỉ số và profile bổ sung dưới đây là **Provisional**; quyền sở hữu/sử dụng theo [4.3.4](core-gameplay-rules.md#434-vũ-khí).
+Danh mục gồm **13 vũ khí: 2 Basic, 7 Light, 4 Heavy**, chưa kể công cụ Shovel. Basic có sẵn đầu trận; Light nhận từ Supply Crate hoặc craft, Heavy từ Gold Chest hoặc craft. Chỉ số và profile bổ sung dưới đây là **Provisional**; quyền sở hữu/sử dụng theo [4.3.4](core-gameplay-rules.md#434-vũ-khí).
 
 ### 4.6.5.1 Weapon Overview
 
@@ -151,7 +151,8 @@ Damage là Base Damage trước modifier/falloff, không phải lượng bảo �
 | Vũ khí | Nhóm | Vai trò | Damage (HP) | Energy/lần | Priority đề xuất |
 | --- | --- | --- | --- | --- | --- |
 | Slingshot | Basic | Quỹ đạo đơn, ít phí | 10 | 20 | P0 |
-| Scrap Bomb | Basic | Nổ và phá đất nhỏ | 22 | 40 | P0 |
+| Grapple Hook | Basic | Kéo mình tới chỗ ngắm để leo và băng vực | 0 | 20 | P0 |
+| Scrap Bomb | Light | Nổ và phá đất nhỏ | 22 | 40 | P0 |
 | Bouncy Grenade | Light | Đánh vòng qua vật cản | 45 | 45 | P1 |
 | Scrap Shotgun | Light | Sát thương gần theo hình quạt | 45 tổng | 45 | P1 |
 | Saw Disc | Light | Mở đường xuyên đất | 30 | 40 | P2 |
@@ -172,6 +173,7 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Vũ khí | Cơ chế/điều kiện Provisional | Cách đối phó |
 | --- | --- | --- |
 | Slingshot | Trúng một goblin rồi kết thúc, không xuyên người hoặc phá đất | Dùng địa hình hoặc tường chắn hướng bắn |
+| Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 9 u, rồi kéo người dùng tới đó với 16 u/s; hết dây thì nảy lên 6 u/s để qua mép. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
 | Bouncy Grenade | Nảy khi chạm vật rắn/goblin, giữ 60% vận tốc theo phương pháp tuyến; nổ theo fuse trong Projectile Configuration, không gây damage va chạm trước khi nổ | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×9 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
@@ -190,19 +192,20 @@ Mìn và vùng keo giữ đến hết hạn khi chủ bị loại; khác turret 
 
 **Baseline prototype.** Thành phần/số lượng theo bảng dưới; mã RecipeId thuộc schema. Quy trình và tính nguyên vẹn của giao dịch theo [4.4.2–4.4.3](core-gameplay-rules.md#442-công-thức-chế-tạo).
 
-### 4.6.6.1 Hai món Basic
+### 4.6.6.1 Món Basic
 
 | Vũ khí | Chất liệu đã chọn |
 | --- | --- |
 | Slingshot | Wood + Rubber |
-| Scrap Bomb | Metal Scrap + Gunpowder |
+| Grapple Hook | Metal Scrap + Wood |
 
-Hai món vẫn có sẵn đầu trận. Bảng này phục vụ thiết kế chất liệu/asset, không bắt trả nguyên liệu để nhận bộ Basic và chưa thêm thao tác chế tạo lại chúng.
+Các món này có sẵn đầu trận. Bảng này phục vụ thiết kế chất liệu/asset, không bắt trả nguyên liệu để nhận bộ Basic và chưa thêm thao tác chế tạo lại chúng.
 
-### 4.6.6.2 Mười công thức bổ sung
+### 4.6.6.2 Mười một công thức
 
 | Vũ khí đầu ra | Nguyên liệu và số lượng | Tổng đơn vị | Energy chế tạo |
 | --- | --- | --- | --- |
+| Scrap Bomb | 1 Metal Scrap + 1 Gunpowder | 2 | 10 |
 | Bouncy Grenade | 1 Rubber + 1 Gunpowder | 2 | 10 |
 | Scrap Shotgun | 2 Metal Scrap + 1 Wood + 1 Gunpowder | 4 | 10 |
 | Saw Disc | 2 Metal Scrap + 1 Mechanical Gear | 3 | 10 |

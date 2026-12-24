@@ -25,6 +25,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
         [SerializeField, Min(0)] private float _blastConeDegrees;
         [SerializeField, Min(0)] private int _blastDamage;
         [SerializeField, Min(0)] private float _blastImpulse;
+        [Header("Hook items only")]
+        [SerializeField, Min(0)] private float _hookRange;
+        [SerializeField, Min(0)] private float _hookSpeed;
+        [Tooltip("Upward speed when the pull ends.")]
+        [SerializeField, Min(0)] private float _hookHop;
         public ProjectileSettings Projectile => _projectile;
 
         public WeaponDefinition CreateSnapshot(PhysicsConfig physics)
@@ -39,7 +44,8 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 _projectilesPerShot, _category, _use, _effect, _spreadDegrees,
                 _effect == ItemEffect.Blast
                     ? new BlastProfile(new FloatRange(_blastRange.x, _blastRange.y), _blastConeDegrees, _blastDamage, _blastImpulse)
-                    : null);
+                    : null,
+                _effect == ItemEffect.Hook ? new HookProfile(_hookRange, _hookSpeed, _hookHop) : null);
         }
     }
 }

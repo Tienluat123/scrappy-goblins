@@ -27,6 +27,7 @@ namespace ScrappyGoblins.Presentation.UI
                     Add(parts, "DAMAGE", weapon.Blast.Damage);
                     Add(parts, "RANGE", weapon.Blast.Range.Max);
                 }
+                if (weapon.Hook != null) Add(parts, "RANGE", weapon.Hook.Range);
                 int count = weapon.ProjectilesPerShot;
                 ProjectileDefinition projectile = Projectile(data, weapon.ProjectileDefinitionId);
                 if (projectile?.Submunitions != null)

@@ -179,6 +179,11 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 return true;
             }
             public bool StartOfflineFromCheckpoint(MatchCheckpointData checkpoint) => StartLocal(checkpoint.Format, null, null);
+            public bool StartTraining()
+            {
+                Starts++; Set(MatchSessionMode.Training, MatchSessionState.Starting);
+                Set(MatchSessionMode.Training, MatchSessionState.Running); return true;
+            }
             public bool StartTutorial()
             {
                 Starts++; Set(MatchSessionMode.Tutorial, MatchSessionState.Starting);
@@ -260,7 +265,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             using (var input = Input(ports, 7, 1))
             using (var hud = new MatchHudPresenter(Context(ports), Data(), new ClientInputIdentity("match", 7, 1), input))
             {
-                hud.SetModal(true); hud.EndTurn(); hud.SelectWeapon(FirstPlayableIds.ScrapBomb);
+                hud.SetModal(true); hud.EndTurn(); hud.SelectWeapon(FirstPlayableIds.GrappleHook);
                 Assert.IsEmpty(ports.Commands);
                 ports.Ready = false; ports.Notify();
                 Assert.IsFalse(hud.Ready); Assert.IsNull(hud.Health); Assert.IsNull(hud.Energy);
@@ -276,7 +281,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
             using (var hud = new MatchHudPresenter(Context(ports), Data(), new ClientInputIdentity("match", 7, 1), input))
             {
                 input.Jump(); input.SetBlocked(true);
-                hud.SelectWeapon(FirstPlayableIds.ScrapBomb);
+                hud.SelectWeapon(FirstPlayableIds.GrappleHook);
                 Assert.IsInstanceOf<SelectWeaponCommand>(ports.Commands[1]);
                 Assert.AreEqual(ports.Commands[0].RequestId + 1, ports.Commands[1].RequestId);
                 Assert.AreEqual(55.5, hud.Energy);

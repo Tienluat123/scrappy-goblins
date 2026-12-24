@@ -150,6 +150,12 @@ MonoBehaviour:
     Explosion: 1
     ExplosionScale: 1.43
     Shake: 0.25
+  - WeaponId: grapple-hook
+    Fire: 0
+    Trail: 0
+    Explosion: 0
+    ExplosionScale: 1.4
+    Shake: 0
   - WeaponId: bouncy-grenade
     Fire: 0
     Trail: 13

@@ -16,6 +16,11 @@ namespace ScrappyGoblins.Presentation.VFX
         private const int EffectSlots = 48;
         private const int LabelSlots = 12;
         private const int BurstSlots = 4;
+        // Longer than any hook, which only fires at ground in its own reach; as fast as it pulls.
+        private const float RopeReach = 20, RopeSpeed = 16;
+        private static readonly Color RopeColor = new Color(0.85f, 0.68f, 0.42f);
+        private LineRenderer _rope;
+        private Vector3 _ropeFrom;
         private const float LabelSeconds = 0.9f;
         private const float LabelSpeed = 1.2f;
         // The "!" for a hit on a vanished goblin stands still at the impact point for 0.5 s (4.6.3.3).
@@ -90,6 +95,7 @@ namespace ScrappyGoblins.Presentation.VFX
                     VfxLibrary.WeaponEffects weapon = _library.Weapon(cue.WeaponId);
                     Play(weapon.Explosion, at, 0, weapon.ExplosionScale);
                     break;
+                case FeedbackKind.Shot when cue.WeaponId == FirstPlayableIds.GrappleHook: ThrowRope(at, cue.Degrees); break;
                 case FeedbackKind.Shot: Play(_library.Weapon(cue.WeaponId).Fire, at, cue.Degrees); break;
                 case FeedbackKind.Trail: Play(_library.Weapon(cue.WeaponId).Trail, at); break;
                 case FeedbackKind.Digging: Play(VfxId.TerrainDebris, at); break;
@@ -158,8 +164,32 @@ namespace ScrappyGoblins.Presentation.VFX
             slot.Show(at, text, color, seconds, speed);
         }
 
+        /// <summary>A rope to the ground the hook bit; its near end follows the goblin that it pulls there.</summary>
+        private void ThrowRope(Vector3 at, float degrees)
+        {
+            Vector2 direction = Quaternion.Euler(0, 0, degrees) * Vector3.right;
+            RaycastHit2D hit = Physics2D.Raycast(at, direction, RopeReach, LayerMask.GetMask("Terrain", "Structure"));
+            if (hit.collider == null) return;
+            if (_rope == null)
+            {
+                _rope = new GameObject("Rope").AddComponent<LineRenderer>();
+                _rope.transform.SetParent(transform, false);
+                _rope.sharedMaterial = _effects[0].Material;
+                _rope.startColor = _rope.endColor = RopeColor;
+                _rope.widthMultiplier = 0.09f;
+                _rope.numCapVertices = 3;
+                _rope.sortingLayerName = SortingLayer;
+            }
+            _ropeFrom = at;
+            _rope.enabled = true;
+            _rope.SetPosition(0, at);
+            _rope.SetPosition(1, hit.point);
+            Play(VfxId.TerrainDebris, hit.point);
+        }
+
         public void Clear()
         {
+            if (_rope != null) _rope.enabled = false;
             foreach (EffectSlot slot in _effects) slot.Hide();
             foreach (LabelSlot slot in _labels) slot.Hide();
             foreach (ParticleSystem burst in _bursts) burst.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -170,12 +200,20 @@ namespace ScrappyGoblins.Presentation.VFX
         public void Advance(float seconds)
         {
             foreach (EffectSlot slot in _effects) slot.Advance(seconds);
+            if (_rope != null && _rope.enabled)
+            {
+                Vector3 end = _rope.GetPosition(1);
+                _ropeFrom = Vector3.MoveTowards(_ropeFrom, end, RopeSpeed * seconds);
+                _rope.SetPosition(0, _ropeFrom);
+                _rope.enabled = _ropeFrom != end;
+            }
             foreach (LabelSlot slot in _labels) slot.Advance(seconds);
         }
 
         private sealed class EffectSlot
         {
             private readonly SpriteRenderer _renderer;
+            public Material Material => _renderer.sharedMaterial;
             public VfxLibrary.Effect Effect { get; private set; }
             public float Elapsed { get; private set; }
 

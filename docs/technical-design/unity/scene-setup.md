@@ -99,6 +99,8 @@ Thời tiết nằm trong `[World]/Weather`, mỗi màn một prefab `Weather_De
 
 Riêng `Arena_Tutorial` chỉ chơi offline nên không có `OnlineArenaInstaller`, thời tiết và `[Level]`. `TutorialDirector` trên `[Gameplay]` giữ chỗ đứng của từng bài trong `[Lessons]`; thứ tự và lời hướng dẫn nằm ở `TutorialLessons.cs`. Số `Stage` là số được lưu trong `TutorialProgressData`, nên không đổi số của bài đã có. `Stage` 3 (nhặt đồ) và 4 (chế tạo) đang để trống, chờ #47 và #48.
 
+Nút TRAINING mở màn luyện tập trên chính ba màn chơi. `OfflineArenaInstaller` thêm `TrainingDirector` khi phiên là `Training`: người chơi có mọi vũ khí và Energy không cạn, bia đứng yên, mất máu nhưng không chết và tự hồi sau 3 giây. Không có loot, sự kiện màn, checkpoint hoặc tiến trình được lưu. Đổi nhân vật trong trận sẽ nạp lại màn.
+
 `Background_Scenery` vẽ vách hang và phần trang trí phía sau như xương sườn robot, cột buồm, xích. Hình tối màu này không va chạm; chỉ phần trong `Shape` là đất.
 
 `ArenaLayout` trên `[Level]` giữ điểm Scrap, điểm rương, vị trí Gold Chest, vùng sạt lở, mực nước sau từng lần thủy triều và lịch sự kiện. Các điểm xếp theo cặp: một ở nửa trái, một ở nửa phải; 1v1 và 2v2 đều dùng cả 24 điểm Scrap. Component này chỉ là dữ liệu, chưa tự sinh đồ hay sự kiện.

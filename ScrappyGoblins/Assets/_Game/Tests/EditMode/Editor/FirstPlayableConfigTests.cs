@@ -28,9 +28,9 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsNull(data.Match.ReadyTimeoutMs, "Proposed ready timeout must not silently become an approved rule.");
             Assert.AreEqual(100, data.Energy.MaxEnergy.Value);
             Assert.AreEqual(4, data.Characters.Count);
-            CollectionAssert.AreEquivalent(new[] { "slingshot", "scrap-bomb", "shovel" },
+            CollectionAssert.AreEquivalent(new[] { "slingshot", "grapple-hook", "shovel" },
                 data.Weapons.Where(w => w.Category == WeaponCategory.Basic).Select(w => w.WeaponId));
-            CollectionAssert.AreEquivalent(new[] { "bouncy-grenade", "scrap-shotgun", "air-blaster", "saw-disc", "scrap-mine", "glue-bomb" },
+            CollectionAssert.AreEquivalent(new[] { "scrap-bomb", "bouncy-grenade", "scrap-shotgun", "air-blaster", "saw-disc", "scrap-mine", "glue-bomb" },
                 data.Weapons.Where(w => w.Category == WeaponCategory.Light).Select(w => w.WeaponId));
             CollectionAssert.AreEquivalent(new[] { "rusty-rocket", "cluster-bomb", "drill-rocket", "magnet-bomb" },
                 data.Weapons.Where(w => w.Category == WeaponCategory.Heavy).Select(w => w.WeaponId));
@@ -47,7 +47,7 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
-        public void BasicWeaponsReferenceDistinctDirectAndExplosionProfiles()
+        public void SlingshotAndScrapBombReferenceDistinctDirectAndExplosionProfiles()
         {
             var data = FirstPlayableConfig.LoadDefault().CreateSnapshot(MatchFormat.OneVsOne);
             var sling = data.GetWeapon(FirstPlayableIds.Slingshot);
@@ -72,11 +72,11 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual((11.0, 8.0), (data.Energy.MovementCostPerSecond.Value, data.Energy.JumpCost.Value));
             CollectionAssert.AreEquivalent(new[]
             {
-                ("slingshot", 20.0), ("scrap-bomb", 40), ("shovel", 10), ("bouncy-grenade", 45), ("scrap-shotgun", 45),
+                ("slingshot", 20.0), ("scrap-bomb", 40), ("shovel", 10), ("grapple-hook", 20), ("bouncy-grenade", 45), ("scrap-shotgun", 45),
                 ("saw-disc", 40), ("scrap-mine", 45), ("air-blaster", 35), ("glue-bomb", 35), ("rusty-rocket", 65),
                 ("cluster-bomb", 65), ("drill-rocket", 60), ("magnet-bomb", 60)
             }, data.Weapons.Select(w => (w.WeaponId, w.EnergyCost.Value)));
-            Assert.AreEqual(10, data.Recipes.Count);
+            Assert.AreEqual(11, data.Recipes.Count);
             Assert.IsTrue(data.Recipes.All(r => r.EnergyCost.Value == 10), "10 Energy per craft");
             CollectionAssert.AreEquivalent(new[]
             {
@@ -105,7 +105,7 @@ namespace ScrappyGoblins.Tests.EditMode
                 Assert.AreEqual(originalJumpCost, before.Energy.JumpCost.Value,
                     "The existing snapshot must retain the original value after editing its source asset.");
                 Assert.Throws<NotSupportedException>(() => ((IList<WeaponDefinition>)before.Weapons).Clear());
-                Assert.AreEqual(13, before.Weapons.Count);
+                Assert.AreEqual(14, before.Weapons.Count);
             }
             finally { Object.DestroyImmediate(energy); Object.DestroyImmediate(catalog); }
         }
