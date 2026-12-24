@@ -237,7 +237,7 @@ namespace ScrappyGoblins.Bootstrap.Editor
                     || planned.Kind == ArenaEventKind.LargeBoss || planned.Kind == ArenaEventKind.Octopus;
                 if (needsPoint && planned.Point == null) problems.Add($"{name} has no position.");
                 else if (planned.Kind == ArenaEventKind.PowerRing && !map.IsFree(planned.Point.position, Vector2.one * 1.5f)) problems.Add($"{name} touches the ground.");
-                else if (planned.Kind == ArenaEventKind.SmallBoss || planned.Kind == ArenaEventKind.Octopus) map.Standing(name, planned.Point.position, Goblin, BossDrop, problems);
+                else if (planned.Kind == ArenaEventKind.SmallBoss) map.Standing(name, planned.Point.position, Goblin, BossDrop, problems);
                 if (planned.Kind == ArenaEventKind.Landslide && layout.LandslideZones.Count == 0) problems.Add($"{name} has no landslide zone.");
             }
             // The octopus stays while the tide rises around it.

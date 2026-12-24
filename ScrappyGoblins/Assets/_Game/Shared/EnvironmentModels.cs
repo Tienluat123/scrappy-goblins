@@ -95,8 +95,8 @@ namespace ScrappyGoblins.Shared
             new ProjectileDefinition("large-boss-strike", new FloatRange(0, 0), 0, false, 1, 30, DamageApplication.Explosion, 2.2f, 0.8f, 4, 0.3f),
             null, 6, 6, 4);
 
-        /// <summary>The sea's octopus (4.6.10.3): 120/180 HP; it hurts through its tentacle; 5 scrap and 3 draws.</summary>
-        public static BossProfile OctopusPrototype { get; } = new BossProfile(2.6f, 2.4f, 120, 180, TentacleProfile.Prototype.Throw,
+        /// <summary>The sea's octopus (4.6.10.3): its box is the face shots hit; 120/180 HP; it hurts through its tentacle; 5 scrap and 3 draws.</summary>
+        public static BossProfile OctopusPrototype { get; } = new BossProfile(8f, 3.8f, 120, 180, TentacleProfile.Prototype.Throw,
             null, 5, 5, 3);
     }
 

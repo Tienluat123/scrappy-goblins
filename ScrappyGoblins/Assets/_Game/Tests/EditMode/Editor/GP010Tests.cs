@@ -251,7 +251,7 @@ namespace ScrappyGoblins.Tests.EditMode
             Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 0)));
             StartRound(6);
             Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus));
-            Assert.AreEqual((120, 1.22f), (octopus.Health, octopus.Position.Y), "sits on its point");
+            Assert.AreEqual((120, 0f), (octopus.Health, octopus.Position.Y), "its face is on its point");
 
             BeginTurn(6, 1, West);
             Assert.IsTrue(_effects.TryFindBoss(EffectKind.Tentacle, out EffectState tentacle));
@@ -278,6 +278,23 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.IsEmpty(Strikes().Where(k => k == EnvironmentStrikeKind.BossDefeated), "the octopus itself is still there");
             EndTurn(6, true, East);
             Assert.AreEqual(before, Health(East), "free");
+        }
+
+        [Test]
+        public void TheOctopusComesUpBehindAGoblinWithoutMovingIt()
+        {
+            Build(new PlannedEvent(ArenaEventKind.Octopus, 0, 6, 10, new Vector2Data(0, 1)));
+            Place(West, 0.1f);
+            for (int i = 0; i < 10; i++) Step();
+            Vector2 before = Body(West).position;
+            StartRound(6);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus));
+            for (int i = 0; i < 100; i++) Step();
+            Assert.Less(Vector2.Distance(before, Body(West).position), 0.05f, "not pushed aside, nor through the ground");
+
+            Shoot(East, SlingshotProjectile(), octopus.Position);
+            Assert.IsTrue(_effects.TryFindBoss(EffectKind.Octopus, out octopus));
+            Assert.Less(octopus.Health, 120, "a shot at its face still hurts it");
         }
 
         [Test]
@@ -425,8 +442,10 @@ namespace ScrappyGoblins.Tests.EditMode
         private void Shoot(ulong source, ProjectileDefinition projectile, Vector2Data at) => Operation(() =>
             Assert.IsTrue(_combat.ResolveImpact(Trusted("shot"), new ImpactRequest(source, projectile, at, new Vector2Data(-1, 0), null)).IsSuccess));
 
-        private Vector2 Speed(ulong actorId) => Object.FindObjectsByType<GoblinMotor>(FindObjectsSortMode.None)
-            .Single(motor => motor.ActorId == actorId).Body.linearVelocity;
+        private Vector2 Speed(ulong actorId) => Body(actorId).linearVelocity;
+
+        private static Rigidbody2D Body(ulong actorId) => Object.FindObjectsByType<GoblinMotor>(FindObjectsSortMode.None)
+            .Single(motor => motor.ActorId == actorId).Body;
 
         private void EndTurn(int round, bool roundEnds) => Operation(() =>
             _environment.EndTurn(Trusted("turn-end"), Array.Empty<ulong>(), round, roundEnds));

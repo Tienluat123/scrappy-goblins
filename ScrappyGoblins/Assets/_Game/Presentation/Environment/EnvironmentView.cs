@@ -16,13 +16,11 @@ namespace ScrappyGoblins.Presentation.Environment
         private const string SortingLayer = "WorldUI";
         private const string WaterArtName = "Foreground_Water";
         private const float LineWidth = 0.08f;
-        private const float MarkPole = 4;
         private const float StreakHeight = 14;
         private const float StreakSeconds = 0.5f;
         private const float WaterSpeed = 1.5f;
         private const float WaterLabelSpacing = 24;
-        private static readonly Color RockColor = new Color(1f, 0.25f, 0.2f, 0.9f);
-        private static readonly Color BossMarkColor = new Color(1f, 0.45f, 0.1f, 0.9f);
+        private static readonly Color DangerColor = new Color(1f, 0.25f, 0.2f, 0.9f);
         private static readonly Color CollapseColor = new Color(1f, 0.55f, 0.15f, 0.9f);
         private static readonly Color RingColor = new Color(1f, 0.85f, 0.2f, 0.95f);
         private static readonly Color WaterColor = new Color(0.35f, 0.75f, 1f, 0.9f);
@@ -78,11 +76,10 @@ namespace ScrappyGoblins.Presentation.Environment
             EnvironmentState environment = snapshot.Environment;
             if (environment != null)
             {
-                foreach (HazardMark mark in environment.Meteors) Rock(mark, "ROCK AT TURN END", RockColor);
+                foreach (HazardMark mark in environment.Meteors) Danger(mark);
                 foreach (HazardMark mark in environment.BossMarks)
                     // A tentacle that was shot off holds nobody any more.
-                    if (!Has(snapshot, EffectKind.Octopus) || Has(snapshot, EffectKind.Tentacle)) Rock(mark, Has(snapshot, EffectKind.SmallBoss) ? "EXPLODES AT TURN END"
-                        : Has(snapshot, EffectKind.Tentacle) ? "SHOOT IT OFF" : "DRAGON STRIKES AT TURN END", BossMarkColor);
+                    if (!Has(snapshot, EffectKind.Octopus) || Has(snapshot, EffectKind.Tentacle)) Danger(mark);
                 foreach (HazardArea zone in environment.Landslides) Collapse(zone);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
                 foreach (ulong actorId in environment.WindExposed)
@@ -158,13 +155,15 @@ namespace ScrappyGoblins.Presentation.Environment
             }
         }
 
-        /// <summary>A circle where something lands next round, with a pole and a label above it.</summary>
-        private void Rock(HazardMark mark, string text, Color color)
+        /// <summary>A red ring as wide as what strikes there when this turn ends, with a "!" in it. The banner says what it is.</summary>
+        private void Danger(HazardMark mark)
         {
             Vector3 at = At(mark.Position);
-            Circle(at, mark.Radius, color);
-            Segment(NextShape(), at + Vector3.up * MarkPole, at, LineWidth, color);
-            Label(at + Vector3.up * (MarkPole + 0.4f), text, color);
+            Circle(at, mark.Radius, DangerColor);
+            // Drawn, not written, so it is exactly the ring's red at any size.
+            float width = mark.Radius * 0.2f;
+            Segment(NextShape(), at + Vector3.up * (mark.Radius * 0.5f), at + Vector3.down * (mark.Radius * 0.15f), width, DangerColor);
+            Segment(NextShape(), at + Vector3.down * (mark.Radius * 0.3f), at + Vector3.down * (mark.Radius * 0.5f), width, DangerColor);
         }
 
         private void Collapse(HazardArea zone)

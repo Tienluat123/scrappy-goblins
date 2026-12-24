@@ -418,8 +418,8 @@ namespace ScrappyGoblins.Gameplay.Environment
         }
 
         /// <summary>
-        /// A boss whose first round this is appears at its point: the small boss and the octopus stand on it, the dragon hovers with
-        /// its centre there. One still on the map (resumed from a save) is not summoned twice.
+        /// A boss whose first round this is appears at its point: the small boss stands on it, the dragon hovers with
+        /// its centre there and the octopus, behind the level, has its face there. One still on the map (resumed from a save) is not summoned twice.
         /// </summary>
         private void SummonBosses(int round)
         {
@@ -431,7 +431,7 @@ namespace ScrappyGoblins.Gameplay.Environment
                     || _effects.TryFindBoss(BossKind(planned.Kind).Value, out _))
                     continue;
                 var center = new Vector2(planned.Point.Value.X, planned.Point.Value.Y);
-                if (planned.Kind != ArenaEventKind.LargeBoss) center.y += boss.Height / 2 + BossFooting;
+                if (planned.Kind == ArenaEventKind.SmallBoss) center.y += boss.Height / 2 + BossFooting;
                 _effects.Summon(BossKind(planned.Kind).Value, center, boss.HealthFor(_format));
             }
         }
@@ -495,7 +495,7 @@ namespace ScrappyGoblins.Gameplay.Environment
         private void SendTentacle(IEnumerable<ulong> acting)
         {
             if (_effects == null || acting == null || !_effects.TryFindBoss(EffectKind.Octopus, out EffectState octopus)) return;
-            Vector2 from = Vector(_effects.WalkBoss(octopus.EffectId, octopus.Position.X, 0).Position); // Down, if its ground was dug away.
+            Vector2 from = Vector(octopus.Position);
             if (_effects.TryFindBoss(EffectKind.Tentacle, out EffectState old)) _effects.Dismiss(old.EffectId);
             Bounds? nearest = null;
             foreach (ulong actorId in acting)
