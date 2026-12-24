@@ -530,3 +530,6 @@ MonoBehaviour:
   _teamB: {r: 0.92, g: 0.42, b: 0.34, a: 1}
   _noTeam: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   _eliminatedAlpha: 0.35
+  _vanishedAlpha: 0.3
+  _hurtMaterial: {fileID: 2100000, guid: e99b76de4c8e4d0bbd5afd5da081fca6, type: 2}
+  _hurtSeconds: 0.15

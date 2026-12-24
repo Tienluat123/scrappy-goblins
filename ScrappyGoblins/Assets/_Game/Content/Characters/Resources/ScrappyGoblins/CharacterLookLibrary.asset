@@ -37,6 +37,9 @@ MonoBehaviour:
   - WeaponId: glue-bomb
     Picture: {fileID: 21300000, guid: be6df638be26f48408e90e9d666593c0, type: 3}
     Use: 7
+  - WeaponId: grapple-hook
+    Picture: {fileID: 21300000, guid: 8a68e89b8dc745f596e5b4b6a0821e29, type: 3}
+    Use: 6
   - WeaponId: magnet-bomb
     Picture: {fileID: 21300000, guid: 41543b41e903f4c9d903f38fb645c2f5, type: 3}
     Use: 7

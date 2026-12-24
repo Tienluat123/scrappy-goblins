@@ -56,6 +56,8 @@ namespace ScrappyGoblins.Gameplay.AI
         private const float BodyReach = 0.45f;
         /// <summary>The projectile ignores its shooter until it has left the shooter's collider; about this long.</summary>
         private const float LeaveShooterSeconds = 0.25f;
+        /// <summary>Within about this distance most of a shotgun's pellets strike one goblin.</summary>
+        private const float PelletReach = 3;
         /// <summary>A shot that would also hurt the own team counts that damage this much heavier.</summary>
         private const float FriendlyWeight = 1.5f;
 
@@ -66,11 +68,11 @@ namespace ScrappyGoblins.Gameplay.AI
         private readonly List<RaycastHit2D> _hits = new List<RaycastHit2D>();
         private readonly List<(float aim, Facing facing, float power, float error)> _candidates = new List<(float, Facing, float, float)>();
 
-        /// <param name="bounds">The simulation area: a projectile that leaves it is removed without acting.</param>
+        /// <param name="bounds">The simulation area: a projectile that leaves it by a side or the bottom is removed without acting.</param>
         public ShotPlanner(PhysicsConfig physics, IEnumerable<ProjectileDefinition> projectiles, Rect bounds)
         {
             _physics = physics ?? throw new ArgumentNullException(nameof(physics));
-            _bounds = bounds;
+            _bounds = Weapons.ProjectileService.OpenSky(bounds);
             foreach (ProjectileDefinition projectile in projectiles ?? throw new ArgumentNullException(nameof(projectiles)))
                 _projectiles[projectile.ProjectileDefinitionId] = projectile;
             // The same contacts a projectile meets, without the trigger zones it passes through.
@@ -232,7 +234,7 @@ namespace ScrappyGoblins.Gameplay.AI
                 }
                 position += move;
             }
-            return Score(weapon, projectile, aim, facing, power, position, struck, targets, countFriendlyFire);
+            return Score(weapon, projectile, aim, facing, power, origin, position, struck, targets, countFriendlyFire);
         }
 
         private bool TryContact(ulong shooter, Vector2 from, Vector2 move, float radius, bool ignoreShooter,
@@ -257,9 +259,11 @@ namespace ScrappyGoblins.Gameplay.AI
         }
 
         private static PlannedShot Score(WeaponDefinition weapon, ProjectileDefinition projectile, float aim, Facing facing,
-            float power, Vector2 landing, ulong? struck, IReadOnlyList<ShotTarget> targets, bool countFriendlyFire)
+            float power, Vector2 origin, Vector2 landing, ulong? struck, IReadOnlyList<ShotTarget> targets, bool countFriendlyFire)
         {
-            float perHit = projectile.DamagePerHit * Math.Max(1, weapon.ProjectilesPerShot) * (weapon.SpreadDegrees > 0 ? 0.6f : 1);
+            // Pellets fan out, so fewer of them reach a goblin the farther it is.
+            float spread = weapon.SpreadDegrees > 0 ? Math.Min(0.6f, PelletReach / Math.Max(1, Vector2.Distance(origin, landing))) : 1;
+            float perHit = projectile.DamagePerHit * Math.Max(1, weapon.ProjectilesPerShot) * spread;
             float score = 0, miss = float.MaxValue;
             foreach (ShotTarget target in targets)
             {

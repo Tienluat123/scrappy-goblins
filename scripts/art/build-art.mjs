@@ -13,7 +13,8 @@ import { BOSSES } from './bosses.mjs';
 import { ABILITY_ART, ABILITY_ICONS } from './abilities.mjs';
 import { EFFECTS } from './effects.mjs';
 import { MENU_ART } from './menu.mjs';
-import { HUD_ICONS, HUD_SLOTS } from './hud.mjs';
+import { MARKS } from './marks.mjs';
+import { HUD_BARS, HUD_ICONS, HUD_SLOTS } from './hud.mjs';
 
 const content = join(dirname(fileURLToPath(import.meta.url)), '../../ScrappyGoblins/Assets/_Game/Content');
 
@@ -65,7 +66,9 @@ for (const w of WEAPONS) {
   png(`Weapons/${w.folder}/Weapon_${w.name}.png`, centred(128, 128, w.draw()));
   png(`UI/Icons/Icon_${w.name}.png`, centred(64, 66, w.draw()));
 }
-for (const [path, draw] of PROJECTILES) png(`Weapons/${path}.png`, centred(32, 70, draw()));
+// Projectiles wear a pale rim, so they stand out from any ground or sky behind them.
+const RIM = '<filter id="rim" x="-39" y="-39" width="78" height="78" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="4"/><feComposite in2="SourceAlpha" operator="over" result="shape"/><feFlood flood-color="#fff6d0"/><feComposite in2="shape" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+for (const [path, draw] of PROJECTILES) png(`Weapons/${path}.png`, svg(64, 64, `<g filter="url(#rim)">${draw()}</g>`, RIM, '-39 -39 78 78'));
 for (const [path, draw] of [...MATERIALS, ...LOOT]) png(`Items/${path}.png`, centred(64, 64, draw()));
 
 for (const [name, boss] of Object.entries(BOSSES)) {
@@ -95,9 +98,14 @@ for (const [name, columns, box, frames] of EFFECTS) {
   const cells = frames.map((markup, i) => `<svg x="${(i % columns) * w}" y="${Math.floor(i / columns) * h}" width="${w}" height="${h}" viewBox="${box}">${markup}</svg>`).join('');
   png(`VFX/Textures/${name}.png`, svg(columns * w, Math.ceil(frames.length / columns) * h, cells));
 }
+for (const [name, box, markup, defs = ''] of MARKS) {
+  const [w, h] = box.split(' ').slice(2).map(Number);
+  png(`VFX/Resources/ScrappyGoblins/Marks/${name}.png`, svg(w, h, markup, defs, box));
+}
 for (const [name, box, markup] of MENU_ART) {
   const [w, h] = box.split(' ').slice(2).map(Number);
   png(`UI/Textures/${name}.png`, svg(w, h, markup, '', box));
 }
 for (const [name, markup] of HUD_ICONS) png(`UI/Icons/Icon_${name}.png`, centred(96, 66, markup));
 for (const [name, markup] of HUD_SLOTS) png(`UI/Textures/${name}.png`, svg(64, 64, markup));
+for (const [name, w, h, markup] of HUD_BARS) png(`UI/Textures/${name}.png`, svg(w, h, markup));

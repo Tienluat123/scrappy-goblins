@@ -6,23 +6,25 @@ using UnityEngine;
 namespace ScrappyGoblins.Presentation.Environment
 {
     /// <summary>
-    /// Placeholder look of a level's scheduled events (GP-009) until their art exists: rock marks, the ground that
-    /// collapses next round, the Power Ring, the water line and the one it rises to, the streak of a falling rock and a
-    /// tag over every goblin the sand wind would hurt. Draws only what the snapshot says, with shapes made once and
-    /// reused; on a Sea level it also raises the authored water art to the water's height.
+    /// Look of a level's scheduled events (GP-009): where something strikes, the cracks in the ground that collapses next
+    /// round and the rocks when it does, the Power Ring, the water line and the one it rises to, the streak of a falling
+    /// rock and a tag over every goblin the sand wind would hurt. Draws only what the snapshot says, with shapes made once
+    /// and reused; on a Sea level it also raises the authored water art to the water's height.
     /// </summary>
     public sealed class EnvironmentView : MonoBehaviour
     {
         private const string SortingLayer = "WorldUI";
+        // Marks lie on the ground: goblins stand in front of them.
+        private const string GroundLayer = "WorldObjects";
+        private const string ArtPath = "ScrappyGoblins/Marks/";
         private const string WaterArtName = "Foreground_Water";
         private const float LineWidth = 0.08f;
         private const float StreakHeight = 14;
         private const float StreakSeconds = 0.5f;
         private const float WaterSpeed = 1.5f;
         private const float WaterLabelSpacing = 24;
-        private static readonly Color DangerColor = new Color(1f, 0.25f, 0.2f, 0.45f);
-        private static readonly Color CollapseColor = new Color(1f, 0.55f, 0.15f, 0.9f);
-        private static readonly Color RingColor = new Color(1f, 0.85f, 0.2f, 0.95f);
+        // The hole of the Power Ring's picture, as a part of its width.
+        private const float RingHole = 0.64f;
         private static readonly Color WaterColor = new Color(0.35f, 0.75f, 1f, 0.9f);
         private static readonly Color WindColor = new Color(0.95f, 0.75f, 0.45f, 1f);
         private static readonly Color StreakColor = new Color(1f, 0.6f, 0.2f, 1f);
@@ -33,7 +35,11 @@ namespace ScrappyGoblins.Presentation.Environment
         private int _labelsUsed;
         private Rect _arena;
         private Sprite _pixel;
-        private Sprite _ring;
+        private Sprite _danger, _ripple, _sign, _powerRing;
+        private Sprite[] _rubble;
+        private readonly List<LandslideView> _slides = new List<LandslideView>();
+        private readonly List<Rock> _rocks = new List<Rock>();
+        private float _grit;
         private Font _font;
         private Transform _waterLift;
         private float _waterStart;
@@ -51,13 +57,8 @@ namespace ScrappyGoblins.Presentation.Environment
             _waterStart = startingWater;
             _arena = arena;
             _pixel = Sprite.Create(Texture(1, (x, y) => 1), new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 1);
-            const int size = 128;
-            // A ring two units across at scale 1, so its scale is its radius.
-            _ring = Sprite.Create(Texture(size, (x, y) =>
-            {
-                float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(size / 2f, size / 2f));
-                return Mathf.Clamp01(3 - Mathf.Abs(distance - (size / 2f - 4)));
-            }), new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size / 2f);
+            _danger = Art("Danger"); _ripple = Art("Ripple"); _sign = Art("Sign"); _powerRing = Art("PowerRing");
+            _rubble = new[] { Art("Rubble1"), Art("Rubble2"), Art("Rubble3") };
             _font = GameFont.Load();
             _bound = true;
 
@@ -69,8 +70,11 @@ namespace ScrappyGoblins.Presentation.Environment
             art.transform.SetParent(_waterLift, false);
         }
 
+        private static Sprite Art(string name) => Resources.Load<Sprite>(ArtPath + name);
+
         public void Show(GameStateSnapshot snapshot, float seconds)
         {
+            foreach (LandslideView slide in _slides) slide.Hide();
             _shapesUsed = _labelsUsed = 0;
             _time += seconds;
             EnvironmentState environment = snapshot.Environment;
@@ -78,7 +82,8 @@ namespace ScrappyGoblins.Presentation.Environment
             {
                 foreach (HazardMark mark in environment.Meteors) Danger(mark);
                 foreach (HazardMark mark in environment.BossMarks) Danger(mark);
-                foreach (HazardArea zone in environment.Landslides) Collapse(zone);
+                foreach (HazardArea zone in environment.Landslides) Slide(zone).Show(_time);
+                if (environment.Landslides.Count > 0) Crumbs(environment.Landslides, seconds);
                 if (environment.PowerRing.HasValue) Ring(environment.PowerRing.Value);
                 foreach (ulong actorId in environment.WindExposed)
                     foreach (MovementState goblin in snapshot.Movement)
@@ -121,6 +126,8 @@ namespace ScrappyGoblins.Presentation.Environment
             if (_waterLift != null) _waterLift.localPosition = Vector3.zero;
             foreach (SpriteRenderer shape in _shapes) shape.enabled = false;
             foreach (TextMesh label in _labels) label.gameObject.SetActive(false);
+            foreach (LandslideView slide in _slides) slide.Hide();
+            foreach (Rock rock in _rocks) rock.Shape.enabled = false;
             for (int i = 0; i < _streaks.Count; i++)
             {
                 _streaks[i].enabled = false;
@@ -136,6 +143,7 @@ namespace ScrappyGoblins.Presentation.Environment
                 lift.y = Mathf.MoveTowards(lift.y, _waterTarget, WaterSpeed * seconds);
                 _waterLift.localPosition = lift;
             }
+            foreach (Rock rock in _rocks) rock.Advance(seconds);
             for (int i = 0; i < _streaks.Count; i++)
             {
                 if (_streakAges[i] >= StreakSeconds) continue;
@@ -147,35 +155,101 @@ namespace ScrappyGoblins.Presentation.Environment
             }
         }
 
-        /// <summary>A red ring as wide as what strikes there when this turn ends, with a "!" in it. The banner says what it is.</summary>
+        /// <summary>
+        /// Glowing ground as wide as what strikes there when this turn ends: its broken edge turns slowly, a ripple closes in
+        /// on the middle and a warning sign bobs over it. The banner says what it is.
+        /// </summary>
         private void Danger(HazardMark mark)
         {
             Vector3 at = At(mark.Position);
-            Circle(at, mark.Radius, DangerColor);
-            // Drawn, not written, so it is exactly the ring's red at any size.
-            float width = mark.Radius * 0.2f;
-            Segment(NextShape(), at + Vector3.up * (mark.Radius * 0.5f), at + Vector3.down * (mark.Radius * 0.15f), width, DangerColor);
-            Segment(NextShape(), at + Vector3.down * (mark.Radius * 0.3f), at + Vector3.down * (mark.Radius * 0.5f), width, DangerColor);
+            float beat = 0.5f + 0.5f * Mathf.Sin(_time * 4), closing = Mathf.Repeat(_time * 0.7f + mark.Position.X * 0.37f, 1);
+            Place(_danger, at, mark.Radius * 2 * (1 + 0.02f * beat), _time * 14, 0.7f + 0.2f * beat, GroundLayer, 2);
+            Place(_ripple, at, mark.Radius * 2 * (1 - 0.75f * closing), 0, 0.7f * Mathf.Sin(closing * Mathf.PI), GroundLayer, 3);
+            Place(_sign, at + Vector3.up * (1.9f + 0.12f * Mathf.Sin(_time * 3)), 0.8f + 0.06f * beat, 4 * Mathf.Sin(_time * 5), 1, SortingLayer, 1);
         }
 
-        private void Collapse(HazardArea zone)
+        private LandslideView Slide(HazardArea zone)
         {
-            Vector3 min = At(zone.Min), max = At(zone.Max);
-            var fill = NextShape();
-            fill.transform.SetPositionAndRotation((min + max) / 2, Quaternion.identity);
-            fill.transform.localScale = new Vector3(max.x - min.x, max.y - min.y, 1);
-            fill.sprite = _pixel;
-            fill.color = new Color(CollapseColor.r, CollapseColor.g, CollapseColor.b, 0.25f);
-            var corners = new[] { min, new Vector3(max.x, min.y), max, new Vector3(min.x, max.y) };
-            for (int i = 0; i < 4; i++) Segment(NextShape(), corners[i], corners[(i + 1) % 4], LineWidth, CollapseColor);
-            Label(new Vector3((min.x + max.x) / 2, max.y + 0.5f), "COLLAPSES NEXT ROUND", CollapseColor);
+            foreach (LandslideView known in _slides) if (known.Is(zone)) return known;
+            var slide = new LandslideView(NewShape(), zone, GroundLayer);
+            _slides.Add(slide);
+            return slide;
+        }
+
+        /// <summary>Grit already trickles from ground that is about to go.</summary>
+        private void Crumbs(IReadOnlyList<HazardArea> zones, float seconds)
+        {
+            _grit -= seconds;
+            if (_grit > 0) return;
+            _grit = Random.Range(0.08f, 0.3f);
+            Throw(Slide(zones[Random.Range(0, zones.Count)]).AnyPlace(), new Vector2(Random.Range(-0.4f, 0.4f), 0), Random.Range(0.12f, 0.28f));
+        }
+
+        /// <summary>The marked ground around <paramref name="at"/> gives way: it breaks into rocks that tumble down.</summary>
+        public void Crumble(Vector2Data at)
+        {
+            foreach (LandslideView slide in _slides)
+            {
+                if (!slide.Covers(at)) continue;
+                for (int i = 0; i < 34; i++)
+                    Throw(slide.AnyPlace(), new Vector2(Random.Range(-2.2f, 2.2f), Random.Range(-1f, 3f)), Random.Range(0.35f, 1.1f));
+                return;
+            }
+        }
+
+        private void Throw(Vector2 from, Vector2 velocity, float size)
+        {
+            Rock rock = _rocks.Find(known => !known.Shape.enabled);
+            if (rock == null) _rocks.Add(rock = new Rock(NewShape()));
+            Sprite picture = _rubble[Random.Range(0, _rubble.Length)];
+            if (picture == null) return;
+            rock.Begin(picture, from, velocity, size / picture.bounds.size.x);
+        }
+
+        /// <summary>One piece of falling ground; it fades as it goes.</summary>
+        private sealed class Rock
+        {
+            private const float Seconds = 1.3f, Gravity = 14;
+            public readonly SpriteRenderer Shape;
+            private Vector2 _velocity;
+            private float _age, _spin;
+
+            public Rock(SpriteRenderer shape)
+            {
+                Shape = shape;
+                shape.name = "Rubble";
+                shape.sortingLayerName = "Effects";
+                shape.enabled = false;
+            }
+
+            public void Begin(Sprite picture, Vector2 from, Vector2 velocity, float scale)
+            {
+                Shape.sprite = picture;
+                Shape.transform.SetPositionAndRotation(from, Quaternion.Euler(0, 0, Random.Range(0f, 360f)));
+                Shape.transform.localScale = new Vector3(scale, scale, 1);
+                Shape.enabled = true;
+                _velocity = velocity;
+                _spin = Random.Range(-260f, 260f);
+                _age = 0;
+            }
+
+            public void Advance(float seconds)
+            {
+                if (!Shape.enabled) return;
+                _age += seconds;
+                _velocity.y -= Gravity * seconds;
+                Shape.transform.position += (Vector3)(_velocity * seconds);
+                Shape.transform.Rotate(0, 0, _spin * seconds);
+                Shape.color = new Color(1, 1, 1, Mathf.Clamp01((Seconds - _age) * 3));
+                if (_age >= Seconds) Shape.enabled = false;
+            }
         }
 
         private void Ring(PowerRingState ring)
         {
-            Vector3 at = At(ring.Position);
-            Circle(at, ring.Radius * (1 + 0.06f * Mathf.Sin(_time * 4)), RingColor);
-            Label(at + Vector3.up * (ring.Radius + 0.5f), "POWER RING  x1.25", RingColor);
+            float beat = Mathf.Sin(_time * 3);
+            Vector3 at = At(ring.Position) + Vector3.up * (0.05f * beat);
+            Place(_powerRing, at, ring.Radius * 2 / RingHole * (1 + 0.03f * beat), _time * 20, 1, GroundLayer, 4);
         }
 
         private void Water(GameStateSnapshot snapshot)
@@ -198,13 +272,17 @@ namespace ScrappyGoblins.Presentation.Environment
                 Label(new Vector3(x, height + 0.4f), text, color);
         }
 
-        private void Circle(Vector3 at, float radius, Color color)
+        private void Place(Sprite sprite, Vector3 at, float width, float degrees, float alpha, string layer, int order)
         {
+            if (sprite == null) return;
             SpriteRenderer shape = NextShape();
-            shape.transform.SetPositionAndRotation(at, Quaternion.identity);
-            shape.transform.localScale = new Vector3(radius, radius, 1);
-            shape.sprite = _ring;
-            shape.color = color;
+            float scale = width / sprite.bounds.size.x;
+            shape.transform.SetPositionAndRotation(at, Quaternion.Euler(0, 0, degrees));
+            shape.transform.localScale = new Vector3(scale, scale, 1);
+            shape.sprite = sprite;
+            shape.color = new Color(1, 1, 1, alpha);
+            shape.sortingLayerName = layer;
+            shape.sortingOrder = order;
         }
 
         private void Segment(SpriteRenderer shape, Vector3 from, Vector3 to, float width, Color color)
@@ -247,6 +325,8 @@ namespace ScrappyGoblins.Presentation.Environment
             if (_shapesUsed == _shapes.Count) _shapes.Add(NewShape());
             SpriteRenderer shape = _shapes[_shapesUsed++];
             shape.enabled = true;
+            shape.sortingLayerName = SortingLayer;
+            shape.sortingOrder = 0;
             return shape;
         }
 
@@ -277,6 +357,11 @@ namespace ScrappyGoblins.Presentation.Environment
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
             return texture;
+        }
+
+        private void OnDestroy()
+        {
+            foreach (LandslideView slide in _slides) slide.Dispose();
         }
 
         private static Vector3 At(Vector2Data value) => new Vector3(value.X, value.Y, 0);

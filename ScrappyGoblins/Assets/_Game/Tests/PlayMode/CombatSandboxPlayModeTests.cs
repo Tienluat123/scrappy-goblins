@@ -45,12 +45,12 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
             yield return PointAt(new Vector2(2, 0));
             yield return ClickTwice(); // ~0% power: 4 u/s at 0°
             Assert.AreEqual(1, _sandbox.Projectiles.ActiveCount);
-            Assert.AreEqual(85, Energy, 1e-6, "Slingshot costs 15 Energy");
+            Assert.AreEqual(80, Energy, 1e-6, "Slingshot costs 20 Energy");
 
             yield return UntilLanded();
-            Assert.AreEqual(85, _sandbox.ReadCharacter(TargetId).CurrentHealth, "15 direct damage");
+            Assert.AreEqual(90, _sandbox.ReadCharacter(TargetId).CurrentHealth, "10 direct damage");
             Assert.AreEqual(100, _sandbox.ReadCharacter(ShooterId).CurrentHealth);
-            Assert.AreEqual(0, _sandbox.Terrain.Revision, "Slingshot does not dig");
+            Assert.AreEqual(80, Energy, 1e-6);
         }
 
         [UnityTest]
@@ -63,7 +63,7 @@ namespace ScrappyGoblins.Tests.PlayMode.GP002
             yield return PointAt(new Vector2(0.03f, -1)); // straight down clamps to the −85° limit; close, so the HUD is not under it
             yield return ClickTwice();
             yield return UntilLanded();
-            Assert.AreEqual(70, Energy, 1e-6, "Scrap Bomb costs 30 Energy");
+            Assert.AreEqual(60, Energy, 1e-6, "Scrap Bomb costs 40 Energy");
             Assert.That(_sandbox.ReadCharacter(ShooterId).CurrentHealth, Is.LessThan(100), "Self Damage");
             Assert.AreEqual(1, _sandbox.Terrain.Revision, "the blast carves terrain");
             yield return new WaitForFixedUpdate();

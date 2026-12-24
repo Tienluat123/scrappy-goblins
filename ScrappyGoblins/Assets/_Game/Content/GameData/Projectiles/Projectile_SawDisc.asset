@@ -16,7 +16,7 @@ MonoBehaviour:
   _speedRange: {x: 8, y: 20}
   _gravityScale: 0.9
   _affectedByWind: 0
-  _lifetimeMs: 5000
+  _lifetimeMs: 8000
   _damagePerHit: 30
   _damageApplication: 1
   _damageRadius: 0

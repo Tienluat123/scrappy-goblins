@@ -8,7 +8,8 @@ namespace ScrappyGoblins.Online.Networking
         OfflinePractice = 1,
         Tutorial = 2,
         OnlineClient = 3,
-        DedicatedServer = 4
+        DedicatedServer = 4,
+        Training = 5
     }
 
     public enum MatchSessionState
@@ -34,10 +35,11 @@ namespace ScrappyGoblins.Online.Networking
             Detail = detail ?? string.Empty;
         }
 
-        /// <summary>True when gameplay authority runs in this process (Offline Practice, Tutorial or Dedicated Server).</summary>
+        /// <summary>True when gameplay authority runs in this process (Offline Practice, Tutorial, Training or Dedicated Server).</summary>
         public bool HasLocalAuthority =>
             Mode == MatchSessionMode.OfflinePractice
             || Mode == MatchSessionMode.Tutorial
+            || Mode == MatchSessionMode.Training
             || Mode == MatchSessionMode.DedicatedServer;
 
         /// <summary>True when the session depends on an NGO connection to or from a Dedicated Server.</summary>

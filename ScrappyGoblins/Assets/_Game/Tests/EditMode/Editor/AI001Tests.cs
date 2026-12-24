@@ -189,7 +189,9 @@ namespace ScrappyGoblins.Tests.EditMode.AI001
             _energy.Register(actorId);
             _movement.Register(actorId, motor, hero.Movement);
             _combat.Register(actorId, team);
-            _inventory.Register(actorId, _data.Weapons.Where(w => w.Category == WeaponCategory.Basic).Select(w => w.WeaponId).ToArray());
+            // With a found Scrap Bomb: picking the better weapon is what Hard does and Easy does not.
+            _inventory.Register(actorId, _data.Weapons.Where(w => w.Category == WeaponCategory.Basic).Select(w => w.WeaponId)
+                .Append(FirstPlayableIds.ScrapBomb).ToArray());
             _weapons.Register(actorId);
             _goblins.Add(motor);
             _roster.Add(new PlayerState((int)actorId, null, team, actorId));

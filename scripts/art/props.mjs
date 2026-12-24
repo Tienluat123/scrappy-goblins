@@ -57,11 +57,14 @@ const guns = {
     + p.rect(-8, -7, 17, 11, '#c98f3a', 2) + p.path('M8,-6 Q18,-7 26,-16 L28,12 Q18,3 8,3 Z', GOLD) + p.ellipse(27, -2, 4, 14, '#7a5420') + p.path('M-6,3 L4,3 L1,17 L-7,16 Z', WOOD),
   Shovel: () => p.tube('M-27,0 L9,0', WOOD, 5.5) + p.line('M-22,-1.2 L4,-1.2', WOOD_LIGHT, 1.8) + p.tube('M-28,-6 L-28,6', WOOD_DARK, 5) + p.rect(3, -4.6, 8, 9.2, STEEL_DARK, 1.5)
     + p.path('M10,-11 Q20,-12 30,0 Q20,12 10,11 Z', STEEL) + p.path('M13,-7.4 Q20,-7.4 25,-1.6 L13,-2 Z', STEEL_LIGHT, 0),
+  GrappleHook: () => p.path('M-29,14 L-26,1 L-13,-4 L-10,5 L-19,9 L-21,17 Z', WOOD) + p.rect(-15, -7, 26, 11, STEEL_DARK, 2) + p.line('M-11,-4 L7,-4', STEEL, 2.4)
+    + p.path('M-4,4 L4,4 L1,17 L-6,16 Z', WOOD_DARK) + p.ellipse(-4, -10, 9, 9, GOLD) + p.ellipse(-4, -10, 5.4, 5.4, 'none', 2, WOOD_DARK) + p.ellipse(-4, -10, 1.8, 1.8, '#2a1f2b', 0)
+    + p.tube('M10,-2 L20,-2', STEEL_LIGHT, 4) + p.tube('M20,-2 Q34,-7 21,-17 M20,-2 Q34,3 21,13', STEEL_LIGHT, 4.4) + p.path('M13,-20 L24,-21 L20,-12 Z', STEEL_LIGHT, 2.2) + p.path('M13,16 L24,17 L20,8 Z', STEEL_LIGHT, 2.2) + p.ellipse(20, -2, 3.6, 3.6, RED, 2),
 };
 
 /** grip and muzzle are in the +-30 box; grip becomes the sprite pivot. Order and folders follow the asset register. */
 export const WEAPONS = [
-  ['Slingshot', 'Tools', guns.Slingshot, [0, 17], [15, -12]], ['ScrapBomb', 'Tools', bombs.ScrapBomb, [0, 19], [0, 0]], ['Shovel', 'Tools', guns.Shovel, [-8, 0], [30, 0]],
+  ['Slingshot', 'Tools', guns.Slingshot, [0, 17], [15, -12]], ['ScrapBomb', 'Tools', bombs.ScrapBomb, [0, 19], [0, 0]], ['Shovel', 'Tools', guns.Shovel, [-8, 0], [30, 0]], ['GrappleHook', 'Tools', guns.GrappleHook, [-1, 11], [28, -2]],
   ['BouncyGrenade', 'Light', bombs.BouncyGrenade, [0, 20], [0, 2]], ['ScrapShotgun', 'Light', guns.ScrapShotgun, [-14, 7], [29, -2]], ['SawDisc', 'Light', bombs.SawDisc, [-18, 0], [0, 0]],
   ['ScrapMine', 'Light', bombs.ScrapMine, [0, 12], [0, 0]], ['AirBlaster', 'Light', guns.AirBlaster, [-2, 11], [29, -2]], ['GlueBomb', 'Light', bombs.GlueBomb, [0, 20], [0, 2]],
   ['RustyRocket', 'Heavy', bombs.RustyRocket, [-8, 8], [29, 0]], ['ClusterBomb', 'Heavy', bombs.ClusterBomb, [0, 23], [0, 1]],

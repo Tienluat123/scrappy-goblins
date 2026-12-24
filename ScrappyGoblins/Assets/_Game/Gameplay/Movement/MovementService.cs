@@ -16,7 +16,7 @@ namespace ScrappyGoblins.Gameplay.Movement
     }
 
     /// <summary>
-    /// A dash that a skill drives (Drill Rush, 4.5.5): the goblin moves straight along <see cref="Direction"/> at
+    /// A dash that a skill or item drives (Drill Rush, 4.5.5; Grapple Hook, 4.6.5.2): the goblin moves straight along <see cref="Direction"/> at
     /// <see cref="Speed"/> until it has gone <see cref="Range"/>, the skill stops it, or something solid holds it.
     /// Movement owns the motion; the skill decides what the path does to the level.
     /// </summary>
@@ -32,17 +32,21 @@ namespace ScrappyGoblins.Gameplay.Movement
         /// the dash there, such as at indestructible ground.
         /// </summary>
         public readonly Func<Vector2, bool> Advance;
+        /// <summary>Upward speed the goblin leaves the dash with; 0 stops it dead.</summary>
+        public readonly float Hop;
         internal float Travelled;
         internal Vector2 Last;
         internal float LastStep;
 
-        public Dash(Vector2 direction, float speed, float range, Func<bool> mayContinue, Func<Vector2, bool> advance)
+        public Dash(Vector2 direction, float speed, float range, Func<bool> mayContinue, Func<Vector2, bool> advance,
+            float hop = 0)
         {
             Direction = direction.normalized;
             Speed = speed;
             Range = range;
             MayContinue = mayContinue ?? throw new ArgumentNullException(nameof(mayContinue));
             Advance = advance ?? throw new ArgumentNullException(nameof(advance));
+            Hop = hop;
         }
     }
 
@@ -449,6 +453,26 @@ namespace ScrappyGoblins.Gameplay.Movement
             return actor.Motor.ProbeGround(actor.Grounded ? GroundSnap : 0, out _, out _);
         }
 
+        /// <summary>
+        /// Solid ground along the aim, or the nearest angle to it (<see cref="HookProfile.Assist"/>), that a hook can pull
+        /// the goblin to, on foot or in the air; false when there is none in reach, it is too close to go anywhere, or
+        /// the goblin already dashes.
+        /// </summary>
+        internal bool TryHook(ulong actorId, float degrees, float range, out float bite, out float distance)
+        {
+            bite = degrees;
+            distance = 0;
+            if (!_actors.TryGetValue(actorId, out Actor actor) || !actor.Motor.Body.simulated || actor.Dash != null) return false;
+            foreach (float turn in HookProfile.Assist)
+            {
+                bite = degrees + turn;
+                RaycastHit2D hit = Physics2D.Raycast(actor.Motor.Body.position, Aim.Direction(bite), range, LayerMask.GetMask("Terrain", "Structure"));
+                distance = hit.distance;
+                if (hit.collider != null && distance >= HookProfile.Minimum) return true;
+            }
+            return false;
+        }
+
         /// <summary>Trusted: starts the dash, which the following steps carry out (<see cref="CanDash"/> first).</summary>
         internal void BeginDash(ulong actorId, Dash dash)
         {
@@ -534,7 +558,8 @@ namespace ScrappyGoblins.Gameplay.Movement
         /// Carries the dash one step: the skill's <see cref="Dash.Advance"/> clears the way, then the goblin moves on
         /// at the dash's speed whatever gravity, walking or knockback would do. No Energy is charged for it. The dash
         /// ends at its range, when the skill stops it, at another goblin ahead, or when the goblin stopped moving
-        /// (held by something solid); it then stops dead and falls from there, so a landing still deals Fall Damage.
+        /// (held by something solid); it then stops dead, or hops up by <see cref="Dash.Hop"/>, and falls
+        /// from there, so a landing still deals Fall Damage.
         /// False when it ended this step: the normal step runs instead.
         /// </summary>
         private bool StepDash(Actor actor, Rigidbody2D body, float dt)
@@ -550,7 +575,8 @@ namespace ScrappyGoblins.Gameplay.Movement
                 || !dash.Advance(position) || actor.Motor.HitsGoblin(dash.Direction, step + BlockSkin))
             {
                 actor.Dash = null;
-                body.linearVelocity = Vector2.zero;
+                body.linearVelocity = new Vector2(0, dash.Hop);
+                actor.LeavingGround = dash.Hop > JumpSettleSpeed;
                 return false;
             }
             dash.LastStep = step;

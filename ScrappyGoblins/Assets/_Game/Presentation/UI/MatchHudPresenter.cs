@@ -11,9 +11,6 @@ namespace ScrappyGoblins.Presentation.UI
     /// <summary>Recipient-scoped HUD projection. No authority operations or duplicate mutable gameplay state.</summary>
     public sealed class MatchHudPresenter : IDisposable
     {
-        // Lighter than the goblins' own colours, to stay readable on the dark panels.
-        private static readonly Color TeamA = new Color(0.45f, 0.75f, 1f);
-        private static readonly Color TeamB = new Color(1f, 0.52f, 0.45f);
         private readonly PresentationContext _context;
         private readonly ClientInputIdentity _identity;
         private readonly GameplayInputController _input;
@@ -35,7 +32,7 @@ namespace ScrappyGoblins.Presentation.UI
         public double? MaxHealth { get; private set; }
         public double? Energy { get; private set; }
         public double? MaxEnergy { get; private set; }
-        public string Players { get; private set; } = "";
+        public IReadOnlyList<HudPlayer> Players { get; private set; } = Array.Empty<HudPlayer>();
         public string SelectedWeapon => Ready ? View.OwnWeaponSelection?.SelectedWeaponId : null;
         public float Aim => _input.AimDegrees;
         public float Power => _input.HasCharge ? _input.PreviewPower01 : 0;
@@ -114,20 +111,28 @@ namespace ScrappyGoblins.Presentation.UI
                 if (character.ActorId == _identity.ActorId) { Health = character.CurrentHealth; MaxHealth = character.MaxHealth; }
             foreach (var energy in next.PermittedEnergy)
                 if (energy.ActorId == _identity.ActorId) { Energy = energy.CurrentEnergy.Value; MaxEnergy = energy.MaxEnergy.Value; }
-            var rows = new List<string>();
+            var rows = new List<HudPlayer>();
             foreach (var player in next.Players)
             {
-                bool acting = false;
+                var mark = HudTurnMark.Waiting;
                 if (next.Turn != null)
                     foreach (var action in next.Turn.ActorActions)
-                        if (action.ActorId == player.ActorId) acting = action.Status == ActorActionStatus.Acting;
-                string health = "?"; // Out of sight, such as a vanished enemy.
+                        if (action.ActorId == player.ActorId)
+                            mark = action.Status switch
+                            {
+                                ActorActionStatus.Acting => HudTurnMark.Acting,
+                                ActorActionStatus.Finished => HudTurnMark.Finished,
+                                _ => HudTurnMark.Waiting
+                            };
+                CharacterState seen = null; // Stays null for one out of sight, such as a vanished enemy.
                 foreach (var character in next.VisibleCharacters)
-                    if (character.ActorId == player.ActorId)
-                        health = character.Status == CharacterStatus.Eliminated ? "KO" : Amount(character.CurrentHealth);
-                rows.Add(Tint($"P{player.PlayerId}", player.TeamId) + (acting ? $"  {health} <size=22>•</size>" : $"  {health}"));
+                    if (character.ActorId == player.ActorId) seen = character;
+                EnergyState? known = null;
+                foreach (var energy in next.PermittedEnergy)
+                    if (energy.ActorId == player.ActorId) known = energy;
+                rows.Add(new HudPlayer(player, seen, known, mark));
             }
-            Players = string.Join("     ", rows);
+            Players = rows;
             Weapons = GameplayInputController.OwnedItems(_data, next, _identity.ActorId);
             AbilityState ability = next.OwnAbility;
             if (ability != null && ability.ActorId == _identity.ActorId && _data.Abilities.TryGetActive(ability.AbilityId, out _))
@@ -156,7 +161,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void ClearProjection()
         {
             Health = MaxHealth = Energy = MaxEnergy = null;
-            Players = ""; Weapons = Array.Empty<WeaponDefinition>(); AbilityId = null; AbilityUses = 0;
+            Players = Array.Empty<HudPlayer>(); Weapons = Array.Empty<WeaponDefinition>(); AbilityId = null; AbilityUses = 0;
         }
 
         public void SetModal(bool modal) { _modal = modal; Changed?.Invoke(); }
@@ -204,6 +209,7 @@ namespace ScrappyGoblins.Presentation.UI
                 ActionError.ActionNotAllowed => "You cannot act right now.",
                 ActionError.ItemUnavailable => "This weapon is unavailable.",
                 ActionError.InvalidTarget when action == ActionType.StartCharge => "Nothing there to act on. Aim at the ground to dig.",
+                ActionError.InvalidTarget when action == ActionType.UseItem => "Nothing in reach. Aim at ground until the rope line shows.",
                 ActionError.InvalidTarget => "Nothing there to act on.",
                 ActionError.LootUnavailable => "Nothing to open or pick up here. Walk closer.",
                 ActionError.AbilityUnavailable => "Your skill has no uses left.",
@@ -222,8 +228,7 @@ namespace ScrappyGoblins.Presentation.UI
 
         private static string Tint(string text, TeamId team)
         {
-            Color color = TeamColors.Pick(team, team == TeamId.TeamA ? TeamA : TeamB);
-            return $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{text}</color>";
+            return $"<color=#{ColorUtility.ToHtmlStringRGB(TeamColors.OnDark(team))}>{text}</color>";
         }
 
         public static string Amount(double? value) => value?.ToString("0.#", CultureInfo.InvariantCulture) ?? "—";

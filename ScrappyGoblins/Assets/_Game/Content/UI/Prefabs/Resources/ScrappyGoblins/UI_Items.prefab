@@ -246,6 +246,10 @@ MonoBehaviour:
     Title: SCRAP BOMB
     Description: Explodes and breaks a little ground.
     Picture: {fileID: 21300000, guid: b0abb2076d2c44421b5f4e8fbcfdd9be, type: 3}
+  - ItemId: grapple-hook
+    Title: GRAPPLE HOOK
+    Description: Pulls you to the ground you aim at.
+    Picture: {fileID: 21300000, guid: 7de4449945ad4481815160aa12935710, type: 3}
   - ItemId: shovel
     Title: SHOVEL
     Description: Digs through the ground.

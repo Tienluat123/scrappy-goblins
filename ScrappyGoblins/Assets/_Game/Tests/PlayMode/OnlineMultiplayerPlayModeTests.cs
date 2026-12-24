@@ -10,6 +10,7 @@ using ScrappyGoblins.Gameplay;
 using ScrappyGoblins.Gameplay.Movement;
 using ScrappyGoblins.Gameplay.Terrain;
 using ScrappyGoblins.Gameplay.Weapons;
+using ScrappyGoblins.Gameplay.Environment;
 using ScrappyGoblins.Online.Networking;
 using ScrappyGoblins.Shared;
 using Unity.Multiplayer.Tools.NetworkSimulator.Runtime;
@@ -47,6 +48,8 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
             }
         }
 
+        private static readonly Vector2Data RingPoint = new Vector2Data(14, 7); // Out of every shot's way.
+
         [UnityTest]
         public IEnumerator Online1v1_RealNgo_CommandsEnergyTerrainWrongOwnerDuplicateAndTurnProgression()
         {
@@ -61,6 +64,8 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
             Assert.IsTrue(inactive.Replica.IsReady);
             Assert.AreEqual(2, active.Views.Goblins.Count);
             Assert.AreEqual(2, inactive.Views.Goblins.Count);
+            foreach (NgoClientNode c in harness.Clients)
+                Assert.AreEqual(RingPoint, c.Replica.Read().Value.Environment.PowerRing?.Position, "Every client sees the level's events.");
 
             // 1. Select Shovel + Hold Dig over NGO -> Energy decreases, terrain rev advances, both clients converge.
             double initialEnergy = EnergyOf(harness.Authority, active.Assignment.ActorId);
@@ -438,7 +443,8 @@ namespace ScrappyGoblins.Tests.PlayMode.TEST001
                     new Rect(-16, -9, 32, 18),
                     _clock,
                     colliders: colliders,
-                    weaponProjectiles: new[] { _slingshotPrefab, _scrapBombPrefab });
+                    weaponProjectiles: new[] { _slingshotPrefab, _scrapBombPrefab },
+                    environmentPlan: new EnvironmentPlan(new[] { new PlannedEvent(ArenaEventKind.PowerRing, 0, 1, 10, RingPoint) }, null, null));
 
                 Assert.IsTrue(Authority.Start().IsSuccess, "Authority.Start failed.");
                 _commands.AttachDispatcher(Authority.Authority.Actions);

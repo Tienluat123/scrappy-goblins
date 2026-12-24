@@ -188,6 +188,8 @@ Mở lại panel đọc state hiện tại, không chỉ phát lại event cũ. 
 
 `MatchHudPresenter` đọc `ReadHud`, lọc đúng ActorId và bỏ revision cũ. Thiếu baseline thì hiện chưa sẵn sàng, không hiển thị máu/Energy bằng 0. Timer đọc thời gian còn lại từ authority; góc và thanh lực đọc preview của UI-001. Khi Inventory chưa triển khai, slot dùng danh sách Basic của DATA-001, còn authority kiểm tra quyền sở hữu khi nhận yêu cầu.
 
+Bảng đội ở góc trên trái đặt đội A bên trái, đội B bên phải và đối xứng, mỗi goblin một `HudPlayerView`: chân dung, thanh máu ở trên, thanh Energy ở dưới. Viền chân dung vàng khi goblin được hành động, xanh lá kèm dấu tích khi đã kết thúc lượt, xám khi chờ. Máu hoặc Energy mà người xem không được phép biết hiện `?`; read model chỉ có Energy của đội người xem.
+
 `ClientPresentationRoot.Install` gắn prefab `UI_MatchHud` vào cùng vòng đời input/camera. Nút End Turn và chọn vũ khí dùng chung controller, identity và pending với bàn phím. Focus trên HUD chặn phím gameplay nhưng vẫn cho nút hợp lệ gửi yêu cầu; modal chặn cả hai. Pause không sửa `Time.timeScale`. Release bỏ subscription, dọn HUD và input; bên gọi vẫn sở hữu composition.
 
 Nếu scene chưa có EventSystem, HUD tạo một EventSystem với bản clone UI actions riêng và giải phóng khi đóng. Không dùng chung default actions tĩnh hoặc bật map Gameplay của EventSystem.
