@@ -587,7 +587,7 @@ Lượt còn sống là số lượt của đội mình mà goblin của ngườ
 
 Người chủ động bỏ trận nhận 0 Coins; đồng đội vẫn nhận thưởng theo kết quả trận và tỉ lệ của mình. Trận kết thúc vì lỗi kỹ thuật hoặc bị hủy không cho Coins.
 
-Offline Practice (hot-seat) không cho Coins. Tutorial cho thưởng Tutorial một lần mỗi tài khoản, Nakama giữ cờ đã nhận. Hoàn thành Tutorial khi offline thì Client ghi lại và nhận thưởng ở lần đăng nhập kế tiếp; tài khoản đã nhận rồi thì yêu cầu bị từ chối. Đây là khai báo từ Client nên chỉ giới hạn ở một lần thưởng.
+Offline Practice (hot-seat) không cho Coins. Trận online mà chỉ một đội có người chơi, đội kia toàn AI do host thêm, cũng không cho Coins. Tutorial cho thưởng Tutorial một lần mỗi tài khoản, Nakama giữ cờ đã nhận. Hoàn thành Tutorial khi offline thì Client ghi lại và nhận thưởng ở lần đăng nhập kế tiếp; tài khoản đã nhận rồi thì yêu cầu bị từ chối. Đây là khai báo từ Client nên chỉ giới hạn ở một lần thưởng.
 
 ### 4.7.2 Tướng
 

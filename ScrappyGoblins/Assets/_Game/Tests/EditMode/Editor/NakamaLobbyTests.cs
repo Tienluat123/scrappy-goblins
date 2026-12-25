@@ -328,6 +328,69 @@ namespace ScrappyGoblins.Tests.EditMode
             Assert.AreEqual(FirstPlayableIds.Tinkerer, chars[2]);
         }
 
+        [Test]
+        public void LobbyCodec_ReadsAiMembersAndWritesSlotChanges()
+        {
+            const string json = "{\"lobbyId\":\"r\",\"leaderUserId\":\"alice\",\"arenaId\":\"Arena_Desert\",\"format\":\"OneVsOne\",\"members\":["
+                + "{\"userId\":\"alice\",\"characterId\":\"tinkerer\",\"team\":\"TeamA\",\"isReady\":false},"
+                + "{\"userId\":\"bot-1\",\"displayName\":\"AI\",\"characterId\":\"sneak\",\"team\":\"TeamB\",\"isReady\":true,\"botDifficulty\":\"Hard\"}]}";
+            Assert.IsTrue(LobbyProtocolCodec.TryParseRoomState(json, out LobbyState state));
+            Assert.IsNull(state.Find("alice").Bot);
+            Assert.AreEqual(AiDifficulty.Hard, state.Find("bot-1").Bot);
+            Assert.AreEqual(1, state.PlayerCount);
+
+            string add = LobbyProtocolCodec.EncodeActionSetBot("r", TeamId.TeamB, null, AiDifficulty.Easy);
+            StringAssert.Contains("\"team\":\"TeamB\"", add);
+            StringAssert.Contains("\"botId\":\"\"", add);
+            StringAssert.Contains("\"difficulty\":\"Easy\"", add);
+            StringAssert.Contains("\"difficulty\":\"\"", LobbyProtocolCodec.EncodeActionSetBot("r", TeamId.TeamB, "bot-1", null));
+        }
+
+        [Test]
+        public void TicketAiSeats_RoundTripFitThePayloadAndFillTheRoster()
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            string matchId = "m-" + Guid.NewGuid();
+            var bots = new[]
+            {
+                new BotSeat(TeamId.TeamA, FirstPlayableIds.Tinkerer, AiDifficulty.Normal),
+                new BotSeat(TeamId.TeamB, FirstPlayableIds.Bruiser, AiDifficulty.Hard),
+                new BotSeat(TeamId.TeamB, FirstPlayableIds.Digger, AiDifficulty.Easy)
+            };
+            AdmissionTicketPayload Ticket(params BotSeat[] seats) => new AdmissionTicketPayload(matchId, Guid.NewGuid().ToString(),
+                FirstPlayableIds.Tinkerer, TeamId.TeamA, MatchFormat.TwoVsTwo, now + 120, Guid.NewGuid().ToString(), "Arena_Volcano",
+                new EquippedCosmetics("skin-rust", "hat-goggles", "grave-stone"), seats);
+
+            string signed = AdmissionTicketCodec.SignTicket(Ticket(bots), TestSigningKey);
+            Assert.LessOrEqual(AdmissionTicketCodec.EncodeConnectionPayload("SG-NET-001", signed).Length,
+                AdmissionTicketCodec.MaxConnectionPayloadBytes);
+            Assert.IsTrue(AdmissionTicketCodec.TryVerifyTicket(signed, TestSigningKey, now, null, null,
+                out AdmissionTicketPayload verified, out string error), error);
+            CollectionAssert.AreEqual(bots, verified.Bots);
+            string broken = AdmissionTicketCodec.SignTicket(Ticket(new BotSeat(TeamId.TeamB, FirstPlayableIds.Bruiser, (AiDifficulty)9)), TestSigningKey);
+            Assert.IsFalse(AdmissionTicketCodec.TryVerifyTicket(broken, TestSigningKey, now, null, null, out _, out _));
+
+            var roster = new MatchRoster("local-match", MatchFormat.OneVsOne);
+            var admission = new MatchAdmissionService(roster);
+            admission.ConfigureReusableMatch("local-match", MatchFormat.OneVsOne);
+            Assert.IsTrue(admission.TryRegisterApprovedAdmission(1, verified, out error), error);
+            Assert.AreEqual(3, roster.BotCount);
+            Assert.IsFalse(admission.HasOpenSeat);
+            Assert.IsTrue(roster.TryAdmit(1, out SessionAssignment seat, out error, verified.UserId, verified.Team, verified.CharacterId), error);
+            Assert.AreEqual(1ul, seat.ActorId, "AI take the last seats of their team.");
+            Assert.IsTrue(roster.IsFull);
+            Assert.IsFalse(roster.TryAdmit(2, out _, out _), "Nobody connects to an AI seat.");
+            Assert.AreEqual(FirstPlayableIds.Tinkerer, roster.GetCharacterAssignments()[3]);
+            Assert.AreEqual(AiDifficulty.Hard, roster.GetBotDifficulties()[4]);
+            Assert.AreEqual(AiDifficulty.Easy, roster.GetBotDifficulties()[2]);
+
+            Assert.IsTrue(roster.Release(1, out _));
+            Assert.IsTrue(roster.TryReconfigureWhenEmpty("next", MatchFormat.OneVsOne));
+            Assert.AreEqual(0, roster.BotCount, "The next match starts without the old AI.");
+            Assert.IsFalse(roster.TrySetBots(bots, out _), "Two AI do not fit in one team of a 1v1.");
+            Assert.IsFalse(roster.TrySetBots(new[] { bots[0], bots[1] }, out _), "A match needs a player.");
+        }
+
         private sealed class FakeSessionProvider : INakamaSessionProvider
         {
             public NakamaSessionData ActiveSession { get; private set; }

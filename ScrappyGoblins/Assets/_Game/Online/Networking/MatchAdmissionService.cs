@@ -51,7 +51,7 @@ namespace ScrappyGoblins.Online.Networking
         public int SeatCount => _roster.SeatCount;
         public int AdmittedCount => _roster.AdmittedCount;
         public int PendingCount => _pendingByClientId.Count;
-        public bool HasOpenSeat => _roster.AdmittedCount + _pendingByClientId.Count < _roster.SeatCount;
+        public bool HasOpenSeat => _roster.AdmittedCount + _pendingByClientId.Count < _roster.SeatCount - _roster.BotCount;
         public bool IsMatchLocked => _roster.IsMatchLocked;
         public string RequestedArenaId { get; private set; } = string.Empty;
         /// <summary>Optional lookup for the highest RequestId recorded per actor, sent on reconnect (NET-008).</summary>
@@ -140,7 +140,8 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
-            if (_roster.AdmittedCount == 0 && _pendingByClientId.Count == 0 && _reusableMatch)
+            bool isFirst = _roster.AdmittedCount == 0 && _pendingByClientId.Count == 0;
+            if (isFirst && _reusableMatch)
             {
                 if (!_roster.TryReconfigureWhenEmpty(ticket.MatchId, ticket.Format))
                 {
@@ -151,6 +152,12 @@ namespace ScrappyGoblins.Online.Networking
             else if (!string.Equals(_roster.MatchId, ticket.MatchId, StringComparison.Ordinal))
             {
                 error = "Admission credential is for a different match.";
+                return false;
+            }
+
+            // Every ticket of a match carries the same AI seats, so the first one sets them.
+            if (isFirst && !_roster.IsMatchLocked && !_roster.TrySetBots(ticket.Bots, out error))
+            {
                 return false;
             }
 
@@ -179,6 +186,7 @@ namespace ScrappyGoblins.Online.Networking
         }
 
         public IReadOnlyDictionary<ulong, string> GetCharacterAssignments() => _roster.GetCharacterAssignments();
+        public IReadOnlyDictionary<ulong, AiDifficulty> GetBotDifficulties() => _roster.GetBotDifficulties();
         public IReadOnlyDictionary<ulong, EquippedCosmetics> GetCosmeticAssignments() => _roster.GetCosmeticAssignments();
         public bool IsActorConnected(ulong actorId) => _roster.IsActorConnected(actorId);
 

@@ -25,6 +25,14 @@ local ALL_HEROES = {
     digger = true
 }
 
+local BOT_HEROES = { "tinkerer", "bruiser", "sneak", "digger" }
+
+local BOT_DIFFICULTIES = {
+    Easy = true,
+    Normal = true,
+    Hard = true
+}
+
 local TICK_RATE = 1
 local EMPTY_CLOSE_TICKS = 15
 local STARTING_CLOSE_TICKS = 30
@@ -163,6 +171,7 @@ local function build_room_dto(match_id, state)
             characterId = m.characterId,
             team = m.team,
             isReady = m.isReady,
+            botDifficulty = m.botDifficulty,
             skinId = m.skinId or "",
             hatId = m.hatId or "",
             gravestoneId = m.gravestoneId or ""
@@ -227,6 +236,60 @@ local function count_team(state, team)
         end
     end
     return n
+end
+
+-- AI goblins sit in state.members like players, marked by botDifficulty. They have no account or presence.
+local function count_humans(state)
+    local n = 0
+    for _, m in ipairs(state.members) do
+        if not m.botDifficulty then
+            n = n + 1
+        end
+    end
+    return n
+end
+
+local function first_human(state)
+    for _, m in ipairs(state.members) do
+        if not m.botDifficulty then
+            return m
+        end
+    end
+    return nil
+end
+
+local function remove_last_bot(state)
+    for i = #state.members, 1, -1 do
+        if state.members[i].botDifficulty then
+            table.remove(state.members, i)
+            return true
+        end
+    end
+    return false
+end
+
+local function add_bot(state, team, difficulty)
+    local id = nk.uuid_v4()
+    local roll = tonumber(id:sub(1, 2), 16) or 0
+    state.members[#state.members + 1] = {
+        userId = "bot-" .. id,
+        displayName = "AI",
+        characterId = BOT_HEROES[(roll % #BOT_HEROES) + 1],
+        team = team,
+        isReady = true,
+        botDifficulty = difficulty
+    }
+end
+
+-- "Team:hero:difficulty" per AI, comma separated: the whole ticket must fit the 1024-byte connection payload.
+local function encode_bots(state)
+    local parts = {}
+    for _, m in ipairs(state.members) do
+        if m.botDifficulty then
+            parts[#parts + 1] = m.team .. ":" .. m.characterId .. ":" .. m.botDifficulty
+        end
+    end
+    return table.concat(parts, ",")
 end
 
 local function rebalance_teams(state)
@@ -366,7 +429,7 @@ local function resolve_server_endpoint(context)
     return address, port, protocol, signing_key
 end
 
-local function mint_ticket(match_id, member, format, expires_at_unix, signing_key, arena_id)
+local function mint_ticket(match_id, member, format, expires_at_unix, signing_key, arena_id, bots)
     local payload = {
         matchId = match_id,
         userId = member.userId,
@@ -385,6 +448,9 @@ local function mint_ticket(match_id, member, format, expires_at_unix, signing_ke
     end
     if type(member.gravestoneId) == "string" and member.gravestoneId ~= "" then
         payload.gravestoneId = member.gravestoneId
+    end
+    if bots ~= "" then
+        payload.bots = bots
     end
     local payload_json = nk.json_encode(payload)
     local encoded_payload = base64url(payload_json)
@@ -451,6 +517,10 @@ function M.match_join(context, dispatcher, tick, state, presences)
     for _, presence in ipairs(presences) do
         state.presences[presence.session_id] = presence
         if find_member(state, presence.user_id) == nil then
+            -- The host can give the last slot to an AI between the join attempt and the join: the player keeps it.
+            if #state.members >= capacity_of(state.format) then
+                remove_last_bot(state)
+            end
             local per_team = capacity_of(state.format) / 2
             local team = count_team(state, "TeamA") < per_team and "TeamA" or "TeamB"
             local cosmetics = read_equipped_cosmetics(presence.user_id)
@@ -493,7 +563,7 @@ function M.match_leave(context, dispatcher, tick, state, presences)
         end
     end
 
-    if #state.members == 0 then
+    if count_humans(state) == 0 then
         delete_code_entry(state.code)
         delete_public_entry(context.match_id)
         return nil
@@ -501,7 +571,7 @@ function M.match_leave(context, dispatcher, tick, state, presences)
 
     if removed_any then
         if find_member(state, state.leaderUserId) == nil then
-            state.leaderUserId = state.members[1].userId
+            state.leaderUserId = first_human(state).userId
         end
         commit_state(dispatcher, context.match_id, state)
     end
@@ -628,13 +698,56 @@ function M.match_signal(context, dispatcher, tick, state, data)
         end
         local next_public = req.isPublic ~= nil and (req.isPublic == true) or state.isPublic
         local new_cap = capacity_of(next_format)
-        if #state.members > new_cap then
+        if count_humans(state) > new_cap then
             return signal_response(state, "Full", context.match_id)
         end
+        while #state.members > new_cap do
+            remove_last_bot(state)
+        end
+        local format_changed = next_format ~= state.format
         state.format = next_format
         state.arenaId = next_arena
         state.isPublic = next_public
-        rebalance_teams(state)
+        -- Other settings must not move an AI out of the team the host put it in.
+        if format_changed then
+            rebalance_teams(state)
+        end
+        commit_state(dispatcher, context.match_id, state)
+        return signal_response(state, "None", context.match_id)
+    end
+
+    -- Host only. No botId adds an AI to a team, an empty difficulty removes the AI.
+    if action == "set_bot" then
+        if user_id ~= state.leaderUserId then
+            return signal_response(state, "NotHost", context.match_id)
+        end
+        if state.status ~= "Open" then
+            return signal_response(state, "Unavailable", context.match_id)
+        end
+        local difficulty = req.difficulty
+        local removes = difficulty == ""
+        if not removes and not BOT_DIFFICULTIES[difficulty or 0] then
+            return signal_response(state, "Unavailable", context.match_id)
+        end
+        if type(req.botId) == "string" and req.botId ~= "" then
+            local bot, idx = find_member(state, req.botId)
+            if not bot or not bot.botDifficulty then
+                return signal_response(state, "NotFound", context.match_id)
+            end
+            if removes then
+                table.remove(state.members, idx)
+            else
+                bot.botDifficulty = difficulty
+            end
+        else
+            if removes or (req.team ~= "TeamA" and req.team ~= "TeamB") then
+                return signal_response(state, "Unavailable", context.match_id)
+            end
+            if count_team(state, req.team) >= capacity_of(state.format) / 2 then
+                return signal_response(state, "Full", context.match_id)
+            end
+            add_bot(state, req.team, difficulty)
+        end
         commit_state(dispatcher, context.match_id, state)
         return signal_response(state, "None", context.match_id)
     end
@@ -655,7 +768,7 @@ function M.match_signal(context, dispatcher, tick, state, data)
             if not member.isReady then
                 return signal_response(state, "NotReady", context.match_id)
             end
-            if not owns_hero(member.userId, member.characterId) then
+            if not member.botDifficulty and not owns_hero(member.userId, member.characterId) then
                 return signal_response(state, "HeroLocked", context.match_id)
             end
         end
@@ -669,29 +782,32 @@ function M.match_signal(context, dispatcher, tick, state, data)
         local match_id = "m-" .. nk.uuid_v4()
         local expires_at_unix = os.time() + TICKET_TTL_SECONDS
         local allocs = {}
+        local bots = encode_bots(state)
 
         for _, member in ipairs(state.members) do
-            -- Re-read authoritative equipped cosmetics from Nakama storage; never trust client input.
-            local cosmetics = read_equipped_cosmetics(member.userId)
-            member.skinId = cosmetics.skinId
-            member.hatId = cosmetics.hatId
-            member.gravestoneId = cosmetics.gravestoneId
-            local ticket = mint_ticket(match_id, member, state.format, expires_at_unix, signing_key, state.arenaId)
-            local alloc_dto = {
-                matchId = match_id,
-                address = address,
-                port = port,
-                arenaId = state.arenaId,
-                protocolVersion = protocol,
-                admissionCredential = ticket,
-                expiresAtUnix = expires_at_unix
-            }
-            allocs[member.userId] = alloc_dto
+            if not member.botDifficulty then
+                -- Re-read authoritative equipped cosmetics from Nakama storage; never trust client input.
+                local cosmetics = read_equipped_cosmetics(member.userId)
+                member.skinId = cosmetics.skinId
+                member.hatId = cosmetics.hatId
+                member.gravestoneId = cosmetics.gravestoneId
+                local ticket = mint_ticket(match_id, member, state.format, expires_at_unix, signing_key, state.arenaId, bots)
+                local alloc_dto = {
+                    matchId = match_id,
+                    address = address,
+                    port = port,
+                    arenaId = state.arenaId,
+                    protocolVersion = protocol,
+                    admissionCredential = ticket,
+                    expiresAtUnix = expires_at_unix
+                }
+                allocs[member.userId] = alloc_dto
 
-            -- Target only this member's presences so no other player receives their credential.
-            local targets = presences_for_user(state, member.userId)
-            if #targets > 0 then
-                dispatcher.broadcast_message(OP_MATCH_ALLOCATED, nk.json_encode(alloc_dto), targets, nil, true)
+                -- Target only this member's presences so no other player receives their credential.
+                local targets = presences_for_user(state, member.userId)
+                if #targets > 0 then
+                    dispatcher.broadcast_message(OP_MATCH_ALLOCATED, nk.json_encode(alloc_dto), targets, nil, true)
+                end
             end
         end
 

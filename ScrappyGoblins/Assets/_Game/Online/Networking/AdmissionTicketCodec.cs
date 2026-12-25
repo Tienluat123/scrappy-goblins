@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using Nakama.TinyJson;
@@ -8,6 +9,21 @@ using ScrappyGoblins.Shared;
 
 namespace ScrappyGoblins.Online.Networking
 {
+    /// <summary>A goblin the AI plays from the start of the match, as the lobby host set it up.</summary>
+    public readonly struct BotSeat
+    {
+        public TeamId Team { get; }
+        public string CharacterId { get; }
+        public AiDifficulty Difficulty { get; }
+
+        public BotSeat(TeamId team, string characterId, AiDifficulty difficulty)
+        {
+            Team = team;
+            CharacterId = characterId;
+            Difficulty = difficulty;
+        }
+    }
+
     public sealed class AdmissionTicketPayload
     {
         public string MatchId { get; }
@@ -20,6 +36,8 @@ namespace ScrappyGoblins.Online.Networking
         public string ArenaId { get; }
         /// <summary>Equipped cosmetics read authoritatively from Nakama storage. When SG_SERVER_ADMISSION_KEY is unset (dev-only BE-003 mode), unsigned tickets are trusted as-is.</summary>
         public EquippedCosmetics Cosmetics { get; }
+        /// <summary>The AI goblins of the match; the same in every player's ticket.</summary>
+        public IReadOnlyList<BotSeat> Bots { get; }
 
         public AdmissionTicketPayload(
             string matchId,
@@ -30,7 +48,8 @@ namespace ScrappyGoblins.Online.Networking
             long expiresAtUnix,
             string nonce,
             string arenaId = null,
-            EquippedCosmetics cosmetics = default)
+            EquippedCosmetics cosmetics = default,
+            IReadOnlyList<BotSeat> bots = null)
         {
             MatchId = matchId ?? string.Empty;
             UserId = userId ?? string.Empty;
@@ -41,6 +60,7 @@ namespace ScrappyGoblins.Online.Networking
             Nonce = nonce ?? string.Empty;
             ArenaId = arenaId ?? string.Empty;
             Cosmetics = cosmetics;
+            Bots = bots ?? Array.Empty<BotSeat>();
         }
     }
 
@@ -131,6 +151,11 @@ namespace ScrappyGoblins.Online.Networking
             if (!string.IsNullOrEmpty(payload.Cosmetics.GravestoneId))
             {
                 fields["gravestoneId"] = payload.Cosmetics.GravestoneId;
+            }
+            if (payload.Bots.Count > 0)
+            {
+                fields["bots"] = string.Join(",", payload.Bots.Select(bot =>
+                    $"{(bot.Team == TeamId.TeamB ? "TeamB" : "TeamA")}:{bot.CharacterId}:{bot.Difficulty}"));
             }
             string json = fields.ToJson();
 
@@ -272,6 +297,12 @@ namespace ScrappyGoblins.Online.Networking
                 return false;
             }
 
+            if (!TryParseBots(GetString(dict, "bots"), out List<BotSeat> bots))
+            {
+                error = "Admission credential has invalid AI seats.";
+                return false;
+            }
+
             TeamId team = string.Equals(teamRaw, "TeamB", StringComparison.OrdinalIgnoreCase)
                 ? TeamId.TeamB
                 : TeamId.TeamA;
@@ -285,7 +316,28 @@ namespace ScrappyGoblins.Online.Networking
                 usedNonces.Add(nonce);
             }
 
-            payload = new AdmissionTicketPayload(matchId, userId, characterId, team, format, expiresAtUnix, nonce, arenaId, cosmetics);
+            payload = new AdmissionTicketPayload(matchId, userId, characterId, team, format, expiresAtUnix, nonce, arenaId, cosmetics, bots);
+            return true;
+        }
+
+        /// <summary>Reads <c>Team:hero:difficulty</c> entries separated by commas, as Nakama Lua writes them.</summary>
+        private static bool TryParseBots(string raw, out List<BotSeat> bots)
+        {
+            bots = new List<BotSeat>();
+            if (string.IsNullOrEmpty(raw)) return true;
+            foreach (string entry in raw.Split(','))
+            {
+                string[] parts = entry.Split(':');
+                if (parts.Length != 3
+                    || (parts[0] != "TeamA" && parts[0] != "TeamB")
+                    || string.IsNullOrWhiteSpace(parts[1])
+                    || !Enum.TryParse(parts[2], out AiDifficulty difficulty)
+                    || !Enum.IsDefined(typeof(AiDifficulty), difficulty))
+                {
+                    return false;
+                }
+                bots.Add(new BotSeat(parts[0] == "TeamB" ? TeamId.TeamB : TeamId.TeamA, parts[1], difficulty));
+            }
             return true;
         }
 

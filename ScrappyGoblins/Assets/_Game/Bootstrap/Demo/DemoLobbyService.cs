@@ -88,11 +88,32 @@ namespace ScrappyGoblins.Bootstrap.Demo
             await _wait(150);
             if (Current == null) return LobbyError.NotFound;
             if (Current.LeaderUserId != You) return LobbyError.NotHost;
-            if (Current.Members.Count > settings.Capacity) return LobbyError.Full;
-            // A smaller room puts its players back one per team.
+            if (Current.PlayerCount > settings.Capacity) return LobbyError.Full;
+            // A smaller room drops the AI that no longer fit and puts the rest back one per team.
+            List<LobbyMember> members = Current.Members.ToList();
+            while (members.Count > settings.Capacity) members.RemoveAt(members.FindLastIndex(member => member.Bot.HasValue));
             int perTeam = settings.Capacity / 2;
-            Set(Next(settings, Current.Members.Select((member, i) => Move(member, i / perTeam == 0 ? TeamId.TeamA : TeamId.TeamB))));
+            Set(Next(settings, settings.Format == Current.Settings.Format ? members : members.Select((member, i) => Move(member, i / perTeam == 0 ? TeamId.TeamA : TeamId.TeamB))));
             _ = FillSeats();
+            return LobbyError.None;
+        }
+
+        public async Task<LobbyError> SetBotAsync(TeamId team, string botId, AiDifficulty? difficulty)
+        {
+            await _wait(150);
+            if (Current == null) return LobbyError.NotFound;
+            if (Current.LeaderUserId != You) return LobbyError.NotHost;
+            LobbyMember bot = Current.Find(botId);
+            if (bot == null && !string.IsNullOrEmpty(botId)) return LobbyError.NotFound;
+            if (bot == null && Current.Members.Count(member => member.Team == team) >= Current.Settings.Capacity / 2) return LobbyError.Full;
+            List<LobbyMember> members = Current.Members.ToList();
+            int slot = bot != null ? members.IndexOf(bot) : members.Count;
+            if (bot != null) members.RemoveAt(slot);
+            if (difficulty.HasValue)
+                members.Insert(slot, new LobbyMember(bot?.UserId ?? $"bot-{_revision}", "AI", bot?.CharacterId ?? FirstPlayableIds.Bruiser,
+                    team, true, difficulty));
+            Set(Next(Current.Settings, members));
+            if (!difficulty.HasValue) _ = FillSeats();
             return LobbyError.None;
         }
 
@@ -122,14 +143,14 @@ namespace ScrappyGoblins.Bootstrap.Demo
                 if (count >= Current.Settings.Capacity) return;
                 if (count != before.Members.Count) continue;
                 TeamId team = Current.Members.Count(member => member.Team == TeamId.TeamA) < Current.Settings.Capacity / 2 ? TeamId.TeamA : TeamId.TeamB;
-                Set(Next(Current.Settings, Current.Members.Append(Goblin(count - 1, team, true))));
+                Set(Next(Current.Settings, Current.Members.Append(Goblin(Array.FindIndex(Names, name => Current.Find("demo-" + name) == null), team, true))));
             }
         }
 
         private static LobbyMember Goblin(int index, TeamId team, bool ready) => new LobbyMember("demo-" + Names[index], Names[index], HeroIds[index], team, ready);
         private static LobbyMember Me(TeamId team) => new LobbyMember(You, "You", FirstPlayableIds.Tinkerer, team, false);
         private static LobbyMember Move(LobbyMember member, TeamId team)
-            => new LobbyMember(member.UserId, member.DisplayName, member.CharacterId, team, member.IsReady);
+            => new LobbyMember(member.UserId, member.DisplayName, member.CharacterId, team, member.IsReady, member.Bot);
 
         private LobbyState Next(LobbySettings settings, IEnumerable<LobbyMember> members)
             => new LobbyState(Current.LobbyId, Current.Code, Current.LeaderUserId, settings, LobbyStatus.Open, members, ++_revision);

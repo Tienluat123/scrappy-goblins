@@ -58,6 +58,7 @@ sequenceDiagram
     C->>N: Sign in (NakamaAuthService)
     C->>N: Join lobby, pick hero, Ready (lobby_room.lua)
     N->>N: Check hero ownership & read economy/profile
+    C->>N: Host fills empty slots with AI (set_bot, optional)
     C->>N: Host calls start_match
     N->>N: Re-read equipped cosmetics, mint HMAC-SHA256 ticket (AdmissionTicketCodec)
     N-->>C: Allocation DTO (address, port, arenaId, ticket)
@@ -78,6 +79,8 @@ sequenceDiagram
 
     S->>N: ServerMatchResultSubmitter posts match result (economy.lua)
 ```
+
+Ticket của mọi người chơi trong trận mang cùng danh sách AI (`bots`: đội, tướng, độ khó). `MatchRoster` giữ các ghế đó cho AI nên trận bắt đầu khi đủ người chơi còn lại, và `ServerDisconnectController` chạy `BotController` cho chúng từ đầu trận. Nakama và Dedicated Server phải được triển khai cùng phiên bản: server cũ bỏ qua `bots` và chờ mãi các ghế AI.
 
 `ActorCosmetics` chỉ được gửi một lần trong `StateBaselineMessage` (layout `StateSyncCodec.WireVersion = 16`) để tránh lặp dữ liệu trong từng `StateDeltaMessage`. Phía Client, `OnlineClientViewSync` dựng bản đồ `GoblinCosmetics` theo `ActorId` và chuyển vào `ClientPresentationRoot.ShowGoblins(views, cosmetics)`. Các ID không hợp lệ hoặc không sở hữu sẽ được vẽ trống thay vì chặn vào trận.
 

@@ -52,6 +52,7 @@ MOD-20/22 dùng API tài khoản/storage hiện có cho trường phù hợp; ba
 | `GetLobbyState` | LobbyId | LobbyState |
 | `SetReady` | Lobby, trạng thái ready | LobbyState cập nhật |
 | `SelectCharacter` | Lobby, CharacterId | Trạng thái thành viên cập nhật |
+| `SetBot` | Lobby, đội hoặc mã AI, độ khó (trống là bỏ AI) | LobbyState cập nhật; chỉ host được gọi |
 | `StartMatch` | Lobby hợp lệ | Tiến độ allocation |
 
 MOD-21 xác thực thành viên, sức chứa và quyền vào. Cách dùng party, match hoặc custom runtime còn TBD; không tự tạo bốn REST API. Retry không thêm trùng thành viên hoặc tạo phòng mới ngoài ý muốn. Backend xác nhận membership, lựa chọn hợp lệ và phase phòng. Không tin state UI tự sửa; khóa lựa chọn, chia đội và leader rời phòng còn TBD. Backend kiểm tra quyền bắt đầu và roster/readiness theo luật. Cùng một yêu cầu không cấp hai trận; cơ chế định danh và xử lý roster đổi trong lúc chờ còn TBD.
@@ -75,7 +76,8 @@ MOD-21 xác thực thành viên, sức chứa và quyền vào. Cách dùng part
 | `displayName` | Tên hiển thị |
 | `characterId` | Nhân vật được chọn |
 | `teamId` | Đội được xác nhận |
-| `isReady` | Trạng thái ready |
+| `isReady` | Trạng thái ready; AI luôn sẵn sàng |
+| `botDifficulty` | `Easy`, `Normal` hoặc `Hard` nếu AI giữ chỗ này; không có với người chơi |
 
 Backend sở hữu state phòng; `UserId` được xác thực, còn tên hiển thị không dùng cấp quyền. Các field/enums, mã ticket/allocation và kết quả lỗi là schema đề xuất cần review. Khi thay đổi lobby/ticket không rõ đã thành công hay chưa, Client đọc lại state hiện tại trước khi tạo yêu cầu mới.
 
