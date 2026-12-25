@@ -10,7 +10,7 @@ namespace ScrappyGoblins.Presentation.Loot
     /// Draws the loot of the current state, offline and online alike; buried pieces show in the ground so players
     /// know where to dig. The authority moves a piece straight onto its new ground; its picture falls there at
     /// <see cref="FallSpeed"/>. Pieces leave when the state no longer lists them. While the player may act, the key
-    /// to press floats over the crate, chest or weapon E would take, chosen as the authority chooses it.
+    /// to press bobs on a keycap over the crate, chest or weapon E would take, chosen as the authority chooses it.
     /// Presentation only: nothing here changes loot or inventories.
     /// </summary>
     public sealed class LootViewPresenter : IDisposable
@@ -19,11 +19,15 @@ namespace ScrappyGoblins.Presentation.Loot
         // In front of goblins: a living goblin takes any loot it overlaps at once, so only a corpse could hide it.
         private const string SortingLayer = "Characters";
         private const int SortingOrder = 50;
-        private const float PromptGap = 0.25f;
+        private const float PromptGap = 0.15f;
+        private const float PromptBob = 0.06f;
+        private const float PromptBobsPerSecond = 1.2f;
+        private const float PromptSidePadding = 0.2f;
+        // Up from the foot of the keycap to the middle of its face, which sits above the thick front edge.
+        private const float PromptFaceHeight = 0.42f;
         private const float SameDistance = 1e-4f;
         // Buried loot is a dim silhouette in the ground: where to dig, clearly not lying out in the open.
         private static readonly Color BuriedTint = new Color(0.3f, 0.3f, 0.3f, 0.85f);
-        private static readonly Color PromptColor = new Color(1f, 0.92f, 0.45f);
 
         private readonly Transform _parent;
         private readonly LootLibrary _library;
@@ -31,7 +35,8 @@ namespace ScrappyGoblins.Presentation.Loot
         private readonly Dictionary<ulong, SpriteRenderer> _views = new Dictionary<ulong, SpriteRenderer>();
         private readonly HashSet<ulong> _listed = new HashSet<ulong>();
         private readonly List<ulong> _gone = new List<ulong>();
-        private TextMesh _prompt;
+        private SpriteRenderer _prompt;
+        private TextMesh _promptText;
 
         /// <param name="interactionRange">The match's reach of E (<see cref="LootConfig.InteractionRange"/>).</param>
         public LootViewPresenter(Transform parent, LootLibrary library, float interactionRange)
@@ -88,6 +93,7 @@ namespace ScrappyGoblins.Presentation.Loot
             _views.Clear();
             if (_prompt != null) Destroy(_prompt.gameObject);
             _prompt = null;
+            _promptText = null;
         }
 
         /// <summary>Over the uncovered crate, unopened chest or weapon nearest the viewer's goblin within reach (ties: lower LootId).</summary>
@@ -115,11 +121,12 @@ namespace ScrappyGoblins.Presentation.Loot
                 return;
             }
             PromptedLootId = target.LootId;
-            _prompt ??= CreatePrompt();
+            if (_prompt == null) CreatePrompt();
             _prompt.gameObject.SetActive(true);
-            _prompt.text = promptKey;
+            if (_promptText.text != promptKey) SetPromptText(promptKey);
             Bounds drawn = view.bounds;
-            _prompt.transform.position = new Vector3(drawn.center.x, drawn.max.y + PromptGap, 0);
+            float bob = PromptBob * (1 + Mathf.Sin(Time.time * PromptBobsPerSecond * 2 * Mathf.PI));
+            _prompt.transform.position = new Vector3(drawn.center.x, drawn.max.y + PromptGap + bob, 0);
         }
 
         private static bool TryFindGoblin(GameStateSnapshot snapshot, ulong actorId, out Vector2 position)
@@ -134,23 +141,40 @@ namespace ScrappyGoblins.Presentation.Loot
             return false;
         }
 
-        private TextMesh CreatePrompt()
+        private void CreatePrompt()
         {
-            var go = new GameObject("Interact Prompt");
-            go.transform.SetParent(_parent, false);
-            var mesh = go.AddComponent<TextMesh>();
+            var cap = new GameObject("Interact Prompt");
+            cap.transform.SetParent(_parent, false);
+            _prompt = cap.AddComponent<SpriteRenderer>();
+            _prompt.sprite = Resources.Load<Sprite>("ScrappyGoblins/Marks/Key");
+            _prompt.drawMode = SpriteDrawMode.Sliced;
+            _prompt.sortingLayerName = SortingLayer;
+            _prompt.sortingOrder = SortingOrder + 1;
+
+            var key = new GameObject("Key");
+            key.transform.SetParent(cap.transform, false);
+            key.transform.localPosition = new Vector3(0, PromptFaceHeight, 0);
+            _promptText = key.AddComponent<TextMesh>();
             Font font = GameFont.Load();
-            mesh.font = font;
-            mesh.fontSize = 64;
-            mesh.characterSize = 0.05f;
-            mesh.anchor = TextAnchor.LowerCenter;
-            mesh.alignment = TextAlignment.Center;
-            mesh.color = PromptColor;
-            var renderer = go.GetComponent<MeshRenderer>();
+            _promptText.font = font;
+            _promptText.fontSize = 64;
+            _promptText.characterSize = 0.065f;
+            _promptText.anchor = TextAnchor.MiddleCenter;
+            _promptText.alignment = TextAlignment.Center;
+            _promptText.color = Color.black;
+            var renderer = key.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = font.material;
             renderer.sortingLayerName = SortingLayer;
-            renderer.sortingOrder = SortingOrder + 1;
-            return mesh;
+            renderer.sortingOrder = SortingOrder + 2;
+        }
+
+        /// <summary>The keycap is square for a letter and widens for a longer name, such as SPACE.</summary>
+        private void SetPromptText(string key)
+        {
+            _promptText.text = key;
+            Vector2 cap = _prompt.sprite.bounds.size;
+            float width = _promptText.GetComponent<MeshRenderer>().bounds.size.x + 2 * PromptSidePadding;
+            _prompt.size = new Vector2(Mathf.Max(cap.x, width), cap.y);
         }
 
         private SpriteRenderer Create(LootState loot)
