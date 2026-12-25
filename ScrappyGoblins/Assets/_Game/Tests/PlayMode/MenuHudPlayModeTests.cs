@@ -305,6 +305,7 @@ namespace ScrappyGoblins.Tests.PlayMode.UI002
             public Task<LobbyError> SetReadyAsync(bool ready) => _rooms.SetReadyAsync(ready);
             public Task<LobbyError> SelectCharacterAsync(string characterId) => _rooms.SelectCharacterAsync(characterId);
             public Task<LobbyError> ConfigureAsync(LobbySettings settings) => _rooms.ConfigureAsync(settings);
+            public Task<LobbyError> SetBotAsync(TeamId team, string botId, AiDifficulty? difficulty) => _rooms.SetBotAsync(team, botId, difficulty);
             public Task<LobbyError> StartMatchAsync() => _rooms.StartMatchAsync();
         }
 

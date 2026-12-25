@@ -42,14 +42,17 @@ namespace ScrappyGoblins.Shared
         public string CharacterId { get; }
         public TeamId Team { get; }
         public bool IsReady { get; }
+        /// <summary>How well the AI in this slot plays; null for a player.</summary>
+        public AiDifficulty? Bot { get; }
 
-        public LobbyMember(string userId, string displayName, string characterId, TeamId team, bool isReady)
+        public LobbyMember(string userId, string displayName, string characterId, TeamId team, bool isReady, AiDifficulty? bot = null)
         {
             UserId = ContractGuard.Id(userId, nameof(userId));
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? "Goblin" : displayName;
             CharacterId = ContractGuard.Id(characterId, nameof(characterId));
             Team = team;
             IsReady = isReady;
+            Bot = bot;
         }
     }
 
@@ -75,6 +78,18 @@ namespace ScrappyGoblins.Shared
             Status = status;
             Members = new List<LobbyMember>(members ?? throw new ArgumentNullException(nameof(members))).AsReadOnly();
             Revision = revision;
+        }
+
+        /// <summary>How many members are players, not AI.</summary>
+        public int PlayerCount
+        {
+            get
+            {
+                int players = 0;
+                foreach (LobbyMember member in Members)
+                    if (!member.Bot.HasValue) players++;
+                return players;
+            }
         }
 
         public LobbyMember Find(string userId)

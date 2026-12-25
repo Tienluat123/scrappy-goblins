@@ -216,10 +216,20 @@ local function calculate_grants(req)
         return grants
     end
 
+    -- AI goblins are not participants. With players in one team only, the match was against the AI and pays
+    -- nothing, like Offline Practice; otherwise a private room against an Easy AI would print Coins.
+    local teams = {}
+    for _, p in ipairs(req.participants) do
+        if type(p) == "table" and type(p.userId) == "string" and p.userId ~= "" then
+            teams[tostring(p.teamId or "")] = true
+        end
+    end
+    local versus_players = teams["TeamA"] == true and teams["TeamB"] == true
+
     for _, p in ipairs(req.participants) do
         if type(p) == "table" and type(p.userId) == "string" and p.userId ~= "" then
             local amount = 0
-            if termination ~= "TechnicalFailure" and p.abandoned ~= true then
+            if versus_players and termination ~= "TechnicalFailure" and p.abandoned ~= true then
                 local base = 0
                 if outcome == "Draw" then
                     base = DRAW_REWARD

@@ -32,6 +32,11 @@ namespace ScrappyGoblins.Shared
         Task<LobbyError> SelectCharacterAsync(string characterId);
         /// <summary>Host only.</summary>
         Task<LobbyError> ConfigureAsync(LobbySettings settings);
+        /// <summary>
+        /// Host only. Without <paramref name="botId"/> an AI takes an empty slot of <paramref name="team"/>; with it, that
+        /// AI changes to <paramref name="difficulty"/>, or leaves when it is null.
+        /// </summary>
+        Task<LobbyError> SetBotAsync(TeamId team, string botId, AiDifficulty? difficulty);
         /// <summary>Host only, when the room is full and everyone is ready. <see cref="MatchAllocated"/> follows.</summary>
         Task<LobbyError> StartMatchAsync();
     }

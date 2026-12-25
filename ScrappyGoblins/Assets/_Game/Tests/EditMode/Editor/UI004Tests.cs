@@ -193,11 +193,44 @@ namespace ScrappyGoblins.Tests.EditMode.UI004
             Assert.IsNull(_demo.Current);
         }
 
+        [Test]
+        public void TheHostPressesASlotThroughEveryAiLevelAndBackToOpen()
+        {
+            var stub = new StubLobby();
+            LobbyState With(AiDifficulty? bot, string host = "me") => new LobbyState("room", "ABC123", host,
+                new LobbySettings(MatchFormat.OneVsOne, Desert, true), LobbyStatus.Open, new[]
+                {
+                    new LobbyMember("me", "Me", FirstPlayableIds.Tinkerer, TeamId.TeamA, true),
+                    new LobbyMember("other", "Other", FirstPlayableIds.Bruiser, TeamId.TeamB, true, bot)
+                }, 1);
+            stub.Set(stub.Room(FirstPlayableIds.Tinkerer));
+            using var room = new RoomPresenter(stub, _shop);
+            room.SwitchSlot(TeamId.TeamB, room.Slots(TeamId.TeamB)[0]);
+            foreach (AiDifficulty level in new[] { AiDifficulty.Easy, AiDifficulty.Normal, AiDifficulty.Hard })
+            {
+                stub.Set(With(level));
+                room.SwitchSlot(TeamId.TeamB, room.Slots(TeamId.TeamB)[0]);
+            }
+            CollectionAssert.AreEqual(new (TeamId, string, AiDifficulty?)[]
+            {
+                (TeamId.TeamB, null, AiDifficulty.Easy), (TeamId.TeamB, "other", AiDifficulty.Normal),
+                (TeamId.TeamB, "other", AiDifficulty.Hard), (TeamId.TeamB, "other", null)
+            }, stub.BotCalls);
+            Assert.IsTrue(room.CanStart, "A ready host and an AI are enough.");
+
+            Assert.IsFalse(room.CanSwitch(room.Slots(TeamId.TeamA)[0]), "Players are not switched.");
+            stub.Set(With(null));
+            Assert.IsFalse(room.CanSwitch(room.Slots(TeamId.TeamB)[0]), "Players are not switched.");
+            stub.Set(With(AiDifficulty.Easy, host: "someone"));
+            Assert.IsFalse(room.CanSwitch(room.Slots(TeamId.TeamB)[0]), "Only the host switches slots.");
+        }
+
         private sealed class StubLobby : ILobbyService
         {
             public IReadOnlyList<LobbySummary> Rooms = Array.Empty<LobbySummary>();
             public readonly TaskCompletionSource<LobbyError> Answer = new TaskCompletionSource<LobbyError>();
             public int Calls;
+            public readonly List<(TeamId, string, AiDifficulty?)> BotCalls = new List<(TeamId, string, AiDifficulty?)>();
             public LobbyState Current { get; private set; }
             public string LocalUserId => "me";
             public event Action Changed;
@@ -217,6 +250,11 @@ namespace ScrappyGoblins.Tests.EditMode.UI004
             public Task<LobbyError> SetReadyAsync(bool ready) => Call();
             public Task<LobbyError> SelectCharacterAsync(string characterId) => Call();
             public Task<LobbyError> ConfigureAsync(LobbySettings settings) => Call();
+            public Task<LobbyError> SetBotAsync(TeamId team, string botId, AiDifficulty? difficulty)
+            {
+                BotCalls.Add((team, botId, difficulty));
+                return Task.FromResult(LobbyError.None);
+            }
             public Task<LobbyError> StartMatchAsync() => Call();
         }
 

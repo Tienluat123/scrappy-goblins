@@ -71,6 +71,7 @@ namespace ScrappyGoblins.Online.Networking
         private ulong[] _seatRevisions;
         private SessionAssignment[] _seatAssignments;
         private SessionAssignment[] _reservedSeats;
+        private BotSeat?[] _botSeats;
         private readonly HashSet<ulong> _abandonedActors = new HashSet<ulong>();
         private readonly HashSet<string> _abandonedUsers = new HashSet<string>(StringComparer.Ordinal);
 
@@ -78,7 +79,9 @@ namespace ScrappyGoblins.Online.Networking
         public MatchFormat Format { get; private set; }
         public int SeatCount => _seatConnections.Length;
         public int AdmittedCount { get; private set; }
-        public bool IsFull => AdmittedCount == SeatCount;
+        /// <summary>Seats the AI plays from the start; no connection is ever admitted to them.</summary>
+        public int BotCount { get; private set; }
+        public bool IsFull => AdmittedCount + BotCount == SeatCount;
         /// <summary>True while a match is active and disconnected seats remain reserved for reconnect (NET-008).</summary>
         public bool IsMatchLocked { get; private set; }
 
@@ -92,6 +95,7 @@ namespace ScrappyGoblins.Online.Networking
             _seatRevisions = new ulong[seats];
             _seatAssignments = new SessionAssignment[seats];
             _reservedSeats = new SessionAssignment[seats];
+            _botSeats = new BotSeat?[seats];
         }
 
         /// <summary>Rebinds an empty roster to a newly allocated match ID and format (reusable dev/demo server mode).</summary>
@@ -109,10 +113,60 @@ namespace ScrappyGoblins.Online.Networking
             _seatRevisions = new ulong[seats];
             _seatAssignments = new SessionAssignment[seats];
             _reservedSeats = new SessionAssignment[seats];
+            _botSeats = new BotSeat?[seats];
+            BotCount = 0;
             _abandonedActors.Clear();
             _abandonedUsers.Clear();
             IsMatchLocked = false;
             return true;
+        }
+
+        /// <summary>
+        /// Gives these seats of an empty roster to the AI, replacing earlier ones. AI take the last seats of their team;
+        /// at least one seat stays a player's.
+        /// </summary>
+        public bool TrySetBots(IReadOnlyList<BotSeat> bots, out string error)
+        {
+            error = string.Empty;
+            if (AdmittedCount != 0)
+            {
+                error = "AI seats cannot change once a player is admitted.";
+                return false;
+            }
+
+            var seats = new BotSeat?[SeatCount];
+            foreach (BotSeat bot in bots)
+            {
+                int seat = SeatCount - 1;
+                while (seat >= 0 && (seats[seat].HasValue || TeamForSeat(seat) != bot.Team)) seat--;
+                if (seat < 0)
+                {
+                    error = $"Too many AI goblins in {bot.Team} for {Format}.";
+                    return false;
+                }
+                seats[seat] = bot;
+            }
+
+            if (bots.Count == SeatCount)
+            {
+                error = "A match needs at least one player.";
+                return false;
+            }
+
+            _botSeats = seats;
+            BotCount = bots.Count;
+            return true;
+        }
+
+        /// <summary>The goblins the AI plays from the start, and how well.</summary>
+        public IReadOnlyDictionary<ulong, AiDifficulty> GetBotDifficulties()
+        {
+            var result = new Dictionary<ulong, AiDifficulty>(BotCount);
+            for (int i = 0; i < _botSeats.Length; i++)
+            {
+                if (_botSeats[i].HasValue) result[FirstActorId + (ulong)i] = _botSeats[i].Value.Difficulty;
+            }
+            return result;
         }
 
         /// <summary>Snapshots current seats so disconnecting players stay reserved for reconnect (NET-008).</summary>
@@ -258,6 +312,10 @@ namespace ScrappyGoblins.Online.Networking
                     result[assignment.ActorId] = assignment.CharacterId;
                 }
             }
+            for (int i = 0; i < _botSeats.Length; i++)
+            {
+                if (_botSeats[i].HasValue) result[FirstActorId + (ulong)i] = _botSeats[i].Value.CharacterId;
+            }
 
             return result;
         }
@@ -354,7 +412,7 @@ namespace ScrappyGoblins.Online.Networking
             {
                 for (int i = 0; i < _seatConnections.Length; i++)
                 {
-                    if (!_seatConnections[i].HasValue && TeamForSeat(i) == preferredTeam.Value)
+                    if (IsSeatFree(i) && TeamForSeat(i) == preferredTeam.Value)
                     {
                         seat = i;
                         break;
@@ -364,7 +422,10 @@ namespace ScrappyGoblins.Online.Networking
 
             if (seat < 0)
             {
-                seat = Array.FindIndex(_seatConnections, c => !c.HasValue);
+                for (int i = 0; i < _seatConnections.Length && seat < 0; i++)
+                {
+                    if (IsSeatFree(i)) seat = i;
+                }
             }
 
             if (seat < 0)
@@ -470,14 +531,18 @@ namespace ScrappyGoblins.Online.Networking
 
             var roster = new List<PlayerState>(SeatCount);
             var spawns = new List<SpawnAssignment>(SeatCount);
-            foreach (SessionAssignment seat in _seatAssignments)
+            for (int i = 0; i < SeatCount; i++)
             {
-                roster.Add(new PlayerState(seat.PlayerId, seat.UserId, seat.Team, seat.ActorId));
-                spawns.Add(new SpawnAssignment(seat.ActorId, spawnPoints[seat.SpawnIndex]));
+                // Seat i always is player i+1, goblin FirstActorId+i and spawn i; an AI seat has no account.
+                ulong actorId = FirstActorId + (ulong)i;
+                roster.Add(new PlayerState(i + 1, _seatAssignments[i]?.UserId, TeamForSeat(i), actorId));
+                spawns.Add(new SpawnAssignment(actorId, spawnPoints[i]));
             }
 
             return new MatchSetup(MatchId, config, arenaId, roster, spawns);
         }
+
+        private bool IsSeatFree(int seat) => !_seatConnections[seat].HasValue && !_botSeats[seat].HasValue;
 
         private int FindSeat(ulong connectionId) =>
             Array.FindIndex(_seatConnections, c => c.HasValue && c.Value == connectionId);

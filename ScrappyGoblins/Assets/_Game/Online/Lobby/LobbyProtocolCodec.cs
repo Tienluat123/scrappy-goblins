@@ -95,6 +95,12 @@ namespace ScrappyGoblins.Online.Lobby
             return TeamId.TeamA;
         }
 
+        private static AiDifficulty? ParseBot(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return null;
+            return Enum.TryParse(raw, out AiDifficulty difficulty) ? difficulty : AiDifficulty.Normal;
+        }
+
         public static LobbyStatus ParseStatus(string raw)
         {
             if (string.Equals(raw, "Starting", StringComparison.OrdinalIgnoreCase))
@@ -186,6 +192,16 @@ namespace ScrappyGoblins.Online.Lobby
                 { "format", FormatToWire(settings.Format) },
                 { "arenaId", settings.ArenaId },
                 { "isPublic", settings.IsPublic }
+            }.ToJson();
+
+        public static string EncodeActionSetBot(string lobbyId, TeamId team, string botId, AiDifficulty? difficulty)
+            => new Dictionary<string, object>
+            {
+                { "lobbyId", lobbyId },
+                { "action", "set_bot" },
+                { "team", team == TeamId.TeamB ? "TeamB" : "TeamA" },
+                { "botId", botId ?? string.Empty },
+                { "difficulty", difficulty?.ToString() ?? string.Empty }
             }.ToJson();
 
         public static string EncodeActionStartMatch(string lobbyId)
@@ -310,7 +326,8 @@ namespace ScrappyGoblins.Online.Lobby
                     GetString(m, "displayName"),
                     charId,
                     ParseTeam(GetString(m, "team")),
-                    GetBool(m, "isReady", false)));
+                    GetBool(m, "isReady", false),
+                    ParseBot(GetString(m, "botDifficulty"))));
             }
 
             var settings = new LobbySettings(

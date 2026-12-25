@@ -177,6 +177,42 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void DedicatedServer_StartsWithOnePlayerAndAnAiSeat_AndTheAiPlaysItsTurn()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            Assert.IsTrue(roster.TrySetBots(new[] { new BotSeat(TeamId.TeamB, FirstPlayableIds.Bruiser, AiDifficulty.Easy) }, out string error), error);
+            var admission = new MatchAdmissionService(roster);
+            var commands = new ServerCommandRouter(admission);
+            var session = new FakeOnlineSession { ServerAdmission = admission, ServerCommands = commands };
+            var clock = new Clock();
+
+            using (var coordinator = new OnlineMatchSessionCoordinator(session, _data, "arena-proto",
+                new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) }, setup => CreateAuthority(setup, clock)))
+            {
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+                Assert.IsNull(coordinator.CurrentComposition, "AI alone do not start a match");
+                Assert.IsTrue(roster.TryAdmit(101, out SessionAssignment player, out _));
+                coordinator.Tick();
+                Assert.IsNotNull(coordinator.CurrentComposition);
+
+                ulong bot = player.ActorId + 1;
+                Assert.AreEqual(SeatControllerKind.Bot, coordinator.DisconnectController.ReadControl(bot).Controller);
+                Assert.IsTrue(coordinator.DisconnectController.IsHumanControlAllowed(player.ActorId));
+
+                // Two whole team turns: whoever starts, the AI gets one.
+                long end = clock.NowMs + 2 * _data.Match.TeamTurnDurationMs + 2 * _data.Match.ResolutionTimeoutMs;
+                while (commands.GetLastRequestId(bot) == 0 && clock.NowMs < end)
+                {
+                    clock.NowMs += 20;
+                    coordinator.Tick();
+                    Physics2D.Simulate(0.02f);
+                }
+                Assert.Greater(commands.GetLastRequestId(bot), 0u, "the AI sends its own commands");
+                Assert.AreEqual(SeatControllerKind.Bot, coordinator.DisconnectController.ReadControl(bot).Controller);
+            }
+        }
+
+        [Test]
         public void DedicatedServer_WaitsForAnApprovedSeatThatIsStillConnecting_InsteadOfFailingToStart()
         {
             var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);

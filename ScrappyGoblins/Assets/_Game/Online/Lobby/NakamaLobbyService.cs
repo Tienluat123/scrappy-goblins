@@ -251,6 +251,9 @@ namespace ScrappyGoblins.Online.Lobby
         public Task<LobbyError> ConfigureAsync(LobbySettings settings)
             => SendActionAsync(lobbyId => LobbyProtocolCodec.EncodeActionConfigure(lobbyId, settings));
 
+        public Task<LobbyError> SetBotAsync(TeamId team, string botId, AiDifficulty? difficulty)
+            => SendActionAsync(lobbyId => LobbyProtocolCodec.EncodeActionSetBot(lobbyId, team, botId, difficulty));
+
         public Task<LobbyError> StartMatchAsync()
             => SendActionAsync(LobbyProtocolCodec.EncodeActionStartMatch);
 

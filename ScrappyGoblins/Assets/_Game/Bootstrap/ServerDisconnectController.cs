@@ -11,7 +11,8 @@ namespace ScrappyGoblins.Bootstrap
     /// Server-side disconnect detection, AI takeover, forfeit/abandon, and reconnect hand-back (DES-003 §4.1.6, NET-008).
     /// Runs every takeover <see cref="BotController"/> through the authority's <see cref="CommandGateway"/> (never editing
     /// state directly), stops the bot before returning control to a reconnecting human at the start of their next team
-    /// turn, and tracks whether a bot controlled each actor during a team turn for reward accounting.
+    /// turn, runs the AI seats the lobby host set up from the start, and tracks whether a bot controlled each actor
+    /// during a team turn for reward accounting.
     /// </summary>
     public sealed class ServerDisconnectController : IDisposable
     {
@@ -56,7 +57,8 @@ namespace ScrappyGoblins.Bootstrap
             Action<ulong> markAbandoned = null,
             AiProfile botProfile = null,
             Func<ulong, ulong> allocateRevision = null,
-            Func<ulong, ulong> getCurrentControlRevision = null)
+            Func<ulong, ulong> getCurrentControlRevision = null,
+            IReadOnlyDictionary<ulong, AiDifficulty> botSeats = null)
         {
             _matchId = !string.IsNullOrWhiteSpace(matchId) ? matchId : throw new ArgumentException("Match ID is required.", nameof(matchId));
             if (roster == null) throw new ArgumentNullException(nameof(roster));
@@ -82,7 +84,17 @@ namespace ScrappyGoblins.Bootstrap
             {
                 PlayerState player = roster[i];
                 _seats[player.ActorId] = new SeatControlState(player.PlayerId, player.TeamId,
-                    new ControlAssignment(SeatControllerKind.Human, 1, SeatConnectionState.Connected, false));
+                    new ControlAssignment(SeatControllerKind.Human, 1, SeatConnectionState.Connected, false),
+                    _botProfile);
+            }
+
+            if (botSeats == null) return;
+            foreach (KeyValuePair<ulong, AiDifficulty> bot in botSeats)
+            {
+                // Nobody is connected to this seat, so the bot is never asked to hand it back.
+                SeatControlState seat = _seats[bot.Key];
+                seat.Profile = AiConfig.For(bot.Value);
+                ActivateBot(bot.Key, seat);
             }
         }
 
@@ -124,7 +136,8 @@ namespace ScrappyGoblins.Bootstrap
                 admission != null
                     ? (Func<ulong, ulong>)(actorId => admission.TryBumpSeatRevision(actorId, out ulong rev) ? rev : 0)
                     : null,
-                actorId => commandRouter != null ? commandRouter.GetCurrentControlRevision(actorId) : 0)
+                actorId => commandRouter != null ? commandRouter.GetCurrentControlRevision(actorId) : 0,
+                admission?.GetBotDifficulties())
         {
         }
 
@@ -297,7 +310,7 @@ namespace ScrappyGoblins.Bootstrap
             var botCaller = new CommandContext(_matchId, seat.PlayerId, actorId, botRevision);
             var sender = new ServerBotActionSender(botCaller, _routeBotCommand, _routeBotMove, _routeBotAim);
             IGameStateReader reader = _createActorReader(actorId);
-            var bot = new BotController(_matchId, actorId, sender, reader, _data, _botProfile, _clock, _arenaBounds,
+            var bot = new BotController(_matchId, actorId, sender, reader, _data, seat.Profile, _clock, _arenaBounds,
                 initialRequestId: initialRequestId);
 
             seat.BotSender = sender;
@@ -333,9 +346,12 @@ namespace ScrappyGoblins.Bootstrap
             public BotController Bot;
             public ServerBotActionSender BotSender;
             public bool BotControlledThisTurn;
+            /// <summary>How the AI plays this seat: the host's choice for an AI slot, else the takeover default.</summary>
+            public AiProfile Profile;
 
-            public SeatControlState(int playerId, TeamId team, ControlAssignment assignment)
+            public SeatControlState(int playerId, TeamId team, ControlAssignment assignment, AiProfile profile)
             {
+                Profile = profile;
                 PlayerId = playerId;
                 Team = team;
                 Assignment = assignment;

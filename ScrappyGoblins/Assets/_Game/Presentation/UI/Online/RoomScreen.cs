@@ -50,6 +50,8 @@ namespace ScrappyGoblins.Presentation.UI
                 int level = i;
                 _levels[i].onClick.AddListener(() => _ = _presenter.ChooseLevel(_arenaIds[level]));
             }
+            ListenToSlots(_slotsA, TeamId.TeamA);
+            ListenToSlots(_slotsB, TeamId.TeamB);
             _oneVsOne.onClick.AddListener(() => _ = _presenter.ChooseFormat(MatchFormat.OneVsOne));
             _twoVsTwo.onClick.AddListener(() => _ = _presenter.ChooseFormat(MatchFormat.TwoVsTwo));
             _public.onClick.AddListener(() => _ = _presenter.ChoosePublic(true));
@@ -100,13 +102,18 @@ namespace ScrappyGoblins.Presentation.UI
             _start.interactable = _presenter.CanStart;
         }
 
+        private void ListenToSlots(RoomSlotView[] views, TeamId team)
+        {
+            foreach (RoomSlotView view in views) view.Pressed += slot => _ = _presenter.SwitchSlot(team, slot);
+        }
+
         private void ShowTeam(RoomSlotView[] views, TeamId team)
         {
             List<RoomSlot> slots = _presenter.Slots(team);
             for (int i = 0; i < views.Length; i++)
             {
                 views[i].gameObject.SetActive(i < slots.Count);
-                if (i < slots.Count) views[i].Show(slots[i], _look);
+                if (i < slots.Count) views[i].Show(slots[i], _look, _presenter.CanSwitch(slots[i]), _presenter.IsHost);
             }
         }
 

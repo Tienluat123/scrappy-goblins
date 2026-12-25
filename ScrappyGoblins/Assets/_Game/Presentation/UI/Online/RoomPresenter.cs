@@ -44,7 +44,9 @@ namespace ScrappyGoblins.Presentation.UI
             _shop.Changed += Notify;
         }
 
-        public bool CanUse(MatchFormat format) => CanConfigure && State.Members.Count <= LobbySettings.CapacityOf(format);
+        public bool CanUse(MatchFormat format) => CanConfigure && State.PlayerCount <= LobbySettings.CapacityOf(format);
+        /// <summary>The host can press empty and AI slots.</summary>
+        public bool CanSwitch(RoomSlot slot) => CanConfigure && (slot.Member == null || slot.Member.Bot.HasValue);
 
         public List<RoomSlot> Slots(TeamId team)
         {
@@ -89,6 +91,15 @@ namespace ScrappyGoblins.Presentation.UI
 
         private Task Configure(LobbySettings settings)
             => !CanConfigure || settings.Equals(State.Settings) ? Task.CompletedTask : Run("Changing the room…", () => _lobby.ConfigureAsync(settings));
+
+        /// <summary>Moves a slot on: open for a player, Easy AI, Normal AI, Hard AI, open again.</summary>
+        public Task SwitchSlot(TeamId team, RoomSlot slot)
+        {
+            if (!CanSwitch(slot)) return Task.CompletedTask;
+            AiDifficulty? next = slot.Member == null ? AiDifficulty.Easy
+                : slot.Member.Bot == AiDifficulty.Hard ? (AiDifficulty?)null : slot.Member.Bot + 1;
+            return Run("Changing the slot…", () => _lobby.SetBotAsync(team, slot.Member?.UserId, next));
+        }
 
         public Task StartMatch() => CanStart ? Run("Starting the match…", _lobby.StartMatchAsync) : Task.CompletedTask;
 
