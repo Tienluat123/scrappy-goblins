@@ -40,10 +40,12 @@ namespace ScrappyGoblins.Online.Chat
         public static string RoomName(string matchId, TeamId? team) =>
             team.HasValue ? $"{Prefix}{matchId}.{team.Value}" : Prefix + matchId;
 
-        /// <summary>Connects and joins both rooms. False when signed out or Nakama cannot be reached.</summary>
+        /// <summary>Connects and joins both rooms, replacing any earlier connection. False when signed out or Nakama cannot
+        /// be reached; it may be tried again.</summary>
         public async Task<bool> JoinAsync(string matchId, TeamId team)
         {
             if (_disposed || string.IsNullOrWhiteSpace(matchId)) return false;
+            CloseSocket();
             try
             {
                 NakamaSessionData data = await _sessions.GetValidSessionAsync();
@@ -65,6 +67,7 @@ namespace ScrappyGoblins.Online.Chat
             catch (Exception ex)
             {
                 Debug.LogWarning($"[UI-011][WARN] Match chat unavailable: {ex.Message}");
+                CloseSocket();
                 return false;
             }
         }
@@ -115,8 +118,15 @@ namespace ScrappyGoblins.Online.Chat
             if (_disposed) return;
             _disposed = true;
             Received = null;
+            CloseSocket();
+        }
+
+        private void CloseSocket()
+        {
             ISocket socket = _socket;
             _socket = null;
+            _allId = _teamId = null;
+            _channels.Clear();
             if (socket == null) return;
             socket.ReceivedChannelMessage -= OnMessage;
             _ = socket.CloseAsync();

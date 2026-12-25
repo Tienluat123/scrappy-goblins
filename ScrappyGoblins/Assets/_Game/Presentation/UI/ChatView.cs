@@ -9,8 +9,8 @@ namespace ScrappyGoblins.Presentation.UI
 {
     /// <summary>
     /// UI-011: the in-match chat, above the player's own bars. T writes to the team, Y to everyone; Enter sends, Tab
-    /// switches the channel, Esc closes. Lines fade after a while unless the chat is open. While the text field has focus
-    /// the gameplay keys are blocked, as for any selected UI.
+    /// switches the channel, Esc closes. Lines fade after a while unless the chat is open. While it is open, and in the frame
+    /// it closes, <see cref="HoldsKeyboard"/> tells the gameplay input to ignore every key; a click outside the chat closes it.
     /// </summary>
     public sealed class ChatView : MonoBehaviour
     {
@@ -37,8 +37,12 @@ namespace ScrappyGoblins.Presentation.UI
         private ChatChannel _channel = ChatChannel.Team;
         private bool _open;
         private bool _sending;
+        private int _closedFrame = -1;
 
         public bool IsOpen => _open;
+
+        /// <summary>Open, or closed during this frame by a key the game must not also read (Esc, Enter).</summary>
+        public bool HoldsKeyboard => _open || _closedFrame == Time.frameCount;
 
         private sealed class Line
         {
@@ -51,6 +55,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             var go = new GameObject("Chat", typeof(RectTransform));
             go.transform.SetParent(hud, false);
+            go.transform.SetAsFirstSibling(); // Under the match menu and result overlays.
             var view = go.AddComponent<ChatView>();
             view.Build(chat);
             return view;
@@ -152,6 +157,7 @@ namespace ScrappyGoblins.Presentation.UI
                     if (keyboard.tKey.wasPressedThisFrame) Open(ChatChannel.Team);
                     else if (keyboard.yKey.wasPressedThisFrame) Open(ChatChannel.All);
                 }
+                else if (_open && SelectionLeftChat()) Close(); // Clicked on the arena or another button.
                 else if (_open)
                 {
                     if (keyboard.escapeKey.wasPressedThisFrame) Close();
@@ -184,9 +190,17 @@ namespace ScrappyGoblins.Presentation.UI
             _field.ActivateInputField();
         }
 
+        private bool SelectionLeftChat()
+        {
+            if (_sending || EventSystem.current == null) return false;
+            GameObject selected = EventSystem.current.currentSelectedGameObject;
+            return selected == null || !selected.transform.IsChildOf(transform);
+        }
+
         private void Close()
         {
             _open = false;
+            _closedFrame = Time.frameCount;
             _field.DeactivateInputField();
             _editor.SetActive(false);
             _background.enabled = false;

@@ -82,6 +82,29 @@ namespace ScrappyGoblins.Tests.PlayMode.UI001
         }
 
         [Test]
+        public void WhileTheChatHoldsTheKeyboardNoKeyOpensAWindowOrEndsTheTurn()
+        {
+            int windows = 0;
+            _driver.BackpackRequested += () => windows++;
+            _driver.CraftingRequested += () => windows++;
+            _driver.PauseRequested += () => windows++;
+            bool typing = true;
+            _driver.TextEntryActive = () => typing;
+            double now = 0;
+            foreach (var key in new[] { _keyboard.bKey, _keyboard.cKey, _keyboard.escapeKey, _keyboard.enterKey })
+            {
+                Press(key); _driver.ProcessFrame(now += 0.02, 0.02f);
+                Release(key); _driver.ProcessFrame(now += 0.02, 0.02f);
+            }
+            Assert.AreEqual(0, windows, "B, C and Esc are typed into the chat, not read as Backpack, Crafting or Pause.");
+            Assert.AreEqual(0, _ports.Commands.Count, "Enter sends the line; it does not also end the turn.");
+
+            typing = false;
+            Press(_keyboard.bKey); _driver.ProcessFrame(now += 0.02, 0.02f);
+            Assert.AreEqual(1, windows, "Once the chat lets go, B opens the Backpack again.");
+        }
+
+        [Test]
         public void HeldMovementDoesNotRestartWhenReturningFromAModal()
         {
             Press(_keyboard.dKey); _driver.ProcessFrame(0.02, 0.02f);
