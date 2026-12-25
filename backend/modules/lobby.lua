@@ -7,7 +7,9 @@ math.randomseed(os.time())
 local CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 local DEFAULT_ARENA = "Arena_Desert"
 local VALID_ARENAS = {
-    Arena_Desert = true
+    Arena_Desert = true,
+    Arena_Sea = true,
+    Arena_Volcano = true
 }
 
 local function normalize_format(raw)

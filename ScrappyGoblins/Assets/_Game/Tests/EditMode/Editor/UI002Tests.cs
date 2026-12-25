@@ -57,7 +57,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI002
                 Assert.IsFalse(c.Busy); Assert.IsTrue(c.IsError); Assert.AreEqual(0, session.Starts);
                 StringAssert.Contains("Arena_Moon", c.Message);
             }
-            CollectionAssert.IsSubsetOf(MenuSessionController.OnlineArenaScenes, MenuSessionController.ArenaScenes);
+            CollectionAssert.AreEqual(MenuSessionController.ArenaScenes, MenuSessionController.OnlineArenaScenes, "every level can be played online");
         }
 
         [Test]

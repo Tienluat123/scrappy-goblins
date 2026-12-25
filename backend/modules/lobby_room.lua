@@ -10,7 +10,9 @@ local OP_MATCH_ALLOCATED = 2
 
 local DEFAULT_ARENA = "Arena_Desert"
 local VALID_ARENAS = {
-    Arena_Desert = true
+    Arena_Desert = true,
+    Arena_Sea = true,
+    Arena_Volcano = true
 }
 
 local DEFAULT_OWNED_HEROES = {
