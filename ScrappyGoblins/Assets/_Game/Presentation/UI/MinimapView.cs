@@ -9,7 +9,8 @@ namespace ScrappyGoblins.Presentation.UI
     /// <summary>
     /// UI-010: the whole arena in the HUD's top-right corner. A second camera draws the level as it is now, dug terrain
     /// included; on it, a dot for every goblin the viewer may see and a frame for what the main camera shows. It reads the
-    /// same snapshot as the goblins, so a vanished enemy is missing here too.
+    /// same snapshot as the goblins and hides a vanished enemy the way they do: online the server already leaves it out,
+    /// offline and hot seat the Vanish effect in the snapshot says so. A vanished teammate stays, faint.
     /// </summary>
     public sealed class MinimapView : MonoBehaviour
     {
@@ -25,10 +26,12 @@ namespace ScrappyGoblins.Presentation.UI
         private static readonly Color Frame = new Color(0.05f, 0.04f, 0.07f, 0.85f);
         private static readonly Color View = new Color(1f, 1f, 1f, 0.8f);
         private static readonly Color Own = new Color(1f, 0.85f, 0.3f);
+        private const float VanishedAlpha = 0.45f;
 
         private readonly List<Image> _dots = new List<Image>();
         private readonly Dictionary<ulong, TeamId> _teams = new Dictionary<ulong, TeamId>();
         private readonly HashSet<ulong> _down = new HashSet<ulong>();
+        private readonly HashSet<ulong> _vanished = new HashSet<ulong>();
         private UnityEngine.Camera _output;
         private UnityEngine.Camera _camera;
         private RenderTexture _texture;
@@ -41,6 +44,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             var go = new GameObject("Minimap", typeof(RectTransform));
             go.transform.SetParent(hud, false);
+            go.transform.SetAsFirstSibling(); // Under the match menu and result overlays.
             var view = go.AddComponent<MinimapView>();
             view.Build(output, bounds);
             return view;
@@ -98,14 +102,23 @@ namespace ScrappyGoblins.Presentation.UI
             _down.Clear();
             foreach (CharacterState character in snapshot.Characters)
                 if (character.Status == CharacterStatus.Eliminated) _down.Add(character.ActorId);
+            _vanished.Clear();
+            foreach (EffectState effect in snapshot.Effects)
+                if (effect.Kind == EffectKind.Vanish) _vanished.Add(effect.OwnerActorId);
+            _teams.TryGetValue(viewerActorId, out TeamId viewerTeam);
 
             int used = 0;
             foreach (MovementState goblin in snapshot.Movement)
             {
                 if (_down.Contains(goblin.ActorId) || !_teams.TryGetValue(goblin.ActorId, out TeamId team)) continue;
+                bool vanished = _vanished.Contains(goblin.ActorId);
+                // Like GoblinViewPresenter: only a teammate's Vanish is seen through, as a faint goblin.
+                if (vanished && (team == TeamId.None || team != viewerTeam)) continue;
                 Image dot = Dot(used++);
                 bool own = goblin.ActorId == viewerActorId;
-                dot.color = own ? Own : TeamColors.OnDark(team);
+                Color color = own ? Own : TeamColors.OnDark(team);
+                if (vanished) color.a *= VanishedAlpha;
+                dot.color = color;
                 dot.rectTransform.sizeDelta = Vector2.one * (own ? OwnDotSize : DotSize);
                 dot.rectTransform.anchoredPosition = ToMap(new Vector2(goblin.Position.X, goblin.Position.Y));
                 if (own) dot.transform.SetAsLastSibling();
