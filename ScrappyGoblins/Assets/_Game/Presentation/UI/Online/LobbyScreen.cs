@@ -46,6 +46,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void Awake()
         {
             _direct.onClick.AddListener(() => DirectRequested?.Invoke());
+            _direct.gameObject.SetActive(LoginScreen.DirectJoinAllowed);
             _back.onClick.AddListener(() => Closed?.Invoke());
             _signOut.onClick.AddListener(() => _ = _presenter.SignOut());
             _refresh.onClick.AddListener(() => Refresh());
