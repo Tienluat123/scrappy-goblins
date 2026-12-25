@@ -15,6 +15,8 @@ namespace ScrappyGoblins.Presentation.Camera
         [SerializeField, Min(0.1f)] private float _initialSize = 9.5f;
         [SerializeField, Min(0)] private float _zoomSensitivity = 0.01f;
         [SerializeField, Min(0)] private float _resolvePadding = 1;
+        [Tooltip("Room around a followed group, so a fast shot at its edge stays in view while the zoom catches up.")]
+        [SerializeField, Min(0)] private float _groupPadding = 4;
         [Tooltip("How far the view may pass the arena edge, so a goblin near it is not hidden under the HUD.")]
         [SerializeField, Min(0)] private float _edgeMargin = 5;
         [SerializeField, Min(0.01f)] private float _zoomDamping = 0.14f;
@@ -33,7 +35,12 @@ namespace ScrappyGoblins.Presentation.Camera
         private GameObject _focusObject;
         private Rect _bounds;
         private Vector2 _follow;
+        private readonly List<Vector2> _followGroup = new List<Vector2>();
+        private bool _groupHasShots;
+        private float _groupHoldUntil;
         private Vector2 _freeCenter;
+        /// <summary>The player's own zoom, to give back after a free look that started from a group's wider view.</summary>
+        private float? _sizeBeforeFreeLook;
         private bool _freeLook;
         private bool _overview;
         private bool _manualDuringAction;
@@ -138,10 +145,58 @@ namespace ScrappyGoblins.Presentation.Camera
             CinemachineImpulseManager.Instance.AddImpulseEvent(impulse);
         }
 
-        public void SetFollowPosition(Vector2 position) { if (Finite(position)) _follow = position; }
+        public void SetFollowPosition(Vector2 position)
+        {
+            if (!Finite(position)) return;
+            _follow = position;
+            ClearGroup();
+        }
+
+        /// <summary>
+        /// Follows several points at once: the view widens until all of them fit, past the usual zoom limit if a shot
+        /// flies that high. When the last shot lands, the view stays on the impact for a moment.
+        /// </summary>
+        public void SetFollowGroup(IReadOnlyList<Vector2> positions, bool hasShots)
+        {
+            if (hasShots) _holdUntil = 0; // A new shot matters more than the last impact.
+            else if (_groupHasShots) _groupHoldUntil = Time.unscaledTime + _impactHoldSeconds;
+            _groupHasShots = hasShots;
+            if (hasShots || Time.unscaledTime >= _groupHoldUntil)
+            {
+                _followGroup.Clear();
+                foreach (Vector2 p in positions) if (Finite(p)) _followGroup.Add(p);
+            }
+            UpdateFraming();
+        }
+
+        private void ClearGroup()
+        {
+            _followGroup.Clear();
+            _groupHasShots = false;
+            _groupHoldUntil = 0;
+        }
+
+        /// <summary>A free look that starts from a group keeps the size on screen instead of jumping to the player's zoom.</summary>
+        private void LeaveGroup()
+        {
+            if (_freeLook || _overview || _followGroup.Count == 0) return;
+            _freeCenter = FocusPosition;
+            _freeLook = true;
+            _sizeBeforeFreeLook = _manualSize;
+            _manualSize = Mathf.Clamp(_targetSize, _minimumSize, MaximumSize);
+        }
+
+        private void EndFreeLook()
+        {
+            _freeLook = false;
+            _manualSize = _sizeBeforeFreeLook ?? _manualSize;
+            _sizeBeforeFreeLook = null;
+        }
+
         public void ResetFollow()
         {
-            _freeLook = _overview = false;
+            EndFreeLook();
+            _overview = false;
             _manualDuringAction = _resolving;
             _holdUntil = 0;
             UpdateFraming();
@@ -150,7 +205,8 @@ namespace ScrappyGoblins.Presentation.Camera
         public void ShowOverview()
         {
             if (_output == null) return;
-            _overview = true; _freeLook = false;
+            EndFreeLook();
+            _overview = true;
             _manualDuringAction = _resolving; _holdUntil = 0;
             UpdateFraming();
         }
@@ -165,7 +221,7 @@ namespace ScrappyGoblins.Presentation.Camera
         public void StartTurn()
         {
             if (_output == null || _overview) return;
-            _freeLook = false;
+            EndFreeLook();
             UpdateFraming();
         }
 
@@ -189,6 +245,7 @@ namespace ScrappyGoblins.Presentation.Camera
         {
             if (_output == null || !Finite(delta) || delta == Vector2.zero) return;
             float height = Mathf.Max(1, _output.pixelHeight);
+            LeaveGroup();
             if (!_freeLook) _freeCenter = FocusPosition;
             _freeLook = true; _overview = false; _manualDuringAction = _resolving; _holdUntil = 0;
             _freeCenter = ClampCenter(_freeCenter - delta * (2 * VirtualCamera.Lens.OrthographicSize / height), _manualSize);
@@ -208,6 +265,7 @@ namespace ScrappyGoblins.Presentation.Camera
 
         private void ChangeZoom(float change)
         {
+            LeaveGroup();
             if (_overview || (_resolving && !_manualDuringAction) || Time.unscaledTime < _holdUntil)
             { _freeCenter = FocusPosition; _freeLook = true; }
             _manualSize = Mathf.Clamp((_overview ? OverviewSize : _manualSize) + change, _minimumSize, MaximumSize);
@@ -236,19 +294,29 @@ namespace ScrappyGoblins.Presentation.Camera
             bool action = false;
             if (!_overview && _resolving && !_manualDuringAction && _resolvePoints.Count > 0)
             {
-                Vector2 min = _resolvePoints[0], max = min;
-                foreach (var p in _resolvePoints) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
-                center = (min + max) * 0.5f;
-                size = Mathf.Clamp(Mathf.Max(_manualSize, Mathf.Max((max.y - min.y) * 0.5f,
-                    (max.x - min.x) * 0.5f / Mathf.Max(0.01f, _output.aspect)) + _resolvePadding), _minimumSize, MaximumSize);
+                size = Mathf.Min(Mathf.Max(_manualSize, FitSize(_resolvePoints, _resolvePadding, out center)), MaximumSize);
                 _lastActionCenter = center; _lastActionSize = size;
                 action = true;
             }
             else if (!_overview && !_resolving && Time.unscaledTime < _holdUntil)
             { center = _lastActionCenter; size = _lastActionSize; action = true; }
+            else if (!_overview && !_freeLook && _followGroup.Count > 0)
+            {
+                size = Mathf.Max(_manualSize, FitSize(_followGroup, _groupPadding, out center));
+                action = true;
+            }
             _targetSize = size;
             if (!Application.isPlaying) VirtualCamera.Lens.OrthographicSize = size;
             _focusObject.transform.position = ClampCenter(center, size, action);
+        }
+
+        /// <summary>The smallest view that shows every point with room around it.</summary>
+        private float FitSize(List<Vector2> points, float padding, out Vector2 center)
+        {
+            Vector2 min = points[0], max = min;
+            foreach (Vector2 p in points) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+            center = (min + max) * 0.5f;
+            return Mathf.Max((max.y - min.y) * 0.5f, (max.x - min.x) * 0.5f / Mathf.Max(0.01f, _output.aspect)) + padding;
         }
 
         /// <param name="followUp">A shot lobbed over the top of the arena is followed up into the sky.</param>
@@ -301,6 +369,8 @@ namespace ScrappyGoblins.Presentation.Camera
             _resolving = _freeLook = _overview = _manualDuringAction = false;
             _holdUntil = _zoomVelocity = 0;
             _resolvePoints.Clear();
+            _sizeBeforeFreeLook = null;
+            ClearGroup();
         }
 
         private static void DestroyOwned(UnityEngine.Object value)
