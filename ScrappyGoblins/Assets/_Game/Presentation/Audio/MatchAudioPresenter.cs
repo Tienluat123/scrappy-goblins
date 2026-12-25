@@ -94,8 +94,11 @@ namespace ScrappyGoblins.Presentation.Audio
                     break;
                 case DamageAppliedEvent hit:
                     _pushed.Add(hit.TargetId);
+                    break;
+                case HealthChangedEvent health when health.Current < health.Previous:
+                    // Lost Health, whatever took it: a fall raises no DamageAppliedEvent.
                     _output.Play(SoundId.CharacterHit);
-                    Speak(SoundId.VoiceHurt, hit.TargetId);
+                    Speak(SoundId.VoiceHurt, health.ActorId);
                     break;
                 case PlayerEliminatedEvent lost:
                     _output.Play(SoundId.CharacterDeath);
