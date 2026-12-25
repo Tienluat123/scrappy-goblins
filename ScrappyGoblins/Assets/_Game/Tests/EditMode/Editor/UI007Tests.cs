@@ -112,6 +112,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI007
             public EconomyConfig Economy => EconomyConfig.Default;
             public LocalProfileData Profile { get; private set; }
             public bool IsSignedIn { get; set; }
+            public string ProfileAccountId => null;
             public bool Break;
             public int Calls;
             public event Action Changed;

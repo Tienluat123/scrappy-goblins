@@ -8,7 +8,7 @@ namespace ScrappyGoblins.Presentation.UI
     /// <summary>
     /// UI-012: a Coins counter that celebrates a gain. When the balance it shows goes up, for example once the profile
     /// synced after a match, a "+N" rises, coins fly from the middle of the screen into the counter's icon, and the number
-    /// counts up as they land. A lower balance (a purchase), or the first balance after signing in or out, just shows.
+    /// counts up as they land. A lower balance (a purchase), a cached one, or the first synced one of an account just shows.
     /// The last balance shown is shared by every counter, so going from the menu to the lobby does not celebrate twice,
     /// and a gain that arrives while the counter is hidden waits for it to show again.
     /// </summary>
@@ -23,7 +23,7 @@ namespace ScrappyGoblins.Presentation.UI
         private const float RisePixels = 70;
         private static readonly Color Gain = new Color(1f, 0.86f, 0.25f);
         private static int? _lastShown;
-        private static bool _lastSignedIn;
+        private static string _lastAccount;
 
         private Text _text;
         private Image _icon;
@@ -43,7 +43,9 @@ namespace ScrappyGoblins.Presentation.UI
             return counter;
         }
 
-        public void Show(int coins, bool signedIn)
+        /// <param name="account">The account whose server-confirmed balance <paramref name="coins"/> is, or null while it is a
+        /// cached or default copy (see <c>IShopService.ProfileAccountId</c>).</param>
+        public void Show(int coins, string account)
         {
             if (!isActiveAndEnabled)
             {
@@ -51,9 +53,9 @@ namespace ScrappyGoblins.Presentation.UI
                 return;
             }
             int? before = _lastShown;
-            bool gain = IsGain(before, _lastSignedIn, coins, signedIn);
+            bool gain = IsGain(before, _lastAccount, coins, account);
             _lastShown = coins;
-            _lastSignedIn = signedIn;
+            _lastAccount = account;
             if (gain)
             {
                 if (_celebration != null) StopCoroutine(_celebration);
@@ -68,17 +70,20 @@ namespace ScrappyGoblins.Presentation.UI
         }
 
         /// <summary>
-        /// Whether going from the last balance shown to <paramref name="coins"/> is a gain worth celebrating. Signing in or
-        /// out swaps whose Coins these are, so that change never is; nor is the first balance or a lower one.
+        /// Whether going from the last balance shown to <paramref name="coins"/> is a gain worth celebrating: both confirmed
+        /// by the server for the same account. A cached balance, the first synced one of an account (after signing in, or
+        /// on a new machine), a switch of account and a lower balance never are.
         /// </summary>
-        public static bool IsGain(int? before, bool beforeSignedIn, int coins, bool signedIn) =>
-            before.HasValue && beforeSignedIn == signedIn && coins > before.Value;
+        public static bool IsGain(int? before, string beforeAccount, int coins, string account) =>
+            before.HasValue && account != null && account == beforeAccount && coins > before.Value;
 
         private void OnDisable()
         {
             // A screen closed mid-celebration drops its coins and shows the final balance next time.
             if (_layer != null) Destroy(_layer);
             _layer = null;
+            if (_text != null) _text.rectTransform.localScale = Vector3.one; // A punch cut short would leave them enlarged.
+            if (_icon != null) _icon.rectTransform.localScale = Vector3.one;
             if (_celebration == null) return;
             _celebration = null;
             if (_lastShown.HasValue) _text.text = _lastShown.Value.ToString();

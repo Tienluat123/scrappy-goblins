@@ -16,6 +16,7 @@ namespace ScrappyGoblins.Online.Persistence
         public EconomyConfig Economy => _store.Economy;
         public LocalProfileData Profile => _store.LoadProfile().Value;
         public bool IsSignedIn => false;
+        public string ProfileAccountId => null;
         public event Action Changed { add { } remove { } } // The cache only changes when an online service writes it.
 
         public Task<ShopResult> BuyAsync(string itemId, CancellationToken cancellationToken = default)

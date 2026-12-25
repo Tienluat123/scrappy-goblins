@@ -123,6 +123,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI008
             public EconomyConfig Economy => EconomyConfig.Default;
             public LocalProfileData Profile { get; } = new LocalProfileData(0, EconomyConfig.Default.DefaultOwnedHeroes, Array.Empty<string>(), null, null, null);
             public bool IsSignedIn => false;
+            public string ProfileAccountId => null;
             public event Action Changed { add { } remove { } }
             public Task<ShopResult> BuyAsync(string itemId, CancellationToken cancellationToken = default) => Task.FromResult(ShopResult.Failed);
             public Task<ShopResult> EquipAsync(CosmeticSlot slot, string itemId, CancellationToken cancellationToken = default) => Task.FromResult(ShopResult.Failed);

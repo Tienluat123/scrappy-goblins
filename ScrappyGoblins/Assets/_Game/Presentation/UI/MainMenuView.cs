@@ -71,7 +71,7 @@ namespace ScrappyGoblins.Presentation.UI
         private void ShowCoins()
         {
             if (_wallet == null) _coins.text = "0";
-            else CoinCounter.On(_coins).Show(_wallet.Profile.Coins, _wallet.IsSignedIn);
+            else CoinCounter.On(_coins).Show(_wallet.Profile.Coins, _wallet.ProfileAccountId);
         }
 
         public void ShowTutorial(bool canContinue) => _tutorialName.text = canContinue ? "CONTINUE TUTORIAL" : "TUTORIAL";

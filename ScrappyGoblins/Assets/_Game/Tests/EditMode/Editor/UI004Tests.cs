@@ -225,6 +225,7 @@ namespace ScrappyGoblins.Tests.EditMode.UI004
             public EconomyConfig Economy => EconomyConfig.Default;
             public LocalProfileData Profile { get; private set; } = new LocalProfileData(300, EconomyConfig.Default.DefaultOwnedHeroes, Array.Empty<string>(), null, null, null);
             public bool IsSignedIn => true;
+            public string ProfileAccountId => null;
             public event Action Changed;
             public void Own(string hero)
             {

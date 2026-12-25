@@ -83,7 +83,7 @@ namespace ScrappyGoblins.Presentation.UI
         {
             bool ready = !_presenter.Busy;
             _player.text = _presenter.PlayerName;
-            CoinCounter.On(_coins).Show(_shop.Profile.Coins, _shop.IsSignedIn);
+            CoinCounter.On(_coins).Show(_shop.Profile.Coins, _shop.ProfileAccountId);
             OnlineLook.Show(_message, _presenter);
             _look.Option(_oneVsOne, _presenter.Format == MatchFormat.OneVsOne, ready);
             _look.Option(_twoVsTwo, _presenter.Format == MatchFormat.TwoVsTwo, ready);
