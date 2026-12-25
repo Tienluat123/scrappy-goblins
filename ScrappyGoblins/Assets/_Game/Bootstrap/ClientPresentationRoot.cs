@@ -52,6 +52,7 @@ namespace ScrappyGoblins.Bootstrap
         private ulong _actorId;
         private LootViewPresenter _loot;
         private EffectViewPresenter _mapEffects;
+        private MinimapView _minimap;
         private NakamaMatchChat _chat;
         private bool _chatJoining;
         private float _chatRetryAt;
@@ -102,6 +103,7 @@ namespace ScrappyGoblins.Bootstrap
                 if (root.Hud == null) throw new InvalidOperationException("HUD prefab has no MatchHudView.");
                 root.Hud.EnsureEventSystem();
                 root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller, sharedScreen));
+                root._minimap = MinimapView.Create((RectTransform)root.Hud.transform, output, arenaViewBounds);
                 if (composition.Role == MatchExecutionRole.RemoteClient && LobbyHost.Auth is INakamaSessionProvider sessions)
                 {
                     // UI-011: same endpoint rule as signing in, so the chat reaches the Nakama the account came from.
@@ -214,6 +216,7 @@ namespace ScrappyGoblins.Bootstrap
                 controller != null && controller.CanAct ? _interactKey : null);
             _mapEffects?.Refresh(read.Value);
             _feedback?.Refresh(read.Value);
+            _minimap?.Show(read.Value, _actorId);
             AimHook(read.Value, controller);
             if (_goblins == null || controller == null) return;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null,
