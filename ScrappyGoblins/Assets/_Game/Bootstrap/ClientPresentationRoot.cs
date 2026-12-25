@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using ScrappyGoblins.Gameplay.Environment;
+using ScrappyGoblins.Online.Auth;
+using ScrappyGoblins.Online.Chat;
 using ScrappyGoblins.Presentation;
 using ScrappyGoblins.Presentation.Audio;
 using ScrappyGoblins.Presentation.Camera;
@@ -49,6 +52,10 @@ namespace ScrappyGoblins.Bootstrap
         private ulong _actorId;
         private LootViewPresenter _loot;
         private EffectViewPresenter _mapEffects;
+        private NakamaMatchChat _chat;
+        private bool _chatJoining;
+        private float _chatRetryAt;
+        private const float ChatRetrySeconds = 5;
         private string _interactKey;
         private string _tossKey;
         private OptionsScreen _options;
@@ -95,6 +102,14 @@ namespace ScrappyGoblins.Bootstrap
                 if (root.Hud == null) throw new InvalidOperationException("HUD prefab has no MatchHudView.");
                 root.Hud.EnsureEventSystem();
                 root.Hud.Bind(new MatchHudPresenter(composition.Presentation, data, identity, root.Input.Controller, sharedScreen));
+                if (composition.Role == MatchExecutionRole.RemoteClient && LobbyHost.Auth is INakamaSessionProvider sessions)
+                {
+                    // UI-011: same endpoint rule as signing in, so the chat reaches the Nakama the account came from.
+                    bool allowInsecureHttp = Debug.isDebugBuild || Application.isEditor;
+                    root._chat = new NakamaMatchChat(sessions, NakamaConfig.ResolveDefault(allowInsecureHttp));
+                    ChatView chatView = ChatView.Create((RectTransform)root.Hud.transform, root._chat);
+                    root.Input.TextEntryActive = () => chatView != null && chatView.HoldsKeyboard;
+                }
                 var itemsPrefab = Resources.Load<GameObject>(ItemsScreen.ResourcePath);
                 if (itemsPrefab == null) throw new InvalidOperationException("Missing Resources/" + ItemsScreen.ResourcePath + ".prefab.");
                 root.Items = Instantiate(itemsPrefab, root.transform).GetComponent<ItemsScreen>();
@@ -189,6 +204,7 @@ namespace ScrappyGoblins.Bootstrap
             if (_state == null) return;
             OperationResult<GameStateSnapshot> read = _state.Read();
             if (!read.IsSuccess || read.Value?.Match.MatchId != _matchId) return;
+            JoinChat(read.Value);
             if (_weather != null && read.Value.Turn != null)
                 _weather.Show(read.Value.Turn.RoundNumber, read.Value.Wind.Acceleration.X);
             _audio?.Refresh(read.Value);
@@ -202,6 +218,29 @@ namespace ScrappyGoblins.Bootstrap
             if (_goblins == null || controller == null) return;
             _goblins.Refresh(read.Value, _actorId, controller.CanRequestAction ? controller.AimWorldDegrees : (float?)null,
                 controller.View?.OwnWeaponSelection?.SelectedWeaponId);
+        }
+
+        /// <summary>The chat joins its rooms once the snapshot tells the player's team, and again a little later if it could
+        /// not, or if its socket dropped.</summary>
+        private void JoinChat(GameStateSnapshot snapshot)
+        {
+            if (_chat == null || _chatJoining || _chat.IsReady || Time.unscaledTime < _chatRetryAt) return;
+            foreach (PlayerState player in snapshot.Players)
+                if (player.ActorId == _actorId)
+                {
+                    _ = JoinChatAsync(player.TeamId);
+                    return;
+                }
+        }
+
+        private async Task JoinChatAsync(TeamId team)
+        {
+            NakamaMatchChat chat = _chat;
+            _chatJoining = true;
+            bool joined = await chat.JoinAsync(_matchId, team);
+            if (this == null || chat != _chat) return;
+            _chatJoining = false;
+            if (!joined) _chatRetryAt = Time.unscaledTime + ChatRetrySeconds;
         }
 
         private void AimHook(GameStateSnapshot snapshot, GameplayInputController controller)
@@ -322,12 +361,13 @@ namespace ScrappyGoblins.Bootstrap
             {
                 GameSettings.Changed -= ApplyBindings;
                 CloseOptions();
-                if (Input != null) Input.PauseRequested -= TogglePause;
+                if (Input != null) { Input.PauseRequested -= TogglePause; Input.TextEntryActive = null; }
                 _feedback?.Dispose(); _feedback = null;
                 _audio?.Dispose(); _audio = null;
                 _loot?.Dispose(); _loot = null;
                 _mapEffects?.Dispose(); _mapEffects = null;
                 _goblins?.Dispose(); _goblins = null; _state = null; _events = null;
+                _chat?.Dispose(); _chat = null; _chatJoining = false; _chatRetryAt = 0;
                 if (_weather != null) _weather.Hide();
                 _weather = null;
                 if (_environment != null)
