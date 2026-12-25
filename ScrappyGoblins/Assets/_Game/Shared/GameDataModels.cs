@@ -373,18 +373,48 @@ namespace ScrappyGoblins.Shared
     {
         /// <summary>Ground nearer than this is where the goblin already stands.</summary>
         public const float Minimum = 1.2f;
-        private const int AssistDegrees = 30, AssistStep = 3;
+        private const int AssistDegrees = 30, EdgeSteps = 6;
+
         /// <summary>
-        /// Turns off the aim to try in order, in degrees: the hook takes the first with ground in reach, so a near miss
-        /// still bites. The authority and the aim line both follow it.
+        /// Where a hook aimed at <paramref name="degrees"/> bites: straight ahead, else the nearest angle with ground in
+        /// reach, so a near miss still holds. The angle is narrowed down to the edge of that ground, so it stays put
+        /// while the aim moves over the gap beside it. The authority and the aim line both ask here.
         /// </summary>
-        public static readonly IReadOnlyList<float> Assist = CreateAssist();
-        private static float[] CreateAssist()
+        /// <param name="ground">Distance to the ground at a world angle, or 0 when there is none in reach.</param>
+        public static bool TryBite(float degrees, Func<float, float> ground, out float bite, out float distance)
         {
-            var turns = new float[1 + 2 * (AssistDegrees / AssistStep)];
-            for (int i = 1; i < turns.Length; i++) turns[i] = (i % 2 == 1 ? 1 : -1) * ((i + 1) / 2) * AssistStep;
-            return turns;
+            bite = degrees;
+            distance = ground(degrees);
+            if (distance >= Minimum) return true;
+            for (int turn = 1; turn <= AssistDegrees; turn++)
+            {
+                float up = Edge(degrees, turn, 1, ground, out float upDistance);
+                float down = Edge(degrees, turn, -1, ground, out float downDistance);
+                if (upDistance < Minimum && downDistance < Minimum) continue;
+                bool takeUp = downDistance < Minimum || upDistance >= Minimum && up <= down;
+                bite = degrees + (takeUp ? up : -down);
+                distance = takeUp ? upDistance : downDistance;
+                return true;
+            }
+            distance = 0;
+            return false;
         }
+
+        /// <summary>The smallest turn to that side, within the last degree, that still finds ground.</summary>
+        private static float Edge(float degrees, int turn, int side, Func<float, float> ground, out float distance)
+        {
+            float hit = turn, miss = turn - 1;
+            distance = ground(degrees + side * hit);
+            if (distance < Minimum) return hit;
+            for (int i = 0; i < EdgeSteps; i++)
+            {
+                float middle = (hit + miss) / 2, found = ground(degrees + side * middle);
+                if (found >= Minimum) { hit = middle; distance = found; }
+                else miss = middle;
+            }
+            return hit;
+        }
+
         public float Range { get; }
         public float Speed { get; }
         /// <summary>Upward speed when the pull ends, so the goblin gets over the edge it hooked.</summary>

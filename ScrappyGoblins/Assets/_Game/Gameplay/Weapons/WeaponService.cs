@@ -23,6 +23,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
     /// <remarks>Which items a goblin owns is Inventory's (MOD-11); this service only reads it.</remarks>
     public sealed class WeaponService
     {
+        // The pull gathers speed for this long instead of starting with a jerk.
+        private const float HookWindup = 0.15f;
+
         /// <summary>How often a held item applies; finer slices would only rebuild terrain more often.</summary>
         public const long HoldSliceMs = 200;
 
@@ -303,8 +306,11 @@ namespace ScrappyGoblins.Gameplay.Weapons
             Vector2Data at = _movement.Read(actorId).Position;
             _context.Events.Record((eventId, revision) =>
                 new BlastFiredEvent(matchId, eventId, revision, actorId, weaponId, at, degrees));
-            _movement.BeginDash(actorId, new Dash(Aim.Direction(degrees), weapon.Hook.Speed, distance,
-                () => _context.Authorization.Check(caller, command).IsSuccess, _ => true, weapon.Hook.Hop));
+            Vector2 direction = Aim.Direction(degrees);
+            // The hop is for getting over an edge; pulled down onto the ground, the goblin just lands.
+            float hop = weapon.Hook.Hop * Mathf.Clamp01(1 + 2 * direction.y);
+            _movement.BeginDash(actorId, new Dash(direction, weapon.Hook.Speed, distance,
+                () => _context.Authorization.Check(caller, command).IsSuccess, _ => true, hop, HookWindup));
             return OperationResult<WeaponSelectionState>.Success(ReadSelection(actorId));
         }
 

@@ -138,6 +138,7 @@ namespace ScrappyGoblins.Bootstrap
                 root._effects = Resources.Load<VfxLibrary>(VfxLibrary.ResourcePath);
                 if (root._effects == null) throw new InvalidOperationException("Missing Resources/" + VfxLibrary.ResourcePath + ".asset.");
                 root.Feedback.Bind(root._effects);
+                root.Feedback.Locate = actor => root._goblins?.PlaceOf(actor);
                 var environment = new GameObject("EnvironmentEvents");
                 environment.transform.SetParent(root.transform, false);
                 root._environment = environment.AddComponent<EnvironmentView>();
@@ -254,10 +255,11 @@ namespace ScrappyGoblins.Bootstrap
                 foreach (MovementState goblin in snapshot.Movement)
                     if (goblin.ActorId == _actorId)
                     {
-                        Feedback.AimHook(_hook, new Vector3(goblin.Position.X, goblin.Position.Y), controller.AimWorldDegrees);
+                        var from = new Vector3(goblin.Position.X, goblin.Position.Y);
+                        Feedback.AimHook(_hook, from, controller.AimWorldDegrees, _goblins?.PlaceOf(_actorId) ?? from);
                         return;
                     }
-            Feedback.AimHook(null, default, 0);
+            Feedback.AimHook(null, default, 0, default);
         }
 
         public void SetUiBlocked(bool blocked) => Input?.SetUiBlocked(blocked);

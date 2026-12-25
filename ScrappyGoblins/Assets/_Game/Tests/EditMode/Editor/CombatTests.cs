@@ -239,6 +239,21 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void ANearMissHoldsTheEdgeOfTheGroundWhereverItIsAimedFrom()
+        {
+            float Ground(float degrees) => degrees >= 10 && degrees <= 40 ? 8 : 0;
+            foreach (float aim in new[] { -12f, -3.3f, 0, 4.7f, 9 })
+            {
+                Assert.IsTrue(HookProfile.TryBite(aim, Ground, out float bite, out float distance));
+                Assert.AreEqual(10, bite, 0.05f);
+                Assert.AreEqual(8, distance);
+            }
+            Assert.IsTrue(HookProfile.TryBite(25, Ground, out float straight, out _));
+            Assert.AreEqual(25, straight);
+            Assert.IsFalse(HookProfile.TryBite(-25, Ground, out _, out _), "too far off");
+        }
+
+        [Test]
         public void AnImmortalTrainingTargetTakesDamageButNeverDies()
         {
             _characters.MakeImmortal(Target);

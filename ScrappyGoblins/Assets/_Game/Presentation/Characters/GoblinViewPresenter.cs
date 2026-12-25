@@ -21,6 +21,7 @@ namespace ScrappyGoblins.Presentation.Characters
     {
         public const float AirSpeed = 0.5f;   // Vertical speed below which a goblin off the ground still counts as standing.
         public const float WalkSpeed = 0.2f;
+        public const float PulledSpeed = 8f;  // Level flight faster than any walk: a hook's pull, not steps in the air.
         private const float BesideOwner = 1.5f; // A new projectile or effect this close to its owner was made by its hand.
         private const float DigSlack = 0.5f;
         private const float SamePlace = 0.05f;
@@ -68,6 +69,14 @@ namespace ScrappyGoblins.Presentation.Characters
             if (_context != null) _context.Events.EventReceived += OnEvent;
         }
 
+        /// <summary>Where a goblin is drawn right now, between physics steps; null without a view of it.</summary>
+        public Vector3? PlaceOf(ulong actorId)
+        {
+            foreach (GoblinView view in _views)
+                if (view != null && view.ActorId == actorId) return view.transform.position;
+            return null;
+        }
+
         /// <summary>The looping or held clip when no one-shot plays.</summary>
         /// <param name="won">The goblin's team won (true) or lost (false) the finished match; null before the end or on a draw.</param>
         public static GoblinClip BaseClip(bool eliminated, bool? won, bool grounded, Vector2Data velocity, bool aiming)
@@ -75,6 +84,7 @@ namespace ScrappyGoblins.Presentation.Characters
             if (eliminated) return GoblinClip.Death;
             if (won.HasValue) return won.Value ? GoblinClip.Victory : GoblinClip.Defeat;
             if (!grounded && Math.Abs(velocity.Y) > AirSpeed) return velocity.Y > 0 ? GoblinClip.Jump : GoblinClip.Fall;
+            if (!grounded && Math.Abs(velocity.X) > PulledSpeed) return GoblinClip.Jump;
             if (Math.Abs(velocity.X) > WalkSpeed) return GoblinClip.Walk;
             return aiming ? GoblinClip.Aim : GoblinClip.Idle;
         }

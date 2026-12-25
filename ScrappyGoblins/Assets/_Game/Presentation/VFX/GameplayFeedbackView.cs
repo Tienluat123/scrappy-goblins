@@ -16,12 +16,20 @@ namespace ScrappyGoblins.Presentation.VFX
         private const int EffectSlots = 48;
         private const int LabelSlots = 12;
         private const int BurstSlots = 4;
-        // Longer than any hook, which only fires at ground in its own reach; as fast as it pulls.
-        private const float RopeReach = 20, RopeSpeed = 20;
+        // Longer than any hook, which only fires at ground in its own reach.
+        private const float RopeReach = 20, RopeSpeed = 70;
+        // The rope swings while it flies, is let go this close to its end or once the goblin hangs still this long.
+        private const int RopePoints = 16;
+        private const float RopeSwing = 0.35f, RopeEnd = 1f, RopeStillSeconds = 0.3f;
+        private const float BiteFollow = 30; // How fast the ring glides to a new place, per second.
         private static readonly Color RopeColor = new Color(0.85f, 0.68f, 0.42f);
         private static readonly Color AimColor = new Color(1f, 0.9f, 0.55f, 0.75f), NoAimColor = new Color(1f, 0.35f, 0.3f, 0.35f);
         private LineRenderer _rope, _aim, _bite;
-        private Vector3 _ropeFrom;
+        private Vector3 _ropeFrom, _ropeTo;
+        private ulong _ropeActor;
+        private float _ropeLength, _ropeNearest, _ropeStill;
+        /// <summary>Where a goblin is drawn, so that a rope stays in its hand; null when it is not.</summary>
+        public Func<ulong, Vector3?> Locate { get; set; }
         private const float LabelSeconds = 0.9f;
         private const float LabelSpeed = 1.2f;
         // The "!" for a hit on a vanished goblin stands still at the impact point for 0.5 s (4.6.3.3).
@@ -96,7 +104,7 @@ namespace ScrappyGoblins.Presentation.VFX
                     VfxLibrary.WeaponEffects weapon = _library.Weapon(cue.WeaponId);
                     Play(weapon.Explosion, at, 0, weapon.ExplosionScale);
                     break;
-                case FeedbackKind.Shot when cue.WeaponId == FirstPlayableIds.GrappleHook: ThrowRope(at, cue.Degrees); break;
+                case FeedbackKind.Shot when cue.WeaponId == FirstPlayableIds.GrappleHook: ThrowRope(at, cue.Degrees, cue.ActorId); break;
                 case FeedbackKind.Shot: Play(_library.Weapon(cue.WeaponId).Fire, at, cue.Degrees); break;
                 case FeedbackKind.Trail: Play(_library.Weapon(cue.WeaponId).Trail, at); break;
                 case FeedbackKind.Digging: Play(VfxId.TerrainDebris, at); break;
@@ -164,13 +172,15 @@ namespace ScrappyGoblins.Presentation.VFX
             slot.Show(at, text, color, seconds, speed);
         }
 
-        /// <summary>A rope to the ground the hook bit; its near end follows the goblin that it pulls there.</summary>
         /// <summary>
         /// While the hook is selected: a line to the ground it would bite, with a ring there, or a faint red one as far
-        /// as the rope goes when nothing is in reach. Null hides it.
+        /// as the rope goes when nothing is in reach. Null hides it, and so does a rope in use.
         /// </summary>
-        public void AimHook(HookProfile hook, Vector3 from, float degrees)
+        /// <param name="from">The goblin's position in the rules, which decides where the hook bites.</param>
+        /// <param name="hand">Where the goblin is drawn: the line starts there.</param>
+        public void AimHook(HookProfile hook, Vector3 from, float degrees, Vector3 hand)
         {
+            if (_rope != null && _rope.enabled) hook = null;
             if (_aim == null)
             {
                 if (hook == null) return;
@@ -180,22 +190,23 @@ namespace ScrappyGoblins.Presentation.VFX
                 _bite.useWorldSpace = false;
                 for (int i = 0; i < 17; i++) _bite.SetPosition(i, Quaternion.Euler(0, 0, i * 22.5f) * Vector3.right * 0.3f);
             }
+            bool wasBiting = _bite.enabled;
             _aim.enabled = hook != null;
             _bite.enabled = false;
             if (hook == null) return;
-            Vector3 end = from + Quaternion.Euler(0, 0, degrees) * Vector3.right * hook.Range;
-            foreach (float turn in HookProfile.Assist)
+            int solid = LayerMask.GetMask("Terrain", "Structure");
+            Vector3 end = hand + Quaternion.Euler(0, 0, degrees) * Vector3.right * hook.Range;
+            if (HookProfile.TryBite(degrees, angle => Physics2D.Raycast(from, Quaternion.Euler(0, 0, angle) * Vector3.right,
+                    hook.Range, solid).distance, out float bite, out float distance))
             {
-                RaycastHit2D hit = Physics2D.Raycast(from, Quaternion.Euler(0, 0, degrees + turn) * Vector3.right, hook.Range,
-                    LayerMask.GetMask("Terrain", "Structure"));
-                if (hit.collider == null || hit.distance < HookProfile.Minimum) continue;
-                end = hit.point;
+                end = from + Quaternion.Euler(0, 0, bite) * Vector3.right * distance;
+                if (wasBiting)
+                    end = Vector3.Lerp(_bite.transform.position, end, 1 - Mathf.Exp(-BiteFollow * Time.unscaledDeltaTime));
                 _bite.enabled = true;
                 _bite.transform.position = end;
-                break;
             }
             _aim.startColor = _aim.endColor = _bite.enabled ? AimColor : NoAimColor;
-            _aim.SetPosition(0, from);
+            _aim.SetPosition(0, hand);
             _aim.SetPosition(1, end);
         }
 
@@ -211,17 +222,49 @@ namespace ScrappyGoblins.Presentation.VFX
             return line;
         }
 
-        private void ThrowRope(Vector3 at, float degrees)
+        /// <summary>A rope that flies to the ground the hook bit and stays in the hand of the goblin it pulls there.</summary>
+        private void ThrowRope(Vector3 at, float degrees, ulong actor)
         {
             Vector2 direction = Quaternion.Euler(0, 0, degrees) * Vector3.right;
             RaycastHit2D hit = Physics2D.Raycast(at, direction, RopeReach, LayerMask.GetMask("Terrain", "Structure"));
             if (hit.collider == null) return;
-            if (_rope == null) _rope = Line("Rope", 0.2f, RopeColor);
+            if (_rope == null)
+            {
+                _rope = Line("Rope", 0.16f, RopeColor);
+                _rope.positionCount = RopePoints;
+            }
+            _ropeActor = actor;
             _ropeFrom = at;
+            _ropeTo = hit.point;
+            _ropeLength = _ropeStill = 0;
+            _ropeNearest = float.PositiveInfinity;
             _rope.enabled = true;
-            _rope.SetPosition(0, at);
-            _rope.SetPosition(1, hit.point);
-            Play(VfxId.TerrainDebris, hit.point);
+            DrawRope();
+        }
+
+        private void AdvanceRope(float seconds)
+        {
+            _ropeFrom = Locate?.Invoke(_ropeActor) ?? _ropeFrom;
+            float left = Vector3.Distance(_ropeFrom, _ropeTo);
+            bool flying = _ropeLength < left;
+            _ropeLength += RopeSpeed * seconds;
+            if (flying && _ropeLength >= left) Play(VfxId.TerrainDebris, _ropeTo);
+            _ropeStill = left < _ropeNearest - 0.01f ? 0 : _ropeStill + seconds;
+            _ropeNearest = Math.Min(_ropeNearest, left);
+            if (left < RopeEnd || _ropeStill > RopeStillSeconds) _rope.enabled = false;
+            else DrawRope();
+        }
+
+        private void DrawRope()
+        {
+            Vector3 whole = _ropeTo - _ropeFrom;
+            float out01 = Mathf.Clamp01(_ropeLength / Math.Max(whole.magnitude, 0.01f));
+            Vector3 side = new Vector3(-whole.y, whole.x).normalized * (RopeSwing * (1 - out01)); // Taut once it bites.
+            for (int i = 0; i < RopePoints; i++)
+            {
+                float t = i / (RopePoints - 1f);
+                _rope.SetPosition(i, _ropeFrom + whole * (out01 * t) + side * Mathf.Sin(t * 3 * Mathf.PI));
+            }
         }
 
         public void Clear()
@@ -237,13 +280,7 @@ namespace ScrappyGoblins.Presentation.VFX
         public void Advance(float seconds)
         {
             foreach (EffectSlot slot in _effects) slot.Advance(seconds);
-            if (_rope != null && _rope.enabled)
-            {
-                Vector3 end = _rope.GetPosition(1);
-                _ropeFrom = Vector3.MoveTowards(_ropeFrom, end, RopeSpeed * seconds);
-                _rope.SetPosition(0, _ropeFrom);
-                _rope.enabled = _ropeFrom != end;
-            }
+            if (_rope != null && _rope.enabled) AdvanceRope(seconds);
             foreach (LabelSlot slot in _labels) slot.Advance(seconds);
         }
 

@@ -151,7 +151,7 @@ Damage là Base Damage trước modifier/falloff, không phải lượng bảo �
 | Vũ khí | Nhóm | Vai trò | Damage (HP) | Energy/lần | Priority đề xuất |
 | --- | --- | --- | --- | --- | --- |
 | Slingshot | Basic | Quỹ đạo đơn, ít phí | 10 | 20 | P0 |
-| Grapple Hook | Basic | Kéo mình tới chỗ ngắm để leo và băng vực | 0 | 20 | P0 |
+| Grapple Hook | Basic | Kéo mình tới chỗ ngắm để leo và băng vực | 0 | 30 | P0 |
 | Scrap Bomb | Light | Nổ và phá đất nhỏ | 22 | 40 | P0 |
 | Bouncy Grenade | Light | Nảy ra ba quả, chạm địch là nổ | 40 mỗi quả | 45 | P1 |
 | Scrap Shotgun | Light | Sát thương gần theo hình quạt | 45 tổng | 45 | P1 |
@@ -173,7 +173,7 @@ Profile dưới đây là **đề xuất để review**. Tác dụng tổng quá
 | Vũ khí | Cơ chế/điều kiện Provisional | Cách đối phó |
 | --- | --- | --- |
 | Slingshot | Trúng một goblin hoặc đất rồi kết thúc, không xuyên người; làm mẻ một ít đất, bán kính 0,4 u | Dùng địa hình hoặc tường chắn hướng bắn |
-| Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 16 u, rồi kéo người dùng tới đó với 20 u/s; hết dây thì nảy lên 8 u/s để qua mép. Ngắm trượt thì tự tìm chỗ bám gần nhất trong 30° hai bên; đang chọn móc thì có vạch chỉ tới chỗ sẽ bám, vạch đỏ là không có gì trong tầm. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
+| Grapple Hook | Bắn dây tới đất hoặc vật rắn đầu tiên trên hướng ngắm, tầm 16 u, rồi kéo người dùng tới đó với 20 u/s; lấy đà trong 0,15 s; hết dây thì nảy lên 8 u/s để qua mép, kéo xuống dưới thì nảy ít dần rồi thôi. Ngắm trượt thì tự tìm chỗ bám gần nhất trong 30° hai bên; đang chọn móc thì có vạch chỉ tới chỗ sẽ bám, vạch đỏ là không có gì trong tầm. Dùng được khi đang ở trên không. Không có đất trong tầm, đất gần hơn 1,2 u hoặc đang bị kéo thì từ chối và không tốn Energy. Chạm goblin khác thì dừng, không gây damage | Phá chỗ bám, đứng ngoài tầm |
 | Scrap Bomb | Nổ khi chạm vật rắn, một lần gây damage mỗi mục tiêu | Tách đội hình, tránh đứng gần điểm nổ |
 | Bouncy Grenade | Lần nảy đầu nhân thành 3 quả ×40 HP tỏa sang hai bên. Chạm goblin khác người ném, boss, rương hoặc công trình thì nổ ngay; chạm đất thì nảy, giữ 60% vận tốc theo phương pháp tuyến, rồi nổ theo fuse | Tránh đứng trong hố kín, phân tán trước khi chuyển lượt |
 | Scrap Shotgun | 5 viên ×9 HP, góc tỏa tổng 20°; mỗi viên trúng một lần, không nổ/phá đất | Giữ khoảng cách, dùng vật cản che hướng bắn |
