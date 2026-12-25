@@ -435,8 +435,9 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                     root.Input.ProcessFrame(0, .02f);
                     Assert.AreEqual(new Vector2(10, 1), root.CameraRig.FocusPosition);
                     _ports.Phase = TurnPhase.Resolve; _ports.Notify(); root.Input.ProcessFrame(.02, .02f);
-                    Assert.AreEqual(new Vector2(-5, 1), root.CameraRig.FocusPosition,
-                        "Resolve may frame both players' permitted projectiles.");
+                    Assert.AreEqual(new Vector2(-5, 2), root.CameraRig.FocusPosition,
+                        "Resolve frames every permitted projectile together with the acting team.");
+                    root.CameraRig.SetFollowPosition(Vector2.zero); // Drops the short hold on the last impact.
                     _ports.Projectiles.Clear(); _ports.Phase = TurnPhase.Resolve; _ports.IncludeHiddenActor = true;
                     _ports.Notify(); root.Input.ProcessFrame(.02, .02f);
                     Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition, "Hidden movement must not drive framing.");
@@ -472,6 +473,52 @@ namespace ScrappyGoblins.Tests.EditMode.UI001
                     Assert.AreEqual(new Vector2(2, 3), root.CameraRig.FocusPosition);
                 }
                 finally { if (root != null) Object.DestroyImmediate(root.gameObject); Object.DestroyImmediate(output); }
+            }
+        }
+
+        [Test]
+        public void TheEnemyTurnKeepsTheirTeamAndEveryShotInViewUntilThePlayerLooksAround()
+        {
+            var output = new GameObject("Output", typeof(Camera));
+            ClientPresentationRoot root = null;
+            using (var composition = MatchComposition.CreateOnlineClient(_ports, _ports, _ports))
+            {
+                try
+                {
+                    output.GetComponent<Camera>().aspect = 1;
+                    root = ClientPresentationRoot.Install(composition, _data, new ClientInputIdentity("match", 7, 1),
+                        1, output.GetComponent<Camera>(), new Rect(-30, -20, 60, 40));
+                    GameplayCameraRig rig = root.CameraRig;
+                    float zoom = rig.ManualSize;
+                    _ports.Enemy = true; _ports.ActiveTeam = TeamId.TeamB; _ports.TurnId = 2;
+                    _ports.Projectiles.Add(new ProjectileState(1, 7, FirstPlayableIds.Slingshot, "slingshot",
+                        new Vector2Data(-20, 1), new Vector2Data(1, 0), null));
+                    _ports.Projectiles.Add(new ProjectileState(2, 8, FirstPlayableIds.Slingshot, "slingshot",
+                        new Vector2Data(0, 75), new Vector2Data(1, 0), null));
+                    _ports.Notify(); root.Input.ProcessFrame(0, .02f);
+                    AssertInView(rig, new Vector2(12, 4), new Vector2(-20, 1), new Vector2(0, 75));
+
+                    float shown = rig.VirtualCamera.Lens.OrthographicSize;
+                    _ports.Projectiles.Clear(); root.Input.ProcessFrame(0, .02f);
+                    Assert.AreEqual(shown, rig.VirtualCamera.Lens.OrthographicSize, "The view stays on the last impact for a moment.");
+
+                    rig.PanPixels(new Vector2(1, 0));
+                    Assert.IsTrue(rig.IsFreeLook);
+                    Assert.Greater(rig.ManualSize, zoom, "Dragging starts from the wide view.");
+                    rig.ResetFollow();
+                    Assert.AreEqual(zoom, rig.ManualSize, "The player's own zoom comes back.");
+                }
+                finally { if (root != null) Object.DestroyImmediate(root.gameObject); Object.DestroyImmediate(output); }
+            }
+        }
+
+        private static void AssertInView(GameplayCameraRig rig, params Vector2[] points)
+        {
+            float half = rig.VirtualCamera.Lens.OrthographicSize; // The test camera is square.
+            foreach (Vector2 p in points)
+            {
+                Assert.LessOrEqual(Mathf.Abs(p.x - rig.FocusPosition.x), half, $"{p} is out of view sideways.");
+                Assert.LessOrEqual(Mathf.Abs(p.y - rig.FocusPosition.y), half, $"{p} is out of view vertically.");
             }
         }
 

@@ -22,8 +22,7 @@ namespace ScrappyGoblins.Presentation.Input
         private bool _waitingForNeutral = true;
         private bool _wasBlocked = true;
         private uint? _watchedTurn;
-        private ulong _watchedActor;
-        private readonly List<Vector2> _resolvePoints = new List<Vector2>();
+        private readonly List<Vector2> _framePoints = new List<Vector2>();
         public GameplayInputController Controller { get; private set; }
         public event Action PauseRequested;
         public event Action BackpackRequested;
@@ -204,59 +203,53 @@ namespace ScrappyGoblins.Presentation.Input
                 _camera.SetResolvePositions(false, null);
                 return;
             }
-            var read = _context.State.Read();
-            bool resolving = Controller.View?.Turn?.Phase == TurnPhase.Resolve;
-            TurnState turn = Controller.View?.Turn;
+            TurnState turn = Controller.View.Turn;
             if (turn != null && turn.TurnId != _watchedTurn)
             {
                 _watchedTurn = turn.TurnId;
                 _camera.StartTurn();
             }
-            bool enemyTurn = TryWatchEnemy(turn, out ulong watched);
-            _resolvePoints.Clear();
-            if (read.IsSuccess && read.Value != null && read.Value.Match.MatchId == _identity.MatchId)
+            var read = _context.State.Read();
+            GameStateSnapshot snapshot = read.IsSuccess && read.Value != null && read.Value.Match.MatchId == _identity.MatchId
+                ? read.Value : null;
+            _framePoints.Clear();
+            if (snapshot != null && !Controller.HasActionWindow)
             {
-                var snapshot = read.Value;
+                // Someone else's turn: one steady view of the acting team and every shot, instead of a jump to each.
+                foreach (var p in snapshot.Projectiles) _framePoints.Add(new Vector2(p.Position.X, p.Position.Y));
+                bool hasShots = _framePoints.Count > 0;
                 foreach (var m in snapshot.Movement)
-                    if (m.ActorId == watched && IsVisible(m.ActorId))
-                        _camera.SetFollowPosition(new Vector2(m.Position.X, m.Position.Y));
-                if (resolving || snapshot.Projectiles.Count > 0)
+                    if (IsOnActiveTeam(m.ActorId) && IsVisible(m.ActorId)) _framePoints.Add(new Vector2(m.Position.X, m.Position.Y));
+                if (_framePoints.Count > 0)
                 {
-                    foreach (var p in snapshot.Projectiles)
-                        if (resolving || enemyTurn || p.SourceActorId == _identity.ActorId)
-                            _resolvePoints.Add(new Vector2(p.Position.X, p.Position.Y));
-                    if (resolving && _resolvePoints.Count == 0)
-                        foreach (var m in snapshot.Movement)
-                            if (IsVisible(m.ActorId)) _resolvePoints.Add(new Vector2(m.Position.X, m.Position.Y));
+                    _camera.SetResolvePositions(false, null);
+                    _camera.SetFollowGroup(_framePoints, hasShots);
+                    return;
                 }
             }
-            _camera.SetResolvePositions(resolving || _resolvePoints.Count > 0, _resolvePoints);
+            if (snapshot != null)
+            {
+                foreach (var m in snapshot.Movement)
+                    if (m.ActorId == _identity.ActorId && IsVisible(m.ActorId))
+                        _camera.SetFollowPosition(new Vector2(m.Position.X, m.Position.Y));
+                foreach (var p in snapshot.Projectiles)
+                    if (p.SourceActorId == _identity.ActorId) _framePoints.Add(new Vector2(p.Position.X, p.Position.Y));
+            }
+            _camera.SetResolvePositions(_framePoints.Count > 0, _framePoints);
         }
 
-        /// <summary>
-        /// While the other team acts, the goblin to watch is one of theirs that is still acting and in sight, the same
-        /// one until it is done. Otherwise, and when none can be seen, it is the player's own.
-        /// </summary>
-        private bool TryWatchEnemy(TurnState turn, out ulong actorId)
+        private bool IsOnActiveTeam(ulong actorId)
         {
-            actorId = _identity.ActorId;
-            if (turn == null || turn.Phase != TurnPhase.ActTogether) return false;
+            TurnState turn = Controller.View.Turn;
+            if (turn == null) return false;
             foreach (PlayerState player in Controller.View.Players)
-                if (player.ActorId == _identity.ActorId && player.TeamId == turn.ActiveTeam) return false;
-            ulong first = 0;
-            foreach (ActorActionState action in turn.ActorActions)
-            {
-                if (action.Status != ActorActionStatus.Acting || !IsVisible(action.ActorId)) continue;
-                if (action.ActorId == _watchedActor) { actorId = _watchedActor; return true; }
-                if (first == 0) first = action.ActorId;
-            }
-            if (first != 0) actorId = _watchedActor = first;
-            return true;
+                if (player.ActorId == actorId) return player.TeamId == turn.ActiveTeam;
+            return false;
         }
 
         private bool IsVisible(ulong actorId)
         {
-            foreach (var actor in Controller.View.VisibleCharacters) if (actor.ActorId == actorId) return true;
+            foreach (var actor in Controller.View.VisibleCharacters) if (actor.ActorId == actorId) return actor.Status == CharacterStatus.Alive;
             return false;
         }
 
