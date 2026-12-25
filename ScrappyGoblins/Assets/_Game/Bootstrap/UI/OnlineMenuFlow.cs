@@ -61,7 +61,11 @@ namespace ScrappyGoblins.Bootstrap.UI
                 OpenLogin(false);
             };
             lobby.Bind(_lobby, LobbyHost.Auth, ShopHost.Current, MenuSessionController.ArenaScene, MenuSessionController.ArenaName, LobbyHost.IsDemo);
-            if (_lobby.Current != null) OpenRoom(lobby); // Back from a match while the room still exists.
+            if (_lobby.Current == null) return;
+            // A room that started its match is closed by Nakama soon after, while the match is still played, and nobody
+            // is told: going back to it would show a room that is gone. Leave it instead.
+            if (_lobby.Current.Status == LobbyStatus.Open) OpenRoom(lobby);
+            else _ = _lobby.LeaveAsync();
         }
 
         private void OpenRoom(LobbyScreen lobby)

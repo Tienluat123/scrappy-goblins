@@ -177,6 +177,36 @@ namespace ScrappyGoblins.Tests.EditMode
         }
 
         [Test]
+        public void DedicatedServer_WaitsForAnApprovedSeatThatIsStillConnecting_InsteadOfFailingToStart()
+        {
+            var roster = new MatchRoster(MatchId, MatchFormat.OneVsOne);
+            var admission = new MatchAdmissionService(roster);
+            var session = new FakeOnlineSession { ServerAdmission = admission };
+            var hostGo = new GameObject("Host");
+            _objects.Add(hostGo);
+            var host = hostGo.AddComponent<MatchCompositionHost>();
+            int createCount = 0;
+
+            using (var coordinator = new OnlineMatchSessionCoordinator(session, _data, "arena-proto",
+                new[] { new Vector2Data(-3, 1), new Vector2Data(3, 1) },
+                setup => { createCount++; return CreateAuthority(setup, new Clock()); }, host))
+            {
+                // The lobby hands both players over at once: seat 1 is admitted while seat 2 is approved but not connected yet.
+                Assert.IsTrue(roster.TryAdmit(101, out _, out _));
+                Assert.IsTrue(admission.TryRegisterApprovedAdmission(102,
+                    new AdmissionTicketPayload(MatchId, "bob", FirstPlayableIds.Tinkerer, TeamId.TeamB, MatchFormat.OneVsOne,
+                        DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 120, "nonce-b"), out string error), error);
+                Assert.IsFalse(admission.HasOpenSeat);
+                session.SetState(MatchSessionMode.DedicatedServer, MatchSessionState.Running);
+                coordinator.Tick();
+
+                Assert.AreEqual(0, createCount, "no match before seat 2 is admitted");
+                Assert.AreEqual(0, session.FailCalls, "a seat still connecting must not fail the server's session");
+                Assert.IsNull(host.Current);
+            }
+        }
+
+        [Test]
         public void OnlineClient_CreatesOnlineCompositionWithNet005Replica_AndDisposesOnceOnStop()
         {
             var replica = new ClientStateReplica(MatchId, 1);
