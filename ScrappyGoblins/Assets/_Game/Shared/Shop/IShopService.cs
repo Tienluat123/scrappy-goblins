@@ -27,6 +27,9 @@ namespace ScrappyGoblins.Shared
         LocalProfileData Profile { get; }
         /// <summary>False while offline: the shop can be browsed, but nothing can be bought or equipped (§4.7.1).</summary>
         bool IsSignedIn { get; }
+        /// <summary>The account whose server-confirmed profile <see cref="Profile"/> is; null while it is a cached or default
+        /// copy, as before the first sync after signing in.</summary>
+        string ProfileAccountId { get; }
         /// <summary>Raised on the main thread after the profile or the sign-in state changed.</summary>
         event Action Changed;
 

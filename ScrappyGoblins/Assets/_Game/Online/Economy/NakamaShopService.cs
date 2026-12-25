@@ -32,16 +32,22 @@ namespace ScrappyGoblins.Online.Economy
         {
             get
             {
-                NakamaSessionData active = _sessions.ActiveSession;
-                if (active != null
-                    && _syncedProfile != null
-                    && string.Equals(_syncedUserId, active.UserId, StringComparison.Ordinal))
-                {
-                    return _syncedProfile;
-                }
-
+                if (ProfileAccountId != null) return _syncedProfile;
                 IPersistentDataService cache = _cacheProvider();
                 return cache?.LoadProfile().Value ?? CreateDefaultProfile(Economy);
+            }
+        }
+
+        public string ProfileAccountId
+        {
+            get
+            {
+                NakamaSessionData active = _sessions.ActiveSession;
+                return active != null
+                    && _syncedProfile != null
+                    && string.Equals(_syncedUserId, active.UserId, StringComparison.Ordinal)
+                    ? _syncedUserId
+                    : null;
             }
         }
 
