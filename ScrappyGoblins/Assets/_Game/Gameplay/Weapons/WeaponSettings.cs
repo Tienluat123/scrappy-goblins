@@ -40,7 +40,9 @@ namespace ScrappyGoblins.Gameplay.Weapons
                 throw new InvalidOperationException(name + " has no projectile configuration.");
             return new WeaponDefinition(_weaponId,
                 launches ? _projectile.CreateSnapshot().ProjectileDefinitionId : null,
-                new EnergyAmount(_energyCost), physics.AimRangeDegrees, physics.ShotPowerRange,
+                new EnergyAmount(_energyCost),
+                // A hook also goes straight up and down, so its aim does not jump where the goblin turns round.
+                _effect == ItemEffect.Hook ? new FloatRange(-90, 90) : physics.AimRangeDegrees, physics.ShotPowerRange,
                 _projectilesPerShot, _category, _use, _effect, _spreadDegrees,
                 _effect == ItemEffect.Blast
                     ? new BlastProfile(new FloatRange(_blastRange.x, _blastRange.y), _blastConeDegrees, _blastDamage, _blastImpulse)

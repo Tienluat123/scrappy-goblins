@@ -34,12 +34,15 @@ namespace ScrappyGoblins.Gameplay.Movement
         public readonly Func<Vector2, bool> Advance;
         /// <summary>Upward speed the goblin leaves the dash with; 0 stops it dead.</summary>
         public readonly float Hop;
+        /// <summary>Seconds to get up to speed; 0 starts at full speed.</summary>
+        public readonly float Windup;
+        internal float Elapsed;
         internal float Travelled;
         internal Vector2 Last;
         internal float LastStep;
 
         public Dash(Vector2 direction, float speed, float range, Func<bool> mayContinue, Func<Vector2, bool> advance,
-            float hop = 0)
+            float hop = 0, float windup = 0)
         {
             Direction = direction.normalized;
             Speed = speed;
@@ -47,6 +50,7 @@ namespace ScrappyGoblins.Gameplay.Movement
             MayContinue = mayContinue ?? throw new ArgumentNullException(nameof(mayContinue));
             Advance = advance ?? throw new ArgumentNullException(nameof(advance));
             Hop = hop;
+            Windup = windup;
         }
     }
 
@@ -454,7 +458,7 @@ namespace ScrappyGoblins.Gameplay.Movement
         }
 
         /// <summary>
-        /// Solid ground along the aim, or the nearest angle to it (<see cref="HookProfile.Assist"/>), that a hook can pull
+        /// Solid ground along the aim, or the nearest angle to it (<see cref="HookProfile.TryBite"/>), that a hook can pull
         /// the goblin to, on foot or in the air; false when there is none in reach, it is too close to go anywhere, or
         /// the goblin already dashes.
         /// </summary>
@@ -463,14 +467,10 @@ namespace ScrappyGoblins.Gameplay.Movement
             bite = degrees;
             distance = 0;
             if (!_actors.TryGetValue(actorId, out Actor actor) || !actor.Motor.Body.simulated || actor.Dash != null) return false;
-            foreach (float turn in HookProfile.Assist)
-            {
-                bite = degrees + turn;
-                RaycastHit2D hit = Physics2D.Raycast(actor.Motor.Body.position, Aim.Direction(bite), range, LayerMask.GetMask("Terrain", "Structure"));
-                distance = hit.distance;
-                if (hit.collider != null && distance >= HookProfile.Minimum) return true;
-            }
-            return false;
+            Vector2 from = actor.Motor.Body.position;
+            int solid = LayerMask.GetMask("Terrain", "Structure");
+            return HookProfile.TryBite(degrees, angle => Physics2D.Raycast(from, Aim.Direction(angle), range, solid).distance,
+                out bite, out distance);
         }
 
         /// <summary>Trusted: starts the dash, which the following steps carry out (<see cref="CanDash"/> first).</summary>
@@ -570,7 +570,9 @@ namespace ScrappyGoblins.Gameplay.Movement
             dash.Travelled += moved;
             dash.Last = position;
             bool stalled = dash.LastStep > 0 && moved < dash.LastStep * DashStall;
-            float step = Math.Min(dash.Speed * dt, dash.Range - dash.Travelled);
+            dash.Elapsed += dt;
+            float speed = dash.Windup > 0 ? dash.Speed * Math.Min(1, dash.Elapsed / dash.Windup) : dash.Speed;
+            float step = Math.Min(speed * dt, dash.Range - dash.Travelled);
             if (stalled || step <= DashEnd || !_characters.IsAlive(actor.ActorId) || !dash.MayContinue()
                 || !dash.Advance(position) || actor.Motor.HitsGoblin(dash.Direction, step + BlockSkin))
             {

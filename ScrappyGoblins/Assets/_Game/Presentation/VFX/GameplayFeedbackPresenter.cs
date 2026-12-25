@@ -22,11 +22,13 @@ namespace ScrappyGoblins.Presentation.VFX
         public string WeaponId { get; }
         /// <summary>Flight direction of a shot, counter-clockwise from the right.</summary>
         public float Degrees { get; }
+        /// <summary>Who fired a blast or hook; 0 for other cues.</summary>
+        public ulong ActorId { get; }
         public FeedbackCue(FeedbackKind kind, ulong eventId, Vector2Data position, int amount, string text,
-            string weaponId = null, float degrees = 0)
+            string weaponId = null, float degrees = 0, ulong actorId = 0)
         {
             Kind = kind; EventId = eventId; Position = position; Amount = amount; Text = text;
-            WeaponId = weaponId; Degrees = degrees;
+            WeaponId = weaponId; Degrees = degrees; ActorId = actorId;
         }
     }
 
@@ -82,7 +84,7 @@ namespace ScrappyGoblins.Presentation.VFX
                     hit.AppliedDamage, DamageText(hit.AppliedDamage)),
                 ProjectileSpawnedEvent shot => Shot(shot),
                 BlastFiredEvent blast => new FeedbackCue(FeedbackKind.Shot, blast.EventId, blast.Origin, 0, "", blast.WeaponId,
-                    blast.Degrees),
+                    blast.Degrees, blast.SourceActorId),
                 ProjectileExplodedEvent boom => Explosion(boom),
                 TerrainChangedEvent terrain => Digging(terrain),
                 EnvironmentStrikeEvent strike => Hazard(strike),

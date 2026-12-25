@@ -88,6 +88,7 @@ namespace ScrappyGoblins.Tests.EditMode
         [TestCase(false, null, false, 0f, 3f, false, GoblinClip.Jump)]
         [TestCase(false, null, false, 0f, -3f, false, GoblinClip.Fall)]
         [TestCase(false, null, false, 1f, 0.1f, false, GoblinClip.Walk)]
+        [TestCase(false, null, false, 20f, 0f, false, GoblinClip.Jump)]
         [TestCase(false, null, true, -1f, 0f, true, GoblinClip.Walk)]
         [TestCase(false, null, true, 0f, 0f, true, GoblinClip.Aim)]
         [TestCase(false, null, true, 0f, 0f, false, GoblinClip.Idle)]
