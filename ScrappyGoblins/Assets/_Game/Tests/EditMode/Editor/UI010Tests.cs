@@ -55,7 +55,7 @@ namespace ScrappyGoblins.Tests.EditMode
             output.orthographic = true;
 
             // Offline and hot seat, the snapshot keeps every goblin; only the Vanish effect says who is hidden.
-            var players = new[] { new PlayerState(1, null, TeamId.TeamA, 1), new PlayerState(2, null, TeamId.TeamB, 2), new PlayerState(4, null, TeamId.TeamA, 3) };
+            var players = new[] { new PlayerState(1, null, TeamId.TeamA, 1), new PlayerState(2, null, TeamId.TeamB, 2), new PlayerState(3, null, TeamId.TeamA, 4) };
             var characters = new[]
             {
                 new CharacterState(1, FirstPlayableIds.Bruiser, 100, 100, 100, CharacterStatus.Alive),
