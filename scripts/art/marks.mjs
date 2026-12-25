@@ -8,7 +8,8 @@ const dashes = (radius, count, fill, width, color, opacity = 1) => Array.from({ 
   const at = t => `${r(Math.cos(t) * radius)},${r(Math.sin(t) * radius)}`;
   return `<path d="M${at(a)} A${radius},${radius} 0 0 1 ${at(b)}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="${opacity}"/>`;
 }).join('');
-const glow = (id, stops) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="250">${stops.map(([at, color, alpha]) => `<stop offset="${at}" stop-color="${color}" stop-opacity="${alpha}"/>`).join('')}</radialGradient>`;
+const stop = ([at, color, alpha]) => `<stop offset="${at}" stop-color="${color}" stop-opacity="${alpha}"/>`;
+const glow = (id, stops) => `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="250">${stops.map(stop).join('')}</radialGradient>`;
 const disc = id => `<circle r="250" fill="url(#${id})"/>`;
 
 /** [file, box, markup, defs]; drawn one pixel per unit. */
