@@ -364,7 +364,7 @@ namespace ScrappyGoblins.Shared
         Meteor = 0, Landslide = 1, WaterRise = 2, Wind = 3, Water = 4,
         /// <summary>A boss's attack exploded at its mark (4.5.7, 4.5.8).</summary>
         BossAttack = 5,
-        /// <summary>The small boss's time ran out and it blew itself up, with no reward (4.5.7).</summary>
+        /// <summary>The small boss exploded: its fuse or time ran out, with no reward, or it was shot down (4.5.7).</summary>
         BossSelfDestruct = 6,
         /// <summary>A boss was defeated; its reward lies where it fell.</summary>
         BossDefeated = 7,

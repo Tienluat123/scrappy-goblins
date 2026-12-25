@@ -551,9 +551,10 @@ namespace ScrappyGoblins.Gameplay.Effects
                 effect.Health -= damage;
                 if (effect.Health <= 0) broken.Add(effect);
             }
+            // All are gone before any boss is announced: a walking bomb explodes then, and must not break them again.
+            foreach (Effect effect in broken) Remove(effect.EffectId);
             foreach (Effect effect in broken)
             {
-                Remove(effect.EffectId);
                 if (EffectState.IsBoss(effect.Kind))
                     Defeated?.Invoke(authority, effect.Kind, new Vector2Data(effect.Position.x, effect.Position.y));
             }

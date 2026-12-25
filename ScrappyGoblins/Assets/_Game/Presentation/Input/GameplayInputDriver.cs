@@ -28,6 +28,9 @@ namespace ScrappyGoblins.Presentation.Input
         public event Action PauseRequested;
         public event Action BackpackRequested;
         public event Action CraftingRequested;
+        /// <summary>True while a text box such as the match chat owns the keyboard: no gameplay key, window key or camera key
+        /// acts then, even when the box has lost its selection.</summary>
+        public Func<bool> TextEntryActive { get; set; }
 
         public void Bind(PresentationContext context, FirstPlayableGameData data,
             ClientInputIdentity identity, int playerId, GameplayCameraRig camera, string bindingOverridesJson = null)
@@ -114,7 +117,8 @@ namespace ScrappyGoblins.Presentation.Input
                 var system = EventSystem.current;
                 bool uiFocused = system != null && system.currentSelectedGameObject != null
                     && system.currentSelectedGameObject.activeInHierarchy;
-                bool blocked = _uiBlocked || uiFocused || !_focused || !Controller.HasActionWindow;
+                bool typing = TextEntryActive != null && TextEntryActive();
+                bool blocked = _uiBlocked || uiFocused || typing || !_focused || !Controller.HasActionWindow;
                 if (blocked) BlockNow();
                 else
                 {
@@ -144,11 +148,12 @@ namespace ScrappyGoblins.Presentation.Input
                     if (Pressed("Toss")) Controller.Toss();
                     if (Pressed("Ability")) Controller.UseAbility();
                 }
-                // Like Pause, these open and close windows, so they also work outside the turn and over a focused button.
-                if (Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
-                if (Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }
-                if (Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
-                if (_camera != null && !_uiBlocked && !uiFocused && _focused)
+                // Like Pause, these open and close windows, so they also work outside the turn and over a focused button,
+                // but not while typing: B, C and Esc are letters or the chat's own close key then.
+                if (!typing && Pressed("Backpack")) { BlockNow(); BackpackRequested?.Invoke(); }
+                if (!typing && Pressed("Crafting")) { BlockNow(); CraftingRequested?.Invoke(); }
+                if (!typing && Pressed("Pause")) { BlockNow(); PauseRequested?.Invoke(); }
+                if (_camera != null && !_uiBlocked && !uiFocused && !typing && _focused)
                 {
                     if (Controller.CanAct && !_camera.IsOverview && Mathf.Abs(Read("Move")) > 0.001f) _camera.ResetFollow();
                     if (Pressed("CameraReset")) _camera.ResetFollow();

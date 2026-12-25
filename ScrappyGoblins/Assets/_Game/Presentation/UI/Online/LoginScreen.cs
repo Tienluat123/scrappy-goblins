@@ -29,6 +29,12 @@ namespace ScrappyGoblins.Presentation.UI
         public event Action DirectRequested;
         public event Action Closed;
 
+        /// <summary>
+        /// Joining a server by its address skips the rooms, so players get there only through Nakama, which also signs the
+        /// ticket the server needs to pay rewards. The Editor and development builds keep it for testing.
+        /// </summary>
+        public static bool DirectJoinAllowed => Application.isEditor || Debug.isDebugBuild;
+
         private void Awake()
         {
             _signInTab.onClick.AddListener(() => _presenter.ShowRegister(false));
@@ -36,6 +42,7 @@ namespace ScrappyGoblins.Presentation.UI
             _submit.onClick.AddListener(Submit);
             _guest.onClick.AddListener(() => _ = _presenter.Guest());
             _direct.onClick.AddListener(() => DirectRequested?.Invoke());
+            _direct.gameObject.SetActive(DirectJoinAllowed);
             _back.onClick.AddListener(() => Closed?.Invoke());
         }
 

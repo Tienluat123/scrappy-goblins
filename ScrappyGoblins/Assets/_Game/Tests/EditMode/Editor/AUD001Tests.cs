@@ -105,12 +105,21 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
         [Test]
         public void OneEventIsHeardOnceAndOtherMatchesAreIgnored()
         {
-            var hit = new DamageAppliedEvent("match", 5, 1, 7, 10, At(0, 0), 9);
+            var hit = new HealthChangedEvent("match", 5, 1, 7, 100, 90);
             _match.Raise(hit);
             _match.Raise(hit);
-            _match.Raise(new DamageAppliedEvent("other", 6, 1, 7, 10, At(0, 0), 9));
+            _match.Raise(new HealthChangedEvent("other", 6, 1, 7, 100, 90));
             CollectionAssert.AreEqual(new[] { SoundId.CharacterHit, SoundId.VoiceHurt }, _out.Sounds);
             Assert.AreEqual(_library.VoicePitch("sneak"), _out.LastPitch, "The hurt goblin speaks in its own voice.");
+        }
+
+        [Test]
+        public void AShotIsHeardAsOneHitAndHealingIsSilent()
+        {
+            _match.Raise(new HealthChangedEvent("match", 1, 1, 7, 100, 90));
+            _match.Raise(new DamageAppliedEvent("match", 2, 1, 7, 10, At(0, 0), 9));
+            _match.Raise(new HealthChangedEvent("match", 3, 1, 7, 90, 100));
+            CollectionAssert.AreEqual(new[] { SoundId.CharacterHit, SoundId.VoiceHurt }, _out.Sounds);
         }
 
         [Test]
@@ -121,6 +130,14 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
             CollectionAssert.AreEqual(new[] { SoundId.ExplosionSmall }, _out.Sounds);
             _match.Raise(Carve(3, 4, 2));
             Assert.AreEqual(SoundId.Digging, _out.Sounds.Last());
+        }
+
+        [Test]
+        public void AWalkingBombSoundsLikeAScrapBombAndItsCarveIsNotHeardAsDigging()
+        {
+            _match.Raise(new EnvironmentStrikeEvent("match", 1, 1, EnvironmentStrikeKind.BossSelfDestruct, At(4, 2)));
+            _match.Raise(Carve(2, 4, 2));
+            CollectionAssert.AreEqual(new[] { SoundId.ExplosionSmall }, _out.Sounds);
         }
 
         [Test]
@@ -209,7 +226,7 @@ namespace ScrappyGoblins.Tests.EditMode.AUD001
         public void TheResultPlaysTheViewersJingleAndEndsMatchSounds(TeamId winner, bool won)
         {
             _match.Raise(new MatchEndedEvent("match", 1, 1, UI003.Ports.Winner(winner)));
-            _match.Raise(new DamageAppliedEvent("match", 2, 1, 7, 10, At(0, 0), 9));
+            _match.Raise(new HealthChangedEvent("match", 2, 1, 7, 100, 90));
             CollectionAssert.AreEqual(new[] { won ? _library.Victory : _library.Defeat }, _out.Jingles);
             CollectionAssert.AreEqual(won ? new[] { SoundId.VoiceCheer } : Array.Empty<SoundId>(), _out.Sounds);
         }
